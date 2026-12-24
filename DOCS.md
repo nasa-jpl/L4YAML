@@ -67828,6 +67828,60 @@ Sum: 4,240 to 8,660 lines for 15 leaves, beside 952 spent on three.  The band di
 
 **NEXT — item 898 (894, 896 and 897 are on other branches).**  The block side, on the one arm that prices it: `alias` outside flow.  First the shared lemma, the production of each park read at the character landed on, then the leaf's block half; stop at 700 lines.  It fixes the row that sets the width of the band.  Beside it, `scans.15` off `traceOf_marker`, the first `scans` leaf that needs no `Owed`.
 
+### Item 896 (2026-12-23)
+
+**`EntryLast` WIDENED by the explicit `:` park, and the stamp behind a block `:` PROVED (`scanValue_stamps`, `IndicatorStep.stamp`; `IndicatorRoute.colon` carries it): the three residues no longer hold behind the `:` that closes a pending `?`; a producer, no side paid; `TraceSidesCensus.expectedSides` unmoved, 25 / 19 / 6.**  In the walk's reading the stops at accepted strings fall 47 to 9 over item 879's populations, as item 886 priced; the 9 left are one shape, `?⏎ :`.
+
+**The mandate.**  Item 886's: "item 896: `EntryLast` widened by the explicit-`:` disjunct and the stamp lemma, adversarial instances first at the four sites (flow `:` outside the statement).  Stop line: 400 library lines, or any side's text changing, or a paid side's proof breaking beyond a mechanical arm.  Its entry ends with a table per open side of the stop kinds left at accepted inputs, and what `?⏎: :` needs."  This departs from item 893's NEXT, which gave the number 896 to the last arm of `scanValueIndentTabCheck` (`SimpleKey.lean` 458): the number was assigned to the widening before that entry landed, and the widening is what item 886 priced.  Site 458 stays an open follow-up without a number.  Item 895's NEXT (item 898, the block side on `alias`) is another lane's and stands.
+
+**Predictions.**  Written with item 886, before any edit here: P1 the library cost is 150 to 300 lines; P2 the breaks are item 886's 10 declarations and the one field; P3 the four sites of the stamp (bit down at the level's column, right of the level, behind a live key, behind `-`) are each reached; P4 the walk's stops at accepted strings fall to 8 / 1 / 0; P5 eleven guards move.
+
+**The instances first.**  `P896.rows` (`Tests/AdversarialInstantiation.lean`) reads every `:` step taken as a value indicator: its site, whether the state is `PendingKeySound.Sound`, whether the line is stamped behind it.  21 strings (empty, a lone `:`, fuel 1 and 2, nested, behind `-`, the explicit value, a level with the bit down, flow) and four populations: item 879's three and ≤ 4 of `?:- ⏎a` behind `?⏎  a: b⏎`, 13,996 strings.  (steps, sound, stamped):
+
+| population | key live | right, key not live | right behind `-`, key not live | level, bit down | explicit value | flow |
+|---|---|---|---|---|---|---|
+| ≤ 5 of `?:- ⏎a` | 2926, 2926, 2926 | 0 | 0 | 0 | 40, 40, 0 | 0 |
+| behind `? a⏎` | 267, 267, 267 | 0 | 0 | 0 | 121, 121, 0 | 0 |
+| behind `- ? a⏎  ` | 209, 209, 209 | 0 | 0 | 0 | 88, 88, 0 | 0 |
+| behind `?⏎  a: b⏎` | 1826, 1826, 1826 | 0 | 0 | 4, 4, 4 | 118, 118, 0 | 0 |
+
+Every block `:` outside the explicit value is stamped and no explicit one is; the three flow rows of the 21 are unstamped, outside the statement.  The first draft of the 21 rows had the sites wrong: `- : a` and `?⏎  : a` are the live key's (the scanner saves a key at the `:` itself), not "right of the level".  The rows were corrected from the reading before the proof was relied on.  A search, not a proof.
+
+**What is proved.**  `scanValue_stamps` (`Proofs/Scanner/ColFloor.lean`): from a `Sound` state outside flow, a `:` that `scanValue` takes with its key live, or with no pending slot at its column, leaves `implicitValueLine = some line`.  `IndicatorStep.stamp` is its reading at the dispatcher; `slots_ne_of_right` (the cursor right of every level, by `IndentStackMono.Mono`) and `slots_ne_of_not_pendAt` (the level's bit down) produce the slot premise.  `IndicatorRoute.colon` gains the field `h_ivl`; `colon_step_stream` is `colon_step`'s stream half, split off so that the explicit `:` (which does not stamp) keeps it.  `EntryLast` gains `t.val = .value ∧ sc.implicitValueLine ≠ some sc.line`.
+
+**What moved in the library.**  No side's text.  Restated or re-proved: `not_entryLast_docStart`, `not_entryLast_of_content`, `not_entryLast_scanValue` (now under the stamp), `colon_step`, `indicator_step_park`, `explicit_colon_step`, `colonStay_of_landing`, `colon_of_landing`, `keyColon_of_keyFramesOn`, `colonRoute`, `colonEmptyRoute`, `compactColonEmptyRoute`.  Beyond item 886's ten: `Sound sc` became a premise of seven step lemmas, none a side — `colon_of_landing`, `compactColon_of_block`, `keyColon_of_keyFramesOn`, `rootColon_of_landing`, `colonOpen_of_park`, `colonOpen_of_frames0`, `keyColon_of_keyFrames0`; its producer is `ScanBundle.sound`, which the fold carries since item 879, so no paid side gained an undischarged premise.  The 19 paid sides prove unchanged.  Lines: 213 added (35 in `ColFloor.lean`, 178 in `StreamBridge.lean`), 47 removed, against the stop of 400.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| P1 | HELD | 213 lines |
+| P2 | REFUTED | the ten and the field, and seven more lemmas take `Sound`; item 886 had said this was unmeasured |
+| P3 | REFUTED | two of the four sites are not reached: a block `:` right of every level has its key live in every string read, with or without a `-` before it.  The lemma keeps the arm (`slots_ne_of_right`); the reading says its callers reach it only with the key live |
+| P4 | HELD | 8 / 1 / 0 |
+| P5 | REFUTED | more than eleven: item 886's own three `P886.hist` pins and four guards in `Tests/AdversarialInstantiation/FoldStep.lean` moved too, which it did not count |
+
+**The walk, re-read (guards now, not a reading).**  `P165.entryLastB` follows the definition (`entryLast_iff_B`).  `P886.hist` over the accepted strings: 7915 clear and 8 stops; 609 and 1; 469 and 0.  The 9 are `colon: self-saved behind a separator` at `?⏎ :`, `? ⏎ :`, `?⏎- :` and strings around them (the 9 were not listed here).  Item 886 named the shape left `?⏎: :`; that was wrong: `?⏎: :` reads clear, and the shape left is the `:` right of the `?`'s level on a later line, which no explicit `:` precedes.  Behind `?⏎: `, `- ?⏎  : ` and `a:⏎  ?⏎  : ` no `colonRest`, `indicatorRest`, `key`, `closeKeyRest` or `aheadRest` stop is left (items 867 and 870's tables, re-pinned).
+
+**The six open sides, after the widening.**  Stops at accepted inputs, over the populations of items 867 and 870 (≤ 5 of `a:-? ⏎[]&!`, and ≤ 4 behind each prefix) and item 879's; a search.
+
+| open side | stop kinds left at accepted inputs | where |
+|---|---|---|
+| `key` | none read | — |
+| `aheadRest` | none read | — |
+| `closeKeyRest` | none read | — |
+| `colonRest` | `colon: self-saved behind a separator` ("STOP behind no node") | `?⏎ :`, `? ⏎ :`, `?⏎- :`; behind `? ?⏎  : ` 98 strings (`? ?⏎  : - :`) |
+| `indicatorRest` | `indicator -: no level of its kind at its column` | 18 strings behind `?⏎: ` (`?⏎: !⏎-`) |
+| `contentRest` | refuted at accepted inputs (item 874); behind the prefixes 4 accepted strings each of `a:⏎  ?⏎  : !⏎a:` and `? ?⏎  : !⏎a:` | the property behind a property across a line |
+
+Recommended order, one item each: (1) `key`, `aheadRest`, `closeKeyRest` — no stop is read anywhere now, so each is a candidate to be PAID whole; price each as a side first (the walk does not show a side paid), `key` first since `KeyResidue` is the residue this item narrowed.  (2) `indicatorRest`: one stop kind left, the `-` at column 0 behind a property on the line before; a split by that landing.  (3) `colonRest`: needs the shape below.  (4) `contentRest` last: it is refuted as stated and needs a restatement, which is the owner's decision.
+
+**What `colon: self-saved behind a separator` needs.**  At `?⏎ :` the `?` is the park (`EntryLast` holds by its `key` token, before and after this item); the `:` lands across a line start, right of the `?`'s level, with no key before it, and the scanner saves the key at the `:` itself.  Item 743 paid that landing behind `-` and behind `:` (`-⏎ :`, `:⏎ :`) and on the `?`'s own line (`? :`); behind `?` across a line it is not paid.  What the route is was not measured here: the candidate is item 743's route read at the `?` park (the empty-key compact mapping as the explicit key's content, `TBlockIndented` one level in).  `? ?⏎  : - :` is the same stop two levels down and should be read with it.
+
+**Gates.**  Local; CI did not run on this tree; on the base through item 895.  `lake build` exit 0, 2911 jobs, 115 warnings.  Pins moved, all population: `ProducerDerivation` `corrHyp` 822 → 823 (`colon_step_stream`); `NarrowingWorthCensus` theorems 7649 → 7650 (one of the five new lemmas; which was not read off a dump); `ExplicitRoutePrice.expectedUse` (`FrameLevel` 319/361 → 320/362, `levelsOf` 61/132 → 62/133, `frameOf` 11/37 → 11/38, `FrameLevel.isSeq` 13/39 → 13/40: `slots_ne_of_not_pendAt`); `DispatchPrice` stepHolders 2659 → 2661, dispHolders 559 → 560, block-indicator decls 185 → 186, and `ParkGapWidth` holders 185 → 186 (`scanValue_stamps`, `colon_step_stream`); `DeadDeclarationCensus` population +5, A-campaign +4, D-test-only +1, the roster unmoved.  `TraceSidesCensus`, `ParkBill`, `RepairChoice` unmoved.  Guards: re-pinned as above; five new (`P896`).  `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure`, `census-dashboard -- --check`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `dead-census -- --check`, `run-all-tests`: exit 0.  Adversarial instantiation 65852 / 65852; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms: `scanValue_stamps`, `IndicatorStep.stamp`, `slots_ne_of_right`, `slots_ne_of_not_pendAt` the standard three; `colon_step_stream`, `colon_step`, `explicit_colon_step` and the seven step lemmas those and the library's per-site `native_decide`; no `sorryAx`.
+
+**NEXT —** on this lane, without a number here (897 and 898 are taken): `SideKey` PRICED as a side — whether `KeyOwed` is refuted at every state of a scan now that `KeyResidue` no longer holds behind the explicit `:`, by a flip and a sweep, no proof; then `aheadRest` and `closeKeyRest` the same way.  Beside it `?⏎ :` priced against item 743's route.  Site 458 of `SimpleKey.lean` and item 873 stay open.
+
 ### Item 897 (2026-12-23)
 
 **The scanner's cursor is a replay of the input along a scan: `cursor_of_prefix` BUILT (PAID as a lemma; no leaf paid).**  At every `ScanPrefix` state the offset splits the input, not inside a `\r\n`, and `(s.line, s.col) = cursorAt pre`: the line breaks of the prefix and the characters behind its last one, the stream's leading byte-order mark not counted.  One new library module, `L4YAML/Proofs/Scanner/CursorReplay.lean`; no scanner edit, no grammar edit, no existing library statement changed, `ScannerSurfCorr` and `Owed` untouched.  Its consumer is in the test tree: `cursorOf_of_prefix` (`cursorOf input s.offset = (s.line, s.col)`) and `rewind_cursor_of_prefix` in `Tests/Guards/Proofs/CursorReplayAgreement.lean`.
@@ -67863,6 +67917,46 @@ Sum: 4,240 to 8,660 lines for 15 leaves, beside 952 spent on three.  The band di
 **What was not shown.**  No `Owed` leaf is proved: the nine `start` leaves of item 894 now have the exact column as a lemma along `ScanPrefix`, and spending it is theirs.  `rewind_cursor_of_prefix` needs a scan state at `rewind`'s offset; that `rewind`'s offset is the offset of a state of the scan is `Owed`'s to supply and is not proved here.  `ColAt` is left two-valued in `ScannerSurfCorr`: making it the equality is the other fix (seven sites build `line_col`, item 765) and was not taken, the statement being fixed.  `CursorInv` is sufficient, not necessary (the short-`inputEnd` check).
 
 **NEXT — the nine `start` leaves of item 894, on their own branches, spend `cursorOf_of_prefix`.**  Each reads the scanner's column at a `ScanPrefix` state as `(cursorOf input s.offset).2`, which is what `rewind` writes; PRICED per leaf first.  Item 893's NEXT (item 896 and the four dead arms) stands beside it, unchanged.
+
+### Item 899 (2026-12-23)
+
+**`scans.15` PAID off `traceOf_marker`, with no `Owed` and no step leaf: `IffGapCensus` 52 → 53 of 97 paid, `scans` 8 → 9 of 47.**  No library edit: one new test module (`ScanMarker.lean`, 148 lines), `ScanRaised.lean`'s walk given one parameter, a `P899` block, this log.
+
+**The mandate.**  Item 895's NEXT, its second sentence: "Beside it, `scans.15` off `traceOf_marker`, the first `scans` leaf that needs no `Owed`."  The first sentence (the block side, on `alias`) is item 898's, on another branch.
+
+**Pins read first.**  `IffGapCensus.expectedLeaves`: `leaves=97 paid=52 open=45 refuted=0 scans=8/47 shape=44/49 trace=0/1`; `expectedSummary`: `legs=3 paid=0 open=3 traceFields=5`.
+
+**Constructor 15 and its raise sites.**  `ScanError.trailingContentAfterDocEnd` is raised at `Scanner/Document.lean` 376, in `scanDocumentEnd`, and at `Scanner/IndexedDispatch.lean` 1022, in the indexed twin `scanDocumentEndIx`, which `scan` does not call.  `scanDocumentEnd` has one caller, `scanNextToken_dispatchStructural` (`Scanner.lean` 649), under `s.col == 0 && atDocumentEnd s`: a `...` at column 0 followed by a blank, a break or the end.  It raises when `directivesPresent` is false and the first character behind the blanks behind the `...` is neither `#` nor a break.  For a member the leaf asks: every `...` at a line start that the scan reaches has, behind its blanks, a `#`, a break or the end.
+
+**Predictions** (before any Lean of the item was built).  P1 one raise site on `scan`'s path.  P2 no member refused with 15.  P3 neither `Owed` nor the step walk; but "an error with constructor 15 comes from `scanDocumentEnd`" is not in `ScanRaised`, whose walk gets one parameter.  P4 lines: 30 to 60 changed in `ScanRaised.lean`, 120 to 200 in a new module, 60 to 90 in the test file, 40 to 60 here; 280 to 400 in all; item 895's 60 to 120 for the proof REFUTED.  P5 `expectedLeaves` paid 52 → 53, open 45 → 44, `scans` 8/47 → 9/47, no other pin of that file.  P6 2 more jobs; the dead census moves; no closure census.  P7 the payer's axioms: the standard three and the library's per-site `native_decide`.
+
+**Adversarial instances first** (`P899`, its own commit, before the proof's).  R1: 49 inputs that reach the raise (start, middle and end of the input; one and several blanks, tabs; behind a comment, a blank line, `---`, an earlier `...`, a block sequence, a mapping, a scalar; behind a byte order mark; CRLF and CR; behind a directive and `---`), each refused with 15 and with no trace by the grammar's mirror `TraceEnum.traces`.  R2: 33 neighbours (the empty input, the marker alone, at the end, before a break, a blank, a comment; glued `...a`; indented; inside flow; in a quoted scalar; behind a directive alone), none refused with 15.  R3 to R5: every string of length at most 6 over `. a#⏎`, every concatenation of at most 4 of 12 words, items 842's and 855's alphabets and item 895's marker inputs: no input refused with 15 has a trace.  No member refused with 15 was found.  The mirror's empty answer is a search, not a proof; `member_15` below is the proof, for every input.
+
+**What is proved.**
+- `ScanMarker.member_15`: `(∃ ev, TraceOf i ev) → scan i = .error e → e.ctorIdx ≠ 15`.  `IffGapCensus.scansAt_15 : ScansAt 15` follows in one line and uses `ExactSurfaceLanguage` only, not `TraceWellFormed`.
+- The scan's side.  `ScanRaised.Raised` became `RaisedBut true`, and `RaisedBut false` also excludes constructor 15.  The walk (`Ok`, 44 instances) is now over both; `scanDocumentEnd_ok` holds at `true` only, and `scanNextToken_dispatchStructural_ok`, `scanNextToken_ok`, `scanLoop_ok` and the new `scan_ok'` take the answer for the `scanDocumentEnd` call as a hypothesis, at the state behind `scanNextToken_preprocess`, with a predicate `I` the caller keeps along the steps.  `scan_ok` and `raised` are the instance `I := True`.  So an error with constructor 15 is `scanDocumentEnd`'s, at a state behind the preprocessing of a state of the scan.
+- The site.  `member_15` takes `I := ScanPrefix i`.  `corr_of_prefix` and `scanNextToken_preprocess_corr` give the surface position; `atDocumentEnd_chars` and `atDocumentEnd_follower` the `...` and its follower; `ScannerSurfCorr.line_col` the line start; `traceOf_marker` then reads `s-l-comments` behind the `...`.  `stops_comment`: `s-b-comment` starts with blanks and then a `#`, a break or the end.  `skip_peek`: `skipDocEndWhitespace` with fuel for the rest of the input peeks the first character behind the blanks.  `docEnd_ok` joins them: `scanDocumentEnd` does not raise 15.
+- `ScanPrefix` is used for `corr_of_prefix` and `input_of_prefix` only.  No `Owed`, `Cursor`, `HereStop` or `OwedStepSplit` leaf: none is in the constant closure of `member_15` (11,205 constants read; the only names from `OwedHere` are the marker's own lemmas).
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | one site on `scan`'s path | one | HELD |
+| P2 | 0 members refused with 15 | 0 | HELD |
+| P3 | no `Owed`, no step walk; the walk gets a parameter | so | HELD |
+| P4 | 280 to 400 lines; 60 to 120 for the proof refuted | 301 in Lean (66 test, 148 module, 77 walk, 10 census and pin), this entry beside | HELD; the walk took 77, not 30 to 60 |
+| P5 | 52 → 53, 45 → 44, 8/47 → 9/47 | so | HELD |
+| P6 | 2 more jobs, the dead census moves | 2911 → 2913; the dead census did not move, `ExplicitRoutePrice.expectedUse` did | REFUTED on the pin |
+| P7 | the three and `native_decide` | the three alone | HELD, with less |
+
+P6 taught that `traceOf_marker` and the lemmas under it were already reached from a test root (item 895's `cursor_marker`), and that a census that counts uses in its own import closure moves when a census above it imports more.
+
+**What is not shown.**  The indexed twin's site (`scanDocumentEndIx`) is not on `scan`'s path and nothing is proved about it.  The converse (an input refused with 15 is a non-member) is what the leaf says; that a non-member with trailing content is refused with 15 and not with another constructor is not claimed.  `P899`'s non-membership is the mirror's, which is not proved against `TraceOf`.  No other open `scans` leaf is paid: `scan_ok'` gives the same handle to any constructor with one raise site, but each needs its own reading of the grammar at that site.
+
+**Gates.**  On base `21e02e8d` (item 895), before items 894 and 897 were merged.  `lake build` exit 0, 2913 jobs, 130 lines with `warning`, as on the base.  Pins moved: `IffGapCensus.expectedLeaves` (paid 52 → 53, open 45 → 44, `scans` 8/47 → 9/47), cause the leaf; `ExplicitRoutePrice.expectedUse` (`FrameLevel` 319/361 → 324/369, `levelsOf` 61/132 → 63/138, `FrameLevel.isSeq` 13/39 → 13/40), cause `IffGapCensus` now imports `OwedHere`, whose declarations that census then counts: a population pin, no proof moved.  `check-closure-log`: gaps 896, 897 and 898 declared beside 894.  Axioms: `member_15`, `scansAt_15`, `docEnd_ok`, `skip_peek`, `stops_comment`, `scan_ok'`, `raised`: `propext`, `Classical.choice`, `Quot.sound`; no `sorryAx`.
+
+**NEXT — item 900.**  The other leaves item 889 leaves to `here` alone, tried the same way before any is given to `Owed`: for each of 1, 4, 5, 6, 7, 37, 40, 44, 45 and 46, count the raise sites on `scan`'s path and say whether the grammar's reading at the site needs the walk; `scan_ok'` takes a second parameter for each one that does not.  Price before proving; item 898 keeps the block side.
 
 ### Item 904 (2026-12-23)
 
