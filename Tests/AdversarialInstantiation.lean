@@ -57316,6 +57316,153 @@ def tD : Tally := tally (aliasProp ++ flowProp)
 /-- item 910's lists: its sweep and its tag, block scalar and directive rows -/
 def tT : Tally := tally (P910.sweep ++ P910.tagRows ++ P910.blockScalarRows ++ P910.directiveRows)
 end P916
+
+/-! ## P923: the nine double-quoted sites not written, by each site lemma's text, before any proof (item 923)
+
+The statement, per site: `QuoteReading → (∃ ev, TraceOf i ev) → ScanPrefix i s → Owed i s → scanNextToken_preprocess s = .ok
+(some (p, '"')) → scanNextToken_dispatchContent (adOf p) '"' = .error e → e.ctorIdx ≠ k`, `k` among 2, 3, 5, 6, 14
+(`documentMarkerInScalar`), 20 (`underIndentedScalar`), 23.  Nine sites of `collectDoubleQuotedLoop` and its callees (C294, C331,
+C81, C100, C315 and C340, C317 and C343, C351 of `Scalar.lean`) and the fuel's arm (C291), told apart by `walk`, the loop's
+branches replayed over its own callees and checked against the dispatch's constructor at every quote.  Beside the statement,
+the route: whether a reading of a double-quoted scalar from the landing excludes the raise at ANY state, which is what a
+proof behind `QuoteReading` alone can use.  `ScanPrefix` is the walk's states, `Owed` its Bool twin (`P868B.owedB`, not proved
+against `Owed` or `Cursor`), membership and the readings the grammar's mirror: searches, no proofs. -/
+namespace P923
+open L4YAML L4YAML.Scanner L4YAML.CharPredicates Tests.TraceEnum
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (adOf)
+/-- the constructor each raise point throws: the fuel's arm, then the nine sites -/
+def ctors : List Nat := [2, 2, 3, 5, 6, 14, 14, 20, 20, 23]
+/-- the loop's branches replayed: the raise point reached (0 the fuel's arm, 1 … 9 the sites by `ctors`), if any -/
+def walk (ci : Int) : Nat → ScannerState → Option Nat
+  | 0, _ => some 0
+  | f + 1, s => match s.peek? with
+    | none => some 1
+    | some '"' => none
+    | some '\\' => match s.advance.peek? with
+      | none => some 2
+      | some c => if isLineBreakBool c then match foldQuotedNewlines s.advance with
+          | .error _ => none
+          | .ok (_, t) => if atDocumentStart t || atDocumentEnd t then some 5 else if (t.col : Int) ≤ ci then some 7 else walk ci f t
+        else match processEscape s.advance with
+          | .error e => if e.ctorIdx == 5 then some 3 else if e.ctorIdx == 6 then some 4 else none
+          | .ok (_, t) => walk ci f t
+    | some c => if isLineBreakBool c then match foldQuotedNewlines s with
+        | .error _ => none
+        | .ok (_, t) => if atDocumentStart t || atDocumentEnd t then some 6 else if (t.col : Int) ≤ ci then some 8 else walk ci f t
+      else if !isNbJsonBool c then some 9 else walk ci f s.advance
+/-- per raise point: raises; at a member's state; at a member's state where the twin holds (the statement's failures); where the
+mirror reads a double-quoted scalar from the landing at some indentation and context; where it reads one at the indentation
+`currentIndent + 1` -/
+structure Tally where
+  inputs : Nat := 0
+  members : Nat := 0
+  states : Nat := 0
+  quotes : Nat := 0
+  hits : List (Nat × Nat × Nat × Nat × Nat) := ctors.map fun _ => (0, 0, 0, 0, 0)
+  /-- quotes where the replay and the dispatch's constructor disagree -/
+  off : Nat := 0
+  /-- the first raise where the mirror reads, per raise point -/
+  read : List (Option String) := ctors.map fun _ => none
+deriving Repr, BEq
+def step (t : Tally) (i : String) : Tally := Id.run do
+  let m := P905.member i.toList
+  let mut t := { t with inputs := t.inputs + 1, members := t.members + m.toNat }
+  for s in P868.states i do
+    t := { t with states := t.states + 1 }
+    match scanNextToken_preprocess s with
+    | .ok (some (p, '"')) =>
+      let a := adOf p
+      let j := walk a.currentIndent (a.inputEnd - a.advance.offset + 1) a.advance
+      let k := match scanNextToken_dispatchContent a '"' with | .error e => some e.ctorIdx | .ok _ => none
+      let agree := match j with
+        | some j => k == ctors[j]?
+        | none => !(match k with | some k => ctors.contains k | none => false)
+      t := { t with quotes := t.quotes + 1, off := t.off + (!agree).toNat }
+      match j with
+      | none => pure ()
+      | some j =>
+        let q : L4YAML.Surface.SurfPos := ⟨P905.text p, p.col⟩
+        let r := P916.reads 0 p
+        let rn := P916.ctxs.any fun k => !(sDoubleQuoted (p.currentIndent + 1).toNat k q).isEmpty
+        let o := P868B.owedB i s
+        t := { t with
+          hits := (t.hits.zip (List.range 10)).map fun ((a, b, c, d, e), n) =>
+            if n == j then (a + 1, b + m.toNat, c + (m && o).toNat, d + r.toNat, e + rn.toNat) else (a, b, c, d, e)
+          read := (t.read.zip (List.range 10)).map fun (x, n) => if n == j && r && x.isNone then some i else x }
+    | _ => pure ()
+  return t
+def tally (rows : List String) : Tally := rows.foldl step {}
+/-- continuation lines: a document marker at column 0 behind a break and behind an escaped break, a line under, at and past
+each indentation, blank lines, a tab, both breaks -/
+def dqLines : List String := ["\"a\n--- b\"", "\"a\n---\nb\"", "\"a\n...\n\"", "\"a\n...\"", "\"a\\\n--- b\"", "\"a\\\n...\"", "\"a\\\n---\n\"",
+  "\"a\n---b\"", "\"a\n -- b\"", "\"\n---\"", "\"a\nb\"", "\"a\\\nb\"", "\"a\n b\"", "\"a\\\n b\"", "\"a\n  b\"", "\"a\\\n  b\"", "\"a\n   b\"",
+  "\"a\\\n    b\"", "\"a\n\nb\"", "\"a\n \n b\"", "\"a\\\n\n  b\"", "\"a\n\tb\"", "\"a\r\nb\"", "\"a\\\r\n b\"", "\"a\n b\n c\"", "\"a\n  b\nc\""]
+def named : List String := P913.frames.flatMap fun (a, b) => (P913.dqOk ++ P913.dqBad ++ dqLines).map fun q => a ++ q ++ b
+def words : List String := ["\"", "\\", "a", "\n", "\n ", "---", "...", " ", "x4", "\u0001"]
+def starts : List String := ["", "- ", "k: ", "[", "k:\n  ", "- - "]
+/-- inputs, members, states, quote dispatches, disagreements of the replay; per raise point the raises, those at a member's
+state, the statement's failures, the raises where the mirror reads, and where it reads at `currentIndent + 1` -/
+def shape (t : Tally) : (Nat × Nat × Nat × Nat × Nat) × List Nat × List Nat × List Nat × List Nat × List Nat :=
+  ((t.inputs, t.members, t.states, t.quotes, t.off), t.hits.map (·.1), t.hits.map (·.2.1), t.hits.map (·.2.2.1), t.hits.map (·.2.2.2.1),
+    t.hits.map (·.2.2.2.2))
+def tA : Tally := tally named
+def tF : Tally := tally P913.fuel
+def tS : Tally := tally (P913.sweep starts words 3)
+end P923
+/-! ## P923 (continued): what the four continuation-line sites would need, by each one's text; rows only, nothing proved
+
+`QuoteReadingAt` (leaf 20, C317 and C343): `QuoteReading` with the indentation of the double-quoted reading pinned to
+`currentIndent + 1`.  `NoMarkerInQuote` (leaf 14, C315 and C340): no reading of a double-quoted scalar from the landing has a
+break in front of a document marker inside it.  Both sides: at a member's landing on `"` where the twin holds, and off those
+premises.  The same caveats: the twin is not proved against `Owed`, membership and the readings are the mirror's searches. -/
+namespace P923
+open L4YAML L4YAML.Scanner L4YAML.CharPredicates Tests.TraceEnum
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (adOf)
+def marker (cs : List Char) : Bool :=
+  (cs.take 3 == ['-', '-', '-'] || cs.take 3 == ['.', '.', '.']) &&
+    match cs.drop 3 with | [] => true | c :: _ => c == ' ' || c == '\t' || c == '\n' || c == '\r'
+/-- a break in front of a document marker, inside the text from `q` to `y` -/
+def markerIn (q y : L4YAML.Surface.SurfPos) : Bool :=
+  (List.range (q.chars.length - y.chars.length)).any fun j =>
+    (q.chars[j]? == some '\n' || q.chars[j]? == some '\r') && marker (q.chars.drop (j + 1))
+/-- landings on `"` behind the premises; `QuoteReadingAt` holds; `NoMarkerInQuote` holds; landings off the premises;
+`QuoteReadingAt` fails; `NoMarkerInQuote` fails; the first failure of each behind the premises -/
+structure Need where
+  land : Nat := 0
+  pinned : Nat := 0
+  tidy : Nat := 0
+  out : Nat := 0
+  outPin : Nat := 0
+  outClean : Nat := 0
+  bad : Option String × Option String := (none, none)
+  /-- the site statements: 14 raised where the mirror reads and `NoMarkerInQuote`'s clause holds, and where
+  the clause fails; 20 raised where
+  20 raised where `QuoteReadingAt`'s reading exists, and where it does not -/
+  site : Nat × Nat × Nat × Nat := (0, 0, 0, 0)
+deriving Repr, BEq
+def need (t : Need) (i : String) : Need := Id.run do
+  let m := P905.member i.toList
+  let mut t := t
+  for s in P868.states i do
+    match scanNextToken_preprocess s with
+    | .ok (some (p, '"')) =>
+      let q : L4YAML.Surface.SurfPos := ⟨P905.text p, p.col⟩
+      let pin := P916.ctxs.any fun k => !(sDoubleQuoted (p.currentIndent + 1).toNat k q).isEmpty
+      let cl := (List.range (p.col + 2)).all fun n => P916.ctxs.all fun k => (sDoubleQuoted n k q).all fun y => !markerIn q y
+      let k := match scanNextToken_dispatchContent (adOf p) '"' with | .error e => e.ctorIdx | .ok _ => 99
+      let (a, b, c, d) := t.site
+      t := { t with site := (a + (k == 14 && cl && P916.reads 0 p).toNat, b + (k == 14 && !cl).toNat, c + (k == 20 && pin).toNat, d + (k == 20 && !pin).toNat) }
+      if m && P868B.owedB i s then
+        let b := (if !pin && t.bad.1.isNone then some i else t.bad.1, if !cl && t.bad.2.isNone then some i else t.bad.2)
+        t := { t with land := t.land + 1, pinned := t.pinned + pin.toNat, tidy := t.tidy + cl.toNat, bad := b }
+      else
+        t := { t with out := t.out + 1, outPin := t.outPin + (!pin).toNat, outClean := t.outClean + (!cl).toNat }
+    | _ => pure ()
+  return t
+def nA : Need := named.foldl need {}
+def nF : Need := P913.fuel.foldl need {}
+def nS : Need := (P913.sweep starts words 3).foldl need {}
+end P923
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
@@ -57471,6 +57618,12 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P916 D directed: an alias behind a property (18 inputs, 6 landings behind the twin, all in block with the property on the line before: the grammar gives an alias no property on its line or inside flow) and, behind a property inside flow, 60 nodes and every concatenation of ≤ 2 of the 17 words in 9 closed frames: 3159 inputs, 695 members, 15961 states, the twin at 4969; no row fails; flow + property landings 36, 27, 73, 140, 0, 0, 0, 45, 45, 270" (P916.holds P916.tD && P916.shape P916.tD == ((3159, 695, 15961, 4969), [[0, 0, 0, 36], [0, 0, 0, 27], [5, 397, 0, 73], [1, 324, 1, 140], [0, 12, 6, 0], [0, 0, 0, 0], [0, 0, 0, 0], [381, 181, 0, 45], [308, 9, 0, 45], [8, 466, 0, 270]], [216, 207, 16, 0, 16, 243, 234, 1873, 1209, 232]))
   check state "P916 E the extent rows `anchorEnd`, `tagEnd` (`TagExtent`), `aliasEnd` by their text, on the fuel, named, sweep and directed populations: none fails at a member's state where the twin holds (520 + 1524 + 475 anchors, 646 + 1434 + 466 tags, 44 + 598 + 18 aliases); off the premises `tagEnd` fails 67, 1414 and 54 times, where `tag` never does" ((P916.extents P916.fuel, P916.extents P916.named, P916.extents (P913.sweep P916.starts P916.words 3), P916.extents (P916.aliasProp ++ P916.flowProp)) == ([(2, 0, 3), (3, 0, 0), (2, 0, 2)], [(520, 0, 121), (646, 0, 67), (44, 0, 121)], [(1524, 0, 879), (1434, 0, 1414), (598, 0, 879)], [(475, 0, 34), (466, 0, 54), (18, 0, 34)]))
   check state "P916 T item 910's lists (its sweep, its tag, block scalar and directive rows): 16065 inputs, 3660 members, 86188 states, the twin at 21362; no row of the table fails; the extent rows land 3056, 60 and 854 times and fail at none" (P916.holds P916.tT && P916.shape P916.tT == ((16065, 3660, 86188, 21362), [[1, 0, 0, 0], [280, 0, 37, 0], [2860, 193, 3, 0], [46, 7, 7, 0], [673, 177, 4, 0], [33, 0, 4, 0], [5, 0, 0, 0], [257, 19, 3, 0], [216, 10, 3, 0], [2707, 108, 2519, 135]], [0, 0, 0, 0, 4, 4, 0, 4526, 4499, 4]) && P916.extents (P910.sweep ++ P910.tagRows ++ P910.blockScalarRows ++ P910.directiveRows) == [(3056, 0, 0), (60, 0, 0), (854, 0, 467)])
+  check state "P923 F nine double-quoted sites by their text, item 913's fuel rows: 23 inputs, 9 members, 59 states, 17 quotes, the replay agrees with the dispatch's constructor at each; raises at sites C294 5, C331 1, C81 1, none at a member's state; the fuel's arm C291 at none" (P923.shape P923.tF == ((23, 9, 59, 17, 0), [0, 5, 1, 1, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]))
+  check state "P923 A 82 double-quoted texts (item 913's 56 and 26 continuation lines) in its 62 frames: 5084 inputs, 2904 members, 19056 states, 4922 quotes, the replay agrees at each; every one of the nine sites raised (237, 48, 302, 180, 122, 184, 81, 237, 175), the fuel's arm at none; none at a member's state, twin or not: no site's statement refuted. THE ROUTE: where the mirror reads a double-quoted scalar from the landing (any n ≤ col + 1, any context) sites C294, C331, C81, C100, C351 never raise; C315 raises at 120, C340 at 180 (`---` at column 0 inside the quotes), C317 at 73, C343 at 213; at n = currentIndent + 1 C317 and C343 at none, C315 at 74 and C340 at 111" (P923.shape P923.tA == ((5084, 2904, 19056, 4922, 0), [0, 237, 48, 302, 180, 122, 184, 81, 237, 175], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 120, 180, 73, 213, 0], [0, 0, 0, 0, 0, 74, 111, 0, 0, 0]) && P923.tA.read == [none, none, none, none, none, some "\"a\\\n--- b\"", some "\"a\n--- b\"", some "- \"a\\\n...\"", some "- \"a\n...\"", none])
+  check state "P923 S every concatenation of ≤ 3 of 10 words (the quote, a backslash, a break with and without a space, both markers, a control) behind 6 starts: 6666 inputs, 3110 members, 20264 states, 929 quotes, the replay agrees at each; none of the raises at a member's state; C343 raised where the mirror reads at 5 (`- \"\\n\"`)" (P923.shape P923.tS == ((6666, 3110, 20264, 929, 0), [0, 507, 60, 6, 0, 0, 12, 5, 81, 120], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 5, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]))
+  check state "P923 N F what the continuation line's sites would need, by its text, item 913's fuel rows: at the 9 landings on a double quote of members' states where the twin holds, `QuoteReadingAt`'s reading (n = currentIndent + 1) exists at 9 and `NoMarkerInQuote`'s clause holds at 9; off those premises 8 landings, the pinned reading missing at 7" (P923.nF == { land := 9, pinned := 9, tidy := 9, out := 8, outPin := 7, outClean := 0 })
+  check state "P923 N A the same, the 82 texts in 62 frames: 2828 landings behind the premises, the pinned reading at 2828 and no marker inside any reading at 2828: neither refuted; OFF the premises 2094 landings, the pinned reading missing at 1626 and a marker inside a reading at 300: both fail off them. THE SITES behind them: 14 raised at none of the landings where the mirror reads and no reading has a marker inside, at 300 where one has; 20 raised at none where the pinned reading exists, at 318 where it does not" (P923.nA == { land := 2828, pinned := 2828, tidy := 2828, out := 2094, outPin := 1626, outClean := 300, site := (0, 300, 0, 318) })
+  check state "P923 N S the same, the sweep: 60 landings behind the premises, both hold at 60; off them 869, the pinned reading missing at 809; 20 raised at none where the pinned reading exists, at 86 where it does not" (P923.nS == { land := 60, pinned := 60, tidy := 60, out := 869, outPin := 809, outClean := 0, site := (0, 0, 0, 86) })
   -- item 915: `ColonAtIndent` at every scan state; the counts are (inputs, scanned, parsed, states, fails; first disjunct alone, second alone, both; implicit key: empty, flow, behind a property, alias, quoted, plain)
   check state "P915 S 34 named inputs, to the end and stopped at fuel 0, 1 and 2: 186, 34, 65 and 91 states, none fails" (P915.tally P915.small == [34, 30, 29, 186, 0, 3, 21, 7, 7, 15, 1, 0, 0, 5] && P915.tally P915.small (some 0) == [34, 0, 0, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] && P915.tally P915.small (some 1) == [34, 3, 3, 65, 0, 0, 0, 5, 5, 0, 0, 0, 0, 0] && P915.tally P915.small (some 2) == [34, 6, 6, 91, 0, 0, 4, 7, 7, 0, 0, 0, 0, 4])
   check state "P915 G 61 keys (flow, nested, over lines, `?`, behind a property on the line and the line before, alias, quoted) behind 24 fronts, 3 separations, 11 ends: 48312 inputs, 24650 scanned, 478269 states, none fails; 20333 `:` behind a flow key" (P915.tally P915.grid == [48312, 24650, 24615, 478269, 0, 7659, 73845, 939, 929, 20333, 6654, 66, 1386, 45416])
