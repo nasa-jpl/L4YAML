@@ -68566,8 +68566,6 @@ G2: behind a property the start is the one the state in front already had.  G3: 
 **Gates.**  On the base `143e8308`.  `lake build` exit 0, 2948 jobs, 116 warning lines; `adversarialinstantiation` 65911 / 65911; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358; `run-all-tests` exit 0; `check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard`, `check-scripts-lean`, `check-hygiene`, `dead-census -- --check` green.  `declaredGaps` reserves 910.  Axiom census (`#print axioms`): `sideContentNode` the standard three; `contentStay_of_frames0` the standard three and `native_decide` call sites of the scalar and structure production lemmas, as before the item.
 
 **NEXT — item 914: what is left of `SideContentRest`, PRICED only.**  Its residue right of the level, item 874's second family (`a: b⏎&x !t c: d`) and any other stop: accepted stops against refusals by class on populations with `&`, `!`, `*` together, dedents and tabs; what the fold has at each; a flip; the lines to a premise-free payer `sideContentRest`.  Report before proof.
-||||||| 143e8308
-
 
 ### Item 913 (2026-12-24)
 
