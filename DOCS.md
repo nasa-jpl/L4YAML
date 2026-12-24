@@ -67824,7 +67824,7 @@ In `cursor_alias` facts 2 and 3 are premises indexed by what the grammar reads t
 | 2, `P898` A1 to A4 | 50 | | rule 2, committed before the proof | measured |
 | 3, `blockEntry` | 0 | 0 | not started | |
 
-Proof modules 570 lines, rows 113, two import lines; with this log and the gaps, 767 lines added against the stop of 1,500.
+Proof modules 570 lines, rows 113, two import lines; with this log and the gaps, 768 lines added against the stop of 1,500.
 
 **The 15 open `here` leaves, re-priced.**
 
