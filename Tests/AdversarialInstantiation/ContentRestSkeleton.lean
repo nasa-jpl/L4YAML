@@ -27,7 +27,9 @@ def Right (sc p : ScannerState) (c : Char) : Prop :=
   p.currentIndent < (p.col : Int) ∧ ¬ StayBody sc p c ∧ ¬ PropDup sc p c ∧
     ¬ (PropOpen p ∧ sc.allowDirectives = false)
 
-/-- The ten classes of step the side has left: each field says its class is at no step. -/
+/-- The ten classes of step the side has left: each field says its class is at no step.  Three are
+false at accepted inputs (`noRealPrev`, `alias`, `full`; the guards below), so `Classes` holds of no
+such input. -/
 structure Classes (input : String) : Prop where
   stayProp : ∀ sc s' p c, At input sc s' p c → Right sc p c → StayProp sc → False
   underRun : ∀ sc s' p c, At input sc s' p c → Right sc p c →
@@ -46,7 +48,7 @@ structure Classes (input : String) : Prop where
   noLevel : ∀ sc s' p c, At input sc s' p c → (p.col : Int) ≤ p.currentIndent →
     (p.indents.any fun e => e.column == (p.col : Int)) = false → False
 
-/-- The skeleton: the side is its classes.  `Classes.noRealPrev` is false at accepted inputs (below). -/
+/-- The skeleton: the side is its classes, a reduction whose hypotheses are not all true. -/
 lemma sides_of_classes {input : String} (K : Classes input) : SideContentRest input := by
   intro sc s' p c B h0' h_pre hG hb h_c h_nl hO
   have A : At input sc s' p c := ⟨B, h0', h_pre, hG, hb, h_c, h_nl⟩
@@ -91,5 +93,39 @@ def crossed : List String :=
 #guard (P914.hist (P917.pop 3)).map (fun e => (e.1, e.2.1)) ==
   [(("right: run-full", 2), 135), (("left: no-real-prev", 0), 41), (("left: no-real-prev", 2), 24)]
 #guard (P914.hist (P914.pop2 3 ++ P914.pop 3)).isEmpty
+
+/-- Accepted and parsed; the side stops right of the level at the key of the mapping that owns the
+run: an alias key (`Classes.alias`), a third property (`Classes.full`). -/
+def owned : List (String × String) :=
+  [("a: &x\n  !t\n  *x : c", "right: alias-behind-run"), ("- &x\n  !t\n  *x : c", "right: alias-behind-run"),
+   ("a: &x !t\n  *x : c", "right: alias-behind-run"), ("a: &x\n  !t\n  &y b: c", "right: run-full"),
+   ("- &x\n  !t\n  &y b: c", "right: run-full"), ("a: &x !t\n  &y b: c", "right: run-full")]
+#guard owned.all fun (r, w) => P869.cls r == 0 && (P914.rows r).map (·.2.2) == [w]
+
+def sp (n : Nat) : String := String.ofList (List.replicate n ' ')
+/-- (opener, the column right of its levels, the open levels' columns). -/
+def openers : List (String × Nat × List Nat) :=
+  [("a: ", 2, [0]), ("- ", 2, [0]), ("? ", 2, [0]), ("a:\n  b: ", 4, [0, 2]), ("- a: ", 4, [0, 2]),
+   ("a:\n  - ", 4, [0, 2]), ("a:\n  b:\n    c: ", 6, [0, 2, 4]), ("- - ", 4, [0, 2]), ("a:\n  ? ", 4, [0, 2]),
+   ("- ? ", 4, [0, 2]), ("a:\n  b:\n    - ", 6, [0, 2, 4])]
+/-- Property runs of one to three, crossing no, one or two lines at column `i`. -/
+def runs (i : Nat) : List String :=
+  let nl := "\n" ++ sp i
+  ["&x" ++ nl ++ "!t", "!t" ++ nl ++ "&x", "&x" ++ nl ++ "!t" ++ nl ++ "&y", "&x !t" ++ nl ++ "&y",
+   "&x" ++ nl ++ "!t &y", "&x" ++ nl ++ nl ++ "!t", "&x # c" ++ nl ++ "!t", "!" ++ nl ++ "!", "&x" ++ nl ++ "&y",
+   "&x", "&x !t", "&x" ++ nl ++ "!t ", "&x" ++ "\n" ++ sp (i + 1) ++ "!t", "&x" ++ "\n" ++ sp (i - 1) ++ "!t"]
+def landings : List String :=
+  ["b", "b: c", "*x : c", "*x", "\"b\": c", "'b'", "[b]: c", "[b]", "{b: c}", "&y b: c", "!u b", "&y", "!u",
+   "- b", "? b", "|\n b", "b:\n  c", "&y\n!u b: c", ": c", "b c: d", "... ", "--- b", "# c\nb: d", "\nb: c"]
+/-- Each landing at each open level's column and right of them, behind each run behind each opener. -/
+def pop2 : List String :=
+  openers.flatMap fun (o, i, ds) => (runs i).flatMap fun r =>
+    (ds ++ [i]).flatMap fun d => landings.map fun l => o ++ r ++ "\n" ++ sp d ++ l
+
+#guard pop2.length == 10752
+#guard (pop2.filter (P869.cls · == 0)).length == 3594
+#guard (P914.hist pop2).map (fun e => (e.1, e.2.1)) ==
+  [(("left: no-real-prev", 0), 602), (("left: no-real-prev", 2), 595), (("right: alias-behind-run", 0), 99),
+   (("right: run-full", 0), 77), (("right: run-full", 2), 2480)]
 
 end Tests.AdversarialInstantiation.P918
