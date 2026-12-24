@@ -48,6 +48,7 @@ public import L4YAML.Proofs.Serialization.ParseCheckFrom
 public import L4YAML.Proofs.Parser.TokenGrammar
 public import L4YAML.Proofs.Serialization.TokenEvents
 public import Tests.VerifiedResult
+public import Tests.TraceEnum
 
 @[expose] public section Blanket
 
@@ -55925,6 +55926,66 @@ def h1 : Bool := hereOnly.all fun (k, i) => (match scan i with | .error e => e.c
 /-- the same characters inside another production: scanned, so the leaf reads the cursor and not the characters -/
 def h2 : Bool := ["'\\q'", "\\q", "#\\q", "a@b", "'@a'", "a | b", "'... a'", "a&", "a!<>", "|\n \\q @a & !<>"].all fun i => (scan i).isOk && (parseYaml i).isOk
 end P895
+
+/-! ## P899: `trailingContentAfterDocEnd`, the scanner's constructor 15, at a member (item 899)
+
+`scanDocumentEnd` is its one raise site on `scan`'s path: a `...` at column 0 in front of a blank, outside flow and with
+no directive pending, whose line holds, behind its blanks, a character that is neither `#` nor a break.  The instances
+run before the proof of `scans.15`; a member among the refused inputs is a discrepancy, not a row to prove around.  The
+membership side is the grammar's mirror (`Tests.TraceEnum.traces`), a search and no proof. -/
+namespace P899
+open L4YAML L4YAML.Scanner
+def refusal (i : String) : Option Nat := match scan i with | .error e => some e.ctorIdx | .ok _ => none
+/-- the mirror finds no trace -/
+def noTrace (i : String) : Bool := (Tests.TraceEnum.traces i).isEmpty
+def blank (c : Char) : Bool := c == ' ' || c == '\t'
+/-- the `...` at a line start (the input's start, behind its byte order mark or a break) in front of a blank whose line
+holds, behind its blanks, a character that is neither `#` nor a break: read off the characters, not off the scanner -/
+def tails (i : String) : Nat :=
+  let rec go : List Char → Bool → Nat
+    | [], _ => 0
+    | c :: r, st =>
+      let bad := st && c == '.' && ['.', '.'].isPrefixOf r && ((r.drop 2).head?.map blank).getD false &&
+        (((r.drop 2).dropWhile blank).head?.map fun z => z != '#' && z != '\n' && z != '\r').getD false
+      (if bad then 1 else 0) + go r (c == '\n' || c == '\r')
+  go (match i.toList with | '\uFEFF' :: r => r | l => l) true
+/-- every shape found to reach the raise site: the marker at the start, behind a byte order mark, a comment, blank lines,
+a break of each kind, a node of each kind, a `---`, an earlier `...`, a directive's document, a block scalar's header or
+body; the trailing character of each kind, behind one blank or several, a second marker behind it -/
+def raised : List String := ["... a", "...\ta", "...  a", "... \t a", "...\t\t!", "... a\n", "... a\r\n", "... a #c", "... ...", "... ---",
+  "... -", "... [", "... ]", "... ,", "... :", "... !", "... &a", "... *a", "... \"", "... \\", "... %YAML", "... \uFEFF", "... é",
+  "\uFEFF... a", "#c\n... a", "\n\n... a", "a\n... b", "a\r\n... b", "a\r... b", "a #c\n... b", "---\n... a", "--- a\n... b\n--- c",
+  "...\n... a", "a\n...\n... b", "... a\n...", "... a\n[", "[a]\n... b", "- a\n... b", "- \n... b", "a: b\n... c", "a:\n... b",
+  "? a\n... b", "&a\n... b", "!t\n... b", "'a'\n... b", "|\n a\n... b", "|\n... a", ">\n a\n... b", "%YAML 1.2\n---\n... a"]
+/-- the neighbours that do not reach it: the empty input; the marker alone, at the end, in front of a break of each kind,
+a blank, a comment; not a marker (glued, indented, off the line start, in a comment, behind a second byte order mark);
+inside flow, inside a quoted scalar, behind a directive -/
+def spared : List (String × Option Nat) := [("", none), ("...", none), ("...\n", none), ("...\r", none), ("...\r\na", none), ("... ", none),
+  ("...\t\n", none), ("... #", none), ("... #c", none), ("a\n...", none), ("a\n... #c\nb", none), ("...\n...\n", none), ("---\n...\n", none),
+  ("\uFEFF...", none), ("...a", none), ("....", none), (" ... a", none), ("a\n ... b", none), ("a ... b", none), ("- ... a", none),
+  ("#... a", none), ("--- ...", none), ("[\n... a]", some 21), ("[a,\n... b]", some 21), ("{a:\n... b}", some 21), ("[a\n... b", some 21),
+  ("'\n... a'", some 14), ("\"a\n... b\"", some 14), ("%YAML 1.2\n... a", some 13), ("%YAML 1.2\n...", some 13),
+  ("\uFEFF\uFEFF... a", some 1), ("a\uFEFF... b", some 1), ("a\n\uFEFF... b", some 36)]
+/-- `ScansAt 15` on the shapes: refused with 15, the trailing character is in the text, and no trace -/
+def r1 : Bool := raised.all fun i => refusal i == some 15 && tails i ≥ 1 && noTrace i
+/-- the neighbours: each scanned or refused as listed, none with 15; the scanned ones have a trace -/
+def r2 : Bool := spared.all fun (i, k) => refusal i == k && (k.isSome || !noTrace i)
+def strs (alpha : List Char) : Nat → List (List Char)
+  | 0 => [[]]
+  | n + 1 => (strs alpha n).flatMap fun s => alpha.map (· :: s)
+def cat (ws : List String) : Nat → List String
+  | 0 => [""]
+  | n + 1 => (cat ws n).flatMap fun w => ws.map (w ++ ·)
+/-- over rows: those refused with 15, and among them those with no trailing character in the text or with a trace -/
+def tally (rows : List String) : Nat × Nat := rows.foldl (fun t i =>
+  if refusal i == some 15 then (t.1 + 1, t.2 + (if tails i ≥ 1 && noTrace i then 0 else 1)) else t) (0, 0)
+/-- every string of length ≤ 6 over `. a#⏎` -/
+def r3 : Nat × Nat := tally ((List.range 7).flatMap fun n => (strs ['.', ' ', 'a', '#', '\n'] n).map String.ofList)
+/-- every concatenation of ≤ 4 words: markers, blanks, breaks of each kind, a byte order mark, indicators, a directive -/
+def r4 : Nat × Nat := tally ((List.range 5).flatMap (cat ["...", "---", " ", "\t", "a", "#", "\n", "\r\n", "\uFEFF", "- ", "[", "%YAML 1.2\n"]))
+/-- items 842's and 855's alphabets and item 895's marker inputs -/
+def r5 : Nat × Nat := tally (P895.marks ++ P895.cut ++ (List.range 4).flatMap fun n => P842.cat n ++ P855.cat2 n)
+end P899
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
@@ -56002,6 +56063,11 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P895 H1 `HereStop`'s eleven constructors: refused with it, no member" P895.h1
   check state "P895 H2 their characters inside another production: scanned and parsed" P895.h2
   check state "P895 F3 every concatenation of ≤ 3 words of the two alphabets: the same" P895.f3
+  check state "P899 R1 49 inputs that reach `scanDocumentEnd`'s raise: refused with constructor 15, the trailing character in the text, no trace" P899.r1
+  check state "P899 R2 33 neighbours (the empty input, the marker alone, at the end, before a break, a blank, a comment, glued, indented, inside flow, in a quoted scalar, behind a directive): none refused with 15" P899.r2
+  check state "P899 R3 every string of length ≤ 6 over `. a#⏎`: no string refused with 15 has a trace" (P899.r3.2 == 0 && P899.r3.1 > 0)
+  check state "P899 R4 every concatenation of ≤ 4 of 12 words: the same" (P899.r4.2 == 0 && P899.r4.1 > 0)
+  check state "P899 R5 items 842's and 855's alphabets, item 895's marker inputs: the same" (P899.r5.2 == 0 && P899.r5.1 > 0)
   check state "P877 G1 each of the four arms fires and leaves the replayed stack, depths 0 to 3" P877.g1
   check state "P877 G2 the arms off the scan: a close at level 0 and a mismatched close keep the replay" P877.g2
   check state "P877 G3 the bare step is false off the scan: a saved key whose second slot is the `[` loses the open at `:`; `FlowInv` refuses that state" P877.g3
