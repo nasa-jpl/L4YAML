@@ -1,0 +1,24 @@
+{
+ "item": 902,
+ "tag": "KEYOWED-ALIAS",
+ "rev": "e48542dc",
+ "file": "L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean",
+ "target": "L4YAML",
+ "log": "scratch/902-flip-key-owed.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "patches": [
+  {
+   "name": "KEYOWED",
+   "old": [
+    "  c = '*' ∨ c = '|' ∨ c = '>' ∨",
+    "    (¬ SavedBody s_prep s' c ∧ (s'.line ≠ s_prep.line ∨"
+   ],
+   "new": [
+    "  c = '|' ∨ c = '>' ∨",
+    "    (¬ SavedBody s_prep s' c ∧ (s'.line ≠ s_prep.line ∨"
+   ],
+   "count": 1
+  }
+ ]
+}
