@@ -58165,6 +58165,87 @@ open P897 in -- the bare step is false off the scan: `inputEnd` past the input, 
 open P897 in -- `inputEnd` short of the input: the step keeps the cursor exact, the invariant is not there
 #guard [("ab", 1), ("a: b", 9)].all fun (i, e) => let s := { raw i with inputEnd := e }
   exact i s && !inv s && match scanNextToken s with | .ok (some t) => exact i t | _ => false
+/-! ## P904: where the directive leaves and `scans.15` are raised (item 904)
+
+A measurement, no lemma: the raise sites of `directiveTrailingContent` (9), `duplicateYamlDirective` (10),
+`directiveWithoutDocument` (13), `invalidTagHandle` (37) on `scan`'s path are all taken from a state whose
+`allowDirectives` is up (the prolog: behind the stream's start or a `...`, directives and comments only);
+`malformedUriEscape` (38) there or at a `!` property; `trailingContentAfterDocEnd` (15) at a `...`;
+`directiveAfterContent` (12) never there.  Membership of the rows is read by `scansweep --at`. -/
+namespace P904
+open L4YAML L4YAML.Scanner
+/-- the state of `scan`'s loop a refusal is raised from, and the refusal -/
+def refusal (i : String) : Option (ScannerState × ScanError) :=
+  match (P893.walk i).getLast?, scan i with
+  | some s, .error e => some (s, e)
+  | _, _ => none
+/-- the call that raises constructor `k` from `s`, each called at the state the scanner calls it at -/
+def site (s : ScannerState) (k : Nat) : String :=
+  let is {α : Type} (r : Except ScanError α) : Bool := match r with | .error e => e.ctorIdx == k | .ok _ => false
+  match scanNextToken_preprocess s with
+  | .ok (some (p, c)) =>
+    if p.col == 0 && atDocumentEnd p && is (scanDocumentEnd p) then "docEnd"
+    else if c == '%' && p.col == 0 && is (scanDirective p) then
+      let a := p.advance
+      let (name, sn) := collectDirectiveNameLoop a "" (p.inputEnd - a.offset)
+      let ws := skipWhitespace sn
+      if !p.allowDirectives then "directive"
+      else if name == "YAML" && is (scanYamlDirective p ws p.currentPos) then "yaml"
+      else if name == "TAG" && is (scanTagDirective p ws p.currentPos) then "tag" else "?"
+    else if is (scanNextToken_checkNoPendingDirectives p) then "pending"
+    else if c == '!' && is (scanNextToken_dispatchContent p c) then "property" else "?"
+  | .ok none => if s.directivesPresent && k == 13 then "end" else "?"
+  | .error _ => "?"
+/-- the character at the column an error of the directive line reports, on the input's line `l` -/
+def charAt (i : String) (l col : Nat) : Option Char := ((i.splitOn "\n")[l]?.bind fun ln => ln.toList[col]?)
+def row (i : String) : Option (Nat × String × Bool × Option Char) :=
+  (refusal i).map fun (s, e) =>
+    let ch := match e with
+      | .directiveTrailingContent l c => charAt i l c
+      | _ => none
+    (e.ctorIdx, site s e.ctorIdx, s.allowDirectives, ch)
+/-- one row per raise site of the directive leaves and of `scans.15`, and of `directiveAfterContent` beside them -/
+def rows : List (String × Nat × String × Bool × Option Char) := [
+  ("%YAML 1.2\n%YAML 1.2\n---", 10, "yaml", true, none), ("%YAML 1.2\n%TAG ! p\n%YAML 1.1\n---", 10, "yaml", true, none),
+  ("%YAML 1.2#c\n---", 9, "yaml", true, some '#'), ("%YAML 1.2 x\n---", 9, "yaml", true, some 'x'),
+  ("%YAML 1.\n---", 9, "yaml", true, none), ("%YAML\n---", 9, "yaml", true, none),
+  ("%TAG ! p x\n---", 9, "tag", true, some 'x'), ("%TAG !a p\n---", 37, "tag", true, none), ("%TAG p\n---", 37, "tag", true, none),
+  ("%TAG ! %zz\n---", 38, "tag", true, none), ("!%zz a", 38, "property", true, none), ("- !a%4 b", 38, "property", false, none),
+  ("%YAML 1.2\n...", 13, "docEnd", true, none), ("%FOO\n...", 13, "docEnd", true, none), ("a\n...\n%TAG ! p\n...", 13, "docEnd", true, none),
+  ("%YAML 1.2\na", 13, "pending", true, none), ("%FOO\n- a", 13, "pending", true, none), ("%TAG ! p\n[", 13, "pending", true, none),
+  ("%YAML 1.2", 13, "end", true, none), ("%FOO\n# c\n", 13, "end", true, none), ("\uFEFF%TAG ! p\n", 13, "end", true, none),
+  ("... a", 15, "docEnd", true, none), ("a\n... b", 15, "docEnd", false, none), ("...\n...\tb", 15, "docEnd", true, none),
+  ("--- a\n...\n... \t!", 15, "docEnd", true, none),
+  ("%YAML 1.2\n---\n%YAML 1.1\n---", 12, "directive", false, none), ("[\n%YAML 1.2\n]", 12, "directive", false, none),
+  ("- a\n%TAG ! p\n---", 12, "directive", false, none)]
+/-- the directive lines and what stands around them: 15 heads, every tail of ≤ 3 over `# %z1.!⏎`, 6 ends -/
+def sweep : List String :=
+  ["%YAML", "%YAML 1.2", "%YAML 1.2\n%YAML", "%TAG", "%TAG !", "%TAG ! p", "%TAG !a! p", "%FOO", "%FOO\n%YAML 1.2", "...\n%YAML 1.2",
+   "a\n...\n%TAG ! p", "--- a\n%YAML", "- a\n%TAG", "\uFEFF%YAML 1.2", "#c\n%TAG ! p"].flatMap fun h =>
+    (P893.upTo ['#', ' ', '%', 'z', '1', '.', '!', '\n'] 3).flatMap fun t =>
+      ["", "\n---", "\n...", "\na", "\n--- a\n...", "\n... a"].map fun e => h ++ t ++ e
+/-- over a set: the refusals per constructor of `ks`, and those that break `ok` -/
+def tally (is : List String) (ks : List Nat) (ok : Nat → String → Bool → Bool) : List Nat × Nat :=
+  is.foldl (fun (a : List Nat × Nat) i => match row i with
+    | some (k, w, p, _) => ((ks.zip a.1).map fun (j, n) => if j == k then n + 1 else n, if ok k w p then a.2 else a.2 + 1)
+    | none => a) (ks.map fun _ => 0, 0)
+/-- where each constructor may be raised: the directive leaves in the prolog, `malformedUriEscape` there or at a
+property, `trailingContentAfterDocEnd` at a `...`, `directiveAfterContent` out of the prolog -/
+def window (k : Nat) (w : String) (prolog : Bool) : Bool :=
+  if k == 9 || k == 10 || k == 37 then prolog && (w == "yaml" || w == "tag")
+  else if k == 13 then prolog && (w == "docEnd" || w == "pending" || w == "end")
+  else if k == 38 then (prolog && w == "tag") || w == "property"
+  else if k == 15 then w == "docEnd"
+  else if k == 12 then !prolog && w == "directive" else true
+end P904
+
+open P904 in -- every site of 9, 10, 13, 37, 38 and 15 on `scan`'s path, by a call of its function at the refused state
+#guard rows.all fun (i, r) => row i == some r
+open P904 in -- at every state of the sweep's walks a pending directive stands in the prolog
+#guard sweep.all fun i => (P893.walk i).all fun s => !s.directivesPresent || s.allowDirectives
+open P904 in -- 52,650 inputs: the refusals with 9, 10, 12, 13, 15, 37, 38, and none outside its window
+#guard sweep.length == 52650 && tally sweep [9, 10, 12, 13, 15, 37, 38] window == ([14022, 882, 3510, 17896, 585, 1776, 4188], 0)
+
 end Tests.AdversarialInstantiation
 
 end Blanket
