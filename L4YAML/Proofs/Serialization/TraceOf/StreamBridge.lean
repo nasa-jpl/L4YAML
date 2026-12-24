@@ -13714,8 +13714,9 @@ lemma keyOpenOwed_of_residue {input : String} {sc s_prep : ScannerState}
 
 /-- **What the fold owes once `K` is `PropColonKey`** (items 658, 681): `FramesKeyGap` at
 `K := PropColonKey`.  The frames behind a `:` are owed only on `ColonOwed`; the key's state is owed
-behind a content step only on `PropOwed` off a property run and on `KeyOwed` elsewhere, behind a base
-close only off `KS`, and behind every other block step. -/
+behind a content step only on `PropOwed` off a property run and on `KeyOwed` elsewhere (item 903: and,
+for a `&` / `!` behind a clear run, on `PropRunOwed`), behind a base close only off `KS`, and behind
+every other block step. -/
 structure FramesColonGap (KR KS : ScannerState → Prop) (input : String) : Prop where
   block : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → s'.flowLevel = 0 →
     Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → PropColonKey ⟨input.toList, 0⟩ sc →
@@ -13732,7 +13733,8 @@ structure FramesColonGap (KR KS : ScannerState → Prop) (input : String) : Prop
         ColonOwed ⟨input.toList, 0⟩ sc s_prep) →
       TFrames0 ⟨input.toList, 0⟩ s') ∧
     ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
-        KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c ∧ (PropLast sc → PropOwed sc s_prep s' c)) →
+        KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c ∧ (PropLast sc → PropOwed sc s_prep s' c) ∧
+          (c = '&' ∨ c = '!' → PropStepClear input sc → PropRunOwed sc s_prep c)) →
       s'.simpleKeyAllowed = false → PropColonKey ⟨input.toList, 0⟩ s') ∧
     ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
         c = '&' ∨ c = '!' → KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c ∧
@@ -13797,7 +13799,16 @@ lemma FramesColonGap.framesKeyGap {KR KS : ScannerState → Prop} {input : Strin
       by_cases hc : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
           ContentStep s_prep s' c →
           KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c ∧ (PropLast sc → PropOwed sc s_prep s' c)
-      · exact h_k hc ha
+      · by_cases hr : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
+            ContentStep s_prep s' c → c = '&' ∨ c = '!' → PropStepClear input sc → PropRunOwed sc s_prep c
+        · exact h_k (fun s_prep c hp hcs => ⟨(hc _ _ hp hcs).1, (hc _ _ hp hcs).2, hr _ _ hp hcs⟩) ha
+        · obtain ⟨s_prep, hr⟩ := Classical.not_forall.mp hr
+          obtain ⟨c, hr⟩ := Classical.not_forall.mp hr
+          obtain ⟨hp, hr⟩ := Classical.not_imp.mp hr
+          obtain ⟨hcs, hr⟩ := Classical.not_imp.mp hr
+          obtain ⟨hch, hr⟩ := Classical.not_imp.mp hr
+          obtain ⟨hcl, hr⟩ := Classical.not_imp.mp hr
+          exact .inl ((propKey_of_propKey hT (hPK hcl) h0 hp hcs h_ok hch).resolve_right hr)
       · obtain ⟨s_prep, hc⟩ := Classical.not_forall.mp hc
         obtain ⟨c, hc⟩ := Classical.not_forall.mp hc
         obtain ⟨hp, hc⟩ := Classical.not_imp.mp hc
@@ -14115,12 +14126,15 @@ no key before it on its line. -/
     IndicatorStep s_prep s' ':' → ¬ (NodeLast sc ∧ ¬ StayResidue ⟨input.toList, 0⟩ sc s_prep ':') →
     ¬ ColonOwedRest ⟨input.toList, 0⟩ sc s_prep
 
-/-- The key's state behind a content step that is `KeyOwed` (and `PropOwed` behind a property). -/
+/-- The key's state behind a content step that is `KeyOwed` (and `PropOwed` behind a property).
+Narrowed by item 903: a `&` / `!` step behind a clear property run is owed only on `PropRunOwed`; off
+it the fold's `propKey_of_propKey` pays (`! &x : b`, accepted, refuted the earlier text). -/
 @[expose] def SideKey (input : String) : Prop :=
   ∀ sc s' s_prep c, BaseStep input sc s' → s'.flowLevel = 0 →
     scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
     s'.simpleKeyAllowed = false →
     KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c → (PropLast sc → PropOwed sc s_prep s' c) →
+    (c = '&' ∨ c = '!' → PropStepClear input sc → PropRunOwed sc s_prep c) →
     PropColonKey ⟨input.toList, 0⟩ s'
 
 /-- The key's state behind a base step that is no content's. -/
@@ -14325,8 +14339,8 @@ lemma framesColonGap_of_sides {input : String} (S : TraceSides input) :
     · by_cases hcs : ∃ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) ∧
           ContentStep s_prep s' c
       · obtain ⟨s_prep, c, hp, hcs⟩ := hcs
-        obtain ⟨h1, h2⟩ := hkk _ _ hp hcs
-        exact S.key _ _ _ _ B h0' hp hcs ha h1 h2
+        obtain ⟨h1, h2, h3⟩ := hkk _ _ hp hcs
+        exact S.key _ _ _ _ B h0' hp hcs ha h1 h2 h3
       · exact S.keyStay _ _ B h0' (fun s_prep c hp h => hcs ⟨s_prep, c, hp, h⟩) ha
   flowOpen := fun sc s' h_ok h0 h1 hD hT hK path => by
     have B : BaseStep input sc s' := ⟨h_ok, h0, path, hD, hT, hK⟩

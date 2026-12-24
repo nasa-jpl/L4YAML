@@ -38960,7 +38960,7 @@ lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) fals
     fun sc s' p B h0' hp hg hin h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
     fun sc s' p B h0' hp hg hin h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
     fun sc s' p B h0' hp hg hin _ h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
-    fun sc s' p c B h0' hp hcs ha hko hpo => (blk B h0').1.2 (fun p' c' hp' _ => ?_) ha,
+    fun sc s' p c B h0' hp hcs ha hko hpo _ => (blk B h0').1.2 (fun p' c' hp' _ => ?_) ha,
     fun sc s' B h0' hn ha => (blk B h0').1.2 (fun p c hp hcs => absurd hcs (hn p c hp)) ha,
     fun sc s' B h0' _ => sideAheadValue input sc s' B h0' ‹_›, fun sc s' B h0' _ => sideAheadSeq input sc s' B h0' ‹_›,
     fun sc s' B h0' _ _ => (blk B h0').2, fun sc s' B h1 _ => opn B h1, fun sc s' B h1 _ => opn B h1, fun sc s' B h1 _ _ => opn B h1, fun sc s' B h1 _ _ => opn B h1,
@@ -59210,6 +59210,8 @@ def rowsP (r : String) : List ((Char × String × String × Bool) × Bool) := Id
       s := t
     | _ => fuel := 0
   return out
+/-- the rows of `SideKey`'s text as item 903 narrows it: no row behind a clear run -/
+def rowsN (r : String) : List (Char × String × String × Bool) := ((rowsP r).filter (!·.2)).map (·.1)
 /-- prefixes ending in a property run, bare and anchored -/
 def propPrefixes : List String :=
   ["", "! ", "&x ", "- ! ", "- &x ", "? ! ", "a: ! ", "! &x ", "&a a: b\n! ", "&a a: b\n- &x "]
@@ -59282,7 +59284,8 @@ end P903
   [((true, "right, white run"), 137), ((false, "right, white run"), 693), ((true, "break, no key allowed"), 72),
     ((false, "at or left"), 30), ((false, "break, no key allowed"), 7), ((false, "map column"), 4)]
 -- two properties on one line (the earlier "no owed row has a key `:` next" was the populations' artifact:
--- none carried `&` and `!` together): six accepted stops of `SideKey`'s text, the second property behind a clear run
+-- none carried `&` and `!` together): six accepted stops of `SideKey`'s text before item 903's narrowing,
+-- the second property behind a clear run; the narrowed text asks nothing there (`rowsN`)
 #guard ["! &x : b", "&x ! : b", "- ! &x : b", "- &x ! : b", "? ! &x : b", "- !  &x  : b"].all fun r =>
   P737.parses r && P903.rowsP r == [(('&', "right, no key allowed", "KEY COLON", true), true)]
 -- the twins: refused at the `:`, no `:` next, nothing owed
@@ -59304,6 +59307,12 @@ end P903
   (true, [(('&', "map column", "KEY COLON", true), false)])
 #guard (P737.parses "a: ! \n! :", P903.rowsP "a: ! \n! :") =
   (true, [(('&', "right, white run", "no `:` next", false), false), (('&', "map column", "KEY COLON", true), false)])
+-- the narrowed text: the six clear, the two across a line are its STOPS at accepted inputs
+#guard ["! &x : b", "&x ! : b", "- ! &x : b", "- &x ! : b", "? ! &x : b", "- !  &x  : b", "&a a: b\n! &a :"].all
+  fun r => (P903.rowsN r).isEmpty
+#guard ["? ! \n! :", "a: ! \n! :"].all fun r =>
+  P737.parses r && (P903.rowsN r).any fun x => x.2.2.1 == "KEY COLON"
+#guard ((P903.popP 3).filter fun r => (P903.rowsN r).any fun x => x.2.2.1 == "KEY COLON").isEmpty
 -- (strings, accepted, owed rows with a key `:` next, at accepted strings, behind a clear run, not)
 #guard P903.tallyP (P903.popP 3) = (8000, 3457, 23, 16, 23, 0)
 #guard P903.stopsP (P903.popP 3) =

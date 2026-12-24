@@ -21,6 +21,10 @@ token and the `:`'s line; items 820, 822, 827, 829: `colonRest` by `ColonOwed`'s
 on a pending `?`, on a line start and on no key), so `sides` grows; the split is proved
 inside `framesColonGap_of_sides`, which stays the closing lemma.  Item 831 pays `keyStay` whole, with no
 split: `open` 8 → 7.
+
+A side's text may narrow with no payer (items 838, 902, 903).  Item 903: `key` is asked of a `&` / `!`
+step behind a clear property run only on `PropRunOwed`; `! &x : b` parses and refuted the text without
+it.  `key` stays open: `? ! ⏎! :` and `a: ! ⏎! :` parse and stop it across a line.
 -/
 
 namespace L4YAML.Tests.Guards.TraceSidesCensus
