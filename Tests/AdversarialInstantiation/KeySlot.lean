@@ -1,9 +1,9 @@
 module
 
 public import L4YAML.Parser.Composition
-public import L4YAML.Proofs.Scanner.StepFacts
+public import L4YAML.Proofs.Scanner.KeySlot
 public meta import L4YAML.Parser.Composition
-public meta import L4YAML.Proofs.Scanner.StepFacts
+public meta import L4YAML.Proofs.Scanner.KeySlot
 
 /-!
 # Item 915: `ColonAtIndent` at every state of a scan, by its text
@@ -17,6 +17,7 @@ statement's own instance, with no twin.  A search over populations, not a proof.
 namespace Tests.AdversarialInstantiation.P915
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Proofs.StepFacts
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (scanSeed)
+open L4YAML.Proofs.KeySlot (Past SlotOf KeySlot)
 
 /-- the states behind at most `fuel` steps, and whether the scan ended without a refusal -/
 def walk (i : String) (fuel : Nat := (i.utf8ByteSize + 1) * 4) : List ScannerState × Bool := Id.run do
@@ -131,22 +132,6 @@ def bare (rs : List String) : List (Nat × Nat) := (List.range 3).map fun n =>
   (ss.length, (ss.filter fun s => match scanNextToken s with | .ok (some t) => !decide (ColonAtIndent t) | _ => false).length)
 
 /-! ### The missing invariant, stated and tested, not proved -/
-
-/-- Strictly in front, by line and column. -/
-def Past (p q : YamlPos) : Prop := p.line < q.line ∨ p.line = q.line ∧ p.col < q.col
-
-/-- What stands behind the two slots reserved for `k`: the token at `k`'s own position, no `?`, then only tokens
-strictly behind it, up to the cursor's line; before that token is there, the cursor itself is at `k`. -/
-def SlotOf (s : ScannerState) (k : SimpleKeyState) : Prop :=
-  match s.tokens.toList.drop (k.tokenIndex + 2) with
-  | [] => s.currentPos = k.pos
-  | t :: ts => t.pos = k.pos ∧ t.val ≠ .key ∧ Past k.pos s.currentPos ∧
-      ∀ u ∈ ts, Past k.pos u.pos ∧ u.pos.line ≤ s.line
-
-/-- The saved key's slot, unless the next preprocessing saves again, and each stacked key's. -/
-def KeySlot (s : ScannerState) : Prop :=
-  (s.simpleKey.possible = true → SlotOf s s.simpleKey ∨ s.simpleKeyAllowed = true ∧ s.inFlow = false) ∧
-    ∀ k ∈ s.simpleKeyStack.toList, k.possible = true → SlotOf s k
 
 instance (p q : YamlPos) : Decidable (Past p q) := by unfold Past; infer_instance
 instance (s : ScannerState) (k : SimpleKeyState) : Decidable (SlotOf s k) := by unfold SlotOf; split <;> infer_instance

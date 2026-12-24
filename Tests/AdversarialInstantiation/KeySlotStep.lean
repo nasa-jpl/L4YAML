@@ -8,7 +8,7 @@ public meta import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 /-!
 # Item 919: the form of `KeySlot` a step carries, by its text
 
-`P915.KeySlot` is the conclusion along a scan.  A step does not keep it from an arbitrary state; what a step keeps is
+`KeySlot` is the conclusion along a scan.  A step does not keep it from an arbitrary state; what a step keeps is
 `Kept`, through `Ready` behind preprocessing.  A search over populations and hand-built states, not a proof.
 -/
 
@@ -18,21 +18,8 @@ namespace Tests.AdversarialInstantiation.P919
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Proofs.StepFacts
 open L4YAML.Proofs.ScalarWalkColFloor (LiveKeyTop KeyFollower)
 open L4YAML.Proofs.ScannerPlainScalarValid (AllKeysPlaceholderInv)
-open Tests.AdversarialInstantiation.P915 (Past SlotOf KeySlot walk worse)
-
-/-- The slot of `k` with its token there: the cursor has left `k`. -/
-def Filled (s : ScannerState) (k : SimpleKeyState) : Prop := SlotOf s k ∧ k.tokenIndex + 2 < s.tokens.size
-
-/-- What a step keeps: `KeySlot` with the token behind the slots there. -/
-def Kept (s : ScannerState) : Prop :=
-  (s.simpleKey.possible = true → Filled s s.simpleKey ∨ s.simpleKeyAllowed = true ∧ s.inFlow = false) ∧
-    ∀ k ∈ s.simpleKeyStack.toList, k.possible = true → Filled s k
-
-/-- Behind preprocessing: the saved key's slot with no exception, the cursor still at a fresh key, which was allowed. -/
-def Ready (s : ScannerState) : Prop :=
-  (s.simpleKey.possible = true → SlotOf s s.simpleKey ∧
-      (s.simpleKey.tokenIndex + 2 < s.tokens.size ∨ s.simpleKeyAllowed = true)) ∧
-    ∀ k ∈ s.simpleKeyStack.toList, k.possible = true → Filled s k
+open L4YAML.Proofs.KeySlot (Past SlotOf KeySlot Filled Kept Ready)
+open Tests.AdversarialInstantiation.P915 (walk worse)
 
 instance (s : ScannerState) (k : SimpleKeyState) : Decidable (Filled s k) := by unfold Filled; infer_instance
 instance (s : ScannerState) : Decidable (Kept s) := by unfold Kept; infer_instance

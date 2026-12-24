@@ -1,0 +1,326 @@
+/-
+Copyright (c) 2026. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+
+module
+
+public import L4YAML.Proofs.Scanner.StepFacts
+
+@[expose] public section Blanket
+
+/-!
+# What stands behind a saved key's two slots
+
+`saveSimpleKey` reserves two slots at `tokenIndex` and records the cursor.  `SlotOf` says what the tokens behind the
+slots are: the first at the key's own position, the rest strictly behind it.  `KeySlot` is the statement along a scan;
+a step keeps the stronger `Kept`, through `Ready` behind preprocessing.
+
+Every index is a projection of the scanner state (`tokenIndex + 2`, `tokens.size`) or a surface position.
+
+Adversarial rows: `P915`, `P919` in `Tests/AdversarialInstantiation.lean`. -/
+
+namespace L4YAML.Proofs.KeySlot
+
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates L4YAML.Proofs.CouplingBridge L4YAML.Proofs.CursorReplay
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (ScanPrefix scanSeed ContentStep)
+open L4YAML.Proofs.ScannerPlainScalarValid (AllKeysPlaceholderInv)
+
+/-! ### The statements -/
+
+/-- `q` is strictly behind `p` in the text. -/
+def Past (p q : YamlPos) : Prop := p.line < q.line ∨ p.line = q.line ∧ p.col < q.col
+
+/-- What stands behind the two slots reserved for `k`: the token at `k`'s own position, no `?`, then only tokens
+strictly behind it, up to the cursor's line; before that token is there, the cursor itself is at `k`. -/
+def SlotOf (s : ScannerState) (k : SimpleKeyState) : Prop :=
+  match s.tokens.toList.drop (k.tokenIndex + 2) with
+  | [] => s.currentPos = k.pos
+  | t :: ts => t.pos = k.pos ∧ t.val ≠ .key ∧ Past k.pos s.currentPos ∧
+      ∀ u ∈ ts, Past k.pos u.pos ∧ u.pos.line ≤ s.line
+
+/-- The saved key's slot, unless the next preprocessing saves again, and each stacked key's. -/
+def KeySlot (s : ScannerState) : Prop :=
+  (s.simpleKey.possible = true → SlotOf s s.simpleKey ∨ s.simpleKeyAllowed = true ∧ s.inFlow = false) ∧
+    ∀ k ∈ s.simpleKeyStack.toList, k.possible = true → SlotOf s k
+
+/-- The slot of `k` with its token there: the cursor has left `k`. -/
+def Filled (s : ScannerState) (k : SimpleKeyState) : Prop := SlotOf s k ∧ k.tokenIndex + 2 < s.tokens.size
+
+/-- What a step keeps: `KeySlot` with the token behind the slots there. -/
+def Kept (s : ScannerState) : Prop :=
+  (s.simpleKey.possible = true → Filled s s.simpleKey ∨ s.simpleKeyAllowed = true ∧ s.inFlow = false) ∧
+    ∀ k ∈ s.simpleKeyStack.toList, k.possible = true → Filled s k
+
+/-- Behind preprocessing: the saved key's slot with no exception, the cursor still at a fresh key, which was allowed. -/
+def Ready (s : ScannerState) : Prop :=
+  (s.simpleKey.possible = true → SlotOf s s.simpleKey ∧
+      (s.simpleKey.tokenIndex + 2 < s.tokens.size ∨ s.simpleKeyAllowed = true)) ∧
+    ∀ k ∈ s.simpleKeyStack.toList, k.possible = true → Filled s k
+
+lemma Kept.keySlot {s : ScannerState} (h : Kept s) : KeySlot s :=
+  ⟨fun hp => (h.1 hp).imp_left (·.1), fun k hk hp => (h.2 k hk hp).1⟩
+
+lemma kept_seed (input : String) : Kept (scanSeed input) := by
+  have hk : (scanSeed input).simpleKey.possible = false ∧ (scanSeed input).simpleKeyStack = #[] := by
+    unfold scanSeed
+    split
+    · simp only [ScannerState.consumeBOM, ScannerState.advance]
+      repeat' split
+      all_goals exact ⟨rfl, rfl⟩
+    · exact ⟨rfl, rfl⟩
+  refine ⟨fun hp => ?_, fun k hm => ?_⟩
+  · rw [hk.1] at hp; cases hp
+  · rw [hk.2] at hm; cases hm
+
+/-! ### The cursor's order -/
+
+/-- `q` is at `p` or behind it in the text. -/
+def Upto (p q : YamlPos) : Prop := p.line < q.line ∨ p.line = q.line ∧ p.col ≤ q.col
+
+lemma Past.upto {a b c : YamlPos} (h : Past a b) (h' : Upto b c) : Past a c := by
+  unfold Past Upto at *; omega
+
+/-- The cursor of a state is the input's at its offset: `cursor_of_prefix`'s reading, for a state inside a step too. -/
+def At (input : String) (s : ScannerState) : Prop :=
+  ∃ pre rest, input.toList = pre ++ rest ∧ listByteSize pre = s.offset ∧
+    ¬ (pre.getLast? = some '\r' ∧ rest.head? = some '\n') ∧ (pre = [] → rest.head? ≠ some '\uFEFF') ∧
+    s.line = lineBreaks pre ∧ s.col = colOf (stripBOM pre)
+
+lemma at_of_corr {input : String} {s : ScannerState} {sp : SurfPos} (hc : CursorInv s)
+    (hcorr : ScannerSurfCorr s sp) (hi : s.input = input) : At input s := by
+  obtain ⟨-, pre, rest, hs, ho, hb, hcol⟩ := hc
+  obtain ⟨q, hq, hqo⟩ := hcorr.input_prefix
+  obtain rfl : pre = q := prefix_unique (hs.symm.trans hq) (ho.trans hqo.symm)
+  obtain ⟨-, -, -, hl, hx, -⟩ := hcorr.line_col pre hq
+  obtain rfl : rest = sp.chars := List.append_cancel_left (hs.symm.trans hq)
+  exact ⟨pre, _, hi ▸ hq, ho, hx, hb, hl, hcol⟩
+
+/-- A later offset is a later cursor. -/
+lemma At.past {input : String} {a b : ScannerState} (ha : At input a) (hb : At input b)
+    (h : a.offset < b.offset) : Past a.currentPos b.currentPos := by
+  obtain ⟨p, r, hp, hpo, hx, hbom, hl, hc⟩ := ha
+  obtain ⟨q, r', hq, hqo, -, -, hl', hc'⟩ := hb
+  obtain ⟨m, rfl⟩ : ∃ m, q = p ++ m := by
+    have := List.prefix_or_prefix_of_prefix (l₃ := input.toList) ⟨r, hp.symm⟩ ⟨r', hq.symm⟩
+    rcases this with ⟨m, rfl⟩ | ⟨m, rfl⟩
+    · exact ⟨m, rfl⟩
+    · rw [listByteSize_append] at hpo; omega
+  obtain rfl : r = m ++ r' := List.append_cancel_left (by rw [← hp, hq, List.append_assoc])
+  have hm : m ≠ [] := by rintro rfl; simp at hqo; omega
+  show a.line < b.line ∨ a.line = b.line ∧ a.col < b.col
+  rw [hl, hl', hc, hc']
+  by_cases hbr : ∃ ch ∈ m, isLineBreakProp ch
+  · exact .inl (lineBreaks_lt_of_break p m hbr (fun h => hx ⟨h.1, by
+      cases m with
+      | nil => exact absurd rfl hm
+      | cons x xs => simpa using h.2⟩))
+  · have hno : ∀ ch ∈ m, (ch == '\n' || ch == '\r') = false := fun ch hm' => by
+      cases hch : (ch == '\n' || ch == '\r') with
+      | false => rfl
+      | true => exact absurd ⟨ch, hm', by simpa [isLineBreakProp, isLineFeedProp, isCarriageReturnProp] using hch⟩ hbr
+    have hs : stripBOM (p ++ m) = stripBOM p ++ m := by
+      match p, m, hm, hbom with
+      | [], x :: xs, _, hbom =>
+        have : x ≠ '\uFEFF' := by simpa using hbom rfl
+        unfold stripBOM; split <;> simp_all
+      | y :: ys, _, _, _ => unfold stripBOM; split <;> simp_all
+    have := lineBreaks_le_append p m
+    have hlen : 0 < m.length := List.length_pos_iff.mpr hm
+    rw [hs, colOf_append _ _ hno]; omega
+
+lemma At.upto {input : String} {a b : ScannerState} (ha : At input a) (hb : At input b)
+    (h : a.offset ≤ b.offset) : Upto a.currentPos b.currentPos := by
+  rcases Nat.lt_or_eq_of_le h with h | h
+  · exact (ha.past hb h).imp_right fun h => ⟨h.1, Nat.le_of_lt h.2⟩
+  · obtain ⟨p, r, hp, hpo, -, -, hl, hc⟩ := ha
+    obtain ⟨q, r', hq, hqo, -, -, hl', hc'⟩ := hb
+    obtain rfl : p = q := prefix_unique (hp.symm.trans hq) (by omega)
+    exact .inr ⟨hl.trans hl'.symm, Nat.le_of_eq (hc.trans hc'.symm)⟩
+
+/-! ### A slot under a push and a cursor move -/
+
+lemma slotOf_nil {s : ScannerState} {k : SimpleKeyState} (h : s.tokens.size ≤ k.tokenIndex + 2) :
+    SlotOf s k ↔ s.currentPos = k.pos := by
+  unfold SlotOf; rw [List.drop_eq_nil_of_le (by simpa using h)]
+
+lemma slotOf_cons {s : ScannerState} {k : SimpleKeyState} (h : k.tokenIndex + 2 < s.tokens.size) :
+    ∃ t ts, s.tokens.toList.drop (k.tokenIndex + 2) = t :: ts ∧ (SlotOf s k ↔ t.pos = k.pos ∧ t.val ≠ .key ∧
+      Past k.pos s.currentPos ∧ ∀ u ∈ ts, Past k.pos u.pos ∧ u.pos.line ≤ s.line) := by
+  match hd : s.tokens.toList.drop (k.tokenIndex + 2) with
+  | [] => rw [List.drop_eq_nil_iff] at hd; simp at hd; omega
+  | t :: ts => exact ⟨t, ts, rfl, by unfold SlotOf; rw [hd]⟩
+
+lemma Upto.line {p q : YamlPos} (h : Upto p q) : p.line ≤ q.line := by unfold Upto at h; omega
+
+/-- A filled slot under a cursor move. -/
+lemma Filled.move {s s' : ScannerState} {k : SimpleKeyState} (h : Filled s k) (ht : s'.tokens = s.tokens)
+    (hc : Upto s.currentPos s'.currentPos) : Filled s' k := by
+  obtain ⟨t, ts, hd, hiff⟩ := slotOf_cons h.2
+  obtain ⟨t', ts', hd', hiff'⟩ := slotOf_cons (s := s') (ht ▸ h.2)
+  rw [ht, hd] at hd'; cases hd'
+  obtain ⟨h1, h2, h3, h4⟩ := hiff.1 h.1
+  exact ⟨hiff'.2 ⟨h1, h2, h3.upto hc, fun u hu => ⟨(h4 u hu).1, Nat.le_trans (h4 u hu).2 hc.line⟩⟩, ht ▸ h.2⟩
+
+/-- A filled slot under a token pushed at the cursor. -/
+lemma Filled.push {s s' : ScannerState} {k : SimpleKeyState} {u : Positioned YamlToken} (h : Filled s k)
+    (ht : s'.tokens = s.tokens.push u) (hu : u.pos = s.currentPos) (hc : Upto s.currentPos s'.currentPos) :
+    Filled s' k := by
+  have hsz : k.tokenIndex + 2 < s'.tokens.size := by rw [ht, Array.size_push]; have := h.2; omega
+  obtain ⟨t, ts, hd, hiff⟩ := slotOf_cons h.2
+  obtain ⟨t', ts', hd', hiff'⟩ := slotOf_cons hsz
+  rw [ht, Array.toList_push, List.drop_append_of_le_length (by simpa using Nat.le_of_lt h.2), hd] at hd'
+  cases hd'
+  obtain ⟨h1, h2, h3, h4⟩ := hiff.1 h.1
+  refine ⟨hiff'.2 ⟨h1, h2, h3.upto hc, fun v hv => ?_⟩, hsz⟩
+  rcases List.mem_append.1 hv with hv | hv
+  · exact ⟨(h4 v hv).1, Nat.le_trans (h4 v hv).2 hc.line⟩
+  · obtain rfl : v = u := by simpa using hv
+    exact ⟨hu ▸ h3, by rw [hu]; exact hc.line⟩
+
+/-- The first token behind the two slots: pushed at the key's position, the cursor moving past it. -/
+lemma SlotOf.first {s s' : ScannerState} {k : SimpleKeyState} {u : Positioned YamlToken} (h : SlotOf s k)
+    (hb : k.tokenIndex + 2 = s.tokens.size) (ht : s'.tokens = s.tokens.push u) (hu : u.pos = s.currentPos)
+    (hv : u.val ≠ .key) (hc : Past s.currentPos s'.currentPos) : Filled s' k := by
+  have hsz : k.tokenIndex + 2 < s'.tokens.size := by rw [ht, Array.size_push]; omega
+  obtain ⟨t', ts', hd', hiff'⟩ := slotOf_cons hsz
+  rw [ht, Array.toList_push, List.drop_append_of_le_length (by simp [hb]),
+    List.drop_eq_nil_of_le (by simp [hb])] at hd'
+  cases hd'
+  have hk := (slotOf_nil (Nat.le_of_eq hb.symm)).1 h
+  exact ⟨hiff'.2 ⟨hu.trans hk, hv, hk ▸ hc, fun _ h => nomatch h⟩, hsz⟩
+
+/-! ### The step arms, behind preprocessing -/
+
+/-- A content step moves the cursor. -/
+lemma content_offset {s p s' : ScannerState} {c : Char} (hpre : scanNextToken_preprocess s = .ok (some (p, c)))
+    (hc : ContentStep p s' c) : p.offset < s'.offset := by
+  obtain ⟨-, hdoc, hd⟩ := hc
+  have hm := L4YAML.Proofs.ScannerCorrectness.preprocess_hasMore s p c hpre
+  have hpk := L4YAML.Proofs.ScannerCorrectness.preprocess_peek_eq s p c hpre
+  have key : ∀ q : ScannerState, q.offset = p.offset → q.inputEnd = p.inputEnd → q.peek? = some c →
+      (q.col = 0 → atDocumentBoundary q = false) → scanNextToken_dispatchContent q c = .ok s' →
+      p.offset < s'.offset := fun q ho he hk hb hq => by
+    have := L4YAML.Proofs.ScannerCorrectness.dispatchContent_offset_gt q s' c (by omega) hk (by
+      cases h0 : q.col == 0 with
+      | false => rfl
+      | true => simpa using hb (by simpa using h0)) hq
+    omega
+  by_cases ha : p.allowDirectives = true
+  · simp only [ha, ite_true] at hd hdoc; exact key _ (by rfl) (by rfl) (by exact hpk) (by exact hdoc) hd
+  · simp only [ha] at hd hdoc; exact key _ rfl rfl hpk hdoc hd
+
+/-- **The content arm**: the token is pushed at the cursor, which moves past it; a fresh key's slot is filled. -/
+lemma Ready.content {input : String} {p s' : ScannerState} {c : Char} (h : Ready p)
+    (hb : p.simpleKey.possible = true → p.simpleKey.tokenIndex + 2 ≤ p.tokens.size)
+    (hp : At input p) (hs : At input s') (hlt : p.offset < s'.offset) (hc : ContentStep p s' c) : Kept s' := by
+  obtain ⟨-, -, hd⟩ := hc
+  obtain ⟨t, ht, htok⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tokens_push_node hd
+  have hst := L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_simpleKeyStack _ c s' hd
+  have hkey := (L4YAML.Proofs.DocStartLiveInv.dispatchContent_live _ c s' hd).2
+  have htok' : s'.tokens = p.tokens.push { pos := p.currentPos, val := t } := by rw [htok]; split <;> rfl
+  have hst' : s'.simpleKeyStack = p.simpleKeyStack := by rw [hst]; split <;> rfl
+  have hpast := hp.past hs hlt
+  have hup : Upto p.currentPos s'.currentPos := hpast.imp_right fun h => ⟨h.1, Nat.le_of_lt h.2⟩
+  refine ⟨fun hk => .inl ?_, fun k hk hpos => (h.2 k (hst' ▸ hk) hpos).push htok' rfl hup⟩
+  obtain ⟨hk0, hidx, hpos⟩ := hkey hk
+  have hk0' : p.simpleKey.possible = true := by revert hk0; split <;> exact id
+  have hf : Filled s' p.simpleKey := by
+    rcases Nat.lt_or_eq_of_le (hb hk0') with hlt' | heq
+    · exact Filled.push ⟨(h.1 hk0').1, hlt'⟩ htok' rfl hup
+    · exact (h.1 hk0').1.first heq htok' rfl (by rintro rfl; simp [YamlToken.isNodeBody, YamlToken.isNodeProperty] at ht)
+        hpast
+  have hidx' : s'.simpleKey.tokenIndex = p.simpleKey.tokenIndex := by rw [hidx]; split <;> rfl
+  have hpos' : s'.simpleKey.pos = p.simpleKey.pos := by rw [hpos]; split <;> rfl
+  unfold Filled SlotOf at hf ⊢
+  rw [hidx', hpos']; exact hf
+
+open L4YAML.Proofs.ScannerCorrectness L4YAML.Proofs.ScannerCorrectness.ScanHelpers
+  L4YAML.Proofs.EntryBoundaryLayout in
+/-- A directive pushes its token at the cursor, or none and leaves the key allowed as it was. -/
+lemma directive_slot {p s' : ScannerState} (h : scanDirective p = .ok s') :
+    (s'.tokens = p.tokens ∧ s'.simpleKeyAllowed = p.simpleKeyAllowed) ∨
+      ∃ d, s'.tokens = p.tokens.push { pos := p.currentPos, val := d } ∧ d ≠ .key := by
+  have hn : ∀ (s : ScannerState) (n : String) (fuel : Nat),
+      (collectDirectiveNameLoop s n fuel).snd.simpleKeyAllowed = s.simpleKeyAllowed := fun s n fuel => by
+    induction fuel generalizing s n with
+    | zero => unfold collectDirectiveNameLoop; rfl
+    | succ fuel' ih =>
+      unfold collectDirectiveNameLoop; split
+      · split
+        · rw [ih]; exact advance_preserves_simpleKeyAllowed s
+        · rfl
+      · rfl
+  have push : ∀ (q : ScannerState) (d : YamlToken), q.tokens = p.tokens → d ≠ .key →
+      ∃ d', (q.emitAt p.currentPos d).tokens = p.tokens.push { pos := p.currentPos, val := d' } ∧ d' ≠ .key :=
+    fun q d hq hd => ⟨d, by simp [ScannerState.emitAt, hq], hd⟩
+  unfold scanDirective at h
+  split at h
+  · contradiction
+  · simp only [] at h
+    split at h
+    · split at h
+      · rename_i s_inner h_inner
+        have h_eq := Except.ok.inj h; subst h_eq
+        right
+        simp only [skipToEndOfLine_preserves_tokens]
+        unfold scanYamlDirective at h_inner
+        simp only [bind, Except.bind] at h_inner
+        split at h_inner <;> try contradiction
+        repeat (any_goals (split at h_inner))
+        all_goals (try contradiction)
+        all_goals (simp only [Except.ok.injEq] at h_inner; subst h_inner)
+        all_goals exact push _ _ (by simp [skipWhitespace_preserves_tokens,
+          collectVersionMinorLoop_preserves_tokens, collectVersionMajorLoop_preserves_tokens,
+          collectDirectiveNameLoop_preserves_tokens, advance_preserves_tokens]) (by simp)
+      · contradiction
+    · split at h
+      · split at h
+        · rename_i s_inner h_inner
+          have h_eq := Except.ok.inj h; subst h_eq
+          right
+          simp only [skipToEndOfLine_preserves_tokens]
+          unfold scanTagDirective at h_inner
+          dsimp only [] at h_inner
+          simp only [bind, Except.bind] at h_inner
+          split at h_inner
+          · contradiction
+          split at h_inner
+          · contradiction
+          split at h_inner <;> try (split at h_inner <;> try contradiction)
+          all_goals (try contradiction)
+          all_goals (simp only [Except.ok.injEq] at h_inner; subst h_inner)
+          all_goals exact push _ _ (by simp [collectTagPrefixLoop_preserves_tokens,
+            skipWhitespace_preserves_tokens, collectTagHandleDirectiveLoop_preserves_tokens,
+            collectDirectiveNameLoop_preserves_tokens, advance_preserves_tokens]) (by simp)
+        · contradiction
+      · simp only [Except.ok.injEq] at h; subst h
+        exact .inl ⟨by simp [skipToEndOfLine_preserves_tokens, skipWhitespace_preserves_tokens,
+            collectDirectiveNameLoop_preserves_tokens, advance_preserves_tokens],
+          by simp [skipToEndOfLine_preserves_simpleKeyAllowed, skipWhitespace_preserves_simpleKeyAllowed, hn,
+            advance_preserves_simpleKeyAllowed]⟩
+
+/-- **The directive arm**: a directive's token fills a fresh key's slot; a reserved directive pushes none, and the
+key stays allowed outside flow. -/
+lemma Ready.directive {input : String} {p s' : ScannerState} (h : Ready p)
+    (hb : p.simpleKey.possible = true → p.simpleKey.tokenIndex + 2 ≤ p.tokens.size)
+    (hp : At input p) (hs : At input s') (hlt : p.offset < s'.offset) (hfl : s'.inFlow = false)
+    (hd : scanDirective p = .ok s') : Kept s' := by
+  have hkey := L4YAML.Proofs.ScannerCorrectness.scanDirective_preserves_simpleKey p s' hd
+  have hst := L4YAML.Proofs.ScannerCorrectness.scanDirective_preserves_simpleKeyStack p s' hd
+  have hpast := hp.past hs hlt
+  have hup : Upto p.currentPos s'.currentPos := hpast.imp_right fun h => ⟨h.1, Nat.le_of_lt h.2⟩
+  rw [Kept, hkey, hst]
+  rcases directive_slot hd with ⟨htok, hska⟩ | ⟨d, htok, hdk⟩
+  · refine ⟨fun hk => ?_, fun k hk hpos => (h.2 k hk hpos).move htok hup⟩
+    rcases (h.1 hk).2 with hlt' | ha
+    · exact .inl (Filled.move ⟨(h.1 hk).1, hlt'⟩ htok hup)
+    · exact .inr ⟨hska.trans ha, hfl⟩
+  · refine ⟨fun hk => .inl ?_, fun k hk hpos => (h.2 k hk hpos).push htok rfl hup⟩
+    rcases Nat.lt_or_eq_of_le (hb hk) with hlt' | heq
+    · exact Filled.push ⟨(h.1 hk).1, hlt'⟩ htok rfl hup
+    · exact (h.1 hk).1.first heq htok rfl hdk hpast
+
+end L4YAML.Proofs.KeySlot
+
+end Blanket
