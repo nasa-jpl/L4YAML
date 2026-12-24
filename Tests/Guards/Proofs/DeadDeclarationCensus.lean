@@ -541,7 +541,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Item 890: population +4, thm +4, all reached (`gnot_white_of_skipWhitespace`, `collectTagPrefixLoop_stop`,
 -- `gnot_uri_of_collectTagPrefixLoop`, `collectTagHandleDirectiveLoop_inputEnd`, read by `scanTagDirective_prod`).
 def expectedDeadCensus : String :=
-  "population=16450 thm=12071 def=2929 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8050 thm=5915 A-campaign=2708 A-orphan=138 C-api=1244 D-test-only=1038 B-roster=3060 thm=2802 cluster-roots=1444"
+  "population=16454 thm=12075 def=2929 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8050 thm=5915 A-campaign=2708 A-orphan=138 C-api=1244 D-test-only=1038 B-roster=3060 thm=2802 cluster-roots=1444"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
