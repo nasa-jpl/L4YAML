@@ -93,6 +93,7 @@ public import L4YAML.Proofs.Scanner.ScannerDispatch
 public import L4YAML.Proofs.Scanner.ScannerDocument
 public import L4YAML.Proofs.Scanner.IndentReplay
 public import L4YAML.Proofs.Scanner.AnchorReplay
+public import L4YAML.Proofs.Scanner.DirectiveReplay
 public import L4YAML.Proofs.Scanner.ScannerDoubleQuoted
 public import L4YAML.Proofs.Output.ScannerEmitBridge
 public import L4YAML.Proofs.Scanner.ScannerFlowCollection

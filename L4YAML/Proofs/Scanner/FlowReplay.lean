@@ -60,8 +60,10 @@ def isBracket : YamlToken → Bool
   | .flowSequenceStart | .flowMappingStart | .flowSequenceEnd | .flowMappingEnd => true
   | _ => false
 
-/-- A token that does not move the flow stack. -/
-def plainTok (t : YamlToken) : Bool := !isBracket t
+/-- A token a content scanner pushes; none of them moves the flow stack. -/
+def plainTok : YamlToken → Bool
+  | .scalar .. | .anchor .. | .alias .. | .tag .. => true
+  | _ => false
 
 def replayL (L : List YamlToken) : List Bool := L.foldl flowStep []
 
@@ -436,7 +438,7 @@ lemma dispatchContent_pushPlain (s : ScannerState) (c : Char) (s' : ScannerState
 lemma PushPlain.keep {s s' : ScannerState} (h : PushPlain s s') (hk : KeyTrans s s')
     (hst : s'.simpleKeyStack = s.simpleKeyStack) : Keep s s' := by
   obtain ⟨t, hv, ht⟩ := h
-  exact Keep.same s s' [t] hv (by intro x hx; simp at hx; subst hx; simpa [plainTok] using ht) hk hst
+  exact Keep.same s s' [t] hv (by intro x hx; simp at hx; subst hx; cases x <;> simp_all [plainTok, isBracket]) hk hst
 
 lemma Keep_dispatchContent (s : ScannerState) (c : Char) (s' : ScannerState)
     (h : scanNextToken_dispatchContent s c = .ok s') : Keep s s' :=
