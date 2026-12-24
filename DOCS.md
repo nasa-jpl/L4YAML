@@ -68456,13 +68456,60 @@ G2: behind a property the start is the one the state in front already had.  G3: 
 | three bridges true | | true | HELD |
 | leaf not paid whole | | open | HELD |
 
-**What is not shown.**  The leaf.  Of its block part with no property in front, not discharged along `ScanPrefix`: `hi`'s `:` of a `?` entry (`ColonAtIndent`, stated and tested, priced at 250 lines in item 906); `hK`'s scanner half where the grammar reads the alias as a key, `simpleKeyAllowed` at the preprocessed state (`alias_key_saved` needs it); the step's own facts, park `finished`, no property, the alias's surface span `ha`, and `hE`; and the assembly that composes the bridges with `surf_col_behind_indicator` and `alias_levels`.  Its flow part and its states with a property in front are not started.
+**What is not shown.**  The leaf.  Of its block part with no property in front, not discharged along `ScanPrefix`: `hi`'s `:` of a `?` entry (`ColonAtIndent`, stated and tested, priced at 250 lines in item 906); `hK`'s scanner half where the grammar reads the alias as a key, `simpleKeyAllowed` at the preprocessed state (`alias_key_saved` needs it); the step's own facts, park `finished`, no property, the alias's surface span `ha`, and `hE`; and the assembly that composes the bridges with `surf_col_behind_indicator` and `alias_levels`.  Its flow part and its states with a property in front are not started.  (Corrected by item 910: the part with a property in front is not vacuous.  On the alias's line, `&a *x`, the scanner refuses before the step; on the line before, the alias a key, `&x a: &a⏎  *x : b`, the step is there and the leaf's hypotheses hold.)
 
 **The other 14 `here` arms, re-priced on this arm.**  Reusable as they are: the four bridges, bar `surf_preprocess`, which is proved at `'*'` and is general in the character but for its last line; item 906's `Behind`, `AtIndent`, `levels_content_of_prefix`; the grammar column lemmas for any node read at a park.  Per content arm (scalars plain, quoted and block, anchor, tag: 6): a `cursor_` lemma of about 220 lines where the node is one token, more for a property that leaves the park pending; its own surface span; `keySaved` for that token, about 30.  Per indicator arm (`-`, `?`, `:`: 3): no `cutLevels` premise but a push or a cut by the indicator, about 250 each, and `:` needs `ColonAtIndent`.  Markers, directive and the five flow arms (5 and the flow halves): `doc_levels` and `levelsOf_marker` give the markers their levels, about 100 each; the flow arms read no level and are not priced by this arm.  One reading only; the per-arm figure is this arm's 219, not a measurement of the others.
 
 **Gates.**  On the base `3c9c840b` (item 906).  `lake build` exit 0, 2938 jobs, 115 warning lines.  No pin moved: the new module is in the test tree, read by no census, and `payment` and `expectedLeaves` are untouched (48 paid / 24 open).  `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure`, `census-dashboard`, `dead-census -- --check`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `run-all-tests`: green.  `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 of 358.  Axioms: `cursor_alias`, `topWidth_eq`, `park_last`, `surf_preprocess` the standard three; `levels_at_doc` and `doc_levels` the standard three and the per-site `native_decide` axioms of the library lemmas they apply.  Declared gaps: 907 and 908, reserved for other branches.
 
 **NEXT — the `alias` leaf's block part with no property in front.**  `ColonAtIndent` with the saved key's slot invariant (library), `simpleKeyAllowed` at the preprocessed state behind `:`, `-`, `?` and a finished node, the step's own facts (`ha`, `hE`, park `finished`), and the assembly lemma under `ScanPrefix` alone; then the property and flow parts before the pin moves.
+
+### Item 910 (2026-12-24)
+
+**The alias step outside flow with no property in front keeps the cursor, PROVED along `ScanPrefix` on one named premise, `ColonAtIndent`: `cursor_alias_block`.  `Leaf .here .alias`, tested by its text, holds at every step of the sweep, in flow and behind a property too; it stays OPEN, 48 paid / 24 open: `ColonAtIndent` is not proved, and the flow part and the property part are priced, not started.  The property part is not vacuous.**  Test tree only; `OwedStatement` and `OwedStepSplit` are untouched.
+
+**The mandate.**  Item 909's NEXT: "the `alias` leaf's block part with no property in front.  `ColonAtIndent` with the saved key's slot invariant (library), `simpleKeyAllowed` at the preprocessed state behind `:`, `-`, `?` and a finished node, the step's own facts (`ha`, `hE`, park `finished`), and the assembly lemma under `ScanPrefix` alone; then the property and flow parts before the pin moves."  Bound further: the leaf's text tested verbatim first, at flow states and behind a property, and a stop with the refuter if it is false; the same reading for the other `here` arms as one histogram; rows before each proof; `ColonAtIndent` last, and a named premise of the assembly if it does not fit; no leaf paid under a premise; stop at 900 added lines.  Departure: `ColonAtIndent` is not attempted, for the stop line; it is a separate item.
+
+**Predictions, first.**  The lines are those of items 906 and 909 where they priced a part, and none where they did not.
+
+| part | predicted | read | |
+|---|---|---|---|
+| the leaf's text holds on the sweep | holds | no conclusion fails at 357 alias steps with the hypotheses | HELD |
+| the property part is vacuous (item 909's report) | vacuous | 4 steps with the hypotheses | REFUTED: a property on the line before, the alias a key |
+| a bare step gives (b) | not predicted | false: a state at `*` with no key allowed | the state-only form |
+| (b) `simpleKeyAllowed` at the preprocessed state | not priced | 133 | |
+| (c) the step's own facts | not priced | 181 | |
+| (d) the assembly | 150 | 62 | HELD, under: the bridges carry it |
+| (a) `ColonAtIndent` | 250 (item 906), over 300 on this arm | 0, not written | |
+| rows | not priced | 131 counted, 19 thin rows and 26 directive rows not counted | |
+| shared | not priced | 39 (module header 38, import 1) | |
+| total | | 546 counted, under the stop line of 900; none moved (the twin's move is item 913's) | |
+| the pin does not move | 48 / 24 | 48 / 24 | HELD |
+
+**The rows, before proof** (`P910`; four commits, three before the proof).  The leaf's text is read with no proxy predicate: its hypotheses and its arm are decided at each step of each scan; `Cursor`, in `Owed` in front and in the conclusion, is read by the trace enumerator's twin `P868B.cursorB`, **which is not proved against `Cursor`**; there is no decidable form of it.  The twin is imported from `Tests/TraceEnum/OwedTwin.lean`, where item 913 moved it (this branch made the same move and dropped its copy at the merge); it does not run under `#guard`, so `P910` is in the compiled suite only.
+
+- *The alias leaf* (compiled suite 65,899 of 65,899).  15,939 inputs, 3,553 with a trace, 983 alias steps.  The hypotheses hold at 218 steps outside flow with no property in front, 135 in flow, 4 behind a property outside flow, 0 behind a property in flow; the conclusion fails at none.  The other 626 alias steps are in inputs with no trace.
+- *The property part is not vacuous.*  With the property on the alias's line (`&a *x`) the scanner refuses before the alias step.  With the property on the line before and the alias a key (`&x a: &a⏎  *x : b`, a member) the step is there, the leaf's hypotheses hold, and `cursor_alias`'s `hp` excludes it.
+- *The 18 `here` arms*, steps with the hypotheses as block / flow / property / flow and property; the conclusion fails at none: `docStart` 576/0/2/0, `docEnd` 5/0/0/0, `directive` 2/0/0/0, `seqStart` 252/19/2/0, `seqEnd` 0/226/0/26, `mapStart` 215/10/2/0, `mapEnd` 0/180/0/26, `flowEntry` 0/151/0/6, `blockEntry` 2638/0/2/0, `key` 747/6/1/0, `value` 2843/161/89/6, `anchor` 2855/193/2/0, `alias` 218/135/4/0, `tag` 2/0/5/0, `blockScalar` 2/0/0/0, `doubleQuoted` 1/0/0/0, `singleQuoted` 280/0/36/0, `plain` 2643/104/2483/129.  Every open arm but `directive`, `blockScalar` and `doubleQuoted` has flow or property states inside its leaf that a block lemma with no property in front does not cover; `plain` is half property.
+- *The parts* (65,902 of 65,902).  `ColonAtIndent` at each of the 85,733 states of the sweep's scans.  A simple key allowed at the preprocessed state at each of the 360 alias steps outside flow with no property in front; the bare step is false (`P910.bare`); the state-only form at each of the 85,733 states.  `hf'`, `hp'`, `hpk'`, `ha`, `hE`, `hK` at each of the 360 steps.  Behind a finished node on the alias's line (11 inputs) the scanner refuses before the step.
+- *Three thin arms* (65,903 of 65,903), the leaf's text as above: `tag` 46 inputs (43 with a trace), 41/7/2; `blockScalar` 40 (34), 35/0/3; `directive` 40 (30), 31/0/0; the conclusion fails at none.
+- *The directive disjunct* (65,919 of 65,919), on the base with item 911 merged, after the proof: the fact's text as proved, four disjuncts, behind `%YAML`, `%TAG` and reserved directives, with and without `---`: 61 inputs (23 with a trace), 196 states, 66 with a directive pending, no failure, the directive disjunct alone at none; over the sweep, 85,685 states, 2 with a directive pending, no failure, alone at none.
+
+**The reading.**  `OwedAliasStep`, scanner-state fields only, no index over the scan.
+
+- (b) `Armed`, by cases on the step's kind (`armed_step`, `armed_of_prefix`): outside flow a simple key is allowed, or a directive is pending, or a property is the last token, or the cursor is off a line start behind a finished node's token.  The directive disjunct was not in the rows' form, which implies this one.  It is a convenience of the proof, not a fact about the scanner: no lemma on the tree gives `simpleKeyAllowed` behind a directive's step, and on the rows a key is allowed at every state with a directive pending, so the disjunct alone holds at none.  The alias step has no directive pending (`star_no_directive`), which closes it.  `alias_allowed` closes the fourth disjunct with the cursor relation in front: behind a finished node the grammar reads `Done` or the `:` of a key, and neither reaches a `*` on the same line (`comments_whites_clash`, `colonVal_clash`), so the step crossed a line, where the scanner allows a key.  It takes `Cursor i s`; the leaf has it in `Owed`.
+- (c) `alias_step`: the tokens a step at a `*` adds are block ends and placeholders at the cursor, then the alias (`unwind_added`, `alias_added`), hence no property in front and a park behind a finished node (`park_finished`); the alias's span off `dispatchContent_aliasNode_prod`; no level's `?` state moves (`explicitOpen_append`: the added tokens are neither `?` nor `:`, and none sits on a last `?`, by `offset_behind_indicator`).
+- (d) `cursor_alias_block`: `cursor_alias` with `hq`, `hv`, `hi`, `hD`, `hL`, `hK` and the step's facts discharged off the four bridges, `surf_col_behind_indicator`, `surf_col_behind_value`, `alias_levels`, `alias_key_saved`.  `ColonAtIndent s` is read once, in `hi` at the `:` of a `?` entry, with `explicit_not_implicit`.
+
+**Priced, not started; estimates, no instrument ran.**  The flow part (135 steps): `cursor_alias` takes `s.flowLevel = 0` and reads `Head` at its block branch only; the flow branch of `Head` at an alias has no lemma, `Armed` says nothing in flow, and `alias_levels` is the kept stack there; about 250 lines, on the size of `cursor_alias`.  The property part (4 steps): `cursor_alias` takes `(propsOf s).isEmpty`, and `park_last` and `doc_levels` take it too; the step leaves no property in front (`alias_step` shows that with or without one), so what is missing is the reading of `Head` behind a property and the two bridges restated behind one; about 150 lines.  No `cursor_` lemma for a property step is on the tree.
+
+**What is not shown.**  The leaf.  `ColonAtIndent` along `ScanPrefix`.  The flow part and the property part.  `Cursor` in the rows is the twin's; a failure of the twin to find a derivation would read as a lost cursor, not the reverse, but the twin is not proved either way.  The sweep's alphabet has no quoted or block scalar in flow.
+
+**Gates.**  On the base `1e96571e` (item 913), merged.  `lake build` exit 0, 2952 jobs, 116 warning lines (unmoved); `adversarialinstantiation` 65924 / 65924 (65919 / 65919 on `143e8308`, +8 for `P910`); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358; `run-all-tests` exit 0; `check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (889 entries, 14 gaps), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard`, `check-scripts-lean`, `check-hygiene`, `dead-census -- --check` green.  No pin moved; `expectedLeaves` stays 48 paid / 24 open.  Axiom census (`collectAxioms` over the 16 declarations of `Tests/Guards/Proofs/OwedAliasStep.lean`): `propext`, `Classical.choice`, `Quot.sound` and inherited `native_decide` sites; no `sorryAx`.
+
+**Declared gaps.**  None: the row reserving 910 is dropped, and item 912 is on the base.
+
+**NEXT — `ColonAtIndent` along `ScanPrefix`, its own item; then the flow part and the property part before the pin moves.**  What is known of it: the statement holds at 85,733 states.  Read off the definitions, not off a proof attempt: its step at a `:` outside flow has two cases, the `:` of a `?` entry, at the level's column (`AtIndent` leaves `:` out); and an implicit key's, where `implicitKeyAt` asks that the last `?` token at the level's column sit at the offset of the token behind it.  That is the saved key's slot: the placeholder `saveSimpleKey` leaves is the one `scanValue` turns into the key, it is directly in front of the key's first token, and it is at `simpleKey.pos`.  No invariant on the tree says so along a scan; it has to ride through a flow collection that is itself a key (`[a]: b`), where the saved key goes through `simpleKeyStack` while tokens accumulate behind its slot.  Priced at 250 lines in item 906 and at over 300 here, neither measured.  With it `cursor_alias_block` holds under `ScanPrefix` and `Cursor` alone.
 
 ### Item 911 (2026-12-24)
 
@@ -68567,6 +68614,67 @@ G2: behind a property the start is the one the state in front already had.  G3: 
 
 **NEXT — item 914: what is left of `SideContentRest`, PRICED only.**  Its residue right of the level, item 874's second family (`a: b⏎&x !t c: d`) and any other stop: accepted stops against refusals by class on populations with `&`, `!`, `*` together, dedents and tabs; what the fold has at each; a flip; the lines to a premise-free payer `sideContentRest`.  Report before proof.
 
+### Item 913 (2026-12-24)
+
+**`unknownEscape` (4) not raised at a `"` of a member's scan, `site_4`, proved BEHIND the open `QuoteReading`: a premise beyond `Owed`, named.  Nothing paid, no pin moved, no `leafPayers` entry.**  No library edit, no statement changed: one new test module (`Tests/Guards/Proofs/QuotedSites.lean`), a `P913` block, the Bool twin of `Owed` moved verbatim to a module of its own, this log.
+
+**The mandate.**  Item 911's NEXT is item 912, the dedent class of `contentRest`: another lane's.  This item departs from it on the coordinator's word: the SITE side of the eight quoted-scalar sites of item 904's table (`unknownEscape` C154, `invalidHexEscape` C81, `unicodeOutOfRange` C100, `unterminatedEscape` C331, `unterminatedScalar` C294 and C410, `invalidControlChar` C351 and C436, re-read on this tree at those lines of `Scalar.lean`), taking `Owed i s` at the refused state as a hypothesis; rows first, then the shared reading and one site, then a stop.  The coordinator ruled after the one site: no further site in this item.
+
+**Predictions**, each written before its instrument ran.  Rows: P1 no state of a member's scan where the twin holds and a quote's dispatch raises 2, 3, 4, 5, 6 or 23; P2 each of the eight sites is raised by some row, at non-members only; P3 at no raise of the eight does the twin hold, member or not; P4 the named population is 62 frames × 77 scalars = 4,774 inputs, 35 to 50 % members; P5 the rows add at most 130 lines.  Proof: P6 the shared reading 120 to 180 lines; P7 the site 60 to 110; P8 the site uses `Owed.here` and nothing beside `Owed`, membership and `ScanPrefix`.  Row Q: P9 `QuoteReading` by its text fails at no landing.
+
+**The statement the rows test**, per site, by its text: `(∃ ev, TraceOf i ev) → ScanPrefix i s → Owed i s → scanNextToken_preprocess s = .ok (some (p, c)) → scanNextToken_dispatchContent (adOf p) c = .error e → e.ctorIdx ≠ k`, `c` a quote; the dispatch at `adOf p`, as `OwedStepSplit.Arm.At` has it.  `ScanPrefix` is the walk's states; `Owed` is its Bool twin `P868B.owedB`, evaluated at every state.  The twin is not proved against `Owed` or `Cursor`, and membership is the mirror's search (`Tests.TraceEnum.traces`): a row is a search, no proof.
+
+**The rows** (`P913`, committed before any proof).
+
+| row | inputs | members | states | twin holds | raises at the 8 sites | at a member's state | where the twin holds |
+|---|---|---|---|---|---|---|---|
+| A: 77 scalars (every escape form, folded, escaped and blank lines, both breaks; 28 refused) in 62 frames (block and flow, key and value, behind each property, a mark, a tab, a comment, nested, a second document) | 4,774 | 2,908 | 18,151 | 13,239 | 1,494 | 0 | 0 |
+| F: the scalar at 0, 1 and 2 characters from the end of the input | 23 | 9 | 59 | 39 | 12 | 0 | 0 |
+| S: every concatenation of ≤ 3 of 10 words behind 6 starts | 6,666 | 2,103 | 18,317 | 6,539 | 1,588 | 0 | 0 |
+| T: every concatenation of ≤ 3 of 11 words behind 6 starts | 8,784 | 2,517 | 22,476 | 7,053 | 1,674 | 0 | 0 |
+
+Row A raises every site: 222, 302, 180, 48 (constructors 4, 5, 6, 3), 235 and 217 (2, double and single), 175 and 115 (23, double and single).  436 raises of other constructors at a quote are counted and not classified.  The rows do not separate `Owed` from membership: no site is raised at any state of a member's scan, with the twin or without it.
+
+**The two quoted `here` leaves by their text** (`Leaf .here .doubleQuoted`, `Leaf .here .singleQuoted`, at members' steps through a quote from a state where the twin holds; the cursor's twin at the target), on the coordinator's request, item 910's sweep having no quote in flow.  Steps, none lost in any cell:
+
+| arm | row | block | flow | property in front | flow and property |
+|---|---|---|---|---|---|
+| `doubleQuoted` | A | 1,092 | 570 | 282 | 72 |
+| `doubleQuoted` | F / S / T | 6 / 41 / 34 | 3 / 0 / 1 | 0 / 13 / 12 | 0 / 0 / 0 |
+| `singleQuoted` | A | 440 | 236 | 116 | 30 |
+| `singleQuoted` | F / S / T | 6 / 44 / 37 | 3 / 0 / 1 | 0 / 14 / 13 | 0 / 0 / 0 |
+
+**The reading.**  One lexical function of the text behind the opening quote, `escScan`: every `\` in front of the closing quote stands in front of a character `processEscape` takes, or of a break.  It is `UniqueFlow.dqScan`'s shape and reuses `WsInv`.
+- Grammar side, `dq_escapes`: `SCDoubleQuoted n c ⟨'"' :: rest, col⟩ m → escScan rest = true`, through `SNbDoubleChar`, the one-line run, `SSDoubleBreak` and the multi-line text.
+- Scanner side, `loop_escapes`: `collectDoubleQuotedLoop` from a state on `sp` raises constructor 4 only if `escScan sp.chars = false`, by the loop's fuel, with `foldQuotedNewlines_prod` and `parseHexEscape_prod` for the landings; `dispatch_escapes` carries it to `scanNextToken_dispatchContent` at a `"`.
+- The site, `site_4`: `QuoteReading → (∃ ev, TraceOf i ev) → ScanPrefix i s → Owed i s → scanNextToken_preprocess s = .ok (some (p, '"')) → scanNextToken_dispatchContent (adOf p) '"' = .error e → e.ctorIdx ≠ 4`.
+
+**The site is not closed from `Owed` alone.**  `QuoteReading` is a `def … : Prop`, OPEN: where the preprocess of a state of a member's scan with `Owed` lands on a quote, the grammar reads a quoted scalar from the landing.  `Owed.here` gives a derivation of `Head`, `Tails` and `Rest` from the cursor; that the derivation takes the quote as the opening of an `SCDoubleQuoted` is a first-character inversion of those three relations at a landing, over every park, outside flow and inside.  No lemma on the tree does it; it is the reading the two quoted `here` arms need, and item 904's 100 to 200 lines a site were priced behind those arms.  `site_4` uses the cursor through `QuoteReading` alone, membership only to instantiate it, and `ScanPrefix` there and for `corr_of_prefix`.  Row Q tests `QuoteReading` by its text, before the proof that takes it: 2,838, 18, 112 and 98 landings on a quote of members' states where the twin holds; the mirror reads a quoted scalar from each.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | no hole | none in four populations | HELD |
+| P2 | all 8 sites raised, at non-members only | so | HELD |
+| P3 | no raise where the twin holds | none | HELD |
+| P4 | 4,774 inputs, 35 to 50 % members | 4,774; 61 % | REFUTED on the share: a frame such as `x "…` makes a refused scalar plain text |
+| P5 | ≤ 130 lines of rows | 131, then 11 for row Q | REFUTED by one |
+| P6 | shared reading 120 to 180 | 151 (the header, `escScan` and the grammar side 114, the landings 30, `QuoteReading` 7) | HELD |
+| P7 | the site 60 to 110 | 145 (the loop's walk 74, the constructors of four callees 33, the dispatch 19, `site_4` 19) | REFUTED: the walk over `collectDoubleQuotedLoop` was not priced |
+| P8 | `Owed.here` and nothing beside | `QuoteReading` beside it, open | REFUTED: what the refutation taught is the paragraph above |
+| P9 | row Q fails at no landing | none of 3,066 | HELD |
+
+**The measured rate.**  One site, 145 lines behind a shared 151, with the cursor's reading left open; item 904's 100 to 200 holds for the site's own lines only.  The three other escape sites (5, 6, 3) walk the same loop with another lexical function; the single-quoted loop is a walk of its own.  Not attempted here.
+
+**The twin's move.**  `P868B` (`owedB` and what it is built from, 125 lines) moved verbatim from `Tests/TraceEnum/ScanSweep.lean` to `Tests/TraceEnum/OwedTwin.lean` so that the rows can import it; `scansweep` imports it and keeps `rewindDiff`.  Item 910 makes the same move on its branch; whichever lands second drops its copy.
+
+**What is not shown.**  `QuoteReading`.  Any of the other seven sites.  That `Owed`, and not membership, is what excludes a raise (the rows cannot tell them apart).  The twin against `Owed` or `Cursor`.  The 436 raises of other constructors at a quote.  Nothing about `scanIx` or `scanLoopFull`.
+
+**Gates.**  On the base `143e8308` (item 911), merged into the branch; items 910 and 912 are not on it.  `lake build` exit 0, 2950 jobs (2945 on the base: the two new modules), 135 lines with `warning`, none in `QuotedSites.lean` or `OwedTwin.lean`.  Pins moved: none; the closure censuses, `DeadDeclarationCensus`, `GateVocabulary` and `IffGapCensus.expectedLeaves` (57 of 97 paid) read as on the base, measured by the full build and the gates on this head, not assumed.  `IffGapCensus.lean` gains one import line so that the build reaches `QuotedSites`; no leaf is marked paid and `leafPayers` is unchanged.  `check-theorem-keyword`, `check-import-closure` (306 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (888 entries; 912 declared beside 910), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure` (1159 tracked files), `census-dashboard -- --check`, `dead-census -- --check`, `check-hygiene`, `run-all-tests`: exit 0.  Adversarial instantiation 65916 / 65916 (five `P913` rows); `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms of the 20 lemmas of `QuotedSites.lean` (`site_4`, `dq_escapes`, `loop_escapes`, `dispatch_escapes` among them): `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`, no `sorryAx`.
+
+**NEXT — the first-character inversion, PRICED once in general form** before any further site: for a landing of the preprocess on an indicator (a quote, `&`, `!`, `*`, `|`, `>`, `[`, `{`) or on a plain scalar's first character, what `Owed.here`'s `Head`, `Tails` and `Rest` read from the landing, by park and by flow depth; rows for the statement over that indicator table, the lemmas on the tree it can stand on (`flowNode_head`, `key_head`, `content_head`, `chain_head`), a line count per park.  `QuoteReading` is its instance at the two quotes.  Report before proof.
+
 ### Item 914 (2026-12-24)
 
 **What is left of `SideContentRest` PRICED, no proof: every stop left is one class, a content step right of the level behind a property the scanner reads as dangling (`OpenFinished` by `StayProp`; `a: b⏎&x !t c: d`, `a: !⏎&x a: b`), at accepted and refused inputs.  Excluding it from `ContentOwed` breaks one declaration and leaves no stop in 43,329 strings.  Tests only; `TraceSidesCensus` 25 / 19 / 6 unmoved.**
@@ -68597,6 +68705,110 @@ By content in `pop2 3`: a `!` behind `&x` at the level's column (106 parsed, 2,5
 
 **What is not shown.**  Length 3 behind fixed prefixes; no flow context, no `|` or `>`, no quoted scalar, no CR.  "No stop is left" is of the decider on these strings.
 
-**Gates.**  GATES914
+**Gates.**  On the base `3f2c2432` (item 915), merged; the row `(914, …)` of `declaredGaps` dropped.  `lake build` exit 0, 2961 jobs (2958 on the base: the new module), 116 lines beginning `warning`.  Pins moved: none; the library is untouched (the flip restored its file, hash checked).  `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..915, 13 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard`, `check-scripts-lean`, `check-hygiene`, `run-all-tests`, `check-build-closure`, `dead-census -- --check` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347/358.  25 / 19 / 6 unmoved.
 
 **NEXT — item 917: the producer.**  `ContentOwed`'s right disjunct narrowed as in the flip, the dangling node behind `StayProp` proved for a body and a property push, rows by each lemma's own text first (the restart at a `!` among them), the rows widened to flow-adjacent, quoted and `|`/`>` bodies behind the run; no side's text, 25 / 19 / 6 unmoved, stop at 300 library lines.  Then item 918: a skeleton build of `sideContentRest` pricing R1–R4.  915 and 916 are the scanner lane's.
+
+### Item 915 (2026-12-24)
+
+**`ColonAtIndent` along `ScanPrefix`, PRICED: the missing invariant is stated (`KeySlot`) and tested, about 390 lines (band 290 to 535, an estimate); five of the six other content `here` arms need it, the block scalar's does not.  Nothing proved, nothing paid, no pin moved, no `leafPayers` entry.**  `ColonAtIndent` holds at 2,233,034 scan states and `KeySlot` at 2,232,844, no failure.  No library edit, no statement changed: one new test module (`Tests/AdversarialInstantiation/KeySlot.lean`), the `P915` rows, this log.
+
+**The mandate.**  Item 910's NEXT: "`ColonAtIndent` along `ScanPrefix`, its own item".  The log's last NEXT is item 913's, the first-character inversion, another branch's.  In the coordinator's words: "`ColonAtIndent` along `ScanPrefix` (the saved key's slot invariant through flow-collection keys) — rows by its text, what `StepFacts`/`IndentReplay`/`EntryLast` already give, the missing invariant stated, lines; and say which of the other `here` content arms need it (I expect all six).  Report before proof."  After the report the coordinator ruled: PRICED, no proof in this item.
+
+**Predictions**, written before the rows ran.  P1 `ColonAtIndent` by its text fails at 0 states of every population.  P2 its second disjunct (`implicitKeyAt`) is the one used, alone, at more than half of the states with a last `:` outside flow, and behind a flow-collection key the first disjunct holds at none.  P3 both disjuncts hold together only at an empty key.  P4 the slot invariant fails at 0 states with a "the next preprocessing saves again" disjunct and at more than 0 without it.  P5 without the half about `simpleKeyStack` the step is false.  P6 five of the six other content arms need `ColonAtIndent`, the block scalar's does not.  P7 340 lines, band 260 to 450.  P8 three lemmas are missing beside the invariant: a pushed token's position, the cursor strictly past the key, the floor at the KEY's column.  P9 the pricing adds about 300 lines, under 500, and moves no pin.
+
+**The rows, `ColonAtIndent` by its text** (`P915` S to B, committed before the invariant was written; decided by the statement's own instance, no twin; the seed is the first state, a refused scan is walked up to its refusal).
+
+| row | population | inputs | scanned | states | fails |
+|---|---|---|---|---|---|
+| S | 34 named inputs, to the end and at fuel 0, 1, 2 | 34 | 30 | 186, 34, 65, 91 | 0 |
+| G | 61 keys (block and flow collections, nested, over lines, `?` entries, behind a property on the line and the line before, aliases, quoted, empty) behind 24 fronts, 3 separations, 11 ends | 48,312 | 24,650 | 478,269 | 0 |
+| A | aliases as keys and in flow keys, 4 definitions | 19,008 | 3,588 | 155,377 | 0 |
+| D | the keys behind two fronts | 1,220 | 909 | 13,029 | 0 |
+| R | the grid with CRLF, CR, a byte order mark, and it with CRLF | 46,848 | 29,276 | 431,748 | 0 |
+| W | every concatenation of ≤ 6 of 7 words, ≤ 5 of 11, ≤ 4 of 20 (tab, comment, directive, `---`, `é`, a block scalar) | 482,834 | 178,250 | 1,151,200 | 0 |
+| K | the seven content arms behind the `:` of a `?` entry | 250 | not counted | 3,035 | 0 |
+
+Row F: every walk stops by itself, inside its fuel.  Row B: the bare step is false: of 16,488 states whose saved key has its slot moved, its offset moved or its column moved left, 3,298, 3,298 and 29 step to a state where `ColonAtIndent` fails.
+
+**The missing invariant**, over the scanner's state alone, its indices the saved keys' own `tokenIndex` and `pos`:
+
+```lean
+def Past (p q : YamlPos) : Prop := p.line < q.line ∨ p.line = q.line ∧ p.col < q.col
+
+def SlotOf (s : ScannerState) (k : SimpleKeyState) : Prop :=
+  match s.tokens.toList.drop (k.tokenIndex + 2) with
+  | [] => s.currentPos = k.pos
+  | t :: ts => t.pos = k.pos ∧ t.val ≠ .key ∧ Past k.pos s.currentPos ∧
+      ∀ u ∈ ts, Past k.pos u.pos ∧ u.pos.line ≤ s.line
+
+def KeySlot (s : ScannerState) : Prop :=
+  (s.simpleKey.possible = true → SlotOf s s.simpleKey ∨ s.simpleKeyAllowed = true ∧ s.inFlow = false) ∧
+    ∀ k ∈ s.simpleKeyStack.toList, k.possible = true → SlotOf s k
+```
+
+- Row I: no failure at 2,232,844 states nor at the 1,967,852 behind a preprocessing.  Without the second disjunct it fails at 16,878 states of the grid: 14,865 behind a `-`, which leaves the key it stands at possible, and 2,013 behind a reserved directive, which pushes no token; the next preprocessing saves again.
+- Row J: seven hand-built perturbations of the states of 4,000 of the grid's inputs and 4,000 of the aliases'.  Where `KeySlot` holds, no step loses it.  This is a search over those states, not the step lemma.
+- Established where `saveSimpleKey` reserves the two slots (the `[]` case), then at the first token pushed behind them (content, `[`, `{`).
+- Carried through the preprocessing (unwinding, the save), flow open and close, `,`, `:`, `?`, `-`, content, `---`, `...`, directives.
+- Consumed at one arm, the `:` outside flow.
+
+**The `LiveKeyTop` dependency at the `:`.**  `KeySlot` alone does not give `ColonAtIndent` there: the key must also stand at or right of the top level.  Row L names the state: behind `ab` of `ab: c` with a level opened at column 1, right of the saved key at column 0, `KeySlot` holds and `ColonAtIndent` fails behind the `:`; as scanned, without that level, it holds.  Row J counts 1,767 and 4,737 such steps.  `LiveKeyTop` excludes the state and is on the tree along a scan (`ScanBundle.lkt`).
+
+**What the tree gives** (each name elaborated with `#check`).
+- `StepFacts`: `atIndent_of_prefix`, a last `:` at or right of the level's column, not the equality; `behind_of_prefix`.
+- `IndentReplay`: `scanBundle_of_prefix`, with the slots reserved (`akpi`), the keys behind the cursor (`kbc`), `LiveKeyTop` (`lkt`), the cursor's floor (`cf`), no `-` behind a slot (`saved`); `repInv_of_prefix`.  None says which token follows the slot.
+- `StreamBridge`: `keyLive_of_prefix`; `dirInv_of_prefix`; `step_kind` and `scanNextToken_keyStack` for the arms; `colonWalk_of_step`, the pattern for the `:` arm.
+- `OwedAliasStep` (test tree, item 910): `unwind_added`, an unwind adds block ends at the cursor; `explicit_not_implicit`, which turns `ColonAtIndent` into the equality at a `?` entry.
+- `EntryLast` describes the last token only; `FlowReplay` and `CursorReplay` do not state the slot fact.
+
+**The price: an estimate, no instrument ran.**
+
+| missing part | lines | band |
+|---|---|---|
+| the definitions | 25 | 20 to 30 |
+| `SlotOf` under a push, a write to an inner slot, a move of the cursor | 60 | 45 to 85 |
+| a pushed token sits at the cursor, per dispatcher | 60 | 40 to 90 |
+| the preprocessing (unwinding, the save) | 50 | 35 to 70 |
+| the step's arms | 90 | 70 to 120 |
+| along `ScanPrefix` | 15 | 10 to 20 |
+| `ColonAtIndent` from it: an implicit key deeper than the level or at it, no key, a `?` entry's `:`, the steps that are no `:` | 90 | 70 to 120 |
+| total | 390 | 290 to 535 |
+
+Item 906 said 250, item 910 over 300; neither was measured.
+
+**The six other content `here` arms.**  Read off the alias arm's lemmas (`cursor_alias`, `cursor_alias_block`, `park_at`, `indented_land`, `indented_col`): the equality of the column is spent where the content behind the `:` of a `?` entry starts the first key of a compact mapping, whose level is counted from that `:`.  No `cursor_` lemma for these six arms is on the tree, so this is a reading of what they will need, not of what they use.  Row K counts the steps right behind such a `:` and those whose first character starts a key there.
+
+| arm | needs `ColonAtIndent` | why | a key starts / steps |
+|---|---|---|---|
+| anchor | yes | `: &y a : v` | 20 / 50 |
+| tag | yes | `: !t a : v` | 15 / 25 |
+| block scalar | NO | no key starts with `\|` or `>`; the node reading asks a lower bound on the column only, `atIndent_of_prefix` | 0 / 50 |
+| double quoted | yes | `: "a" : v` | 15 / 25 |
+| single quoted | yes | `: 'a' : v` | 15 / 25 |
+| plain | yes | `: a : v` | 15 / 75 |
+
+- The flow part of an arm does not need it: `ColonAtIndent` speaks outside flow only.
+- **Behind a property it says nothing**: the last token is then the property, not the `:`.  The part of an arm with a property in front must take the fact at the state before the property.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | no failure | none of 2,233,034 | HELD |
+| P2 | the second disjunct alone at more than half; behind a flow key the first at none | 73,845 of 82,443 in the grid, but 14,136 of 50,050, 14,122 of 41,927 and 4,924 of 17,878 in the three word sweeps; behind a flow key none in the grid | REFUTED on the share: short words make empty keys, where both hold |
+| P3 | both only at an empty key | 10 states of the grid at a plain key, `? a: b⏎  :` | REFUTED: the last `.key` at the column is then the entry before |
+| P4 | 0 with the disjunct, more than 0 without | 0; 16,878 in the grid | HELD |
+| P5 | the step false without the stack's half | 12,482 steps from a bad stacked slot to a bad state (row J); in 3,733 the saved key's own half is the one lost (a side count, no row) | HELD |
+| P6 | five of six | five, the block scalar's not | HELD |
+| P7 | 340, band 260 to 450 | 390, band 290 to 535 | estimate against estimate, not measured |
+| P8 | three lemmas missing | the floor at the key's column is on the tree, `LiveKeyTop` | REFUTED in part: two of the three |
+| P9 | about 300 lines, no pin moved | 352 with this entry; no pin moved | HELD under the 500 and on the pins, 52 over the 300 |
+
+**What is not shown.**  `ColonAtIndent` along `ScanPrefix`; `KeySlot` along `ScanPrefix`, or its step: every row is a search.  That `KeySlot` and `LiveKeyTop` suffice at the `:` (rows J and L show the second is needed).  The price, which no instrument measured.  The per-arm answer beyond the reading above.  `KeySlot` is in the test tree, on no census, and nothing takes it as a premise.
+
+**Gates.**  On the base `c8d37fc6` (item 910), merged.  `lake build` exit 0, 2958 jobs (2955 on the base: the new module), 116 lines beginning `warning`, none in `KeySlot.lean`.  Pins moved: none (`census-dashboard -- --diff`: directed 0, population 0); `expectedLeaves` stays 48 paid / 24 open.  `adversarialinstantiation` 65936 / 65936 (65924 on the base, the twelve `P915` rows); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358; `run-all-tests` exit 0; `check-theorem-keyword`, `check-import-closure` (306 library modules), `check-build-closure` (1162 tracked files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (891 entries, 14 gaps), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene`, `dead-census -- --check` green.  Axioms (`collectAxioms` over every declaration of `KeySlot.lean`): `propext`, `Classical.choice`, `Quot.sound`; `Past`, `SlotOf` and `KeySlot` depend on none.
+
+**Declared gaps.**  914, reserved for another branch.
+
+**NEXT — `KeySlot` along `ScanPrefix`, PROVED, and `ColonAtIndent` out of it**, in the library.  The step by `step_kind`, the slot's transport first (a push, a write to an inner slot, a move of the cursor), then the save, then the arms; the `:` arm on `colonWalk_of_step`'s pattern with `LiveKeyTop`.  Rows I, J and L stand as they are.  Stop at 535 library lines or at any existing statement that must change.  It discharges the one named premise of `cursor_alias_block`; the anchor, tag, quoted and plain arms spend it next.
