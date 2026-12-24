@@ -23,7 +23,8 @@ Adversarial rows: `P915`, `P919` in `Tests/AdversarialInstantiation.lean`. -/
 namespace L4YAML.Proofs.KeySlot
 
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates L4YAML.Proofs.CouplingBridge L4YAML.Proofs.CursorReplay
-open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (ScanPrefix scanSeed ContentStep MarkerStep)
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (ScanPrefix scanSeed ContentStep MarkerStep IndicatorStep
+  corr_of_prefix step_kind)
 open L4YAML.Proofs.ScannerPlainScalarValid (AllKeysPlaceholderInv)
 
 /-! ### The statements -/
@@ -475,6 +476,59 @@ lemma Ready.marker {p s' : ScannerState} (h : Ready p) (hc : Upto p.currentPos s
   · exact key .documentEnd (L4YAML.Proofs.IndentReplay.scanDocumentEnd_tokens p s' he)
       (L4YAML.Proofs.DirectiveRuns.scanDocumentEnd_fields p s' he).2.2.2.2.1
       (L4YAML.Proofs.DirectiveRuns.scanDocumentEnd_fields p s' he).2.2.2.2.2
+
+/-! ### Along a scan -/
+
+/-- **The open block-indicator arm** (`-`, `?`, `:`): behind a scan's preprocessing, the step of a block
+indicator keeps every saved key's slot filled.  Not proved here; `kept_of_prefix`'s one hypothesis. -/
+def BlockArm : Prop :=
+  ∀ (input : String) (s p s' : ScannerState) (c : Char), ScanPrefix input s →
+    scanNextToken_preprocess s = .ok (some (p, c)) → Ready p → IndicatorStep p s' c → Kept s'
+
+open L4YAML.Proofs.ScannerCorrectness L4YAML.Proofs.StepFacts in
+/-- **`Kept` along `ScanPrefix`, behind the open block-indicator arm**: the seed, preprocessing, and the
+directive, marker, flow and content arms are proved; the `-`/`?`/`:` arm is the hypothesis `BlockArm`. -/
+lemma kept_of_prefix (hB : BlockArm) {input : String} {s : ScannerState} (path : ScanPrefix input s) :
+    Kept s := by
+  induction path with
+  | seed => exact kept_seed input
+  | @step s t q h ih =>
+    have at_of : ∀ {r : ScannerState}, ScanPrefix input r → At input r := fun pr => by
+      obtain ⟨sp, hc⟩ := corr_of_prefix pr
+      exact at_of_corr (cursorInv_of_prefix pr).1 hc (cursorInv_of_prefix pr).2
+    have ht := at_of (q.step h)
+    obtain ⟨p, c, hpre, hk⟩ := step_kind h
+    obtain ⟨sp, hc⟩ := corr_of_prefix q
+    obtain ⟨sp', hc'⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr s sp hc p c hpre
+    have hp : At input p := at_of_corr (preprocess_cur hpre (cursorInv_of_prefix q).1) hc'
+      ((L4YAML.Proofs.TabIndentBridge.preprocess_input hpre).trans (cursorInv_of_prefix q).2)
+    have hR := ih.preprocess (at_of q) hp hpre
+    have hm := preprocess_hasMore s p c hpre
+    have hb : p.simpleKey.possible = true → p.simpleKey.tokenIndex + 2 ≤ p.tokens.size := fun hk => by
+      simpa [L4YAML.Proofs.DirectiveRuns.vals, L4YAML.Proofs.DirectiveRuns.toks] using
+        (((L4YAML.Proofs.IndentReplay.scanBundle_of_prefix q).saved.1.preprocess hpre).1 hk).1
+    rcases hk with ⟨-, -, -, hd⟩ | hmk | ⟨-, hf⟩ | ⟨-, hi⟩ | ⟨-, -, hcn⟩
+    · refine hR.directive hb hp ht (scanDirective_offset_lt p t hm hd) ?_ hd
+      have ha := (L4YAML.Proofs.ScannerAllowDirectives.preprocess_preserves_allowDirectives s p c hpre).symm.trans
+        (L4YAML.Proofs.ScannerAllowDirectives.scanDirective_allowDirectives hd)
+      unfold ScannerState.inFlow
+      rw [scanDirective_preserves_flowLevel p t hd, L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel s p c hpre,
+        ((behind_of_prefix q).2 ha).1]; rfl
+    · refine hR.marker (hp.upto ht (Nat.le_of_lt ?_)) hmk
+      rcases hmk with ⟨-, rfl⟩ | ⟨-, he⟩
+      · exact scanDocumentStart_offset_lt p hm
+      · exact scanDocumentEnd_offset_lt p t hm he
+    · have key : ∀ r : ScannerState, r.currentPos = p.currentPos → r.offset = p.offset → r.inputEnd = p.inputEnd →
+          Ready r → (r.simpleKey.possible = true → r.simpleKey.tokenIndex + 2 ≤ r.tokens.size) →
+          scanNextToken_dispatchFlowIndicators r c = .ok (some t) → Kept t := fun r h1 h2 h3 hr hbr hfr =>
+        hr.flow hbr (h1 ▸ hp.past ht (by
+          have := dispatchFlowIndicators_offset_gt r t c (by omega) hfr
+          omega)) hfr
+      unfold L4YAML.Proofs.Serialization.TraceOf.StreamBridge.adOf at hf; split at hf
+      · exact key { p with allowDirectives := false, documentEverStarted := true } rfl rfl rfl hR hb hf
+      · exact key p rfl rfl rfl hR hb hf
+    · exact hB input s p t c q hpre hR hi
+    · exact hR.content hb hp ht (content_offset hpre hcn) hcn
 
 end L4YAML.Proofs.KeySlot
 
