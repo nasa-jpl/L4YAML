@@ -67706,6 +67706,51 @@ S1 to S6 keep item 889's row fingerprints (8757993067692600214, 4100757021547875
 
 **NEXT — item 896 (894 and 895 are on other branches).**  The last arm of `scanValueIndentTabCheck` (`SimpleKey.lean` 458), the one site of the eight left open: PRICED first, the fact it needs (outside flow, a `:` with no key possible stands first on its line behind `s-indent` spaces) stated on `ScanPrefix` and tried against the `P893` sweep widened to length 7, then proved or refuted by an input.  Beside it, a library item deletes the four dead arms (`Scalar.lean` 291, 407, 129, `Document.lean` 242) with the lemmas of `ScanSitesUnraised` as its license, which shrinks `unterminatedScalar`, `unterminatedEscape` and `directiveTrailingContent` by their dead sites.
 
+### Item 894 (2026-12-23)
+
+**The pending start at a directive PAID: `start_directive : Leaf .start .directive`; the step of `Owed` stands at 45 leaves paid, 27 open (18 `here`, 9 `start`).**  The other nine `start` leaves were not proved: they wait for the scanner's exact column (item 897), and two of them for the `here` leaves.  No library edit; `Owed`, `parkOf` and every leaf's statement unchanged.
+
+**The mandate.**  The ten open `start` leaves item 888's recount left (its estimate: "`start` unchanged (15 to 30 for the directive arm, 300 to 520 for the nine)"), so that `owedStepFree_of_open` takes only the 18 `here` leaves.  Departed from: the reading below found the nine blocked on a fact not on the tree, and the item was cut to the directive arm.  Item 895 has the `here` leaves, on its own branch.
+
+**Pins read first.**  `OwedStepSplit.expectedLeaves`: `leaves=72 paid=44 refuted=0 open=28 (twin-false=0) | indents=18/18 flow=18/18 here=0/18 start=8/18`, `directive=2/4`.
+
+**Predictions** (before any proof).  P1 `directive` 25 lines, from the directive invariants: the last real token is the stream's start, a `...` or a directive.  P2 `anchor`, `alias`, `tag`, `blockScalar`, `doubleQuoted`, `singleQuoted`, `plain` 3 to 5 lines each, on about 560 lines of shared lemmas.  P3 `seqEnd`, `mapEnd` 5 lines each, on 300 shared.  P4 all ten paid: 54 paid, 18 open.
+
+**The proof.**  While `allowDirectives` is up the last real token ends no node and is no property (`LastPlain`, `lastPlain_of_prefix`, by induction on `ScanPrefix`): the seed ends in `streamStart`; `---` and every flow, block and content arm lower the flag; `...` raises it and is itself the last token; a directive appends a directive token or nothing real.  `scanDirective` answers only with the flag up, and preprocessing appends only `.blockEnd`s and placeholders, so the arm leaves no node pending and the leaf holds by its premise.  `LastPlain` is a `Prop` on the state's tokens; no index is added (Rule 8).
+
+**Finding (a): the exact column is not on the tree.**  `rewind` recomputes line and column from the input (`cursorOf`), so a `start` leaf behind an indicator (`- a`) needs the scanner's own column to be that number.  `ScannerSurfCorr` gives `ColAt` (item 765), which on the first line behind a byte-order mark holds of two columns: `ColAt 0 ['\uFEFF']` and `ColAt 1 ['\uFEFF']` both build (`P894`).  Off such a line `ColAt` leaves one.  This is a missing fact, not a refutation: `P894` G5 reads the scanner's line and column equal to the recomputed ones at all 7569 states of its 571 inputs, each with a mark in front and without.  It is wanted as a library lemma along `ScanPrefix`: item 897.
+
+**Finding (b): the closing brackets' `start` leaves are not standalone.**  At the `]` of `a: [b]` the pending node starts behind `a:`, and the leaf supplies `Owed` only at the state inside the brackets, whose four fields say nothing of that earlier state.  `start × seqEnd` and `start × mapEnd` are therefore marked in the module (`fromHere`) as leaves to derive from the `here` leaves, by induction on `ScanPrefix`.  This is a reading of the statements; no lemma says a direct proof is impossible.  `P894` G4: at every close the start is the one its opener's step had.
+
+**Instances** (`Tests/AdversarialInstantiation.lean`, `P894`, 571 inputs, 3241 steps).  Sixteen nodes, empty, bare and nested, in 23 frames that put them first, in the middle and last in a document, a sequence, a mapping and a flow collection; block scalars; aliases; item 874's three inputs; the directive forms of items 885, 888 and 889; the flow `?` rows of items 887 and 888.
+- G1: each of the ten arms is taken: `directive` 36, `seqEnd` 282, `mapEnd` 171, `anchor` 127, `alias` 14, `tag` 84, `blockScalar` 13, `doubleQuoted` 56, `singleQuoted` 26, `plain` 978.  An alias is never the first node: its anchor stands in front.
+- G2: no node is pending in front of a directive step or behind one.
+- G3: at the 7 arms that push a node or a property, `rewind` gives the state behind's own start behind a property, the state behind itself behind an indicator, a marker or a flow bracket, and a later line's start behind a finished node, which happens only outside flow.
+- G3 and G4 compare states.  They do not evaluate `Cursor`, so they do not test the nine leaves; the twin's sweeps of item 888 do.
+
+**Predictions, scored.**
+
+| | Prediction | Reading | |
+|---|---|---|---|
+| P1 | `directive` 25 lines | 76 lines: `LastPlain` and its lemmas 69, the leaf 7 | REFUTED |
+| P2 | the 7 content arms | not attempted: finding (a) | NOT TESTED |
+| P3 | the 2 closing brackets | not attempted: findings (a) and (b) | NOT TESTED |
+| P4 | 54 paid, 18 open | 45 paid, 27 open | REFUTED |
+
+P1 taught: the estimate counted the arm's own token, but a reserved directive appends nothing real, so the leaf needs the last real token in front of the step, which is an invariant of the scan.
+
+**The dashboard's row.**  `Scripts/Census/Dashboard.lean`'s roster takes `OwedStepSplit.expectedLeaves`, field `open`, goal 0, shrink only: one row, no new instrument.  It is a component, like item 830's `TraceSides`: `OwedStepFree` is a lemma toward the open `scans` leaves, not a leaf of `IffGap`, so the totals do not count its cases.
+
+**Not shown.**  None of the nine other `start` leaves and no `here` leaf; the exact column; that the two closing-bracket leaves follow from the `here` leaves.
+
+**Departure.**  Rule 2 was not kept in order: the directive leaf built in a scratch file before its instances had run.  They were drafted first and waited on the suite's build; they agreed when they ran.
+
+**Gates.**  On the base with items 879, 888, 890, 891, 892 and 893 merged in (`99e45170`).  `lake build` exit 0, 2902 jobs, 111 warnings.  One pin moved: `OwedStepSplit.expectedLeaves`, `paid` 44 → 45, `open` 28 → 27, `start` 8/18 → 9/18, `directive` 2/4 → 3/4, by `start_directive`.  No population pin moved (no library declaration added; `dead-census -- --check` agrees).  The dashboard's roster has one row more (103 → 104).  Lines added: 211 against the stop line of 900 (module 97, `P894` 66, roster 5, this entry 43).  `check-theorem-keyword`, `check-import-closure` (304 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (870 entries, 14 gaps declared, none new: 895 to 897 are past the log's last number and cannot be declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure` (1139 tracked files), `census-dashboard -- --check`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `run-all-tests`: exit 0.  Adversarial instantiation 65847 / 65847; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axiom census of the eight declarations touched (`LastPlain.not_pending`, `.preprocess`, `.of_last`, `.directive`, `lastPlain_of_prefix`, `start_directive`, `leaf_of_paid`, `owedStepFree_of_open`): `propext`, `Classical.choice`, `Quot.sound`.
+
+**Merged behind item 895.**  Item 895 landed first with three `here` leaves, so on the merged tree `expectedLeaves` reads 48 paid, 24 open (`here=3/18 start=9/18`), by build of the merge; the counts above are this item's own base.
+
+**NEXT —** item 897, the scanner's exact line and column along `ScanPrefix` (`cursorOf input s.offset = (s.line, s.col)`), a library item: with it the 7 content `start` leaves can be taken on their own.  `start × seqEnd` and `start × mapEnd` follow the `here` leaves of item 895.  Number 896 is reserved for another branch.
+
 ### Item 895 (2026-12-23)
 
 **Three `here` leaves PAID, a measured price for the arms: `docStart`, `docEnd` and `flowEntry`; the split is 47 paid, 25 open.  `flowExplicitOpen` across a step PROVED by arm.  No content arm measured.**  No library edit: three test modules, a `P895` block, two modes of `scansweep`, this log.
