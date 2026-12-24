@@ -18,13 +18,13 @@ a step keeps the stronger `Kept`, through `Ready` behind preprocessing.
 
 Every index is a projection of the scanner state (`tokenIndex + 2`, `tokens.size`) or a surface position.
 
-Adversarial rows: `P915`, `P919` in `Tests/AdversarialInstantiation.lean`. -/
+Adversarial rows: `P915`, `P919`, `P921` in `Tests/AdversarialInstantiation.lean`. -/
 
 namespace L4YAML.Proofs.KeySlot
 
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates L4YAML.Proofs.CouplingBridge L4YAML.Proofs.CursorReplay
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (ScanPrefix scanSeed ContentStep MarkerStep IndicatorStep
-  corr_of_prefix step_kind)
+  corr_of_prefix step_kind adOf)
 open L4YAML.Proofs.ScannerPlainScalarValid (AllKeysPlaceholderInv)
 
 /-! ### The statements -/
@@ -477,10 +477,160 @@ lemma Ready.marker {p s' : ScannerState} (h : Ready p) (hc : Upto p.currentPos s
       (L4YAML.Proofs.DirectiveRuns.scanDocumentEnd_fields p s' he).2.2.2.2.1
       (L4YAML.Proofs.DirectiveRuns.scanDocumentEnd_fields p s' he).2.2.2.2.2
 
+/-! ### The block indicators -/
+
+/-- **Tokens pushed at the cursor**, the cursor moving past them, the stack kept: a key still saved is one the
+next preprocessing saves again.  The `-` and `?` arms' form; `m` is the pushed tokens. -/
+lemma Ready.block {p s' : ScannerState} {m : List (Positioned YamlToken)} (h : Ready p)
+    (ht : s'.tokens.toList = p.tokens.toList ++ m) (hm : ∀ v ∈ m, v.pos = p.currentPos)
+    (hc : Past p.currentPos s'.currentPos)
+    (hk : s'.simpleKey.possible = true → s'.simpleKeyAllowed = true ∧ s'.inFlow = false)
+    (hst : s'.simpleKeyStack = p.simpleKeyStack) : Kept s' := by
+  have hup : Upto p.currentPos s'.currentPos := hc.imp_right fun h => ⟨h.1, Nat.le_of_lt h.2⟩
+  exact ⟨fun hp => .inr (hk hp), fun k hkm hpos => (h.2 k (hst ▸ hkm) hpos).append ht
+    (fun v hv => by rw [hm v hv]; exact ⟨.rfl, hup.line⟩) hup⟩
+
+/-- A block indicator moves the cursor past itself. -/
+lemma past_emit {r m s' : ScannerState} {t : YamlToken} {c : Char} (hpk : m.peek? = some c) (h1 : c ≠ '\n')
+    (h2 : c ≠ '\r') (hm : m.currentPos = r.currentPos) (hs : s'.currentPos = (m.emit t).advance.currentPos) :
+    Past r.currentPos s'.currentPos := by
+  obtain ⟨-, hl, hcol, -⟩ := L4YAML.Proofs.StepFacts.advance_at (s := m.emit t) hpk h1 h2
+  rw [hs, ← hm]
+  exact .inr ⟨hl.symm, by show m.col < (m.emit t).advance.col; rw [hcol]; exact Nat.lt_succ_self _⟩
+
+open L4YAML.Proofs.ScannerCorrectness in
+/-- **A `-` or a `?`**: the level it opens (`r`) and its token stand at the cursor, which moves past them. -/
+lemma Ready.entry {p r s' : ScannerState} {t : YamlToken} {c : Char} (h : Ready p) (hpk : p.peek? = some c)
+    (h1 : c ≠ '\n') (h2 : c ≠ '\r') (hr : r = pushSequenceIndent p p.col ∨ r = pushMappingIndent p p.col ∨ r = p)
+    (ht : s'.tokens = (r.emit t).tokens) (hc : s'.currentPos = (r.emit t).advance.currentPos)
+    (hk : s'.simpleKey.possible = true → s'.simpleKeyAllowed = true ∧ s'.inFlow = false)
+    (hst : s'.simpleKeyStack = p.simpleKeyStack) : Kept s' := by
+  have hlv : r.currentPos = p.currentPos ∧ r.peek? = p.peek? ∧
+      ∃ m, r.tokens.toList = p.tokens.toList ++ m ∧ ∀ v ∈ m, v.pos = p.currentPos := by
+    rcases hr with rfl | rfl | rfl
+    · unfold pushSequenceIndent; split
+      · exact ⟨rfl, rfl, [⟨p.currentPos, .blockSequenceStart, p.currentPos⟩], by simp [ScannerState.emit], by simp⟩
+      · exact ⟨rfl, rfl, [], by simp, by simp⟩
+    · unfold pushMappingIndent; split
+      · exact ⟨rfl, rfl, [⟨p.currentPos, .blockMappingStart, p.currentPos⟩], by simp [ScannerState.emit], by simp⟩
+      · exact ⟨rfl, rfl, [], by simp, by simp⟩
+    · exact ⟨rfl, rfl, [], by simp, by simp⟩
+  obtain ⟨hcur, hpeek, m, hm, hall⟩ := hlv
+  refine h.block (m := m ++ [⟨p.currentPos, t, p.currentPos⟩]) ?_ (fun v hv => ?_)
+    (past_emit (t := t) (hpeek.trans hpk) h1 h2 hcur hc) hk hst
+  · rw [ht, ← List.append_assoc, ← hm, ← hcur]; simp [ScannerState.emit]
+  · rcases List.mem_append.1 hv with hv | hv
+    · exact hall v hv
+    · rw [List.mem_singleton.1 hv]
+
+open L4YAML.Proofs.ScannerCorrectness in
+/-- **The `-`**: a key still saved is saved again, a key being allowed outside flow. -/
+lemma Ready.dash {p s' : ScannerState} (h : Ready p) (hpk : p.peek? = some '-') (hnf : p.inFlow = false)
+    (hd : scanBlockEntry p = .ok s') : Kept s' := by
+  refine h.entry (t := .blockEntry) hpk (by decide) (by decide) (.inl rfl)
+    (by rw [L4YAML.Proofs.DirectiveRuns.scanBlockEntry_tokens p s' hd]; simp [hnf]) ?_ (fun _ =>
+    ⟨L4YAML.Proofs.PreprocessIndentStable.scanBlockEntry_simpleKeyAllowed hd, ?_⟩)
+    (scanBlockEntry_preserves_simpleKeyStack p s' hd)
+  · unfold scanBlockEntry at hd; simp only [bind, Except.bind, hnf] at hd
+    repeat (any_goals (split at hd))
+    all_goals (try contradiction)
+    all_goals (simp only [Except.ok.injEq] at hd; subst hd; rfl)
+  · unfold ScannerState.inFlow at hnf ⊢; rw [scanBlockEntry_preserves_flowLevel p s' hd]; exact hnf
+
+open L4YAML.Proofs.ScannerCorrectness in
+/-- **The `?`**: the saved key is dropped. -/
+lemma Ready.question {p s' : ScannerState} (h : Ready p) (hpk : p.peek? = some '?')
+    (hd : scanKey p = .ok s') : Kept s' := by
+  have hk : s'.simpleKey.possible = true → s'.simpleKeyAllowed = true ∧ s'.inFlow = false := fun hk =>
+    absurd hk (by simp [scanKey_clears_simpleKey p s' hd])
+  have ht := L4YAML.Proofs.DirectiveRuns.scanKey_tokens p s' hd
+  have hst := scanKey_preserves_simpleKeyStack p s' hd
+  rcases Bool.eq_false_or_eq_true p.inFlow with hf | hf
+  · refine h.entry (t := .key) hpk (by decide) (by decide) (.inr (.inr rfl)) (by rw [ht]; simp [hf]) ?_ hk hst
+    unfold scanKey at hd; simp only [bind, Except.bind, hf] at hd
+    repeat (any_goals (split at hd))
+    all_goals (try contradiction)
+    all_goals (simp only [Except.ok.injEq] at hd; subst hd; rfl)
+  · refine h.entry (t := .key) hpk (by decide) (by decide) (.inr (.inl rfl)) (by rw [ht]; simp [hf]) ?_ hk hst
+    unfold scanKey at hd; simp only [bind, Except.bind, hf] at hd
+    repeat (any_goals (split at hd))
+    all_goals (try contradiction)
+    all_goals (simp only [Except.ok.injEq] at hd; subst hd; rfl)
+
+/-- A filled slot under a write behind its first token, at a position behind the key's. -/
+lemma Filled.set {s s' : ScannerState} {k : SimpleKeyState} {i : Nat} {v : Positioned YamlToken} (h : Filled s k)
+    (hi : k.tokenIndex + 2 < i) (ht : s'.tokens = s.tokens.setIfInBounds i v)
+    (hv : Past k.pos v.pos ∧ v.pos.line ≤ s.line) (hc : s'.currentPos = s.currentPos) (hl : s'.line = s.line) :
+    Filled s' k := by
+  have hsz : k.tokenIndex + 2 < s'.tokens.size := by rw [ht]; simpa using h.2
+  obtain ⟨t, ts, hd, hiff⟩ := slotOf_cons h.2
+  obtain ⟨t', ts', hd', hiff'⟩ := slotOf_cons hsz
+  obtain ⟨n, hn⟩ : ∃ n, i - (k.tokenIndex + 2) = n + 1 := ⟨_, (Nat.succ_pred_eq_of_pos (by omega)).symm⟩
+  rw [ht, Array.toList_setIfInBounds, List.drop_set] at hd'
+  simp only [show ¬ i < k.tokenIndex + 2 by omega, ↓reduceIte, hd, hn, List.set_cons_succ] at hd'
+  cases hd'
+  obtain ⟨h1, h2, h3, h4⟩ := hiff.1 h.1
+  refine ⟨hiff'.2 ⟨h1, h2, hc ▸ h3, fun u hu => ?_⟩, hsz⟩
+  rw [hl]; rcases List.mem_or_eq_of_mem_set hu with hu | rfl
+  · exact h4 u hu
+  · exact hv
+
+/-- A key whose slots are right of a filled slot is saved behind that slot's key. -/
+lemma Filled.behind {s : ScannerState} {k j : SimpleKeyState} (h : Filled s k) (hj : SlotOf s j)
+    (hi : k.tokenIndex + 1 < j.tokenIndex) : Past k.pos j.pos ∧ j.pos.line ≤ s.line := by
+  obtain ⟨t, ts, hd, hiff⟩ := slotOf_cons h.2
+  obtain ⟨-, -, h3, h4⟩ := hiff.1 h.1
+  by_cases hb : j.tokenIndex + 2 < s.tokens.size
+  · obtain ⟨t0, ts0, hd0, hiff0⟩ := slotOf_cons hb
+    have e : j.tokenIndex + 2 = (k.tokenIndex + 2) + ((j.tokenIndex - k.tokenIndex - 1) + 1) := by omega
+    rw [e, ← List.drop_drop, hd, List.drop_succ_cons] at hd0
+    exact (hiff0.1 hj).1 ▸ h4 t0 (List.mem_of_mem_drop (hd0 ▸ List.mem_cons_self))
+  · exact (slotOf_nil (by omega)).1 hj ▸ ⟨h3, Nat.le_refl _⟩
+
+open L4YAML.Proofs.ScannerCorrectness in
+/-- **The `:`**: the saved key is dropped; in flow its second slot is written, right of every stacked key's slot,
+and no key is stacked outside flow. -/
+lemma Ready.colon {p s' : ScannerState} (h : Ready p) (hpk : p.peek? = some ':')
+    (hd : p.simpleKey.possible = true → ∀ k ∈ p.simpleKeyStack.toList, k.possible = true →
+      k.tokenIndex + 1 < p.simpleKey.tokenIndex)
+    (he : p.inFlow = false → p.simpleKeyStack = #[]) (hv : scanValue p = .ok s') : Kept s' := by
+  refine ⟨fun hp => absurd hp (by simp [scanValue_clears_simpleKey p s' hv]), fun k hkm hpos => ?_⟩
+  rw [scanValue_preserves_simpleKeyStack p s' hv] at hkm
+  have hfl : p.inFlow = true := by
+    rcases Bool.eq_false_or_eq_true p.inFlow with hn | hn
+    · exact hn
+    · rw [he hn] at hkm; simp at hkm
+  have hF := h.2 k hkm hpos
+  obtain ⟨q, hqe, hqf, hFq, hqk⟩ : ∃ q, scanValueClearKey p = q ∧ q.inFlow = true ∧ Filled q k ∧
+      (q.simpleKey.possible = true → SlotOf q q.simpleKey ∧ k.tokenIndex + 1 < q.simpleKey.tokenIndex) := by
+    rcases L4YAML.Proofs.IndentStackCover.scanValueClearKey_id_or_clear p with e | e
+    · exact ⟨_, e, hfl, hF, fun hp => ⟨(h.1 hp).1, hd hp k hkm hpos⟩⟩
+    · exact ⟨_, e, hfl, hF, fun hp => by cases hp⟩
+  have hr : Filled (scanValuePrepare q) k := by
+    unfold scanValuePrepare
+    split
+    · rename_i hp
+      simp only [hqf, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+      exact hFq.set (v := ⟨q.simpleKey.pos, .key, q.simpleKey.pos⟩) (by have := (hqk hp).2; omega) rfl
+        (hFq.behind (hqk hp).1 (hqk hp).2) rfl rfl
+    · split
+      · exact hFq.move rfl .rfl
+      · simp only [hqf, Bool.not_true, Bool.false_eq_true, ↓reduceIte]; exact hFq.move rfl .rfl
+  have hpast : Past (scanValuePrepare q).currentPos s'.currentPos := by
+    refine past_emit (t := .value) ((L4YAML.Proofs.StepFacts.scanValuePrepare_peek _).trans
+      (hqe ▸ (L4YAML.Proofs.StepFacts.scanValueClearKey_peek _).trans hpk)) (by decide) (by decide) rfl ?_
+    unfold scanValue at hv; simp only [bind, Except.bind, hqe] at hv
+    repeat (any_goals (split at hv))
+    all_goals (try contradiction)
+    all_goals (simp only [Except.ok.injEq] at hv; subst hv; rfl)
+  exact hr.push (u := ⟨_, .value, _⟩) (by
+    rw [L4YAML.Proofs.StreamAccum.ValueTail.scanValue_tokens p s' hv, hqe]; rfl) rfl
+    (hpast.imp_right fun h => ⟨h.1, Nat.le_of_lt h.2⟩)
+
 /-! ### Along a scan -/
 
 /-- **The open block-indicator arm** (`-`, `?`, `:`): behind a scan's preprocessing, the step of a block
-indicator keeps every saved key's slot filled.  Not proved here; `kept_of_prefix`'s one hypothesis. -/
+indicator keeps every saved key's slot filled.  `kept_of_prefix`'s one hypothesis; proved as `blockArm`. -/
 def BlockArm : Prop :=
   ∀ (input : String) (s p s' : ScannerState) (c : Char), ScanPrefix input s →
     scanNextToken_preprocess s = .ok (some (p, c)) → Ready p → IndicatorStep p s' c → Kept s'
@@ -529,6 +679,233 @@ lemma kept_of_prefix (hB : BlockArm) {input : String} {s : ScannerState} (path :
       · exact key p rfl rfl rfl hR hb hf
     · exact hB input s p t c q hpre hR hi
     · exact hR.content hb hp ht (content_offset hpre hcn) hcn
+
+open L4YAML.Proofs.ScannerCorrectness L4YAML.Proofs.ScannerPlainScalarValid in
+/-- **The block-indicator arm**, proved: the saved key's slots are right of every stacked key's and no key is
+stacked outside flow, both read off the scan's bundle behind preprocessing. -/
+lemma blockArm : BlockArm := fun input s p t c q hpre hR hi => by
+  have hB := L4YAML.Proofs.IndentReplay.scanBundle_of_prefix q
+  have hdis := (preprocess_preserves_AllKeysPlaceholderInv s p c hpre hB.akpi).2.2.1
+  have hstk : p.inFlow = false → p.simpleKeyStack = #[] := fun hf => by
+    have h1 := hB.lkt.2.2
+    rw [← preprocess_preserves_simpleKeyStack s p c hpre,
+      ← L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel s p c hpre] at h1
+    unfold ScannerState.inFlow at hf
+    exact Array.eq_empty_of_size_eq_zero (by simp at hf; omega)
+  have key : ∀ r : ScannerState, r.peek? = some c → Ready r → r.simpleKey = p.simpleKey →
+      r.simpleKeyStack = p.simpleKeyStack → r.inFlow = p.inFlow →
+      scanNextToken_dispatchBlockIndicators r c = .ok (some t) → Kept t := fun r hpk hr h1 h2 h3 hx => by
+    rcases L4YAML.Proofs.PropsAdjacent.dispatchBlock_elim hx with ⟨rfl, hy⟩ | ⟨rfl, hy⟩ | ⟨rfl, hy⟩
+    · refine hr.dash hpk ?_ hy
+      rcases Bool.eq_false_or_eq_true r.inFlow with hf | hf
+      · unfold scanNextToken_dispatchBlockIndicators at hx; simp [hf] at hx; cases hx
+      · exact hf
+    · exact hr.question hpk hy
+    · refine hr.colon hpk (fun hp k hk hpos => ?_) (fun hf => h2 ▸ hstk (h3 ▸ hf)) hy
+      rw [h2] at hk; rw [h1] at hp ⊢
+      obtain ⟨j, hj, rfl⟩ := Array.getElem_of_mem (Array.mem_toList_iff.1 hk)
+      exact hdis hp j hj hpos
+  have hpk := preprocess_peek_eq s p c hpre
+  obtain ⟨-, hi⟩ := hi
+  split at hi
+  · exact key { p with allowDirectives := false, documentEverStarted := true } hpk hR rfl rfl rfl hi
+  · exact key p hpk hR rfl rfl rfl hi
+
+/-- **`Kept` along `ScanPrefix`**, with no premise. -/
+lemma kept_along {input : String} {s : ScannerState} (path : ScanPrefix input s) : Kept s :=
+  kept_of_prefix blockArm path
+
+/-! ### The `:` against the top level -/
+
+open L4YAML.Proofs.StepFacts
+
+/-- The last `.key` at its column starts the token behind it: slot `i + 1` holds a `.key` at the position of the
+token behind it, and no `.key` stands at that column further on. -/
+lemma implicitKeyAt_set {L : List (Positioned YamlToken)} {i : Nat} {kt t v : Positioned YamlToken}
+    {ts : List (Positioned YamlToken)} (hd : L.drop (i + 2) = t :: ts) (hk : kt.val = .key)
+    (ht : t.pos = kt.pos) (hn : ∀ u ∈ t :: (ts ++ [v]), ¬ (u.val = .key ∧ u.pos.col = kt.pos.col)) :
+    implicitKeyAt (L.set (i + 1) kt ++ [v]) kt.pos.col = true := by
+  have hlen : i + 2 < L.length := Nat.lt_of_not_le fun hc => by
+    rw [List.drop_eq_nil_of_le hc] at hd; cases hd
+  obtain ⟨pre, x, rfl, hp⟩ : ∃ pre x, L = pre ++ x :: t :: ts ∧ pre.length = i + 1 :=
+    ⟨L.take (i + 1), L[i + 1], by rw [← hd, ← List.drop_eq_getElem_cons, List.take_append_drop],
+      by rw [List.length_take]; omega⟩
+  have e : (pre ++ x :: t :: ts).set (i + 1) kt ++ [v] = pre ++ kt :: (t :: (ts ++ [v])) := by
+    simp [hp]
+  have hA : ∀ a ∈ (t :: (ts ++ [v])).reverse, (!(a.val == .key && a.pos.col == kt.pos.col)) = true := fun a ha => by
+    have := hn a (List.mem_reverse.1 ha); simp only [Bool.not_eq_true', Bool.and_eq_false_iff, beq_eq_false_iff_ne, ne_eq]; exact Classical.not_and_iff_not_or_not.1 this
+  unfold implicitKeyAt
+  simp only [e, List.reverse_append, List.reverse_cons (a := kt), List.append_assoc]
+  rw [List.takeWhile_append_of_pos hA]
+  have hT : List.takeWhile (fun a => !(a.val == YamlToken.key && a.pos.col == kt.pos.col)) ([kt] ++ pre.reverse) = [] := by
+    simp [hk]
+  rw [hT, List.append_nil, List.drop_left]
+  simp only [List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append, List.singleton_append,
+    List.head?_cons, Option.map_some, Option.getD_some]
+  rw [List.getLast?_concat]; simp [ht]
+
+open L4YAML.Proofs.ScannerCorrectness in
+/-- The `:` against the level under it, at the state `scanValuePrepare` leaves: at the level's column, or closing
+the key written at it. -/
+lemma colonAt_prepare {q : ScannerState} (hs : q.simpleKey.possible = true → SlotOf q q.simpleKey)
+    (hnf : q.inFlow = false) (hfl : q.currentIndent ≤ (q.col : Int))
+    (ht : q.simpleKey.possible = true → q.simpleKey.pos.line = q.line →
+      q.simpleKey.pos = q.currentPos ∨ q.currentIndent ≤ (q.simpleKey.pos.col : Int))
+    (hval : scanValueValidate q = .ok ()) :
+    ((scanValuePrepare q).col : Int) = (scanValuePrepare q).currentIndent ∨
+      implicitKeyAt ((scanValuePrepare q).emit .value).tokens.toList (scanValuePrepare q).currentIndent.toNat = true := by
+  have K : q.simpleKey.possible = true → ∀ (m : ScannerState) (T : Array (Positioned YamlToken)),
+      m.tokens = T.setIfInBounds (q.simpleKey.tokenIndex + 1) ⟨q.simpleKey.pos, .key, q.simpleKey.pos⟩ →
+      T.toList.drop (q.simpleKey.tokenIndex + 2) = q.tokens.toList.drop (q.simpleKey.tokenIndex + 2) →
+      m.col = q.col → (q.currentPos = q.simpleKey.pos → m.currentIndent = q.col) →
+      (q.currentPos ≠ q.simpleKey.pos → m.currentIndent = q.simpleKey.pos.col) →
+      (m.col : Int) = m.currentIndent ∨ implicitKeyAt (m.emit .value).tokens.toList m.currentIndent.toNat = true := by
+    intro hp m T hm hT hc h1 h2
+    by_cases e : q.currentPos = q.simpleKey.pos
+    · exact .inl (by rw [h1 e, hc])
+    · have hsl := hs hp
+      have hline := L4YAML.Proofs.ColFloor.scanValueValidate_key_line hval hnf hp
+      unfold SlotOf at hsl
+      cases hd : q.tokens.toList.drop (q.simpleKey.tokenIndex + 2) with
+      | nil => rw [hd] at hsl; exact absurd hsl e
+      | cons t ts =>
+        rw [hd] at hsl hT
+        obtain ⟨htp, htv, -, hrest⟩ := hsl
+        refine .inr ?_
+        rw [h2 e, Int.toNat_natCast]
+        simp only [ScannerState.emit, hm, Array.toList_push, Array.toList_setIfInBounds]
+        refine implicitKeyAt_set (kt := ⟨q.simpleKey.pos, .key, q.simpleKey.pos⟩) hT rfl htp fun u hu => ?_
+        rintro ⟨huv, huc⟩
+        rcases List.mem_cons.1 hu with rfl | hu
+        · exact htv huv
+        · rcases List.mem_append.1 hu with hu | hu
+          · have := hrest u hu
+            unfold Past at this
+            dsimp only at huc
+            omega
+          · simp at hu; subst hu; cases huv
+  unfold scanValuePrepare
+  split
+  · rename_i hp
+    simp only [hnf, Bool.not_false, ↓reduceIte]
+    have hcur : q.currentPos = q.simpleKey.pos → (q.col : Int) = q.simpleKey.pos.col := fun e => by rw [← e]; rfl
+    split
+    · exact K hp _ (q.tokens.setIfInBounds q.simpleKey.tokenIndex _) rfl
+        (by rw [Array.toList_setIfInBounds, List.drop_set_of_lt (by omega)]) rfl
+        (fun e => by simp [ScannerState.currentIndent, hcur e]) (fun _ => by simp [ScannerState.currentIndent])
+    · have hline := L4YAML.Proofs.ColFloor.scanValueValidate_key_line hval hnf hp
+      refine K hp _ q.tokens rfl rfl rfl (fun e => ?_) (fun e => ?_)
+      · show q.currentIndent = _
+        have := hcur e
+        omega
+      · show q.currentIndent = _
+        rcases ht hp hline with h | h
+        · exact absurd h.symm e
+        · omega
+  · rename_i hp
+    split
+    · rename_i hek
+      exact .inl (L4YAML.Proofs.PreprocessIndentStable.scanValueValidate_explicit_col (s := q) (by simpa using hp) hnf hek hval)
+    · simp only [hnf, Bool.not_false, ↓reduceIte]
+      obtain ⟨h1, h2⟩ := pushMappingIndent_top hfl
+      exact .inl (by rw [h1, h2])
+
+open L4YAML.Proofs.ScannerCorrectness in
+/-- **The `:` outside flow**: at the top level's column, or closing the implicit key at it.  The saved key's slot
+places the written `.key`; a key saved on the line is at the cursor or at or right of the top level. -/
+lemma colonAt_value {p s' : ScannerState} (hs : p.simpleKey.possible = true → SlotOf p p.simpleKey)
+    (hf : p.flowLevel = 0) (hfl : p.currentIndent ≤ (p.col : Int))
+    (ht : p.simpleKey.possible = true → p.simpleKey.pos.line = p.line →
+      p.simpleKey.pos = p.currentPos ∨ p.currentIndent ≤ (p.simpleKey.pos.col : Int))
+    (hv : scanValue p = .ok s') : ColonAtIndent s' := by
+  obtain ⟨q, hq, hq'⟩ : ∃ q, scanValueClearKey p = q ∧ (q = p ∨ q = { p with simpleKey := { possible := false } }) :=
+    ⟨_, rfl, L4YAML.Proofs.IndentStackCover.scanValueClearKey_id_or_clear p⟩
+  have hnf : p.inFlow = false := by simp [ScannerState.inFlow, hf]
+  have hval : scanValueValidate q = .ok () := by
+    unfold scanValue at hv
+    simp only [bind, Except.bind, hq] at hv
+    cases hx : scanValueValidate q with
+    | error e => rw [hx] at hv; cases hv
+    | ok u => rfl
+  have hP : ((scanValuePrepare q).col : Int) = (scanValuePrepare q).currentIndent ∨ implicitKeyAt
+      ((scanValuePrepare q).emit .value).tokens.toList (scanValuePrepare q).currentIndent.toNat = true := by
+    rcases hq' with rfl | rfl
+    · exact colonAt_prepare hs hnf hfl ht hval
+    · exact colonAt_prepare (fun h => by cases h) hnf hfl (fun h => by cases h) hval
+  intro _ v hv' _
+  rw [L4YAML.Proofs.StreamAccum.ValueTail.scanValue_tokens p s' hv, hq] at hv' ⊢
+  rw [L4YAML.Proofs.PreprocessIndentStable.currentIndent_of_indents_eq
+    (L4YAML.Proofs.StreamAccum.ValueTail.scanValue_indents_eq hv), hq]
+  simp only [ScannerState.emit, Array.back?_push, Option.mem_def, Option.some.injEq] at hv'
+  subst hv'
+  exact hP
+
+open L4YAML.Proofs.DirectiveRuns (vals) in
+lemma colonAt_of_last {s : ScannerState} (h : ∀ t ∈ (vals s).getLast?, t ≠ .value) : ColonAtIndent s :=
+  fun _ v hv hval => (h v.val (by rw [← back_vals, Option.mem_def.mp hv]; rfl) hval).elim
+
+lemma colonAt_of_quiet {s : ScannerState} (h : Quiet s) : ColonAtIndent s :=
+  colonAt_of_last fun t ht e => by have := h t ht; subst e; cases this
+
+open L4YAML.Proofs.DirectiveRuns (vals) in
+lemma colonAt_of_vals {s : ScannerState} {l : List YamlToken} {t : YamlToken} (h : vals s = l ++ [t])
+    (hb : t ≠ .value) : ColonAtIndent s :=
+  colonAt_of_last fun u hu => by rw [h, List.getLast?_concat] at hu; cases hu; exact hb
+
+open L4YAML.Proofs.DirectiveRuns L4YAML.Proofs.StreamAccum L4YAML.Proofs.ScannerCorrectness in
+/-- **A last `:` outside flow against the top level, at every state of a scan**, with no premise. -/
+lemma colonAtIndent_of_prefix {i : String} {s : ScannerState} (path : ScanPrefix i s) : ColonAtIndent s := by
+  induction path with
+  | seed => exact colonAt_of_quiet (seed_quiet i).1
+  | @step s s' q h _ =>
+    have hS := L4YAML.Proofs.IndentReplay.scanBundle_of_prefix q
+    obtain ⟨p, c, hpre, hk⟩ := step_kind h
+    rcases hk with ⟨-, -, -, hd⟩ | (⟨hat, rfl⟩ | ⟨hat, he⟩) | ⟨-, hf⟩ | ⟨-, -, hb⟩ | ⟨-, -, -, -, hc⟩
+    · exact colonAt_of_quiet (quiet_directive (behind_of_prefix q).2 hpre hd).1
+    · exact colonAt_of_vals (scanDocumentStart_fields p).1 (by decide)
+    · exact colonAt_of_vals (scanDocumentEnd_fields p s' he).1 (by decide)
+    · rcases flow_elim hf with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, hx⟩
+      · exact colonAt_of_vals (scanFlowSequenceStart_vals _) (by decide)
+      · exact colonAt_of_vals (scanFlowSequenceEnd_vals _) (by decide)
+      · exact colonAt_of_vals (scanFlowMappingStart_vals _) (by decide)
+      · exact colonAt_of_vals (scanFlowMappingEnd_vals _) (by decide)
+      · exact colonAt_of_vals (L4YAML.Proofs.BlockBalance.scanFlowEntry_vals _ _ hx) (by decide)
+    · obtain ⟨a, b, he⟩ : ∃ a b, adOf p = { p with allowDirectives := a, documentEverStarted := b } := by
+        unfold adOf; split
+        · exact ⟨_, _, rfl⟩
+        · exact ⟨_, _, rfl⟩
+      replace hb : scanNextToken_dispatchBlockIndicators (adOf p) c = .ok (some s') := hb
+      rw [he] at hb
+      rcases L4YAML.Proofs.PropsAdjacent.dispatchBlock_elim hb with ⟨-, hx⟩ | ⟨-, hx⟩ | ⟨-, hx⟩
+      · exact fun _ v hv hval => by
+          rw [scanBlockEntry_tokens _ _ hx] at hv
+          simp only [ScannerState.emit, Array.back?_push, Option.mem_def, Option.some.injEq] at hv
+          subst hv; cases hval
+      · exact fun _ v hv hval => by
+          rw [scanKey_tokens _ _ hx] at hv
+          simp only [ScannerState.emit, Array.back?_push, Option.mem_def, Option.some.injEq] at hv
+          subst hv; cases hval
+      · by_cases hfl : p.flowLevel = 0
+        · have hnf : p.inFlow = false := by simp [ScannerState.inFlow, hfl]
+          obtain ⟨sp, hcr⟩ := corr_of_prefix q
+          obtain ⟨sp', hcr'⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr s sp hcr p c hpre
+          have hR := (kept_along q).preprocess (at_of_corr (cursorInv_of_prefix q).1 hcr (cursorInv_of_prefix q).2)
+            (at_of_corr (preprocess_cur hpre (cursorInv_of_prefix q).1) hcr'
+              ((L4YAML.Proofs.TabIndentBridge.preprocess_input hpre).trans (cursorInv_of_prefix q).2)) hpre
+          exact colonAt_value (p := { p with allowDirectives := a, documentEverStarted := b })
+            (fun hp => (hR.1 hp).1) hfl
+            (L4YAML.Proofs.ColFloor.preprocessFloor hS.cf hS.base p c hpre hnf)
+            (fun hp hl => ((L4YAML.Proofs.ColFloor.preprocess_LiveKeyTop hpre hS.lkt hS.cf).1 hp hl).imp_right (·.1)) hx
+        · exact fun h0 => absurd ((scanValue_preserves_flowLevel _ _ hx).symm.trans h0) hfl
+    · refine colonAt_of_quiet ?_
+      by_cases ha : c = '&'
+      · subst ha; obtain ⟨n, hn⟩ := dispatchContent_anchor_tokens hc
+        exact quiet_of_push hn rfl
+      by_cases hb : c = '!'
+      · subst hb; obtain ⟨a, b, hn⟩ := dispatchContent_tag_tokens hc
+        exact quiet_of_push hn rfl
+      obtain ⟨t, ht, hn⟩ := dispatchContent_tokens_push hc ha hb
+      exact quiet_of_push hn (by cases t <;> simp_all [YamlToken.isNodeBody, indicator])
 
 end L4YAML.Proofs.KeySlot
 

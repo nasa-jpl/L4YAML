@@ -57,10 +57,9 @@ def declaredGaps : List (Nat × String) :=
    -- 880 and 881 are reserved for other branches; whichever lands second drops the row.
    (880, "item-882-2026-12-23"),
    (881, "item-882-2026-12-23"),
-   -- 920 and 921 are reserved for other branches or unspent; whichever lands second drops the row.
-   (920, "item-922-2026-12-24"),
-   (921, "item-922-2026-12-24"),
-   -- 925: item 924's NEXT was split by the coordinator into items 926 (left of the level), 927 and 928.
+   -- 920 is reserved for another branch or unspent; the PR that lands it drops the row.
+   (920, "item-921-2026-12-24"),
+   -- 925 is reserved for another branch (the `QuoteReadingAt` price); the PR that lands it drops the row.
    (925, "item-926-2026-12-24")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
