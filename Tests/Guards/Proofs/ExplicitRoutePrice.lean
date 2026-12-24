@@ -45,10 +45,12 @@ def expectedReach : String := "sides=25 stmtReach=24 payerReach=18 of 19 off=[cl
 
 -- item 879 (design (a) landed): `FrameLevel` gains `pend`, the frames stand over `pendLevels`; every count is
 -- population.  Before: 276/327, 67/129, 48/103, 8/14, 11/35, 2/16, 14/25, 6/12.
+-- item 896: `slots_ne_of_not_pendAt` reads the level off `levelsOf` / `frameOf`; population.  Before: 319/361,
+-- 61/132, 61/117, 9/20, 11/37, 13/39, 23/43, 6/17.
 def expectedUse : String :=
-  "IndentStackCover.FrameLevel=324/369 StreamBridge.levelsOf=63/138 \
+  "IndentStackCover.FrameLevel=325/370 StreamBridge.levelsOf=64/139 \
 StreamBridge.TResumeFrames=61/117 StreamBridge.frameTail=9/20 \
-StreamBridge.frameOf=11/37 FrameLevel.isSeq=13/40 FrameLevel.mk=23/43 \
+StreamBridge.frameOf=11/38 FrameLevel.isSeq=13/41 FrameLevel.mk=23/43 \
 TResumeFrames.level=6/17"
 
 run_cmd do

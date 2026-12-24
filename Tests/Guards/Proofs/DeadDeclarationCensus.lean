@@ -552,8 +552,16 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Item 895 (test tree only): `docEnd_boundary` reaches `scanDocumentEnd_result_dp`, `forbidden_of_boundary` reaches
 -- `isBlank_iff` and with it `isBlank_def` and `isWhiteSpace_iff`: B-roster -4 (thm -4), D-test-only +4, A-orphan -1,
 -- cluster-roots -2.
+-- 2026-12-23 (item 897): the new module `Proofs/Scanner/CursorReplay.lean` (`cursor_of_prefix`, `CursorInv` and its
+-- walk): population +102 (thm +90, def +12), unreached +102 (thm +90).  Its consumer is `cursorOf_of_prefix` in
+-- `Tests/Guards/Proofs/CursorReplayAgreement.lean`, which reaches the 90 lemmas and the 4 definitions: D-test-only +94.
+-- The other 8 are the module's local tactic and term syntaxes (`cur`, `cur_fwd`, `cur_at`, `cur_fn`, `cur_loop`,
+-- `cur_split`, `cur_ok`, `CI(_)`), which no constant can reference: B-roster +8, cluster-roots +8.
+-- Item 896: the five lemmas of the stamp (`scanValue_stamps`, `colon_step_stream`, `slots_ne_of_right`,
+-- `slots_ne_of_not_pendAt`, `IndicatorStep.stamp`): population +5 (thm +5), unreached +5, A-campaign +4,
+-- D-test-only +1 (which of the five was not read off the listing).  The roster stands.
 def expectedDeadCensus : String :=
-  "population=16669 thm=12267 def=2950 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8265 thm=6107 A-campaign=2708 A-orphan=137 C-api=1244 D-test-only=1258 B-roster=3055 thm=2797 cluster-roots=1441"
+  "population=16776 thm=12362 def=2962 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8372 thm=6202 A-campaign=2712 A-orphan=137 C-api=1244 D-test-only=1353 B-roster=3063 thm=2797 cluster-roots=1449"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

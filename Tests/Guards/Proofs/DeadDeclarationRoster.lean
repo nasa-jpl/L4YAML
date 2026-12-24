@@ -928,6 +928,7 @@ L4YAML.Proofs.EmitterScannability.seqWindow_safeBodyUnit thm
 L4YAML.Proofs.RoundTrip.escapeString_empty thm
 L4YAML.Proofs.RoundTripComposition.resolveRoundTripsTyped def
 L4YAML.Proofs.ParserNodeProofs.tryConsume_snd_anchors thm
+_private.L4YAML.Proofs.Scanner.CursorReplay.0.L4YAML.Proofs.CursorReplay.tacticCur_ok__ def
 L4YAML.Scanner.Indexed.peekIsWhiteSpace_implies_hasMore thm
 L4YAML.Proofs.ScannerCorrectness.emit_preserves_inFlow thm
 L4YAML.Proofs.EmitterScannability.FlowBodyContentDeepSeq.openerContentStart thm
@@ -1037,6 +1038,7 @@ L4YAML.Proofs.RoundTrip.escape_resolve_tab thm
 L4YAML.Proofs.ExplicitKeyCoupling.scanValue_ekl_none_of_col_le thm
 L4YAML.Proofs.Indexed.NodeProofs.spm_close thm
 L4YAML.Proofs.Indexed.ScannerCorrectness.AllKeysValidIx_of_cleared thm
+_private.L4YAML.Proofs.Scanner.CursorReplay.0.L4YAML.Proofs.CursorReplay.«termCI(_)» def
 L4YAML.Proofs.EmitterScannability.NoColonDispatchChain.flowLevel_ge_end thm
 L4YAML.Proofs.Acceptance.scanSingleQuoted_accepts thm
 L4YAML.Proofs.FlowKeyLift.sepOpt_toKey_of_noResidue thm
@@ -1046,6 +1048,7 @@ L4YAML.Proofs.EmitterScannability.SavedKeyDoesntResolve_of_FlowMonoChain_skFloor
 L4YAML.Proofs.IndentStackCover.FrameLevel.width_map thm
 L4YAML.Proofs.Indexed.EmitterScannability.EmitScans.ScanChainGrewIx.step ctor
 L4YAML.Proofs.Indexed.ScannerCorrectness.scanDirectiveIx_new_token_start thm
+_private.L4YAML.Proofs.Scanner.CursorReplay.0.L4YAML.Proofs.CursorReplay.tacticCur_at_ def
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanFlowSequenceStartIx_detail thm
 L4YAML.Proofs.Indexed.ScannerPlainScalarValid.flowNestingIx_go_non_flow thm
 L4YAML.Proofs.SchemaResolution.resolveScalar_not_seq thm
@@ -1529,6 +1532,7 @@ L4YAML.Proofs.Indexed.NodeProofs.ParseNodeAG def
 L4YAML.Proofs.ScalarCoupling.skipTrailingSpaces_corr thm
 L4YAML.Proofs.Indexed.EmitterScannability.RoundTrip.resolveAliasesOrdered_fst_scalarIx thm
 L4YAML.Scanner.Indexed.advanceN_tokens thm
+_private.L4YAML.Proofs.Scanner.CursorReplay.0.L4YAML.Proofs.CursorReplay.tacticCur_fn_ def
 L4YAML.Proofs.Indexed.ScannerCorrectness.scanValueClearKeyIx_preserves_AllKeysValidIx thm
 L4YAML.Proofs.BlockScalarContracts.digit8_is_header_char thm
 L4YAML.Proofs.RegisterWitness.scanValueClearKey_witness thm
@@ -1621,6 +1625,7 @@ L4YAML.Proofs.SchemaResolution.scalarType_not_seq thm
 L4YAML.Proofs.ScannerIndentStack.pushSequenceIndent_preserves_sentinel thm
 L4YAML.Proofs.Acceptance.DQBreakOk.length_lt thm
 L4YAML.Proofs.ScannerProofs.flowSeqStart_not_isVirtual thm
+_private.L4YAML.Proofs.Scanner.CursorReplay.0.L4YAML.Proofs.CursorReplay.tacticCur_split_ def
 L4YAML.Proofs.EmitterScannability.seqRoot_seqPathAllSeq thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanNextTokenIx_dispatchBlockIndicators_maintains_SKAFIx thm
 L4YAML.Proofs.EmitterScannability.flowBodyContentDeepMap_advance thm
@@ -2792,11 +2797,13 @@ L4YAML.Proofs.Acceptance.terminates_at_marker thm
 L4YAML.Scanner.Indexed.scanDocumentStartIx_offset_monotonic thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.AllTokensOnLineIx_scanFlowSequenceStartIx thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanNextTokenIx_dispatchFlowIndicators_maintains_SKAFIx thm
+_private.L4YAML.Proofs.Scanner.CursorReplay.0.L4YAML.Proofs.CursorReplay.tacticCur_fwd def
 L4YAML.Proofs.Acceptance.BodyTail.text ctor
 L4YAML.Proofs.EmitterScannability.RecMapPair.head_key thm
 L4YAML.Proofs.ParserGrammable.MapBodyProps.bracket_map thm
 L4YAML.Proofs.EmitterScannability.scan_emptyMap_test thm
 L4YAML.Proofs.FlowKeyLift.sepCommentedArm_at_eof_comment_not_inline thm
+_private.L4YAML.Proofs.Scanner.CursorReplay.0.L4YAML.Proofs.CursorReplay.tacticCur_loop_ def
 L4YAML.Proofs.Indexed.WellBehaved.parseNode_alias_flowNesting_ix thm
 L4YAML.Proofs.Indexed.WfaProofs.parseNodeContent_wfa thm
 L4YAML.Proofs.Acceptance.GStar_SLEmptyOk_length thm
@@ -2887,6 +2894,7 @@ L4YAML.Proofs.Indexed.EmitterScannability.FilteredGrowth.scanFlowEntryIx_tokens_
 L4YAML.Proofs.EscapeResolution.escape_dquote_printable thm
 L4YAML.Proofs.RoundTrip.escapeChar_newline thm
 L4YAML.Proofs.Acceptance.AutoIndentOk.blank ctor
+_private.L4YAML.Proofs.Scanner.CursorReplay.0.L4YAML.Proofs.CursorReplay.tacticCur def
 L4YAML.Proofs.NodeProduction.flowMap_flowNode thm
 L4YAML.Proofs.Completeness.decEqYamlValue.decEqPairListYV def
 L4YAML.Proofs.Indexed.EmitterScannability.EmitScans.FlowMonoChainIx_preserves_position_specific thm
