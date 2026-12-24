@@ -157,4 +157,9 @@ def arm (rs : List String) (hand : Bool) : List Nat := Id.run do
         | _ => pure ()
   return c.toList
 
+/-- Item 915's `KeySlot` along a scan, behind the open block-indicator arm: the library walk applied. -/
+lemma keySlot_of_prefix (hB : L4YAML.Proofs.KeySlot.BlockArm) {input : String} {s : ScannerState}
+    (path : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.ScanPrefix input s) : KeySlot s :=
+  (L4YAML.Proofs.KeySlot.kept_of_prefix hB path).keySlot
+
 end Tests.AdversarialInstantiation.P919

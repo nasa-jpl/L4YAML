@@ -93,7 +93,7 @@ def expectedUnread : List Name :=
 -- and which the umbrella reached through no import before (it left `expectedUnread`).
 -- 2026-12-23 (item 892): 300 → 301, `Proofs.Scanner.AnchorReplay`.
 -- 2026-12-23 (item 891): 301 → 302, `Proofs.Scanner.DirectiveReplay`.
-def expectedClosure : String := "modulesSeen=304"
+def expectedClosure : String := "modulesSeen=305"
 -- 268 → 271 on 2026-11-05: `Proofs.Scanner.ScannerDirectivesPresent`, `Proofs.Scanner.DirectiveRuns`,
 -- `Proofs.Serialization.ScannerShape` (S3 obligation (b), `scanFiltered_DirectivesClosed`).
 -- 265 → 266 on 2026-10-28: `Proofs.Serialization.ParseCheckFrom` (S5 slice 1, `parse_ok_checkFrom`)
