@@ -37243,8 +37243,8 @@ lemma prop_iff {sc : ScannerState} : PropLast sc ↔ propB sc = true := by
 /-- `not_keyOwed`'s premises, decided on the three states of a content step (item 725: a property
 where the last token is none). -/
 def clearB (sc s_prep s' : ScannerState) (c : Char) : Bool :=
-  -- item 838: a property behind a property is owed only at an open level's column
-  c != '|' && c != '>' && ((c != '&' && c != '!') || !propB sc || !(topB s_prep || seqTopB s_prep)) &&
+  -- item 911: a property behind a property owes nothing (item 838 owed it at an open level's column)
+  c != '|' && c != '>' &&
     s'.line == s_prep.line &&
     (sc.col == 0 || s_prep.col + sc.offset != sc.col + s_prep.offset) && noTabB s_prep &&
     ((topB s_prep || seqTopB s_prep) ||
@@ -37257,21 +37257,8 @@ lemma clear_sound {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
     (h : clearB sc s_prep s' c = true) : ¬ KeyOwed sp sc s_prep s' c := by
   simp only [clearB, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq,
     Bool.not_eq_true', decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨h2, h3⟩, h45⟩, hl⟩, hw⟩, ht⟩, hr⟩, hnb⟩ := h
-  have h_np : c = '&' ∨ c = '!' → PropLast sc →
-      ¬ ((∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) ∨ SeqTop s_prep) := fun hc hpl hat => by
-    rcases h45 with (⟨h4, h5⟩ | hb) | hb
-    · exact hc.elim h4 h5
-    · rw [prop_iff.mp hpl] at hb; cases hb
-    · simp only [Bool.or_eq_false_iff] at hb
-      rcases hat with hat | hat
-      · obtain ⟨ks, hk⟩ := hat
-        have h1 := hb.1
-        unfold topB at h1
-        rw [hk] at h1
-        simp [FrameLevel.map] at h1
-      · rw [seqTop_iff.mp hat] at hb; cases hb.2
-  exact not_keyOwed h_pre (L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (fun h0 => by simpa [h0] using hnb)) ⟨h2, h3⟩ h_np hl (.inl hw) (noTab_sound ht)
+  obtain ⟨⟨⟨⟨⟨⟨h2, h3⟩, hl⟩, hw⟩, ht⟩, hr⟩, hnb⟩ := h
+  exact not_keyOwed h_pre (L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (fun h0 => by simpa [h0] using hnb)) ⟨h2, h3⟩ hl (.inl hw) (noTab_sound ht)
     (hr.imp (fun h => h.imp top_of seqTop_iff.mpr)
       fun ⟨⟨hf, hs⟩, hr⟩ => ⟨hf.imp id P269.not_finishedLast_of, hs, hr⟩) (fun _ => hw)
 /-- The key's state behind a clear content step, through the adapter: no residue premise. -/
@@ -37339,15 +37326,11 @@ example {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char} {ks : List L4YAM
   have h_in := L4YAML.Proofs.TabIndentBridge.preprocess_input h_pre
   have hb : (c == '&' || c == '!') = false := by simp [h_pr.1, h_pr.2]
   rcases keyStay_of_frames0 hT h0 h_pre h_back h_c h_plain h_line h_top h_nd
-      (fun _ hc => h_c.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre)) with h | h | ⟨h, -⟩
+      (fun _ hc => h_c.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre)) with h | h
   · rw [hb] at h; exact h
   · rcases h.offsets h_in with ⟨h1, h2⟩ | -
     · exact (h_same.elim h1 (fun h3 => h3 h2)).elim
     · exact (h_tab (h.tab h_same h_in)).elim
-  · rw [L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre] at h
-    rcases h with h | h
-    · exact (h_pr.1 (by simpa using h)).elim
-    · exact (h_pr.2 (by simpa using h)).elim
 /-- Per key of an inherited key's `:` behind a content step: (at a mapping level's column; of those,
 `P278.clearB`; off a mapping level's column and off `clearB`). -/
 def stay (rows : List String) : Nat × Nat × Nat := Id.run do
@@ -37512,10 +37495,7 @@ lemma compactClear_sound {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
   simp only [compactClearB, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq,
     Bool.not_eq_true', decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h2, h3⟩, hl⟩, hd⟩, he⟩, hln⟩, hrt⟩, htop⟩, ht⟩, hf⟩, hs⟩, hr⟩, hst⟩, hnb⟩ := h
-  exact not_keyOwed h_pre (L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (fun h0 => by simpa [h0] using hnb)) ⟨h2, h3⟩ (fun _ ⟨t', h', hp⟩ _ => by
-      obtain ⟨t, ht, hv⟩ := P165.entryLast_iff_B.mpr he
-      rw [ht] at h'; cases h'
-      rcases hv with hv | hv | ⟨hv, -⟩ <;> rw [hv] at hp <;> cases hp) hl
+  exact not_keyOwed h_pre (L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (fun h0 => by simpa [h0] using hnb)) ⟨h2, h3⟩ hl
     (.inr ⟨hd, P165.entryLast_iff_B.mpr he, hln, noRunTab_sound hrt, not_top_of htop⟩) (P278.noTab_sound ht)
     (.inr ⟨hf.imp id P269.not_finishedLast_of, hs, hr⟩)
     (fun h => by rw [P278.seqTop_iff.mp h] at hst; cases hst)
@@ -37776,7 +37756,8 @@ def contentClearB (sc p : ScannerState) (c : Char) : Bool :=
       (((sc.col != 0 || decide (sc.currentIndent < 0)) && p.peek? != some '#') || P278.noTabB p)))
   else
     -- item 769: a property behind a real token parks as the scanner's dangling node
-    !sc.allowDirectives && (realLastB sc || crossedPropB p) && ((c != '&' && c != '!') || realLastB sc) &&
+    -- item 911: so a property behind a property of an earlier line
+    !sc.allowDirectives && (realLastB sc || crossedPropB p) &&
       p.indents.any fun e => e.column == (p.col : Int)
 lemma contentClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
     (hp : scanNextToken_preprocess sc = .ok (some (p, c))) (h : contentClearB sc p c = true) :
@@ -37834,16 +37815,13 @@ lemma contentClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
           · exact P278.noTab_sound ht hu
   · rename_i hr
     simp only [Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, Bool.not_eq_true', decide_eq_true_eq] at h hr
-    obtain ⟨⟨⟨hd, hn⟩, h1⟩, ha⟩ := h
-    rintro (⟨hl, -⟩ | ⟨-, hd' | ⟨hn', hx'⟩ | ⟨hc, hrl⟩ | ha'⟩)
+    obtain ⟨⟨hd, hn⟩, ha⟩ := h
+    rintro (⟨hl, -⟩ | ⟨-, hd' | ⟨hn', hx'⟩ | ha'⟩)
     · exact hr hl
     · rw [hd] at hd'; cases hd'
     · rcases hn with hn | hn
       · exact hn' (realLast_of hn)
       · exact hx' (crossedProp_of hn)
-    · rcases h1 with ⟨h1, h2⟩ | h1
-      · exact hc.elim h1 h2
-      · exact hrl (realLast_of h1)
     · rw [ha] at ha'; cases ha'
 
 /-- An inherited key's `:` is next, decided (item 710): the preprocess hands a `:` whose key is saved
@@ -38646,11 +38624,9 @@ lemma ksClear_sound {input : String} {s p : ScannerState} {c : Char}
       rcases Bool.or_eq_true_iff.mp htop with htop | htop
       · exact .inl (P278.top_of htop)
       · exact .inr (P278.seqTop_iff.mpr htop)
-    rintro (hd | ⟨-, hw | ⟨hpr, -⟩⟩ | ⟨hnt, hns, -⟩)
+    rintro (hd | ⟨-, hw⟩ | ⟨hnt, hns, -⟩)
     · rw [hd'] at hd; cases hd
     · exact P278.noTab_sound ht (hw.tab hoff h_in)
-    · rw [h_pk] at hpr
-      rcases hc with rfl | rfl <;> simp at hpr
     · exact h_top.elim hnt hns
   rename_i htop
   obtain ⟨htop, hsq⟩ : P278.topB p = false ∧ P278.seqTopB p = false := by simpa using htop
@@ -40396,12 +40372,11 @@ example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.Side
     ("key | no inherited key's `:`: no `:` next", 3450, 231), ("key | no inherited key's `:`: the `:` refused", 0, 19),
     ("key | no inherited key's `:`: the key saved at the `:`", 5, 28)]
 -- … and up to 5 characters, the strings that stop: `colonRest` and `indicatorRest` at accepted inputs,
--- `contentRest` in refused ones, `key`, `aheadRest`, `closeKeyRest` nowhere
+-- `contentRest` in refused ones, `key`, `aheadRest`, `closeKeyRest` nowhere (item 911: `: !⏎!`, `- !⏎!`,
+-- `? !⏎!` left `contentRest`, the second property the scanner's dangling node)
 #guard openSideStops 6 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
   [("?\n :", true, true, ["colonRest | STOP behind no node"]), (": !\n-", true, true, ["indicatorRest | STOP"]),
-    (": !\n!", false, false, ["contentRest | STOP"]), ("- !\n!", false, false, ["contentRest | STOP"]),
     ("? \n :", true, true, ["colonRest | STOP behind no node"]), ("? !\n-", true, true, ["indicatorRest | STOP"]),
-    ("? !\n!", false, false, ["contentRest | STOP"]),
     ("?\n- :", true, true, ["colonRest | STOP behind no node"]),
     ("?\n : ", true, true, ["colonRest | STOP behind no node"]),
     ("?\n :\n", true, true, ["colonRest | STOP behind no node"]),
@@ -40412,9 +40387,9 @@ example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.Side
 -- five of them at accepted inputs (`?⏎: a:`, `?⏎: []:`, `?⏎: ! a:`); behind `--- ` none.  Item 896: the explicit
 -- `:` is an entry park, and behind it the two rows of `a: ` are left
 #guard openSideStopsBehind "?\n: " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
-  [("indicatorRest | STOP", 18, 0, "?\n: !\n-"), ("contentRest | STOP", 0, 31, "?\n: !\n!")]
+  [("indicatorRest | STOP", 18, 0, "?\n: !\n-")]  -- item 911: `contentRest`'s 31 of `!⏎!` left
 #guard openSideStopsBehind "a: " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
-  [("indicatorRest | STOP", 18, 0, "a: !\n-"), ("contentRest | STOP", 0, 31, "a: !\n!")]
+  [("indicatorRest | STOP", 18, 0, "a: !\n-")]  -- item 911: `contentRest`'s 31 of `!⏎!` left
 #guard openSideStopsBehind "a: b\n" 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
   [("colonRest | STOP behind no node", 1, 0, "a: b\n?\n :"), ("contentRest | STOP", 0, 12, "a: b\n&a !")]
 #guard openSideStopsBehind "- - " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
@@ -40433,7 +40408,7 @@ example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.Side
 -- `aheadRest` is on its park (`valueParkB`) and `indicatorRest`'s but the 18 of `!⏎-`; `contentRest`'s never
 -- (item 896: the stops on that park are gone; what is left is off it)
 #guard openSideParksBehind "?\n: " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
-  ([("indicatorRest | STOP", 18, 0, 0, "?\n: !\n-"), ("contentRest | STOP", 0, 31, 0, "?\n: !\n!")], 13805, 13805)
+  ([("indicatorRest | STOP", 18, 0, 0, "?\n: !\n-")], 13805, 13805)
 -- … under a `-`, three lines down a mapping, and on a `?`'s own key (the families item 867 did not read)
 #guard openSideParksBehind "- ?\n  : " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
   ([("contentRest | STOP", 0, 81, 0, "- ?\n  : !\na")], 13805, 13805)
@@ -40444,9 +40419,9 @@ example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.Side
     ("contentRest | STOP", 4, 77, 0, "? ?\n  : !\na:")], 13563, 13813)
 -- … off that park (the `:`'s content on a later line; a flow key's `:`) no row is on it
 #guard openSideParksBehind "? a\n:\n  " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
-  ([("indicatorRest | STOP", 18, 0, 0, "? a\n:\n  !\n-"), ("contentRest | STOP", 0, 31, 0, "? a\n:\n  !\n!")], 0, 0)
+  ([("indicatorRest | STOP", 18, 0, 0, "? a\n:\n  !\n-")], 0, 0)
 #guard openSideParksBehind "{a: b}: " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
-  ([("indicatorRest | STOP", 18, 0, 0, "{a: b}: !\n-"), ("contentRest | STOP", 0, 31, 0, "{a: b}: !\n!")], 0, 0)
+  ([("indicatorRest | STOP", 18, 0, 0, "{a: b}: !\n-")], 0, 0)
 -- single strings: (parses, the stops with their park, rows on the park); inside a flow collection no side asks
 #guard ["[? a\n: b: c]", "?\n: a: b", "? a\n: - b", "? a\n: ? b\n  : c", "?\n: &x a: b", "- ? a\n  : b: c",
     "? a\n: b: c\n  d: e", "? a\n:\n  b: c", "? a\n: b", "a: b: c"].map (fun r =>
@@ -40478,10 +40453,10 @@ example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.Side
 -- … the walk passes where the scanner refuses (§9.2's dangling node) …
 #guard ["a: b\n&x\nc: d", "a: b\n&x c", "a: b\n&x", ":\n&a", ": a\n!", "a: b\n&x *y : d"].all fun r =>
   !(scan r).toOption.isSome && (stopsAll r).isEmpty
--- … and still stopping, accepted: the second property, the flow key, the property behind a property
--- on an earlier line
+-- … and still stopping, accepted: the second property, the flow key, the body behind a property behind
+-- a property on an earlier line (item 911: the property's own step clears, the stop is its body's)
 #guard [("a: b\n&x !t c: d", "content: behind a finished node"),
-  ("a: &x\n&y b: c", "content: property or alias")].all fun (r, l) => P737.parses r && P287.stop r == l
+  ("a: &x\n&y b: c", "content: behind a finished node")].all fun (r, l) => P737.parses r && P287.stop r == l
 -- item 771: the finished park's guard is the scanner's two checks (`ParkClear`).  Where §8.1's floor
 -- reads `some` behind a base close (`underIndentedFlowValuePos?`), the one step the scanner takes
 -- is the `:` on the close's line; every other continuation is refused
@@ -59597,7 +59572,7 @@ end P903
 -- (3) at or left with no mapping level: refused scans only
 #guard P903.row "- \n&a" = (false, [('&', "at or left", "no `:` next", false)])
 #guard P903.row "- \n&a :" = (false, [('&', "at or left", "the `:` refused", false)])
-#guard P903.row "a:\n  !\n!" = (false, [('&', "map column", "no `:` next", true)])
+#guard P903.row "a:\n  !\n!" = (false, [])  -- item 911: the run closes in the fold
 -- behind a property on the line: no key allowed, accepted
 #guard ["- ! &x", "- ! &x a", "- ! &x a: b"].all fun r =>
   P903.row r == (true, [('&', "right, no key allowed", "no `:` next", true)])
@@ -59611,16 +59586,16 @@ end P903
 -- the populations: (strings, accepted, owed rows, at accepted strings, a key `:` next, block-scalar steps)
 #guard P903.tally (P901.pop 3) = (365, 250, 0, 0, 0, 0)
 #guard P903.tally (P901.popF 3) = (365, 153, 0, 0, 0, 0)
-#guard P903.tally (P902.pop 3) = (4100, 1295, 928, 216, 0, 0)
-#guard P903.tally (P903.popG 3) = (8200, 2084, 943, 209, 0, 0)
-#guard P903.tally (P903.popT 3) = (8200, 3497, 1177, 461, 0, 0)
+#guard P903.tally (P902.pop 3) = (4100, 1295, 927, 216, 0, 0)
+#guard P903.tally (P903.popG 3) = (8200, 2084, 939, 209, 0, 0)
+#guard P903.tally (P903.popT 3) = (8200, 3497, 1173, 461, 0, 0)
 #guard P903.classes (P903.popT 3) =
   [((true, "right, white run"), 174), ((false, "right, white run"), 656), ((true, "break, no key allowed"), 65),
     ((true, "right, tab"), 222), ((false, "at or left"), 32), ((false, "break, no key allowed"), 6),
-    ((false, "right, tab"), 18), ((false, "map column"), 4)]
+    ((false, "right, tab"), 18)]
 #guard P903.classes (P903.popG 3) =
   [((true, "right, white run"), 137), ((false, "right, white run"), 693), ((true, "break, no key allowed"), 72),
-    ((false, "at or left"), 30), ((false, "break, no key allowed"), 7), ((false, "map column"), 4)]
+    ((false, "at or left"), 30), ((false, "break, no key allowed"), 7)]
 -- two properties on one line (the earlier "no owed row has a key `:` next" was the populations' artifact:
 -- none carried `&` and `!` together): six accepted stops of `SideKey`'s text before item 903's narrowing,
 -- the second property behind a clear run; the narrowed text asks nothing there (`rowsN`)
@@ -59639,17 +59614,17 @@ end P903
 -- behind a finished node on an earlier line, the run still clear
 #guard ["&a a: b\n! &a :", "&a a: b\n! && :"].all fun r =>
   P737.parses r && P903.rowsP r == [(('&', "right, finished node", "KEY COLON", true), true)]
--- a property behind a property ACROSS a line, at the mapping level's column: accepted, a key `:` next,
--- and the run is not clear (`PropRunOwed` by the line)
-#guard (P737.parses "? ! \n! :", P903.rowsP "? ! \n! :") =
-  (true, [(('&', "map column", "KEY COLON", true), false)])
+-- a property behind a property ACROSS a line, at the mapping level's column: accepted, a key `:` next.
+-- Item 911: no row of the side's is left there, the run closes in the fold (`KeyStayResidue`'s
+-- property disjunct dropped); the two were the side's stops at accepted inputs (item 903)
+#guard (P737.parses "? ! \n! :", P903.rowsP "? ! \n! :") = (true, [])
 #guard (P737.parses "a: ! \n! :", P903.rowsP "a: ! \n! :") =
-  (true, [(('&', "right, white run", "no `:` next", false), false), (('&', "map column", "KEY COLON", true), false)])
--- the narrowed text: the six clear, the two across a line are its STOPS at accepted inputs
+  (true, [(('&', "right, white run", "no `:` next", false), false)])
+-- the narrowed text: the six clear; so the two across a line (item 911)
 #guard ["! &x : b", "&x ! : b", "- ! &x : b", "- &x ! : b", "? ! &x : b", "- !  &x  : b", "&a a: b\n! &a :"].all
   fun r => (P903.rowsN r).isEmpty
 #guard ["? ! \n! :", "a: ! \n! :"].all fun r =>
-  P737.parses r && (P903.rowsN r).any fun x => x.2.2.1 == "KEY COLON"
+  P737.parses r && !(P903.rowsN r).any fun x => x.2.2.1 == "KEY COLON"
 #guard ((P903.popP 3).filter fun r => (P903.rowsN r).any fun x => x.2.2.1 == "KEY COLON").isEmpty
 -- (strings, accepted, owed rows with a key `:` next, at accepted strings, behind a clear run, not)
 #guard P903.tallyP (P903.popP 3) = (8000, 3457, 23, 16, 23, 0)
