@@ -68705,7 +68705,7 @@ By content in `pop2 3`: a `!` behind `&x` at the level's column (106 parsed, 2,5
 
 **What is not shown.**  Length 3 behind fixed prefixes; no flow context, no `|` or `>`, no quoted scalar, no CR.  "No stop is left" is of the decider on these strings.
 
-**Gates.**  GATES914
+**Gates.**  On the base `3f2c2432` (item 915), merged; the row `(914, …)` of `declaredGaps` dropped.  `lake build` exit 0, 2961 jobs (2958 on the base: the new module), 116 lines beginning `warning`.  Pins moved: none; the library is untouched (the flip restored its file, hash checked).  `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..915, 13 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard`, `check-scripts-lean`, `check-hygiene`, `run-all-tests`, `check-build-closure`, `dead-census -- --check` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347/358.  25 / 19 / 6 unmoved.
 
 **NEXT — item 917: the producer.**  `ContentOwed`'s right disjunct narrowed as in the flip, the dangling node behind `StayProp` proved for a body and a property push, rows by each lemma's own text first (the restart at a `!` among them), the rows widened to flow-adjacent, quoted and `|`/`>` bodies behind the run; no side's text, 25 / 19 / 6 unmoved, stop at 300 library lines.  Then item 918: a skeleton build of `sideContentRest` pricing R1–R4.  915 and 916 are the scanner lane's.
 
