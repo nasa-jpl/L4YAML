@@ -118,6 +118,7 @@ def sweep (pre : String) (al : List Char) (n : Nat) : List Nat × List String :=
 #guard ["a: !\n! :", "a: b\n&x !t c: d", "a: &x\n&y b: c", ": !\n!", "- !\n!", "? !\n!", "!\n! a"].map
   (fun r => (P869.cls r, owed r)) == [(0, 0), (0, 1), (0, 1), (2, 0), (2, 0), (2, 0), (2, 1)]
 #guard ["", "a: ", "- ", "a: b\n"].map (fun pre => sweep pre ['a', ':', ' ', '\n', '!', '&', '*'] 5) ==
-  [([0, 0, 1], []), ([0, 0, 11], []), ([0, 0, 13], []), ([0, 0, 150], [])]
+  -- item 912: `- ` 13 → 11, two behind a dedent
+  [([0, 0, 1], []), ([0, 0, 11], []), ([0, 0, 11], []), ([0, 0, 150], [])]
 
 end Tests.AdversarialInstantiation.P874

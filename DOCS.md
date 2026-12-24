@@ -68566,3 +68566,111 @@ G2: behind a property the start is the one the state in front already had.  G3: 
 **Gates.**  On the base `d97b468b`.  `lake build` exit 0, 2945 jobs, 116 warning lines; `adversarialinstantiation` 65911 / 65911; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358; `run-all-tests` exit 0; `check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard`, `check-scripts-lean`, `check-hygiene`, `dead-census -- --check` green.  `declaredGaps` reserves 910.  Axiom census (`#print axioms`): `runLineCrossPos?_push_prop_crossed`, `stayProp_of_crossed`, `not_keyOwed`, `keyEntryStay_of_frames0`, `sideContentNode` the standard three; `contentStay_of_frames0` the standard three and `native_decide` call sites of the scalar and structure production lemmas.
 
 **NEXT — item 912: the dedent class of `contentRest`, PRICED only.**  Rows for a step at or left of the level behind a dedent (`a:⏎  b: !⏎! :`, `a:⏎  b: !⏎c: d`), with a property and with plain content, in `?`, value and sequence parks; what the fold has at that step and which statement must carry it; a flip count.  Report before proof.
+
+### Item 912 (2026-12-24)
+
+**The content step behind a dedent PAID in the fold: `ContentStayResidue`'s second disjunct reads the token before the step off the preprocessed state (`RealPrev s_prep` for `RealLast sc`).  `a:⏎  b: !⏎! :` and `a:⏎  b: !⏎c: d` clear; no stop of `contentRest` at or left of the level is left in the 12,300 strings of `P912`.  No side's text moved, no side paid: `TraceSidesCensus` 25 / 19 / 6 unmoved.  No scanner lemma.**  16 library lines added, 9 removed, one file, against the 100-line stop.
+
+**The mandate.**  Item 911's NEXT: "the dedent class of `contentRest`, PRICED only … Report before proof."  The coordinator's go after the price: only `ContentStayResidue`'s second disjunct changes, read off `s_prep`; no side's text; `sideContentNode`'s statement unchanged; no scanner lemma; every moved stop pin by cause; stop at 100 library lines or at any other statement change.
+
+**Predictions.**  Written before the flip: P1, reading the disjunct off the preprocessed state breaks the residue's two consumers and nothing else; P2, 10–25 library lines; P3, every stop of `contentRest` at or left of the level has one shape; P4, no pin of `Tests/Guards/Proofs` moves but the dead census.
+
+**The price** (rows `P912`, `Tests/AdversarialInstantiation/ContentDedent.lean`, committed before the library edit; alphabet `a : & ! * space ⏎ - ?` behind 15 parks a next line dedents from, 12,300 strings at length 3).  Before the item every stop of `contentRest` at or left of the level was one shape: `RealLast sc` false (the last token is the park's property or a placeholder), a level popped by the preprocess, the preprocessed array's last real token no property (the `blockEnd`), `CrossedProp` false, an open level at the column, and the scanner's dangling node present behind the dispatch; 368 such steps in accepted inputs, 5,230 in refused.  The flip (`lake exe scripts-flip scripts/flips/item912_content_dedent.json`, revision 11aafedd, source hash restored): errors=2, decls=2, `contentStay_of_frames0`, `sideContentNode`; no side's statement.
+
+**What the fold had.**  Everything: `contentStay_of_frames0` needs the real predecessor of the *preprocessed* array (`finishedLast_of_stayProp`, `danglingPark_of_dispatch_body`) and got it from `RealLast sc` through `preprocess_realPrev`.  The residue asked for more than the proof spends; behind a dedent the preprocess itself pushes the token.
+
+**The change.**  `RealPrev s_prep`: the preprocessed array has a last real token and it is no property; a definition over `tokens`, no index of a history.  `ContentStayResidue`'s second disjunct is `¬ RealPrev s_prep ∧ ¬ CrossedProp s_prep`.  `contentStay_of_frames0` splits on it and spends it directly; `sideContentNode`'s proof passes `preprocess_realPrev h_rl.prev h_pre` where it passed `h_rl`, its statement unchanged.  The flip spec states the disjunct inline; the library names it, so the test decider (`P287.realPrevB`, `realPrev_of`) has a statement to be sound for.
+
+**STOP pins that moved, each by the same cause: a content step at or left of the level, behind a level the preprocess popped, has a real predecessor in the preprocessed array and no longer satisfies the residue.**
+
+| family | pin | before | after |
+|---|---|---|---|
+| P287 | `contentClearB`, the at-or-left branch | `realLastB sc ∨ crossedPropB p` | `realPrevB p ∨ crossedPropB p`; `contentClear_sound` by `realPrev_of` |
+| P757 | `openSideStopsBehind "- - "` | `contentRest \| STOP` 0 accepted, 81 refused (`- - !⏎a`) | none |
+| P757 | `openSideParksBehind "- ?⏎  : "` | `contentRest \| STOP` 0, 81 | none |
+| P757 | `openSideParksBehind "a:⏎  ?⏎  : "` | `contentRest \| STOP` 4 accepted, 77 refused (`a:⏎  ?⏎  : !⏎a:`) | none |
+| P757 | `openSideParksBehind "? ?⏎  : "` | `contentRest \| STOP` 4, 77 beside `colonRest`'s row | `colonRest`'s row alone |
+| P874 | `sweep "- "` | `[0,0,13]` | `[0,0,11]`: two refused strings behind a dedent |
+| P911 | `rows "a:⏎  b: !⏎! :"` | `contentRest` stops | neither side stops |
+| P911 | `tally (pop 3)`, the 15 dedent steps | a side stops | none stops |
+| P911 | `P287.stop` of `a:⏎  b: !⏎! :`, `a:⏎  b: !⏎c: d` | `content: property or alias`, `content: at or left of the top level` | `clear`, `clear` |
+| P912 | stops of `pop 3` | 368 accepted, 5,230 refused | none; the same counts pinned as the shape's steps, clear |
+| P912 | `rows` of the two accepted inputs | `contentRest` stops | clear |
+
+**Pins of `Tests/Guards/Proofs`.**  `DeadDeclarationCensus`: population, def, unreached and A-campaign +1 (`RealPrev`).  No other pin moved; `TraceSidesCensus`, `IffGapCensus`, `DispatchPrice`, `ParkGapWidth` unmoved.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | the two consumers only | 2 declarations, 2 errors | HELD |
+| P2 | 10–25 library lines | 16 added, 9 removed | HELD |
+| P3 | one shape | every stop of `pop 3` | HELD on the population |
+| P4 | the dead census alone | the dead census alone | HELD |
+
+**What is not shown.**  `contentRest` is not true: right of the level its residue stands, and item 874's second family (`a: b⏎&x !t c: d`) is an accepted stop still.  The rows are a search.
+
+**Gates.**  On the base `143e8308`.  `lake build` exit 0, 2948 jobs, 116 warning lines; `adversarialinstantiation` 65911 / 65911; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358; `run-all-tests` exit 0; `check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard`, `check-scripts-lean`, `check-hygiene`, `dead-census -- --check` green.  `declaredGaps` reserves 910.  Axiom census (`#print axioms`): `sideContentNode` the standard three; `contentStay_of_frames0` the standard three and `native_decide` call sites of the scalar and structure production lemmas, as before the item.
+
+**NEXT — item 914: what is left of `SideContentRest`, PRICED only.**  Its residue right of the level, item 874's second family (`a: b⏎&x !t c: d`) and any other stop: accepted stops against refusals by class on populations with `&`, `!`, `*` together, dedents and tabs; what the fold has at each; a flip; the lines to a premise-free payer `sideContentRest`.  Report before proof.
+
+### Item 913 (2026-12-24)
+
+**`unknownEscape` (4) not raised at a `"` of a member's scan, `site_4`, proved BEHIND the open `QuoteReading`: a premise beyond `Owed`, named.  Nothing paid, no pin moved, no `leafPayers` entry.**  No library edit, no statement changed: one new test module (`Tests/Guards/Proofs/QuotedSites.lean`), a `P913` block, the Bool twin of `Owed` moved verbatim to a module of its own, this log.
+
+**The mandate.**  Item 911's NEXT is item 912, the dedent class of `contentRest`: another lane's.  This item departs from it on the coordinator's word: the SITE side of the eight quoted-scalar sites of item 904's table (`unknownEscape` C154, `invalidHexEscape` C81, `unicodeOutOfRange` C100, `unterminatedEscape` C331, `unterminatedScalar` C294 and C410, `invalidControlChar` C351 and C436, re-read on this tree at those lines of `Scalar.lean`), taking `Owed i s` at the refused state as a hypothesis; rows first, then the shared reading and one site, then a stop.  The coordinator ruled after the one site: no further site in this item.
+
+**Predictions**, each written before its instrument ran.  Rows: P1 no state of a member's scan where the twin holds and a quote's dispatch raises 2, 3, 4, 5, 6 or 23; P2 each of the eight sites is raised by some row, at non-members only; P3 at no raise of the eight does the twin hold, member or not; P4 the named population is 62 frames × 77 scalars = 4,774 inputs, 35 to 50 % members; P5 the rows add at most 130 lines.  Proof: P6 the shared reading 120 to 180 lines; P7 the site 60 to 110; P8 the site uses `Owed.here` and nothing beside `Owed`, membership and `ScanPrefix`.  Row Q: P9 `QuoteReading` by its text fails at no landing.
+
+**The statement the rows test**, per site, by its text: `(∃ ev, TraceOf i ev) → ScanPrefix i s → Owed i s → scanNextToken_preprocess s = .ok (some (p, c)) → scanNextToken_dispatchContent (adOf p) c = .error e → e.ctorIdx ≠ k`, `c` a quote; the dispatch at `adOf p`, as `OwedStepSplit.Arm.At` has it.  `ScanPrefix` is the walk's states; `Owed` is its Bool twin `P868B.owedB`, evaluated at every state.  The twin is not proved against `Owed` or `Cursor`, and membership is the mirror's search (`Tests.TraceEnum.traces`): a row is a search, no proof.
+
+**The rows** (`P913`, committed before any proof).
+
+| row | inputs | members | states | twin holds | raises at the 8 sites | at a member's state | where the twin holds |
+|---|---|---|---|---|---|---|---|
+| A: 77 scalars (every escape form, folded, escaped and blank lines, both breaks; 28 refused) in 62 frames (block and flow, key and value, behind each property, a mark, a tab, a comment, nested, a second document) | 4,774 | 2,908 | 18,151 | 13,239 | 1,494 | 0 | 0 |
+| F: the scalar at 0, 1 and 2 characters from the end of the input | 23 | 9 | 59 | 39 | 12 | 0 | 0 |
+| S: every concatenation of ≤ 3 of 10 words behind 6 starts | 6,666 | 2,103 | 18,317 | 6,539 | 1,588 | 0 | 0 |
+| T: every concatenation of ≤ 3 of 11 words behind 6 starts | 8,784 | 2,517 | 22,476 | 7,053 | 1,674 | 0 | 0 |
+
+Row A raises every site: 222, 302, 180, 48 (constructors 4, 5, 6, 3), 235 and 217 (2, double and single), 175 and 115 (23, double and single).  436 raises of other constructors at a quote are counted and not classified.  The rows do not separate `Owed` from membership: no site is raised at any state of a member's scan, with the twin or without it.
+
+**The two quoted `here` leaves by their text** (`Leaf .here .doubleQuoted`, `Leaf .here .singleQuoted`, at members' steps through a quote from a state where the twin holds; the cursor's twin at the target), on the coordinator's request, item 910's sweep having no quote in flow.  Steps, none lost in any cell:
+
+| arm | row | block | flow | property in front | flow and property |
+|---|---|---|---|---|---|
+| `doubleQuoted` | A | 1,092 | 570 | 282 | 72 |
+| `doubleQuoted` | F / S / T | 6 / 41 / 34 | 3 / 0 / 1 | 0 / 13 / 12 | 0 / 0 / 0 |
+| `singleQuoted` | A | 440 | 236 | 116 | 30 |
+| `singleQuoted` | F / S / T | 6 / 44 / 37 | 3 / 0 / 1 | 0 / 14 / 13 | 0 / 0 / 0 |
+
+**The reading.**  One lexical function of the text behind the opening quote, `escScan`: every `\` in front of the closing quote stands in front of a character `processEscape` takes, or of a break.  It is `UniqueFlow.dqScan`'s shape and reuses `WsInv`.
+- Grammar side, `dq_escapes`: `SCDoubleQuoted n c ⟨'"' :: rest, col⟩ m → escScan rest = true`, through `SNbDoubleChar`, the one-line run, `SSDoubleBreak` and the multi-line text.
+- Scanner side, `loop_escapes`: `collectDoubleQuotedLoop` from a state on `sp` raises constructor 4 only if `escScan sp.chars = false`, by the loop's fuel, with `foldQuotedNewlines_prod` and `parseHexEscape_prod` for the landings; `dispatch_escapes` carries it to `scanNextToken_dispatchContent` at a `"`.
+- The site, `site_4`: `QuoteReading → (∃ ev, TraceOf i ev) → ScanPrefix i s → Owed i s → scanNextToken_preprocess s = .ok (some (p, '"')) → scanNextToken_dispatchContent (adOf p) '"' = .error e → e.ctorIdx ≠ 4`.
+
+**The site is not closed from `Owed` alone.**  `QuoteReading` is a `def … : Prop`, OPEN: where the preprocess of a state of a member's scan with `Owed` lands on a quote, the grammar reads a quoted scalar from the landing.  `Owed.here` gives a derivation of `Head`, `Tails` and `Rest` from the cursor; that the derivation takes the quote as the opening of an `SCDoubleQuoted` is a first-character inversion of those three relations at a landing, over every park, outside flow and inside.  No lemma on the tree does it; it is the reading the two quoted `here` arms need, and item 904's 100 to 200 lines a site were priced behind those arms.  `site_4` uses the cursor through `QuoteReading` alone, membership only to instantiate it, and `ScanPrefix` there and for `corr_of_prefix`.  Row Q tests `QuoteReading` by its text, before the proof that takes it: 2,838, 18, 112 and 98 landings on a quote of members' states where the twin holds; the mirror reads a quoted scalar from each.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | no hole | none in four populations | HELD |
+| P2 | all 8 sites raised, at non-members only | so | HELD |
+| P3 | no raise where the twin holds | none | HELD |
+| P4 | 4,774 inputs, 35 to 50 % members | 4,774; 61 % | REFUTED on the share: a frame such as `x "…` makes a refused scalar plain text |
+| P5 | ≤ 130 lines of rows | 131, then 11 for row Q | REFUTED by one |
+| P6 | shared reading 120 to 180 | 151 (the header, `escScan` and the grammar side 114, the landings 30, `QuoteReading` 7) | HELD |
+| P7 | the site 60 to 110 | 145 (the loop's walk 74, the constructors of four callees 33, the dispatch 19, `site_4` 19) | REFUTED: the walk over `collectDoubleQuotedLoop` was not priced |
+| P8 | `Owed.here` and nothing beside | `QuoteReading` beside it, open | REFUTED: what the refutation taught is the paragraph above |
+| P9 | row Q fails at no landing | none of 3,066 | HELD |
+
+**The measured rate.**  One site, 145 lines behind a shared 151, with the cursor's reading left open; item 904's 100 to 200 holds for the site's own lines only.  The three other escape sites (5, 6, 3) walk the same loop with another lexical function; the single-quoted loop is a walk of its own.  Not attempted here.
+
+**The twin's move.**  `P868B` (`owedB` and what it is built from, 125 lines) moved verbatim from `Tests/TraceEnum/ScanSweep.lean` to `Tests/TraceEnum/OwedTwin.lean` so that the rows can import it; `scansweep` imports it and keeps `rewindDiff`.  Item 910 makes the same move on its branch; whichever lands second drops its copy.
+
+**What is not shown.**  `QuoteReading`.  Any of the other seven sites.  That `Owed`, and not membership, is what excludes a raise (the rows cannot tell them apart).  The twin against `Owed` or `Cursor`.  The 436 raises of other constructors at a quote.  Nothing about `scanIx` or `scanLoopFull`.
+
+**Gates.**  On the base `143e8308` (item 911), merged into the branch; items 910 and 912 are not on it.  `lake build` exit 0, 2950 jobs (2945 on the base: the two new modules), 135 lines with `warning`, none in `QuotedSites.lean` or `OwedTwin.lean`.  Pins moved: none; the closure censuses, `DeadDeclarationCensus`, `GateVocabulary` and `IffGapCensus.expectedLeaves` (57 of 97 paid) read as on the base, measured by the full build and the gates on this head, not assumed.  `IffGapCensus.lean` gains one import line so that the build reaches `QuotedSites`; no leaf is marked paid and `leafPayers` is unchanged.  `check-theorem-keyword`, `check-import-closure` (306 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (888 entries; 912 declared beside 910), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure` (1159 tracked files), `census-dashboard -- --check`, `dead-census -- --check`, `check-hygiene`, `run-all-tests`: exit 0.  Adversarial instantiation 65916 / 65916 (five `P913` rows); `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms of the 20 lemmas of `QuotedSites.lean` (`site_4`, `dq_escapes`, `loop_escapes`, `dispatch_escapes` among them): `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`, no `sorryAx`.
+
+**NEXT — the first-character inversion, PRICED once in general form** before any further site: for a landing of the preprocess on an indicator (a quote, `&`, `!`, `*`, `|`, `>`, `[`, `{`) or on a plain scalar's first character, what `Owed.here`'s `Head`, `Tails` and `Rest` read from the landing, by park and by flow depth; rows for the statement over that indicator table, the lemmas on the tree it can stand on (`flowNode_head`, `key_head`, `content_head`, `chain_head`), a line count per park.  `QuoteReading` is its instance at the two quotes.  Report before proof.

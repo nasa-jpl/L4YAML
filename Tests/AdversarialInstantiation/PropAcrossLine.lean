@@ -90,7 +90,7 @@ def ins : List String :=
 
 -- Item 911: neither side stops at the level's column in any park (both stopped there before the
 -- item), the alias and the landing right of the level are clear; behind a dedent (`a:⏎  b: !⏎! :`)
--- the property is not `CrossedProp`'s and `contentRest` stops still (item 912), `key` does not
+-- the property is not `CrossedProp`'s and `contentRest` stopped until item 912, `key` does not
 #guard ins.map (fun r => (P737.parses r, rows r)) ==
   [(true, [('!', "map column", ":", false, false, true, true, true)]),
    (true, [('!', "map column", "?", false, false, true, true, true)]),
@@ -103,7 +103,7 @@ def ins : List String :=
    (true, [('&', "map column", ":", false, false, false, true, true)]),
    (true, [('&', "seq column", "-", false, false, false, true, true)]),
    (true, [('&', "map column", ":", false, false, false, true, true)]),
-   (true, [('!', "map column", ":", false, true, true, false, true)]),
+   (true, [('!', "map column", ":", false, false, true, false, true)]),
    (true, [('*', "map column", ":", false, false, true, true, true)]),
    (true, [('!', "right", ":", false, false, false, true, false)]), (true, []),
    (false, [('&', "map column", ":", false, false, false, true, true)]),
@@ -121,9 +121,9 @@ def tally (rs : List String) : List ((Bool × Bool × Bool × Bool) × Nat) :=
     | none => a ++ [(k, e.2)]) []
 
 -- every step a side stops at leaves `StayProp` behind it; 15 of 46 are behind a dedent (item 911:
--- 107 of the 138 crossed stops left; the 31 are `key`'s left of the level)
+-- 107 of the 138 crossed stops left; the 31 are `key`'s left of the level; item 912: the 15 clear)
 #guard tally (pop 3) == [((false, false, true, true), 130), ((true, false, true, false), 19),
-  ((false, true, true, true), 31), ((false, true, false, true), 15)]
+  ((false, true, true, true), 31), ((false, false, false, true), 15)]
 
 /-- `stayProp_of_crossed` by its text, at every `&` / `!` content step at depth 0: (its premises
 (`CrossedProp`, an open level at the column), its conclusion (`danglingNodePos?` some)). -/
@@ -162,8 +162,8 @@ def factTally (rs : List String) : List ((Bool × Bool × Bool) × Nat) :=
 #guard (factTally ins).filter (fun e => e.1.2.1) == [((true, true, true), 11), ((false, true, true), 3)]
 #guard (factTally (pop 3 ++ ins)).all fun e => !(e.1.2.1 && !e.1.2.2)
 
--- the dedent class (item 912): accepted, and `contentRest` stops still, at a property and at plain content
+-- the dedent class: accepted, and clear since item 912 (`contentRest` stopped there before it)
 #guard ["a:\n  b: !\n! :", "a:\n  b: !\nc: d"].map (fun r => (P737.parses r, P287.stop r)) ==
-  [(true, "content: property or alias"), (true, "content: at or left of the top level")]
+  [(true, "clear"), (true, "clear")]
 
 end Tests.AdversarialInstantiation.P911
