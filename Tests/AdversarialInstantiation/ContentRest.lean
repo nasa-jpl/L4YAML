@@ -65,21 +65,9 @@ lemma not_sides_of_arm {r : String} {k : Nat} {c : Char} (h : armB r k c = true)
 -- (`ContentStayResidue` lost that side, `stayProp_of_crossed`); item 874 refuted the side there.
 #guard P737.parses "a: !\n! :"
 
-/-- `a: b⏎&x !t c: d` parses, and the sides do not hold at it: the tag stands behind an anchor the
-scanner reads as dangling (`OpenFinished`), and no `[96]` case takes a property of another kind. -/
-lemma not_sides_propRun : ¬ TraceSides "a: b\n&x !t c: d" := by
-  obtain ⟨sp, hc⟩ := corr_of_prefix (prefix_of (r := "a: b\n&x !t c: d") 4 (by decide +kernel))
-  refine not_sides_of_arm (k := 4) (c := '!') (by native_decide)
-    (.inl ⟨by native_decide, .inl ⟨sp, sp, hc, fun hpc => absurd hpc.1 (by native_decide), .nil _, by native_decide,
-      .inr ⟨P287.propLast_of_B (by native_decide), by native_decide, by native_decide, by native_decide⟩⟩,
-      fun h => h.2.2.1 rfl, ?_⟩)
-  rintro ⟨-, k, hk, ⟨h, -⟩ | ⟨-, h⟩⟩
-  · cases h
-  · have hk' : (prevRealIdx? (P205.prepS (st "a: b\n&x !t c: d" 4)).tokens
-        (P205.prepS (st "a: b\n&x !t c: d" 4)).tokens.size).map (fun k =>
-          (P205.prepS (st "a: b\n&x !t c: d" 4)).tokens[k]!.val.isTagProperty) = some false := by native_decide
-    rw [hk] at hk'
-    simp [h] at hk'
+-- `a: b⏎&x !t c: d` parses.  Item 917: the tag behind an anchor the scanner reads as dangling owes
+-- nothing (`ContentOwed` lost the landing behind `PropOpen`, `dangling_of_push_onProp`); item 874
+-- refuted the side there (`not_sides_propRun`, deleted: its premise `ContentOwed` is false now).
 #guard P737.parses "a: b\n&x !t c: d"
 
 /-- The content steps behind no node that the walk's decider does not clear (`P287.contentClearB`). -/
@@ -116,9 +104,10 @@ def sweep (pre : String) (al : List Char) (n : Nat) : List Nat × List String :=
 -- Item 911: a property behind a property of an earlier line owes nothing (`a: !⏎! :` 1 → 0, the
 -- three refused `!⏎!` 1 → 0, `a: &x⏎&y b: c` 2 → 1: its body's step is left)
 #guard ["a: !\n! :", "a: b\n&x !t c: d", "a: &x\n&y b: c", ": !\n!", "- !\n!", "? !\n!", "!\n! a"].map
-  (fun r => (P869.cls r, owed r)) == [(0, 0), (0, 1), (0, 1), (2, 0), (2, 0), (2, 0), (2, 1)]
+  (fun r => (P869.cls r, owed r)) == [(0, 0), (0, 0), (0, 0), (2, 0), (2, 0), (2, 0), (2, 0)]  -- item 917: none left
 #guard ["", "a: ", "- ", "a: b\n"].map (fun pre => sweep pre ['a', ':', ' ', '\n', '!', '&', '*'] 5) ==
   -- item 912: `- ` 13 → 11, two behind a dedent
-  [([0, 0, 1], []), ([0, 0, 11], []), ([0, 0, 11], []), ([0, 0, 150], [])]
+  -- item 917: the steps behind a dangling property left (1, 11, 11, 150 refused strings)
+  [([0, 0, 0], []), ([0, 0, 0], []), ([0, 0, 0], []), ([0, 0, 0], [])]
 
 end Tests.AdversarialInstantiation.P874

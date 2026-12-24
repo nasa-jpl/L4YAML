@@ -118,21 +118,11 @@ def hist2 (rs : List String) :=
 -- 21,109 and 22,220 strings.  Every stop is right of the level and fails `finished` (`OpenFinished`
 -- by `StayProp`); by (why, class): steps
 #guard (pop 3).length == 21109 && (pop2 3).length == 22220
-#guard (hist (pop 3)).map (fun e => (e.1, e.2.1)) ==
-  [(("right: finished", 2), 1155), (("right: finished", 0), 88)]
-#guard (hist (pop2 3)).map (fun e => (e.1, e.2.1)) ==
-  [(("right: finished", 2), 3574), (("right: finished", 0), 214),
-   (("right: finished run-full", 2), 260), (("right: finished run-full", 0), 4)]
--- by content: `!` or `&` behind the run, or a body behind a run that dangles off its start column
-#guard (hist2 (pop2 3)).map (fun e => (e.1, e.2.1)) ==
-  [((2, "!", "other", true, false, true, true, true), 2589), ((2, "body", ":", false, true, true, true, true), 712),
-   ((0, "!", "other", true, false, true, true, true), 106), ((2, "!", ":", false, true, true, true, true), 260),
-   ((2, "&", "other", true, false, true, true, true), 273), ((0, "body", ":", false, true, true, true, true), 108),
-   ((0, "!", ":", false, true, true, true, true), 4)]
-#guard ["a: b\n&x !t c: d", "a: !\n&x a: b", "a: &y\n&x a: b", "a: !\n&x ! : b"].map
-  (fun r => (P737.parses r, (rows r).map (·.2.2))) ==
-  [(true, ["right: finished"]), (true, ["right: finished"]), (true, ["right: finished"]),
-   (true, ["right: finished run-full"])]
+-- item 917: the producer is built (`dangling_of_push_onProp`) and the deciders clear these steps; the
+-- counts read before it are item 914's entry: 1,155 + 88 steps (`pop 3`), 3,834 + 218 (`pop2 3`)
+#guard (hist (pop 3)).isEmpty && (hist (pop2 3)).isEmpty && (hist2 (pop2 3)).isEmpty
+#guard ["a: b\n&x !t c: d", "a: !\n&x a: b", "a: &y\n&x a: b", "a: !\n&x ! : b"].all
+  fun r => P737.parses r && (rows r).isEmpty
 
 /-- Which arm of `danglingNodePos?` gives a state its dangling node. -/
 def arm (s : ScannerState) : String :=
@@ -174,14 +164,15 @@ def factHist (rs : List String) :=
       | some _ => a.map fun e => if e.1 == key then (e.1, e.2.1 + 1, e.2.2) else e
       | none => a ++ [(key, 1, r)]) a) []
 -- the dangling node stays behind every such step (12,709), whatever arm gave it
+-- (item 917: the decider clears each)
 #guard (factHist (pop2 3 ++ pop 3)).map (fun e => (e.1, e.2.1)) ==
-  [((2, "!", false, "start", "start"), 3744), ((2, "body", true, "start", "start"), 6604),
-   ((2, "body", false, "cross", "cross"), 356), ((2, "body", false, "excess", "excess"), 356),
-   ((0, "!", false, "start", "start"), 194), ((2, "!", false, "cross", "start"), 130),
-   ((2, "!", false, "excess", "start"), 130), ((2, "&", false, "start", "start"), 273),
-   ((0, "body", true, "start", "start"), 810), ((0, "body", false, "cross", "cross"), 54),
-   ((0, "body", false, "excess", "excess"), 54), ((0, "!", false, "cross", "start"), 2),
-   ((0, "!", false, "excess", "start"), 2)]
+  [((2, "!", true, "start", "start"), 3744), ((2, "body", true, "start", "start"), 6604),
+   ((2, "body", true, "cross", "cross"), 356), ((2, "body", true, "excess", "excess"), 356),
+   ((0, "!", true, "start", "start"), 194), ((2, "!", true, "cross", "start"), 130),
+   ((2, "!", true, "excess", "start"), 130), ((2, "&", true, "start", "start"), 273),
+   ((0, "body", true, "start", "start"), 810), ((0, "body", true, "cross", "cross"), 54),
+   ((0, "body", true, "excess", "excess"), 54), ((0, "!", true, "cross", "start"), 2),
+   ((0, "!", true, "excess", "start"), 2)]
 
 /-- The stops the flip leaves: a stop not behind `StayProp` with the directive flag down, or an alias. -/
 def left (r : String) : List (String × String × Bool × Bool × Bool) := Id.run do
