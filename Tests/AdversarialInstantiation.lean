@@ -56676,6 +56676,173 @@ def r1 : Bool := arm [refN] == (1, [0, 0, 0, 0, 0, 0, 0, 1, 0, 0], [0, 0, 0], 0,
 def r2 : Bool := arm [refT] == (1, [0, 0, 0, 0, 0, 0, 0, 0, 1, 0], [0, 0, 0], 0, 0, 0, 0) && (parseYaml refT).isOk
 def r3 : Bool := arm ["&x a: *x"] == (1, [0, 0, 0, 0, 0, 0, 0, 0, 1, 0], [0, 0, 0], 0, 0, 0, 0)
 end P909
+
+/-! ## P910: `Leaf .here .alias` by its own text, in flow and behind a property; the other `here` arms (item 910)
+
+`OwedStepSplit.Leaf .here a` at each step of a scan: its hypotheses (a trace exists, the state is on the scan's path, `Owed`
+holds in front, the step is the arm's) and its conclusion (`Cursor` behind).  `IndentReplay`, `FlowReplay`, `Pending`, the
+step and the arm are decided; `Cursor` is read by the trace enumerator (`P868B.cursorB`), which is not proved against it and
+has no interpreter build, so the rows run in the compiled suite only.
+Committed before any proof. -/
+namespace P910
+open L4YAML L4YAML.Scanner L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedStepSplit
+/-- the alias arm by `Arm.At`'s text: the character is `*` and the content dispatch returns a state with the step's tokens -/
+def aliasAt (s s' : ScannerState) : Bool :=
+  match scanNextToken_preprocess s with
+  | .ok (some (p, c)) => c == '*' && (match scanNextToken_dispatchContent (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.adOf p) c with
+    | .ok t => t.tokens == s'.tokens && t.offset == s'.offset && t.flowLevel == s'.flowLevel | .error _ => false)
+  | _ => false
+/-- the state in front: 0 outside flow with no property, 1 in flow, 2 a property in front, 3 both -/
+def cls (s : ScannerState) : Nat := (if s.flowLevel == 0 then 0 else 1) + (if (propsOf s).isEmpty then 0 else 2)
+/-- per arm, in dispatch order: for each class the steps at which the leaf's hypotheses hold and those of them at which its
+conclusion fails (eight numbers), then the steps of the arm at which `Owed` fails in front (the leaf says nothing) -/
+def hist (rows : List String) : List (List Nat) := Id.run do
+  let mut t : Array (Array Nat) := Array.replicate Arm.all.length (Array.replicate 9 0)
+  for i in rows do
+    if !(Tests.TraceEnum.traces i).isEmpty then
+      for (s, s') in (P855.steps i).1 do
+        if let some k := (armOf s).bind fun a => Arm.all.idxOf? a then
+          if P868B.owedB i s then
+            let c := cls s
+            t := t.modify k fun r => (r.modify (2 * c) (· + 1)).modify (2 * c + 1) (· + (!P868B.cursorB i s').toNat)
+          else t := t.modify k fun r => r.modify 8 (· + 1)
+  return t.toList.map (·.toList)
+def aliasRow (rows : List String) : List Nat := (hist rows).getD 12 []
+/-- the alias steps the arm's own text names, against those `armOf` names -/
+def aliasSteps (rows : List String) : Nat × Nat := Id.run do
+  let mut a := 0; let mut b := 0
+  for i in rows do
+    for (s, s') in (P855.steps i).1 do
+      a := a + (aliasAt s s').toNat; b := b + (armOf s == some Arm.alias).toNat
+  return (a, b)
+/-- (inputs, with a trace, accepted) -/
+def tally (rows : List String) : Nat × Nat × Nat :=
+  (rows.length, (rows.filter fun i => !(Tests.TraceEnum.traces i).isEmpty).length, (rows.filter fun i => (parseYaml i).isOk).length)
+/-- the alias inside `[ ]` and `{ }` (the scanner refuses an alias with no anchor before it, so each stands behind one):
+empty, singleton, nested, a key, a value, an explicit key, unclosed, CRLF, a tab, comments, a property on the same line and
+on the line before -/
+def flowBodies : List String := ["[*x]", "[*x ]", "{*x : b}", "{a: *x}", "{*x}", "[a, *x]", "[*x, *x]", "[[*x]]", "[[[*x]]]", "[{*x : a}]",
+  "{a: [*x]}", "[*x : a]", "[? *x : a]", "{? *x : a}", "[*x: a]", "[*x ] : a", "{*x : a}: b", "[b,\n  *x]", "[*x", "{*x", "{a: *x", "[*x,",
+  "[*x ]]", "[]", "{}", "[ ]", "[*x ]\r\n", "[*x,\r\n  *x]", "{a:\r\n  *x}", "[\t*x]", "[*x\t]", "{*x\t: a}", "[ # c\n  *x]", "[*x # c\n  ]",
+  "{a: # c\n  *x}", "[\n\n  *x\n\n  ]", "[&a *x]", "[&a\n  *x]", "[!t *x]", "[&a !t *x]", "{&a *x : b}", "{&a\n  *x : b}", "{a: &b *x}",
+  "{a: &b\n  *x}", "[a, &b *x]", "[[&a *x]]", "[&a *x", "[&a\r\n  *x]", "[&a\t*x]", "[&a # c\n  *x]"]
+def flow : List String := flowBodies.flatMap (fun b => ["&x a: " ++ b, "- &x a\n- " ++ b, "\uFEFF&x a: " ++ b]) ++
+  ["[&x a, *x]", "[&x a, *x, *x]", "{&x a: *x}", "{&x a: b, *x : c}", "[&x a, [*x]]", "[&x a, {*x : b}]", "[&x a, &b *x]", "{&x a: &b *x}",
+   "{&x a: b, &c *x : d}", "[&x a,\n*x]", "[&x a, *x", "\uFEFF[&x a, *x]", "[&x a, *x]\r\n", "[&x a,\t*x]", "[&x a, # c\n*x]", "[*x]", "{*x : a}"]
+/-- a property in front of the alias outside flow: an anchor, a tag, both, on the same line and on the line before; behind
+`-`, `?`, a key, a marker, at a line's start; as a value and as a key -/
+def propBodies : List String := ["&a *x", "&a\n  *x", "!t *x", "!t\n  *x", "!!str *x", "&a !t *x", "&a\n  !t *x", "&a &b *x", "&a *x : b",
+  "&a\n  *x : b", "!t *x : b", "- &a *x", "- &a\n    *x", "? &a *x", "&a *x *x", "&a *x b", "&a\n\n  *x", "&a # c\n  *x", "&a\n  # c\n  *x",
+  "&a\t*x", "&a *x\r\n", "&a\r\n  *x", "&a *x\n", "&a", "&a *"]
+def prop : List String := propBodies.flatMap (fun b => ["&x a: " ++ b, "- &x a\n- " ++ b, "? &x a\n: " ++ b, "\uFEFF&x a:\n  " ++ b]) ++
+  ["&x a: b\n&c *x : d", "&x a: b\n&c\n*x : d", "&x a: b\n!t *x : d", "&x a: b\n&c *x", "--- &x a\n--- &a *x", "&x a: b\n--- &a *x", "&a *x",
+   "&a\n*x", "&x a\n&b *x", "&x a: b\r\n&c *x : d\r\n", "&x a: b\n# c\n&c *x : d", "&x a: b\n&c\t*x : d", "&x a: b\n? &c *x\n: d"]
+/-- every concatenation of ≤ 3 of ten words with the brackets, bare and behind eight fronts -/
+def cat : Nat → List String
+  | 0 => [""]
+  | n + 1 => (cat n).flatMap fun w => ["[", "]", "{", "}", ",", "&a ", "*a", " ", "\n", ": "].map (w ++ ·)
+def flowSweep : List String := ((List.range 4).flatMap cat).flatMap fun w =>
+  [w, "[" ++ w, "{" ++ w, "&a b: [" ++ w, "&a b: {" ++ w, "[&a b, " ++ w, "{&a b: c, " ++ w, "- &a b\n- " ++ w, "&a b: c\n" ++ w]
+def sweep : List String := flow ++ prop ++ flowSweep ++ P909.sweep
+/-- behind a finished node on the alias's line, a `:` behind the alias: a key by its text, no key by the scanner -/
+def sameLine : List String := ["&x a: 'b' *x : c", "&x a: \"b\" *x : c", "- &x a\n- 'b' *x : c", "&x a: b\n'c' *x : d", "&x a: [b] *x : c",
+  "&x a: *x *x : c", "&x a: 'b'\t*x : c", "&x a: 'b' *x : c\r\n", "\uFEFF&x a: 'b' *x : c", "&x a: 'b' *x", "&x a: 'b' *x # c"]
+/-- (a) `ColonAtIndent` at every state of the scans: (states, failures) -/
+def colon (rows : List String) : Nat × Nat := Id.run do
+  let mut n := 0; let mut x := 0
+  for i in rows do
+    let (st, last) := P855.steps i
+    for s in st.map (·.1) ++ [last] do
+      n := n + 1; x := x + (!decide (L4YAML.Proofs.StepFacts.ColonAtIndent s)).toNat
+  return (n, x)
+/-- (b), (c) at the alias steps outside flow with no property in front: (steps; those preprocessed to a state where no
+simple key is allowed; of them, a key by the text; of them, the cursor's twin in front; failures of `cursor_alias`'s
+`hf'`, `hp'`, `hpk'`, `ha`, `hE`; of its `hK`; of its `hK` with the cursor's twin in front) -/
+def stepFacts (rows : List String) : Nat × Nat × Nat × Nat × List Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut a := 0; let mut k := 0; let mut c := 0; let mut pr := List.replicate 5 0; let mut hk := 0; let mut hc := 0
+  for i in rows do
+    for (s, s') in (P855.steps i).1 do
+      if s.flowLevel == 0 && (propsOf s).isEmpty then
+        if let .ok (some (p, '*')) := scanNextToken_preprocess s then
+          let q := L4YAML.Proofs.Serialization.TraceOf.skipSep (surf i s)
+          let cur := P868B.cursorB i s
+          n := n + 1
+          if !p.simpleKeyAllowed then
+            a := a + 1; k := k + (P909.keyText q).toNat; c := c + (P909.keyText q && cur).toNat
+          let ps := P909.premises i s s'
+          pr := (pr.zip ((ps.drop 2).take 5)).map fun (m, v) => if v then m else m + 1
+          if ps[9]? == some false then
+            hk := hk + 1; hc := hc + cur.toNat
+  return (n, a, k, c, pr, hk, hc)
+/-- (b) the state-only form: outside flow a simple key is allowed, or a property is the last token, or the cursor is
+off a line start behind a finished node's token -/
+def armedB (s : ScannerState) : Bool :=
+  s.flowLevel != 0 || s.simpleKeyAllowed ||
+    s.tokens.back?.any fun v => v.val.isNodeProperty || (decide (0 < s.col) && finished v.val)
+/-- (states; failures of `armedB`; states outside flow with no property in front and no simple key allowed that are
+not parked behind a finished node) -/
+def armed (rows : List String) : Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut x := 0; let mut y := 0
+  for i in rows do
+    let (st, last) := P855.steps i
+    for s in st.map (·.1) ++ [last] do
+      n := n + 1; x := x + (!armedB s).toNat
+      y := y + (s.flowLevel == 0 && (propsOf s).isEmpty && !s.simpleKeyAllowed && parkOf s != .finished).toNat
+  return (n, x, y)
+/-- (b) is false of a bare step: a state at a `*` with no simple key allowed is preprocessed to one -/
+def bare : ScannerState := { ScannerState.mk' "*x" with simpleKeyAllowed := false }
+#guard !armedB bare && (match scanNextToken_preprocess bare with
+  | .ok (some (p, '*')) => !p.simpleKeyAllowed && p.flowLevel == 0 | _ => false)
+/-- directed rows for three thin arms: a tag, a block scalar, a directive; a value, a key, a sequence entry, in flow, behind
+and in front of an anchor, on the line before its node, empty, nested, refused, BOM, CRLF, tabs, comments -/
+def tagRows : List String := ["!t a", "!!str a", "! a", "!<x> a", "!t", "- !t a", "a: !t b", "!t a: b", "? !t a\n: !u b", "!t\na", "a: !t\n  b",
+  "- !t\n  a", "!t\n- a", "!t\na: b", "[!t a]", "[!t a, !u b]", "{!t a: !u b}", "[!t]", "a: [!t b]", "&x !t a", "!t &x a", "a: &x !t b", "!t !u a",
+  "!t a\n--- !u b", "--- !t a", "a:\n  b: !t c\nd: !u e", "- - !t a", "\uFEFF!t a", "!t a\r\n", "a: !t b\r\nc: !u d\r\n", "!t\ta", "a:\t!t b",
+  "!t a # c", "!t # c\na", "a: !t # c\n  b", "!t 'a'", "!t |\n a", "!t [a]", "!t {a: b}", "!t *x", "!", "!t!u a", "a: !t", "- !t", "[!t", "!t a: !u"]
+def blockScalarRows : List String := ["|\n a", ">\n a", "|", ">", "|\n", "- |\n a", "a: |\n b", "a: >\n b\nc: d", "a: |-\n b\nc: |+\n d\n\n", "? |\n a\n: |\n b",
+  "- |\n a\n- >\n b", "- - |\n   a", "a:\n  b: |\n    c\nd: e", "|2\n  a", "|1-\n a", "&x |\n a", "!t |\n a", "a: &x |\n b", "--- |\n a", "|\n a\n--- |\n b",
+  "|\n a\n...", "[|]", "[a, |\n b]", "{a: |\n b}", "a: |\n b\n", "a: |\n\n b\n\n", "- |\n\n", "\uFEFF|\n a", "|\r\n a\r\n", "a: |\r\n b\r\nc: d\r\n", "|\t\n a",
+  "a: |\n \tb", "| # c\n a", "a: | # c\n b\n# d\ne: f", "|\n a\n# c", "|x\n a", "|\n a\nb", "a: |\n b\n c: d", "- |\n a\n  b", "a: |\nb"]
+def directiveRows : List String := ["%YAML 1.2\n---\na", "%YAML 1.2\n--- a", "%TAG ! tag:x,2000:\n--- !t a", "%TAG !e! tag:x,2000:\n--- !e!t a", "%FOO bar\n--- a",
+  "%YAML 1.2\n%TAG ! tag:x,2000:\n---\na", "%YAML 1.2\n---", "%YAML 1.2\n---\n", "%YAML 1.2", "%YAML 1.2\n", "%YAML 1.2\na", "%YAML 1.2\n%YAML 1.2\n---\na",
+  "a\n...\n%YAML 1.2\n---\nb", "--- a\n...\n%YAML 1.2\n--- b", "a\n%YAML 1.2\n---\nb", "%YAML 1.2\n---\na: b", "%YAML 1.2\n---\n- a", "%YAML 1.2\n--- [a]",
+  "%YAML 1.2\n--- &x a", "%YAML 1.2\n--- |\n a", "%YAML 1.2\n---\n...\n%YAML 1.2\n---\na", "\uFEFF%YAML 1.2\n---\na", "%YAML 1.2\r\n---\r\na\r\n", "%YAML\t1.2\n---\na",
+  "%YAML 1.2 # c\n---\na", "%YAML 1.2\n# c\n---\na", "# c\n%YAML 1.2\n---\na", "%YAML 1.2\n\n---\na", " %YAML 1.2\n---\na", "%YAML 1.3\n---\na", "%YAML 1\n---\na",
+  "%TAG !\n---\na", "%\n---\na", "a: %b", "- %YAML 1.2", "[%a]", "%YAML 1.2\n...", "%FOO\n---\na", "%FOO bar baz\n--- a", "a\n...\n%FOO b\n---\nc"]
+/-- (b) the state-only fact as proved (`OwedStepFacts.Armed`'s text): the form above with a pending directive -/
+def armed4B (s : ScannerState) : Bool :=
+  s.flowLevel != 0 || s.simpleKeyAllowed || s.directivesPresent ||
+    (s.tokens.toList.map (·.val)).getLast?.any fun t => t.isNodeProperty || (decide (0 < s.col) && finished t)
+/-- states behind `%YAML`, `%TAG` and reserved directives, with and without `---`, accepted and refused -/
+def pendingRows : List String := ["%YAML 1.2\n---\na", "%YAML 1.2\n--- *x", "%YAML 1.2\n--- a: b", "%YAML 1.2\n---\n*x : b", "%YAML 1.2\n--- &x a\n...\n%YAML 1.2\n--- *x",
+  "%TAG ! tag:x,2000:\n--- !t a", "%TAG !e! tag:x,2000:\n--- !e!t a", "%TAG ! tag:x,2000:\n%TAG !e! tag:y,2000:\n---\na", "%TAG ! tag:x,2000:\n---\n- a",
+  "%FOO bar\n--- a", "%FOO\n---\na", "%FOO bar baz\n---\na: b", "%FOO a\n%BAR b\n---\n[a]", "%YAML 1.2\n%TAG ! tag:x,2000:\n%FOO b\n---\na",
+  "%YAML 1.2", "%YAML 1.2\n", "%YAML 1.2\na", "%YAML 1.2\n*x", "%YAML 1.2\n- a", "%YAML 1.2\na: b", "%YAML 1.2\n[a]", "%YAML 1.2\n&x a", "%YAML 1.2\n!t a",
+  "%YAML 1.2\n'a'", "%YAML 1.2\n|\n a", "%YAML 1.2\n? a", "%YAML 1.2\n...", "%YAML 1.2\n# c", "%YAML 1.2\n\n", "%YAML 1.2\n  a", "%YAML 1.2\n%YAML 1.2\n---\na",
+  "%TAG ! tag:x,2000:", "%TAG ! tag:x,2000:\na", "%TAG ! tag:x,2000:\n*x", "%TAG !\n---\na", "%TAG ! tag:x,2000:\n!t a", "%TAG ! tag:x,2000:\n- a",
+  "%FOO bar", "%FOO bar\na", "%FOO bar\n*x : b", "%FOO bar\n- a", "%FOO bar\n{a: b}", "%\n---\na", "%FOO bar\n...",
+  "a\n...\n%YAML 1.2\n---\nb", "a\n...\n%YAML 1.2\nb", "a\n...\n%TAG ! tag:x,2000:\n*x", "a\n...\n%FOO b\n---\nc", "a\n...\n%FOO b\nc", "--- a\n...\n%YAML 1.2\n--- b",
+  "\uFEFF%YAML 1.2\n---\na", "\uFEFF%YAML 1.2\na", "%YAML 1.2\r\n---\r\na\r\n", "%YAML 1.2\r\na\r\n", "%YAML\t1.2\n---\na", "%YAML 1.2\n\ta", "%YAML 1.2 # c\n---\na",
+  "%YAML 1.2 # c\na", "%YAML 1.2\n# c\n---\na", "%YAML 1.2\n# c\na", "%FOO bar # c\n# d\n*x"]
+/-- (inputs, accepted; states, with a directive pending, at which the directive disjunct alone holds, failures of
+`armed4B`) -/
+def pending (rows : List String) : (Nat × Nat) × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut d := 0; let mut o := 0; let mut x := 0
+  for i in rows do
+    let (st, last) := P855.steps i
+    for s in st.map (·.1) ++ [last] do
+      n := n + 1; d := d + s.directivesPresent.toNat; x := x + (!armed4B s).toNat
+      o := o + (s.directivesPresent && !armedB s).toNat
+  return ((rows.length, (rows.filter fun i => !(Tests.TraceEnum.traces i).isEmpty).length), n, d, o, x)
+/-- an arm's row of `hist` with the corpus's tally -/
+def thin (k : Nat) (rows : List String) : (Nat × Nat × Nat) × List Nat := (tally rows, (hist rows).getD k [])
+/-- `hist sweep`, in dispatch order: (block, lost, flow, lost, property, lost, flow and property, lost, `Owed` off in front) -/
+def expected : List (List Nat) := [[576, 0, 0, 0, 2, 0, 0, 0, 0], [5, 0, 0, 0, 0, 0, 0, 0, 0], [2, 0, 0, 0, 0, 0, 0, 0, 0],
+  [252, 0, 19, 0, 2, 0, 0, 0, 0], [0, 0, 226, 0, 0, 0, 26, 0, 0], [215, 0, 10, 0, 2, 0, 0, 0, 0], [0, 0, 180, 0, 0, 0, 26, 0, 0],
+  [0, 0, 151, 0, 0, 0, 6, 0, 0], [2638, 0, 0, 0, 2, 0, 0, 0, 0], [747, 0, 6, 0, 1, 0, 0, 0, 0], [2843, 0, 161, 0, 89, 0, 6, 0, 0],
+  [2855, 0, 193, 0, 2, 0, 0, 0, 0], [218, 0, 135, 0, 4, 0, 0, 0, 0], [2, 0, 0, 0, 5, 0, 0, 0, 0], [2, 0, 0, 0, 0, 0, 0, 0, 0],
+  [1, 0, 0, 0, 0, 0, 0, 0, 0], [280, 0, 0, 0, 36, 0, 0, 0, 0], [2643, 0, 104, 0, 2483, 0, 129, 0, 0]]
+end P910
 open P909 in -- **`hN` as merged is refuted** at the step that scans `*x` (a member; `Land` by its key reading, the levels cut)
 #guard r1
 open P909 in -- **`hT` as merged is refuted** there (a member; the sequence level stays on top of the mapping level), and at a plain
@@ -57244,6 +57411,14 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P909 S 5,660 inputs, 293 alias steps: `hN` fails at 36, `hT` at 145, no other premise, no repaired form, the column bridge at none" (P909.arm P909.sweep == (293, [0, 0, 0, 0, 0, 0, 0, 36, 145, 0], [0, 0, 0], 0, 4, 0, 0))
   check state "P909 B `topWidth` against `currentIndent` and the park against the last token at 33,860 states: none fails; off the stack's shape the first does" (P909.bridges P909.sweep == (33860, [0, 0]) && P909.moved == (260, [221, 0]))
   check state "P909 D no level is open at a state parked at the stream's start, a `---`, a `...` or a directive (≥ 6,308 states)" ((P909.docLevels (P909.sweep ++ P909.docs)).2 == 0 && 6308 ≤ (P909.docLevels (P909.sweep ++ P909.docs)).1)
+  check state "P910 F the alias inside `[ ]` and `{ }`, 167 inputs (99 with a trace, 97 accepted), 115 alias steps: `Leaf .here .alias`'s hypotheses hold at 95, all in flow with no property in front; its conclusion at each" (P910.tally P910.flow == (167, 99, 97) && P910.aliasSteps P910.flow == (115, 115) && P910.aliasRow P910.flow == [0, 0, 95, 0, 0, 0, 0, 0, 0])
+  check state "P910 P a property in front of the alias, 113 inputs (9 with a trace): on the alias's line the scanner refuses before the step; on the line before, the alias a key (`&a⏎  *x : b`), 4 steps: hypotheses and conclusion hold" (P910.tally P910.prop == (113, 9, 9) && P910.aliasSteps P910.prop == (4, 4) && P910.aliasRow P910.prop == [0, 0, 0, 0, 4, 0, 0, 0, 0])
+  check state "P910 H 15,939 inputs (3,553 with a trace), the 18 `here` arms: hypotheses at 218 + 135 + 4 alias steps (block, flow, property), no conclusion fails at any arm, `Owed` in front of every step" (P910.tally P910.sweep == (15939, 3553, 3056) && P910.aliasSteps P910.sweep == (983, 983) && P910.hist P910.sweep == P910.expected)
+  check state "P910 a `ColonAtIndent` at each of the 85,733 states of the sweep's scans" (P910.colon (P910.sweep ++ P910.sameLine) == (85733, 0))
+  check state "P910 b behind a finished node on the alias's line (11 inputs) the scanner refuses before the alias step; at the sweep's 360 alias steps outside flow with no property in front a simple key is allowed at the preprocessed state, and `cursor_alias`'s `hf'`, `hp'`, `hpk'`, `ha`, `hE`, `hK` hold" (P910.tally P910.sameLine == (11, 0, 0) && P910.stepFacts P910.sameLine == (0, 0, 0, 0, [0, 0, 0, 0, 0], 0, 0) && P910.stepFacts P910.sweep == (360, 0, 0, 0, [0, 0, 0, 0, 0], 0, 0))
+  check state "P910 b the state-only form at each of the 85,733 states: outside flow a simple key is allowed, or a property is the last token, or the cursor is off a line start behind a finished node's token; with no property in front and no key allowed the park is a finished node" (P910.armed (P910.sweep ++ P910.sameLine) == (85733, 0, 0))
+  check state "P910 D the state-only fact as proved (four disjuncts) behind `%YAML`, `%TAG` and reserved directives, with and without `---`: 61 inputs (23 with a trace), 196 states, 66 with a directive pending, no failure; the directive disjunct alone holds at none of them, nor at any of the sweep's 85,685 states (2 with a directive pending)" (P910.pending P910.pendingRows == ((61, 23), 196, 66, 0, 0) && P910.pending P910.sweep == ((15939, 3553), 85685, 2, 0, 0))
+  check state "P910 T directed rows for three thin `here` arms, the leaf's text as in H: a tag (46 inputs, 43 with a trace) hypotheses at 41 + 7 + 2 steps (block, flow, property); a block scalar (40, 34) at 35 + 0 + 3; a directive (40, 30) at 31 + 0 + 0; no conclusion fails, `Owed` in front of every step" (P910.thin 13 P910.tagRows == ((46, 43, 42), [41, 0, 7, 0, 2, 0, 0, 0, 0]) && P910.thin 14 P910.blockScalarRows == ((40, 34, 34), [35, 0, 0, 0, 3, 0, 0, 0, 0]) && P910.thin 2 P910.directiveRows == ((40, 30, 30), [31, 0, 0, 0, 0, 0, 0, 0, 0]))
   check state "P905 S1 inputs that reach each site of `directiveWithoutDocument`, 14 at a `...`, 26 at content, 18 at the end: refused with 13, no trace" P905.s1
   check state "P905 S2 every concatenation of ≤ 4 of 13 words: 9069 refused with 13, at the three sites, none with a trace" (P905.s2 == (332, 4520, 4217, 0))
   check state "P905 S3 the rows of R5: 1651 refused with 13, none with a trace" (P905.s3 == (133, 575, 943, 0))
