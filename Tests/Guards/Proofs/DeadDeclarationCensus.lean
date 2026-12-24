@@ -564,8 +564,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Item 906: `StepFacts.lean`, 66 declarations (thm +49, def +17), every one reached from the test tree (the `P906`
 -- rows and `OwedStepFacts`): population +66, unreached +66, D-test-only +67, B-roster -1
 -- (`IndentReplay.scanBundle_of_prefix`, now applied by `atIndent_of_prefix` and `levels_content_of_prefix`).
+-- Item 911: `runLineCrossPos?_push_prop_crossed` and `stayProp_of_crossed` (StreamBridge), called by the fold:
+-- population +2 (thm +2), unreached +2, A-campaign +2.
 def expectedDeadCensus : String :=
-  "population=16842 thm=12411 def=2979 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8438 thm=6251 A-campaign=2712 A-orphan=137 C-api=1244 D-test-only=1421 B-roster=3061 thm=2795 cluster-roots=1449"
+  "population=16844 thm=12413 def=2979 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8440 thm=6253 A-campaign=2714 A-orphan=137 C-api=1244 D-test-only=1421 B-roster=3061 thm=2795 cluster-roots=1449"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

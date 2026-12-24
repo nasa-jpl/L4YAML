@@ -61,14 +61,8 @@ lemma not_sides_of_arm {r : String} {k : Nat} {c : Char} (h : armB r k c = true)
   exact not_sides_of_owed (prefix_of k fun j hj => hs j (by omega)) h_ok h0 h0' hp
     ⟨P287.okN_eq h1, P287.okN_eq h2⟩ (P287.okN_eq h3) hcs (P269.not_nodeLast_of hnl) hO
 
-/-- `a: !⏎! :` parses, and the sides do not hold at it: the second `!` stands at the mapping's column
-behind a property (`ContentStayResidue`'s third side). -/
-lemma not_sides_tagKey : ¬ TraceSides "a: !\n! :" := by
-  refine not_sides_of_arm (k := 3) (c := '!') (by native_decide) (.inr ⟨by native_decide, .inr (.inr (.inl ⟨.inr rfl, ?_⟩))⟩)
-  rintro ⟨t, hb, -, hpr⟩
-  have h : ((st "a: !\n! :" 3).tokens.back?.map fun t => t.val.isNodeProperty) = some true := by native_decide
-  rw [hb] at h
-  simp [hpr] at h
+-- `a: !⏎! :` parses.  Item 911: the second `!`, at the mapping's column behind a property, owes nothing
+-- (`ContentStayResidue` lost that side, `stayProp_of_crossed`); item 874 refuted the side there.
 #guard P737.parses "a: !\n! :"
 
 /-- `a: b⏎&x !t c: d` parses, and the sides do not hold at it: the tag stands behind an anchor the
@@ -118,10 +112,12 @@ def sweep (pre : String) (al : List Char) (n : Nat) : List Nat × List String :=
       if k == 0 && ex.length < 3 then ex := ex ++ [r]
   return (m, ex)
 
--- the two refuted inputs and item 769's third are parsed; the refused four of items 867 and 869
+-- the two refuted inputs and item 769's third are parsed; the refused four of items 867 and 869.
+-- Item 911: a property behind a property of an earlier line owes nothing (`a: !⏎! :` 1 → 0, the
+-- three refused `!⏎!` 1 → 0, `a: &x⏎&y b: c` 2 → 1: its body's step is left)
 #guard ["a: !\n! :", "a: b\n&x !t c: d", "a: &x\n&y b: c", ": !\n!", "- !\n!", "? !\n!", "!\n! a"].map
-  (fun r => (P869.cls r, owed r)) == [(0, 1), (0, 1), (0, 2), (2, 1), (2, 1), (2, 1), (2, 1)]
+  (fun r => (P869.cls r, owed r)) == [(0, 0), (0, 1), (0, 1), (2, 0), (2, 0), (2, 0), (2, 1)]
 #guard ["", "a: ", "- ", "a: b\n"].map (fun pre => sweep pre ['a', ':', ' ', '\n', '!', '&', '*'] 5) ==
-  [([0, 0, 2], []), ([1, 0, 355], ["a: !\n! :"]), ([0, 0, 358], []), ([0, 0, 151], [])]
+  [([0, 0, 1], []), ([0, 0, 11], []), ([0, 0, 13], []), ([0, 0, 150], [])]
 
 end Tests.AdversarialInstantiation.P874
