@@ -68239,3 +68239,41 @@ G2: behind a property the start is the one the state in front already had.  G3: 
 
 
 **NEXT — the prolog's reading and `scans.13`, order (2) above.**  PRICED first: the lemma's statement as a `P` block on the 52,650 inputs (a Bool twin at every state of the walks), the hypothesis `ScanRaised`'s walk takes at the three call sites; then the proof, stop line 900.  Beside it and unchanged: item 897's NEXT (the nine `start` leaves) and item 895's (the block side on `alias`).
+
+### Item 905 (2026-12-23)
+
+**`scans.13` PAID off the prolog's reading, with no `Owed`: `IffGapCensus` 53 → 54 of 97 paid, `scans` 9 → 10 of 47.**  No library edit, no statement changed: three new test modules (`PrologReading.lean`, `DirectiveSites.lean`, `DirectiveWithoutDocument.lean`), a `P905` block, this log.
+
+**The mandate.**  Item 904's NEXT (that item is on its own branch): "the prolog's reading and `scans.13`, order (2) above."  One departure from that order: it gives `ScanRaised`'s walk a hypothesis at three call sites, which changes existing statements; the walk here is a module of its own.
+
+**Predictions** (written before any Lean of the item was built).  P1 the reading, stated on two flags and the cursor (`PrologReading.Reading`), is not refuted by a member.  P2 `directivesPresent → allowDirectives` needs no new proof: it is the field `dpAD` of `DirInv`, which `dirInv_of_prefix` proves along `ScanPrefix`; item 904 called it a sweep's fact.  P3 no member is refused with 13.  P4 lines: the reading 200 to 260; the walk that says where a constructor of the directive path is raised, in a module of its own because `ScanRaised`'s statements stay as they are, 130 to 170, shared with 9, 10, 37 and 38 as the reading is; so 330 to 430 shared; the leaf's own 40 to 80; tests 100 to 140; this entry 50 to 70; 520 to 720 in all.  P5 no library declaration.  P6 `IffGapCensus.expectedLeaves` paid 53 → 54, open 44 → 43, `scans` 9/47 → 10/47; `ExplicitRoutePrice.expectedUse` may move with the imports; no other pin.  P7 axioms: the standard three.
+
+**The reading** (`PrologReading.Reading`, on `directivesPresent`, `seenYamlDirective` and the cursor's text; no index over the scan's history).  With no directive pending, no `%YAML` was read and the text, comments skipped, starts a `Chain true` to the input's end (`Fresh`).  With one pending, the text, comments skipped, is at column 0 on the rest of a directive run (none of its lines a `%YAML` if one was read, at most one if not), then `---`, its body and a chain (`Pending`).
+
+**Adversarial instances first**, each in its own commit before its proof.  For the reading (R1 to R5): 62 members (empty, mark, comment and blank lines, `%YAML` once, `%TAG` with item 890's forms, `%FOO`, behind a `...` and behind `--- a⏎...`, a `%` line inside a document, a block scalar and flow, CRLF, CR, no final newline), 125 states with a directive allowed and 44 with one pending, none off the reading; 21 strangers (`%YAML` twice and a directive with no document among them), every state off it; two sweeps, 14,862 members, none off it.  The statement was not refuted.  `--- a⏎%FOO⏎--- b` and `--- |⏎%FOO` were listed as strangers at first and are members the scanner accepts: a `%` at column 0 is text there.  For 13 (S1 to S3): 14 inputs that reach `scanDocumentEnd`'s raise, 26 the check in front of content, 18 the loop's end, and 10,720 swept inputs refused with 13: none has a trace.  The membership side is the mirror's search, no proof.
+
+**What is proved.**
+- `allow_of_present`: `directivesPresent → allowDirectives` at every state of a scan.  It is `DirInv.dpAD` along `dirInv_of_prefix`, a lemma on the tree before this item; no premise is carried.
+- `reading_of_prefix`: for a string of the language, `Reading` at every state of `ScanPrefix` with `allowDirectives` up.  By induction: the seed by `stream_chain`; a `...` by `traceOf_marker`, with no use of the state before; a directive by `scanDirective_trace`, `directive_end` and `scanDirective_yamlFlag` against `chain_head` or the run's next line; no other step leaves the flag up (`step_up`).
+- `DirectiveSites.site_of_error`: a refusal with 9, 10, 12, 13 or 37 is raised by `scanDirective` at a `%` in column 0, by `scanDocumentEnd`, by the check in front of content or by the loop's end, at a state of `ScanPrefix`.
+- `DirectiveWithoutDocument.member_13`: `(∃ ev, TraceOf i ev) → scan i = .error e → e.ctorIdx ≠ 13`; `IffGapCensus.scansAt_13` follows in one line.  At each site the cursor would be on a `%` or a `---`: `scanDocumentEnd` reads a `...`, the dispatch in front of the content check takes both, the end has neither.  The half that was not priced: the landing in front of content must be shown to be no `#` (`landing_stop`), a fact of `skipToContentLoop` the reading does not hold.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | no member refutes the reading | none | HELD |
+| P2 | `dpAD` is on the tree | so | HELD |
+| P3 | no member refused with 13 | none; proved | HELD |
+| P4 | reading 200 to 260, walk 130 to 170, leaf 40 to 80, tests 100 to 140 | 275, 206, 232, 118 | REFUTED on three of four: shared 481 against 330 to 430 (item 904: 300 to 500), the leaf three times its price, about 120 of it `landing_stop` and its lemmas |
+| P5 | no library declaration | none | HELD |
+| P6 | 54, 43, 10/47; no other pin but `ExplicitRoutePrice` | the leaf as predicted; `ExplicitRoutePrice` did not move, the dead census and the gate vocabulary did | REFUTED on the other pins |
+| P7 | the standard three | so | HELD |
+
+**What the other prolog leaves still need** (none paid here), by the rates measured: `scans.10` 60 to 110 lines (at `scanYamlDirective`'s raise the name is `YAML`, so the line is a `YamlHead`, which `Pending` at a raised flag excludes); `scans.37` 130 to 220 (the directive line of the reading as a lemma of its own, then `SLDirective.tag`'s maximal runs against the handle loop and `TagHandleRun` against `isTagHandleShaped`); `scans.9` 220 to 380 behind it (both constructors' tails, the empty version parts); the `%TAG` site of `scans.38` 90 to 160 behind 37 (the prefix run and `UriEscapes`), with its constructor's own clause in the walk.  38 stays open after that: its other site is a tag at a node and needs the cursor.
+
+**What is not shown.**  The indexed scanner and `scanLoopFull` raise 13 at sites of their own, off `scan`'s path; nothing is proved about them.  That a non-member with an orphan directive is refused with 13 and not with another constructor is not claimed.  `Reading` says nothing at a state with `allowDirectives` down.
+
+**Gates.**  On base `39409fda` (item 899), without items 898, 900, 901 and 904, merged since.  `lake build` exit 0, 2925 jobs, 134 lines with `warning`, none in the three new modules.  Pins moved: `IffGapCensus.expectedLeaves` (paid 53 → 54, open 44 → 43, `scans` 9/47 → 10/47), cause the leaf; `DeadDeclarationCensus` (D-test-only 1353 → 1354, roster 3063 → 3062), cause `Acceptance.peek_of_corr`, reached from `seed_fresh`; `GateVocabulary` (`mentions` 566 → 567), cause one name in the `P905` block.  `check-theorem-keyword`, `check-import-closure` (305 library modules, none new), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (876 entries; 900 to 904 declared beside 898), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure` (1148 tracked files, three more), `census-dashboard -- --check`, `dead-census -- --check`, `check-hygiene`, `run-all-tests`: exit 0.  Adversarial instantiation 65870 / 65870; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms of `allow_of_present`, `reading_of_prefix`, `site_of_error`, `member_13`: `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`, no `sorryAx`.
+
+**NEXT — `scans.10`,** off `Pending` at a raised `%YAML` flag and `Site.directive`: adversarial instances (two `%YAML` with comments, a reserved directive and a `%TAG` between, `%YAMLX`, a second document's `%YAML`) before the proof.  Then `scans.37`, `scans.9` and the directive site of 38, in that order.
