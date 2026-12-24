@@ -1,0 +1,30 @@
+{
+ "item": 890,
+ "tag": "FLIP-890",
+ "rev": "HEAD",
+ "target": "",
+ "log": "scratch/flip890.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Surface/Basic.lean",
+   "patches": [
+    {
+     "name": "TAG_PREFIX_MAXIMAL",
+     "old": [
+      "      UriEscapes s₃.chars s₄.chars →",
+      "      SLDirective ⟨'%' :: 'T' :: 'A' :: 'G' :: rest, col⟩ s'"
+     ],
+     "new": [
+      "      UriEscapes s₃.chars s₄.chars →",
+      "      GNot SSWhite s₃ →",
+      "      GNot (GChar isUriCharProp) s₄ →",
+      "      SLDirective ⟨'%' :: 'T' :: 'A' :: 'G' :: rest, col⟩ s'"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}

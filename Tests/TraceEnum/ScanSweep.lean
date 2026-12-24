@@ -27,7 +27,9 @@ lemma, so `member` is a candidate to confirm in Lean and `no member` is not a pr
 * `scansweep --fingerprint [N ALPHABET]` — item 889: per constructor, the strings `scan` refuses, the
   members among them (each printed), the strings `scanIx` refuses with it, and those both refuse with
   it; one hash over every row, so a reading is repeatable.  No set given: `named` and its
-  one-character edits.  Exit 1 on a member.
+  one-character edits.  Exit 1 on a member.  Item 890: `tagdir` for the set is a `%TAG` / `%YAML` head, every
+  string of length ≤ 4 over `#%z4 !a⇥` and three line ends; `--members` first also counts and hashes the
+  mirror's members among ALL the inputs.
 * `scansweep --ahead N ALPHABET [LIMIT]` — the events twin of `P828.Fwd.ahead`: on every string with
   exactly one trace by the mirror, at every state of the scan's walk the events of the tokens so far
   are a prefix of that trace.  Exit 1 on a state where they are not.
@@ -706,9 +708,16 @@ public def main (args : List String) : IO UInt32 := do
       if raised[k]! > 0 then IO.println s!"  {k} {names[k]!}: refused {raised[k]!}, members {mem[k]!}"
     return 0
   | "--fingerprint" :: rest =>
+    -- Item 890: `--members` also reads the mirror on the inputs `scan` accepts (a second hash).
+    let (all, rest) := match rest with | "--members" :: r => (true, r) | r => (false, r)
     -- Item 889: per constructor, the inputs `scan` refuses, the mirror's members among them, and the
     -- inputs `scanIx` refuses with the same constructor; one hash over every (input, verdicts) row.
     let inputs : List String := match rest with
+      | ["tagdir"] =>
+        -- item 890: a directive head, every string of length ≤ 4 over `#%z4 !a⇥`, three line ends
+        ["%TAG !", "%TAG ! ", "%TAG !e! ", "%TAG !! ", "%TAG ! a", "%YAML 1.2"].flatMap fun h =>
+          (List.range 5).flatMap fun len => (strs "#%z4 !a\t".toList len).flatMap fun t =>
+            ["\n---", "\r\n---", ""].map fun e => h ++ String.ofList t ++ e
       | [n, alpha] =>
         let alpha := (unescape alpha).toList.eraseDups
         (List.range (n.toNat! + 1)).flatMap fun len => (strs alpha len).map String.ofList
@@ -729,8 +738,14 @@ public def main (args : List String) : IO UInt32 := do
     let mut names : Array String := Array.replicate 47 ""
     let mut total := 0
     let mut fp : UInt64 := 7
+    let mut members := 0
+    let mut fpm : UInt64 := 7
     for i in inputs do
       total := total + 1
+      if all then
+        let m := member i
+        if m then members := members + 1
+        fpm := mixHash fpm (hash (i, m))
       let ix := refusalIx i
       if let some k := ix then raisedIx := raisedIx.modify k (· + 1)
       let mut m := false
@@ -745,6 +760,7 @@ public def main (args : List String) : IO UInt32 := do
           mem := mem.modify k (· + 1)
       fp := mixHash fp (hash (i, r.map (·.1), ix, m))
     IO.println s!"swept {total} inputs, fingerprint {fp}"
+    if all then IO.println s!"mirror members {members}, fingerprint {fpm}"
     for k in List.range 47 do
       if raised[k]! + raisedIx[k]! > 0 then
         IO.println s!"  {k} {names[k]!}: refused {raised[k]!}, members {mem[k]!}, \
