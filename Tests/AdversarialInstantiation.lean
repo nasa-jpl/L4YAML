@@ -58940,6 +58940,51 @@ def classes (rs : List String) : List ((Bool × String) × Nat) :=
     match m.find? (·.1 == k) with
     | some _ => m.map fun x => if x.1 == k then (x.1, x.2 + 1) else x
     | none => m ++ [(k, 1)]) m) []
+/-- the owed rows, each with: the step is a property's behind a clear run (`PropStepClear`, decided
+along the walk) off `PropRunOwed` -/
+def rowsP (r : String) : List ((Char × String × String × Bool) × Bool) := Id.run do
+  let mut s := scanSeed r
+  let mut out : List ((Char × String × String × Bool) × Bool) := []
+  let mut clear := false
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      let p := P205.prepS s
+      match scanNextToken_preprocess s with
+      | .ok (some (_, c)) =>
+        if s.flowLevel == 0 && t.flowLevel == 0 && P287.contentArmB s c && !t.simpleKeyAllowed then
+          let unowed := P278.clearB s p t c || P285.compactClearB s p t c || (P278.propB s && P281.propClearB s p t c)
+          if !unowed && !savedB p t c then
+            out := out ++ [((P901.cls c, cls s p t c, if P287.keyColonB t then "KEY COLON" else P757.noColonWhy t,
+              P278.propB s), clear && P287.propRunClearB s)]
+      | _ => pure ()
+      clear := P287.propStepClearB s || (clear && P287.propRunClearB s)
+      s := t
+    | _ => fuel := 0
+  return out
+/-- prefixes ending in a property run, bare and anchored -/
+def propPrefixes : List String :=
+  ["", "! ", "&x ", "- ! ", "- &x ", "? ! ", "a: ! ", "! &x ", "&a a: b\n! ", "&a a: b\n- &x "]
+/-- the population with `&`, `!` and `*` together -/
+def popP (n : Nat) : List String :=
+  (P893.upTo ['a', ':', '&', '!', '*', ' ', '\n'] n).flatMap fun r => (propPrefixes ++ prefixes).map (· ++ r)
+/-- over a population: (strings, accepted, owed rows with a key `:` next, of them at accepted strings,
+of them a property behind a clear run off `PropRunOwed`, of them not) -/
+def tallyP (rs : List String) : Nat × Nat × Nat × Nat × Nat × Nat :=
+  rs.foldl (fun a r =>
+    let ok := P737.parses r
+    let x := (rowsP r).filter (·.1.2.2.1 == "KEY COLON")
+    (a.1 + 1, a.2.1 + (if ok then 1 else 0), a.2.2.1 + x.length, a.2.2.2.1 + (if ok then x.length else 0),
+      a.2.2.2.2.1 + (x.filter (·.2)).length, a.2.2.2.2.2 + (x.filter (!·.2)).length)) (0, 0, 0, 0, 0, 0)
+/-- the owed classes with a key `:` next: ((accepted, content, class, run clear), rows) -/
+def stopsP (rs : List String) : List ((Bool × Char × String × Bool) × Nat) :=
+  rs.foldl (fun m r => let ok := P737.parses r
+    ((rowsP r).filter (·.1.2.2.1 == "KEY COLON")).foldl (fun m a => let k := (ok, a.1.1, a.1.2.1, a.2)
+    match m.find? (·.1 == k) with
+    | some _ => m.map fun x => if x.1 == k then (x.1, x.2 + 1) else x
+    | none => m ++ [(k, 1)]) m) []
 end P903
 -- fuel 0/1/2 and the empty, singleton and one-entry inputs: nothing owed
 #guard ["", "a", "a: b", "|", "a: |\n x\n", "- >\n x\n"].all fun r => P903.row r == (true, [])
@@ -58990,6 +59035,33 @@ end P903
 #guard P903.classes (P903.popG 3) =
   [((true, "right, white run"), 137), ((false, "right, white run"), 693), ((true, "break, no key allowed"), 72),
     ((false, "at or left"), 30), ((false, "break, no key allowed"), 7), ((false, "map column"), 4)]
+-- two properties on one line (the earlier "no owed row has a key `:` next" was the populations' artifact:
+-- none carried `&` and `!` together): six accepted stops of `SideKey`'s text, the second property behind a clear run
+#guard ["! &x : b", "&x ! : b", "- ! &x : b", "- &x ! : b", "? ! &x : b", "- !  &x  : b"].all fun r =>
+  P737.parses r && P903.rowsP r == [(('&', "right, no key allowed", "KEY COLON", true), true)]
+-- the twins: refused at the `:`, no `:` next, nothing owed
+#guard (P737.parses "a: ! &x : b", P903.rowsP "a: ! &x : b") =
+  (false, [(('&', "right, white run", "no `:` next", false), false),
+    (('&', "right, no key allowed", "the `:` refused", true), false)])
+#guard ["! &x a: b", "- ! &x a: b"].all fun r =>
+  P737.parses r && P903.rowsP r == [(('&', "right, no key allowed", "no `:` next", true), true)]
+#guard (P737.parses "! &x !y : b", P903.rowsP "! &x !y : b") =
+  (false, [(('&', "right, no key allowed", "no `:` next", true), true)])
+#guard ["- !t\n  &x : b", "- ! \"a\" : b", "!\n&x : b"].all fun r => P737.parses r && (P903.rowsP r).isEmpty
+#guard ["! ! : b", "&x &y : b", "&a a: b\n! *a : c"].all fun r => !P737.parses r && (P903.rowsP r).isEmpty
+-- behind a finished node on an earlier line, the run still clear
+#guard ["&a a: b\n! &a :", "&a a: b\n! && :"].all fun r =>
+  P737.parses r && P903.rowsP r == [(('&', "right, finished node", "KEY COLON", true), true)]
+-- a property behind a property ACROSS a line, at the mapping level's column: accepted, a key `:` next,
+-- and the run is not clear (`PropRunOwed` by the line)
+#guard (P737.parses "? ! \n! :", P903.rowsP "? ! \n! :") =
+  (true, [(('&', "map column", "KEY COLON", true), false)])
+#guard (P737.parses "a: ! \n! :", P903.rowsP "a: ! \n! :") =
+  (true, [(('&', "right, white run", "no `:` next", false), false), (('&', "map column", "KEY COLON", true), false)])
+-- (strings, accepted, owed rows with a key `:` next, at accepted strings, behind a clear run, not)
+#guard P903.tallyP (P903.popP 3) = (8000, 3457, 23, 16, 23, 0)
+#guard P903.stopsP (P903.popP 3) =
+  [((true, '&', "right, no key allowed", true), 16), ((false, '&', "right, no key allowed", true), 7)]
 
 end Tests.AdversarialInstantiation
 
