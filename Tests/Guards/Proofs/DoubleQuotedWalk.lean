@@ -455,4 +455,42 @@ lemma site_5 (R : QuoteReading) {i : String} {s p : ScannerState} {e : ScanError
     (h : scanNextToken_dispatchContent (adOf p) '"' = .error e) : e.ctorIdx ≠ 5 :=
   site_walk hexRun_reads hexRun_raises R m path hO hpre h
 
+/-! ## The continuation line's four sites (C315, C340 of leaf 14; C317, C343 of leaf 20): NAMED, not proved
+
+A reading of the scalar does not exclude these raises (rows `P923`): what each would take beside the walk, stated;
+tested by its text in rows `P923 N`, both sides.  Nothing below is proved, used, or paid. -/
+
+/-- `QuoteReading` with the double-quoted reading's indentation pinned to `currentIndent + 1`. -/
+def QuoteReadingAt : Prop := ∀ (i : String) (s p : ScannerState) (c : Char) (q : SurfPos),
+  (∃ ev, TraceOf i ev) → ScanPrefix i s → Owed i s → scanNextToken_preprocess s = .ok (some (p, c)) →
+  ScannerSurfCorr p q →
+  (c = '"' → ∃ k y, SCDoubleQuoted (p.currentIndent + 1).toNat k q y) ∧ (c = '\'' → ∃ n k y, SCSingleQuoted n k q y)
+
+/-- the pinned reading is a strengthening: one premise in `QuoteReading`'s place serves every site behind it -/
+lemma QuoteReadingAt.reading (R : QuoteReadingAt) : QuoteReading := fun i s p c q m path hO hpre hq =>
+  ⟨fun hc => ⟨_, (R i s p c q m path hO hpre hq).1 hc⟩, (R i s p c q m path hO hpre hq).2⟩
+
+/-- a document marker at the head of a line -/
+def marker (cs : List Char) : Bool :=
+  (cs.take 3 == ['-', '-', '-'] || cs.take 3 == ['.', '.', '.']) &&
+    match cs.drop 3 with | [] => true | c :: _ => c == ' ' || c == '\t' || c == '\n' || c == '\r'
+
+/-- No double-quoted reading from a member's landing on `"` has a break in front of a document marker inside it. -/
+def NoMarkerInQuote : Prop := ∀ (i : String) (s p : ScannerState) (q y : SurfPos) (n : Nat) (k : YamlContext),
+  (∃ ev, TraceOf i ev) → ScanPrefix i s → Owed i s → scanNextToken_preprocess s = .ok (some (p, '"')) →
+  ScannerSurfCorr p q → SCDoubleQuoted n k q y →
+  ∀ j, j < q.chars.length - y.chars.length → (q.chars[j]? = some '\n' ∨ q.chars[j]? = some '\r') →
+  marker (q.chars.drop (j + 1)) = false
+
+/-- the statement of a site: constructor `k` is not raised at a `"` of a member's scan where `Owed` holds -/
+def SiteUnraised (k : Nat) : Prop := ∀ {i : String} {s p : ScannerState} {e : ScanError},
+  (∃ ev, TraceOf i ev) → ScanPrefix i s → Owed i s → scanNextToken_preprocess s = .ok (some (p, '"')) →
+  scanNextToken_dispatchContent (adOf p) '"' = .error e → e.ctorIdx ≠ k
+
+/-- sites C317 and C343, behind the pinned reading: STATED, not proved -/
+def Site20 : Prop := QuoteReadingAt → SiteUnraised 20
+
+/-- sites C315 and C340, behind `QuoteReading` and the member's fact: STATED, not proved -/
+def Site14 : Prop := QuoteReading → NoMarkerInQuote → SiteUnraised 14
+
 end L4YAML.Tests.Guards.DoubleQuotedWalk
