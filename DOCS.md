@@ -69149,6 +69149,105 @@ No pin on `expectedLeaves`, `OwedStepSplit` or `leafPayers` moved; 25 / 19 / 6 u
 
 **NEXT — item 921: the block-indicator arm, `ColonAtIndent`, the alias premise.**  (1) `BlockArm` proved (`-`, `?`, `:`; the `:` writes the two slots, the `?` pushes a `.key` and so cannot go through `Ready.arm` as stated), which makes `kept_of_prefix` premise-free without changing its statement; (2) `ColonAtIndent` from `Kept ∧ LiveKeyTop` at the `:` outside flow, rows D/E's text, `colonWalk_of_step` as the template; (3) a lemma beside `cursor_alias_block` without the premise, in the test tree.  Priced at this item's rate: about 90 + 100 library lines, about 280 with the alias lemma and its rows; the arm with a missing positioned-token lemma cost 83 here against 26–40 for the arms that had one, the three indicators have one, so the risk is the slot write at the `:`, not a re-walk.  No leaf paid until the flow and property-in-front parts of `Leaf .here .alias` are proved.
 
+### Item 921 (2026-12-24)
+
+**The block-indicator arm PROVED and the `:` read against the top level: `Kept` and `ColonAtIndent` hold at every `ScanPrefix` state with NO premise (`kept_along`, `colonAtIndent_of_prefix`, in `Proofs/Scanner/KeySlot.lean`), and `cursor_alias_block`'s premise is discharged by a lemma beside it; BUILT; 380 library lines against a 400 stop; two texts of the `-`/`?` form were refused by rows before any proof; no pin on a leaf, nothing paid.**
+
+**The mandate.**  Item 919's NEXT, as the coordinating session gave it: "921: GO in a new session (rows for the `?` arm's own form first; stop 400 library lines; `BlockArm` discharged → `kept_of_prefix` premise-free, then `ColonAtIndent` from `Kept ∧ LiveKeyTop`, then `cursor_alias_block`'s premise; stop and report after `BlockArm` with lines)."  No departure.  No existing statement changed: `BlockArm` stays a `def` and `kept_of_prefix` keeps `hB` (it still reads the `def`); `blockArm : BlockArm` and `kept_along` stand beside them; `cursor_alias_block` is unchanged and `cursor_alias_block_of_prefix` stands beside it.
+
+**Rule 8.**  The tokens a step pushes (`m` in `Ready.block`: `s'.tokens` past `p.tokens.size`), `k.tokenIndex + 1`, `k.tokenIndex + 2`, `s.tokens.size`, `s.currentIndent`, `simpleKeyAllowed`, `inFlow`, `flowLevel`, the saved key and the stacked keys: projections of the scanner state.  `k.pos`, a token's `pos`, `s.currentPos`, `s.col`, `s.line`: surface positions.  No counter, no list of past keys, no fourth kind.
+
+**Predictions**, written before any row or proof.  P1 the `-`/`?` form (first text below) has no refuter and its hypotheses hold at every `-` and `?` scan step.  P2 the form does not cover the `:`, which needs two facts beyond `Ready` (the saved key's slots apart from every stacked key's; no stacked key outside flow), with a hand-built refuter without them.  P3 140 library lines to `BlockArm` (form 25, `-` 15, `?` 15, `:` 60, the lemma and the walk 25).  P4 240 for the whole item.  P5 no module added: the closure pins do not move, only pins that count library declarations.
+
+**The `-`/`?` form: two texts refused by rows, the third proved.**  All three conclude `Kept s'` from `Ready p`, the tokens pushed at the cursor, the cursor strictly past it and the stack unchanged; they differ in what they ask of a key the new state still saves.
+
+| text | the saved-key hypothesis | verdict |
+|---|---|---|
+| first | `s'.simpleKey = p.simpleKey ∧ u.val ≠ .key` (`u` the first pushed token) | **REFUTED**: behind a state whose saved key is at the cursor with its slot empty, a level token and a `-` pushed at the cursor with the key kept: hypotheses hold, `Kept` fails at 29 of 156 scan states and 222 of 1,473 hand-built ones (34 named inputs), 75 of 2,795 and 525 of 30,625 (`?` inputs).  `SlotOf` wants every token past the slot's first strictly behind the key; the second pushed token stands at the key's position |
+| repaired | the same `∧ (m = [] ∨ p.simpleKey.tokenIndex + 2 < p.tokens.size)` | no refuter, and **vacuous on the real step**: its hypotheses hold at 0 of the 49,536 `-` steps that open a level (16,663 of all 66,199 `-` steps).  The scanner keeps the key there and sets `simpleKeyAllowed`, which is `Kept`'s own exception |
+| final (`Ready.block`) | `s'.simpleKey.possible = true → s'.simpleKeyAllowed = true ∧ s'.inFlow = false` | hypotheses hold at 66,199 of 66,199 `-` and 146,166 of 146,166 `?` scan steps, and at 78,062 `-` and 70,010 `?` hand-built steps; `Kept` fails behind none |
+
+The repaired text would have been proved and then found unusable at `blockArm`; the row that counts where the hypotheses HOLD on the scanner's own steps caught it.
+
+**The rows** (`P921`, `Tests/AdversarialInstantiation/KeySlotStep.lean`; each family ran before the proof it tests).
+
+| row | reading |
+|---|---|
+| A, B | the final text at the `-` and `?` steps of the scans (66,199 and 146,166, its hypotheses at each) and from hand-built states: `Kept` fails behind none |
+| C | the repaired text: no refuter, its hypotheses at 16,663 of the 66,199 `-` steps |
+| D | the `-` with a saved key whose slot is empty (all 66,199): at the 49,536 that open a level two tokens are pushed, the key stays saved, a key is allowed outside flow |
+| E | ten states built behind every preprocessed state (a `.key` pushed with the key kept, the cursor not moved, a token off the cursor, a stacked key with no slot, …), by each text: the first is false (75 and 525), the repaired and the final have no refuter |
+| F | the `:` by its text, `Ready p → Apart p → scanValue p = .ok s' → Kept s'`: 1,624,874 scan steps with `Ready ∧ Apart` at each, 918,701 of 1,232,641 hand-built: 0 failures |
+| G | `Apart` at all 1,967,852 preprocessed scan states |
+| H, I | without `Apart`, `Ready` holds and `Kept` fails: a stacked key on the saved key's second slot (759,428 scan, 484,326 hand-built), a key stacked outside flow (483,645 and 299,994) |
+| J | `colonAt_value` by its text at the 1,271,061 `:` steps of the scans outside flow: its hypotheses hold at each, `ColonAtIndent` fails behind none |
+| K | the same from hand-built states: no refuter; false without the slot (63 / 2,885 / 7,637 / 17,072 on four populations), without the floor (48 / 1,270 / 4,571 on perturbed states) and without the key's place (14 / 645 / 720 / 2,331) |
+| L | a key saved at the cursor with its two slots past the tokens' end: `ColonAtIndent` holds behind the `:`, so the lemma does not take the bound |
+
+Item 919's row E tested `Kept s ∧ LiveKeyTop s` at the state BEFORE the step.  The lemma proved here is stated at the state behind preprocessing and takes three clauses, so rows J–L are by its text, both sides; row E stands as it was.
+
+**The statements proved** (`L4YAML.Proofs.KeySlot`).
+
+- `Ready.block`: the final text.  `Ready.dash`, `Ready.question`: `scanBlockEntry p = .ok s'` / `scanKey p = .ok s'` give `Kept s'`.  `Ready.colon`: `Ready p`, the two `Apart` facts and `scanValue p = .ok s'` give `Kept s'` (`Filled.set`: writing a key's slot leaves another key's; `Filled.behind`: the slot written, then a token past it).
+- **Extra hypotheses against the row texts**: `Ready.dash`, `Ready.question` and `Ready.colon` each take `p.peek? = some c` (the cursor moves past the indicator by `advance_at`, which needs the character under it: `past_emit`), and `Ready.dash` takes `p.inFlow = false`.  `blockArm` supplies both from the preprocessing and the dispatcher.  The lemmas are weaker than the row texts, so the rows cover them.
+- `blockArm : BlockArm`.  `Apart` is not a hypothesis of the walk: its first half is `SimpleKeyTokenDisjoint` off `ScanBundle.akpi` through `preprocess_preserves_AllKeysPlaceholderInv`, its second `simpleKeyStack.size = flowLevel` off `ScanBundle.lkt` through the two preprocessing preservation lemmas; no new lemma.
+- `kept_along (path : ScanPrefix input s) : Kept s`.
+- `colonAt_value`: `(p.simpleKey.possible = true → SlotOf p p.simpleKey) → p.flowLevel = 0 → p.currentIndent ≤ (p.col : Int) → (p.simpleKey.possible = true → p.simpleKey.pos.line = p.line → p.simpleKey.pos = p.currentPos ∨ p.currentIndent ≤ (p.simpleKey.pos.col : Int)) → scanValue p = .ok s' → ColonAtIndent s'`.  Under it `colonAt_prepare` (the state `scanValuePrepare` leaves) and `implicitKeyAt_set` (a `.key` written into slot `i + 1` at the position of the token behind it, no `.key` at that column further on, is the implicit key at that column).
+- `colonAtIndent_of_prefix (path : ScanPrefix i s) : ColonAtIndent s`: by `step_kind`; every step but the `:` leaves a last token that is not `.value`; at the `:` outside flow the slot is `kept_along` through `Kept.preprocess`, the floor `ColFloor.preprocessFloor` off `ScanBundle.cf`, the key's place `ColFloor.preprocess_LiveKeyTop` off `ScanBundle.lkt`.
+- Test tree: `cursor_alias_block_of_prefix`, `cursor_alias_block` with `colonAtIndent_of_prefix path` for `hCI`.
+
+**Item 915's state** (`ab: c` with a level opened at column 1, right of the saved key; `KeySlot` holds there and `ColonAtIndent` fails behind the `:`).  Excluded by the third clause of `colonAt_value`, which is `LiveKeyTop` read behind preprocessing (`preprocess_LiveKeyTop`): a key saved on the line is at the cursor or at or right of the top level.  The proof uses it in `colonAt_prepare`, in the arm where the key's column is not right of the top level (no level is pushed): with the clause the column equals the top level, so the `.key` written into the slot is the implicit key at that column.  Row K's last column is the clause left out.
+
+**Lines** (`git diff --numstat` against the base: library 380 added, 3 changed, all in `KeySlot.lean`; stop 400).
+
+| part | P3 | projected after the rows | measured |
+|---|---|---|---|
+| `Ready.block` | 25 | 22 | 13 |
+| `-` (`Ready.dash`) | 15 | 14 | 14 |
+| `?` (`Ready.question`) | 15 | 14 | 19 |
+| shared by `-` and `?` (`past_emit`, `Ready.entry`) | — | — | 33 |
+| `:` (`Filled.set`, `Filled.behind`, `Ready.colon`) | 60 | 70 | 70 |
+| `blockArm`, `kept_along` | 25 | 30 | 35 |
+| section header | — | — | 1 |
+| **to `BlockArm`** | 140 | 150 | 185 |
+| `implicitKeyAt_set` | in 100 | in 100 | 25 |
+| `colonAt_prepare` | same | same | 66 |
+| `colonAt_value` | same | same | 30 |
+| three one-step helpers | same | same | 12 |
+| `colonAtIndent_of_prefix` | same | same | 57 |
+| header, opens | — | — | 5 |
+| **`ColonAtIndent`** | 100 | 100 | 195 |
+| **library total** | 240 | 280, then 315 at the `BlockArm` stop (both counted 30 for the alias lemma, which is test tree) | 380 |
+
+Test tree: `KeySlotStep.lean` +181, `AdversarialInstantiation.lean` +19 (rows A–L in `testKeySlotArms`), `OwedAliasStep.lean` +12 −1 (the alias lemma, 8 lines, in the 30 priced for it).
+
+**Predictions, scored.**
+
+| | verdict | what it taught |
+|---|---|---|
+| P1 | REFUTED | the first text is false (a second token at the key's position); its repair was vacuous on the real step.  The form must name `Kept`'s exception, not forbid it |
+| P2 | HELD | the form's hypotheses fail at most `:` steps; `Apart` is needed (rows H, I) and is already along the scan |
+| P3 | REFUTED | 185 against 140: the cursor's strict move past an indicator (`past_emit`) and the level a `-` or `?` opens (`Ready.entry`) were not priced; `BlockArm` gives no cursor fact for the successor |
+| P4 | REFUTED | 380 against 240, 20 under the stop.  `ColonAtIndent` cost 195 against 100: the walk over every step kind (57) was priced as nothing, and reading `implicitKeyAt` through the slot write needed its own list lemma |
+| P5 | HELD | no closure pin moved; the two pins that moved count library declarations |
+
+**`runLineCrossPos?`** (the trace lane's question).  Neither it nor `TokenQueries` is touched by this item (item 924's fix to them is merged under it), and no new declaration or row names them.  As at item 919: `scanNextToken` reads `runLineCrossPos?` and the dispatchers do not, so the declarations stated over `ScanPrefix` (`blockArm`, `kept_along`, `colonAtIndent_of_prefix`, `cursor_alias_block_of_prefix`) depend on it through the step, and the arm lemmas (`Ready.block` … `Ready.colon`, `colonAt_prepare`, `colonAt_value`) do not; every row walks scans by `scanNextToken`, so a fix that refuses more inputs can move the rows' counts, not the arm lemmas.
+
+**What is not shown.**  `Leaf .here .alias` stays open: `cursor_alias_block_of_prefix` still takes `s.flowLevel = 0` and `(propsOf s).isEmpty = true`, so flow states and states with a property in front are not covered, and no payer reads it.  `ColonAtIndent` says nothing inside flow (its text is outside flow only).  `colonAt_value` is proved for the state behind preprocessing; item 919's row E text (`Kept s ∧ LiveKeyTop s` before the step) is not proved as a lemma of its own.  The hand-built rows are the perturbations named; they say nothing of a state outside them.
+
+**Gates.**  On the base at item 924 (`07bbbf2c`: the scanner fix of item 924 and the toolchain at v4.37.1), built from scratch (`lake clean`), every count off the merged tree.  `lake build` exit 0, 2980 jobs (2980 on the base: no module added), 118 lines beginning `warning` (none in the changed files).  By cause: the toolchain moved nothing (a full build on the toolchain merge alone, before item 924: exit 0, no pin, no proof of this item touched); the scanner fix moved no row count of this item (rows A–L pass with the counts read before it) and no pin of this item (the dead-census pin below is this item's +17 on item 924's reading, 16884 / 1471); the rest is this item's own.  Pins moved, found one build at a time:
+
+| guard | pin | cause |
+|---|---|---|
+| `DispatchPrice` | `stepHolders` 2715 → 2720 | five of the new library lemmas state a step function (population; the names not read off the census) |
+| `DeadDeclarationCensus` | population 16884 → 16901 (thm +17), unreached +17, D-test-only 1471 → 1488; B-roster 3045 unmoved | the 17 lemmas added to `KeySlot.lean`, every one reached from the test tree (`cursor_alias_block_of_prefix` applies the walk, the walk the rest) |
+
+One build failure was not a pin: with this item's rows and item 923's in one definition, `P815Test.testShapeAccepted` passed the compiler's heartbeats (`Tests/AdversarialInstantiation.lean`); item 921's rows are a definition of their own, `testKeySlotArms`, called where they stood.
+
+No pin on `expectedLeaves`, `OwedStepSplit` or `leafPayers` moved, and no payer reads the new alias lemma.  `check-theorem-keyword` (27 sites), `check-import-closure` (307 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..924, 14 gaps declared, 921 dropped, 920 kept), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22201 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests` (adversarial 65967 / 65967), `check-build-closure` (1170 tracked files), `dead-census -- --check` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms, over the 17 library lemmas and `cursor_alias_block_of_prefix`: 3 a subset of the standard three (`colonAt_of_last`, `colonAt_of_quiet`, `colonAt_of_vals`), 11 `propext`, `Classical.choice`, `Quot.sound`; `blockArm`, `kept_along` and `colonAtIndent_of_prefix` add 20 existing `native_decide` sites of the lemmas they apply, `cursor_alias_block_of_prefix` 22, none new; no `sorryAx`.
+
+**NEXT — the two open parts of `Leaf .here .alias`.**  `cursor_alias_block_of_prefix` covers the alias step outside flow with no property in front, with no premise.  Open: (1) the alias step inside flow, where the cursor relation's key clauses read the flow context and `ColonAtIndent` says nothing; (2) the alias step with a property in front (`propsOf s` not empty).  Rows for each by its own text first; only when both are proved is the leaf paid and `leafPayers` moved, in an item of its own.  Price from this item: a walk over every step kind costs about 57 lines however small the fact, and a text is not accepted until a row counts where its hypotheses hold on the scanner's own steps.
+
 ### Item 922 (2026-12-24)
 
 **The scanner against the grammar's mirror behind a property run that crossed a line, PRICED, no fix: a KNOWN SCANNER DEFECT, pinned.  A body at an open level's column behind such a run (`a: &x⏎  !t⏎b`) scans and parses and the mirror has no well-formed trace of it: 3,675 of 111,860 strings (`P922.pop`), 65 of `P918.pop 3`, 41 of `P917.pop 3`; the converse cell (refused, mirror holds) is empty in all three.  Two candidate fixes flipped; the fix is item 924.  Tests only; `TraceSidesCensus` 25 / 19 / 6 unmoved.**
@@ -69397,3 +69496,64 @@ No other pin moved; `ContentStayProp.lean`'s (674, 16824) held.
 **Gates.**  On the base at item 923 (`aa786cb4`).  `lake build` exit 0, 2980 jobs, 118 lines beginning `warning`; the before readings (2978 jobs, 118, `suiterunner`, `eventscore`) were taken on `fb17e160`, one item earlier, whose successor (item 923) touches the test tree only.  `check-theorem-keyword` (27 sites), `check-import-closure` (307 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..924, 15 gaps declared), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22182 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests`, `check-build-closure` (1170 tracked files), `dead-census -- --check` (pin moved: population +5, unreached +1, D-test-only +1, the two definitions and three lemmas) pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axiom census of the 15 declarations touched or added: `propext`, `Classical.choice`, `Quot.sound` only.  25 / 19 / 6 unmoved.
 
 **NEXT — item 925: the producers for `noRealPrev`, `alias` and `full` of `P918.Classes`, PRICED only.**  On the fixed tree the accepted steps are 315 `noRealPrev`, 99 `alias`, 77 `full` (`P918.pop2`).  For each class: the producer's statement by its text, instantiated on its rows before any proof; which paid declarations it would restate; one flip each; a stop line per class.  Report before any producer is built.
+
+### Item 926 (2026-12-24)
+
+**The left-of-level construction for the 315 accepted `noRealPrev` steps, PRICED, no library line: one statement covers them all — `CrossedProp` without its `runLineCrossPos? s_prep.tokens = none` — and on the fixed scanner the fold's own conclusion holds at every such step, accepted and refused.**  `P926.pop` (39480 inputs, 13760 accepted): 2450 accepted and 2800 refused steps stop at `noRealPrev` behind a run that crossed a line; behind every one the scanner's state has a dangling node and `FinishedLast`.  One flip: 2 errors, 2 declarations (`danglingPark_of_dispatch_crossed`, `stayProp_of_crossed`), restored identical.  A scratch skeleton leaves two goals.  Estimate, medium confidence: 100 to 140 net library lines.  The right-of-level `alias` / `full` steps do not share the construction: item 927, not started.  Test tree and this entry only; `TraceSidesCensus` 25 / 19 / 6 unmoved.
+
+**The mandate.**  Item 924's NEXT: "item 925: the producers for `noRealPrev`, `alias` and `full` of `P918.Classes`, PRICED only.  On the fixed tree the accepted steps are 315 `noRealPrev`, 99 `alias`, 77 `full` (`P918.pop2`).  For each class: the producer's statement by its text, instantiated on its rows before any proof; which paid declarations it would restate; one flip each; a stop line per class.  Report before any producer is built."  The coordinator split it, verbatim: "Item 926, PRICE FIRST, no library line before I answer: (b) the left-of-level construction for the 315 surviving accepted `noRealPrev` steps (`a: &x⏎  !t⏎b: c`): the statement that replaces `noRealPrev` there, what `SideContentRest` needs at those steps, rows both sides, skeleton, price. (c) the right-of-level `alias` 99 / `full` 77 producer is item 927 after it, unless your rows show both share one construction — then say so and price them together. Also in 926's entry: name the one declaration 924 left unreached (dead census unreached +1), off the roster."  So this item departs from 924's NEXT in number (925 is a declared gap) and in scope (the left class only; `alias` and `full` are item 927).
+
+**Predictions.**  None was written before the rows; that step of the protocol was skipped and is said here rather than reconstructed.  Two inherited readings stood in a prediction's place and are scored below: R1, item 920's scratch reading (before the scanner fix) that at these steps the fold's construction cannot serve a plain or alias key and only the `&` / `!` landing is a cheap producer; R2, the earlier flip (`True` for `runLineCrossPos? s_prep.tokens = none` in `CrossedProp` alone): 2 errors, both in `contentStay_of_frames0`.
+
+**The candidate, by its text.**  In `ContentStayResidue`, replace `CrossedProp s_prep` by its first conjunct alone:
+
+```lean
+∃ i, prevRealIdx? s_prep.tokens s_prep.tokens.size = some i ∧
+  s_prep.tokens[i]!.val.isNodeProperty = true ∧ s_prep.tokens[i]!.pos.line < s_prep.line
+```
+
+The left class becomes: no real predecessor that is no property, and no property on an earlier line.  The test tree's decider is `P926.propAboveB`.
+
+**The rows** (`Tests/AdversarialInstantiation/ContentLeftPrice.lean`, every count a `#guard`).  `P926.pop`: item 922's openers (depth 0 to 3 behind `:`, `-`, `?`), item 918's runs (one to three properties, no to two crossings), item 922's gaps (a break, a blank line, a comment), each open level's column and right of them, and twelve landings: plain, alias, double- and single-quoted, anchor, tag, anchor-and-tag keys, a flow key, and the bare plain, alias, anchor, tag.  39480 inputs, 13760 accepted.  The mirror (`Tests.TraceEnum`, a search, not a proof) agrees with the scanner and parser on every one: `P922.tally P926.pop = [13760, 0, 0, 25720]`.
+
+Content steps behind no node at the candidate's premises (at or left of the level, the directives flag down, a level at the column, no real non-property predecessor, a property on an earlier line), behind a run that crossed a line; every one stops at `left: no-real-prev` today:
+
+| landing | accepted | refused | arm of `danglingNodePos?` behind | `FinishedLast` behind |
+|---|---|---|---|---|
+| plain or quoted | 1050 | 1050 | `runLineCrossDanglingPos?` | yes |
+| alias | 350 | 175 | `runLineCrossDanglingPos?` | yes |
+| anchor | 700 | 875 | `crossedPropsExcessPos?` | yes |
+| tag | 350 | 700 | `crossedPropsExcessPos?` | yes |
+| total | 2450 | 2800 | never `none` | every step |
+
+Behind a run that crossed no line the same premises hold at 700 accepted and 800 refused steps, all clear today (item 911).  On `P918.pop2` the same instrument reads exactly the 315 accepted and 882 refused steps of item 924, with the dangling node and `FinishedLast` behind every one.  What the candidate leaves at or left of the level (no real non-property predecessor and no property above): no step on either side, in `P926.pop` and in `P918.pop2` (`histB`).  That class is empty BY SEARCH ONLY; nothing here refutes it, and it stays a field of `P918.Classes`.
+
+**What `SideContentRest` needs at those steps, and what the fold has.**  The side says a content step behind no node is not `ContentOwed`; left of the level that is `contentStay_of_frames0` building `TFrames0At`, which through `contentPark_of_dangling` is `danglingNodePos? s' ≠ none ∧ FinishedLast s'` at the dispatched state.  The fold has both producers, `danglingPark_of_dispatch_crossed` (a body or alias) and `stayProp_of_crossed` (a property), and each takes `runLineCrossPos? s.tokens = none`, false behind a run that crossed.  By the scanner's text the conclusion holds without it: a body pushed behind a property on an earlier line is read by `bodyLineCrossPos?` (item 924) where the run's own crossing stands at no level, and a property pushed behind a run that crossed is a third adjacent property, which `crossedPropsExcessPos?_push_prop_three` refuses.
+
+**The skeleton** (scratch, out of tree, not committed: it holds two `sorry`).  `contentStay_of_frames0` restated over the candidate elaborates, with the two producers restated without the premise, on two goals left open:
+
+- `prevProp_of_runLineCross`: the last real token `k` a property and `runLineCrossPos? ts ≠ none` give `∃ j, prevRealIdx? ts k = some j ∧ ts[j]!.val.isNodeProperty = true`.
+- `bodyLineCrossPos?_push_body_crossed`: a body `p` pushed behind a property on an earlier line gives `bodyLineCrossPos? (ts.push p) = some p.pos`.
+
+One further lemma closed in the skeleton from those two and `runLineCrossPos?_push_body_onProp` / `runLineCrossPos?_push_body_crossed`: `runLineCrossDanglingPos? (ts.push p) ind ≠ none` at a level's column.  Neither open goal's text has been instantiated on rows; that is the next item's first step.
+
+**The flip** (`scripts/flips/item926_prop_above.json`, tag PROP-ABOVE): `True` for `runLineCrossPos? s_prep.tokens = none` in `CrossedProp`, the premise `h_cross` dropped from both producers and from their two call sites.  2 errors, 2 declarations: `danglingPark_of_dispatch_crossed` (1 site, `Unknown identifier h_cross`) and `stayProp_of_crossed` (1 site, the same); fixpoint at round 2; `contentStay_of_frames0` does not break.  Restored: hash `1106c5ce294d4b95` on both sides, identical, the rebuild on the restored tree exit 0.  The flip is a FLOOR and measured the library only (`L4YAML`); the guard modules behind it are unmeasured.
+
+**The price, an ESTIMATE, medium confidence.**  100 to 140 net library lines: the two open goals 60 to 75, the body's crossing behind a run that crossed about 25, the two producers and the definition 20 to 40.  Pins and the test tree's decider mirror (`P287`) come on top and are not counted.
+
+**Right of the level: not the same construction.**  `P918.pop2`: 99 accepted `alias` and 77 accepted `full`, as item 924 read them; `P926.pop`: 720 and 1200 accepted (`histC`).  Behind an `alias` step the scanner's state has NO dangling node (the arm reads `none` at all 720), so `contentPark_of_dangling` cannot serve it.  Behind a `full` step it has one, by `crossedPropsExcessPos?`, but no level stands at the column.  Both classes hold steps behind a run that crossed no line (`a: &x⏎  *x : c`, `a: &x !t⏎  &y b: c`).  They are item 927, not started.
+
+**The declaration item 924 left unreached.**  `L4YAML.Proofs.StreamAccum.runLineCrossDanglingPos?_of_level`: reached by no capstone, export or Blueprint root, reached by the test tree, so class D-test-only and NOT on the roster file (`DeadDeclarationRoster.lean` pins class B alone).  How it was read: a scratch program calling the census's own `classify` and `Scripts.Path.CapstonePath.reach` on the built environment, whose summary equalled the pinned `expectedDeadCensus`, printed the reach of the five declarations item 924 added; the other four are reached.  It was not read off a build diff against the tree before item 924.
+
+**Readings, scored.**
+
+| | | |
+|---|---|---|
+| R1 | REFUTED | does not survive item 924: plain, quoted and alias keys have the dangling node behind them at every step (1400 accepted, 1225 refused), through `bodyLineCrossPos?` |
+| R2 | not repeated | this flip also drops the premise from the producers, so its 2 errors are in the producers, not in `contentStay_of_frames0` |
+
+**What is not covered.**  The leftover class is empty by search only.  The mirror is a search.  `directives` and `noLevel` are untouched, so `SideContentRest` stays open and `TraceSidesCensus` stays 25 / 19 / 6.  No flow context is in the population; nor tabs, CR, depth past 3, runs past three properties.  The flip measured the library only.  The two open goals are stated, not instantiated.
+
+**Gates.**  On the base at item 924 (`07bbbf2c`, Lean v4.37.1; the toolchain moved under this branch, so the before reading is a full build of the base on it: exit 0, 2980 jobs, 118 lines beginning `warning`).  After: `lake build` exit 0, 2983 jobs (the new module), 118 lines beginning `warning`.  No pin moved: no guard file is touched, and the dead census agrees with its pin (a test-tree module adds no library declaration).  `Tests/AdversarialInstantiation/Runner.lean` imports the new module in `RunCrossBody`'s place (it imports `RunCrossBody`), which `check-build-closure` asked for.  `declaredGaps`: 925, anchored here.  `check-theorem-keyword` (27 sites), `check-import-closure` (307 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..926, 16 gaps declared), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22182 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests`, `check-build-closure` (1171 tracked files), `dead-census -- --check` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  No library declaration is touched or added, so there is no axiom census to take.  25 / 19 / 6 unmoved.
+
+**NEXT — item 928: the producer, built.**  Rows first, for the exact texts of `prevProp_of_runLineCross` and `bodyLineCrossPos?_push_body_crossed`; then the two producers without `runLineCrossPos? s.tokens = none`, `CrossedProp` narrowed to its first conjunct, `P918.Classes`'s `noRealPrev` restated.  Stop at 200 net library lines or 5 declarations beyond the two flipped producers, and report.  Item 927 is the right-of-level `alias` / `full` producer, priced separately.
