@@ -59,7 +59,9 @@ def declaredGaps : List (Nat × String) :=
    (881, "item-882-2026-12-23"),
    -- 920 and 921 are reserved for other branches or unspent; whichever lands second drops the row.
    (920, "item-922-2026-12-24"),
-   (921, "item-922-2026-12-24")]
+   (921, "item-922-2026-12-24"),
+   -- 925: item 924's NEXT was split by the coordinator into items 926 (left of the level), 927 and 928.
+   (925, "item-926-2026-12-24")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
 structure Entry where

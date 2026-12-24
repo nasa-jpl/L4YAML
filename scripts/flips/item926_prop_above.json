@@ -1,0 +1,55 @@
+{
+ "item": 926,
+ "tag": "PROP-ABOVE",
+ "rev": "HEAD",
+ "file": "L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean",
+ "target": "L4YAML",
+ "log": "scratch/926-flip.log",
+ "msgWidth": 100,
+ "rounds": 12,
+ "patches": [
+  {
+   "name": "CROSSED-PROP",
+   "old": [
+    "    runLineCrossPos? s_prep.tokens = none",
+    ""
+   ],
+   "new": [
+    "    True",
+    ""
+   ],
+   "count": 1
+  },
+  {
+   "name": "PRODUCER-PREMISE",
+   "old": [
+    "    (h_cross : runLineCrossPos? s.tokens = none)",
+    "    (h_op : (s.indents.any fun e => e.column == (s.col : Int)) = true)"
+   ],
+   "new": [
+    "    (h_op : (s.indents.any fun e => e.column == (s.col : Int)) = true)"
+   ],
+   "count": 2
+  },
+  {
+   "name": "CALL-PROP",
+   "old": [
+    "        (by rw [h_tok]; exact h_cross) (by rw [h_ind, h_col]; exact h_op) h_nic h_pk"
+   ],
+   "new": [
+    "        (by rw [h_ind, h_col]; exact h_op) h_nic h_pk"
+   ],
+   "count": 1
+  },
+  {
+   "name": "CALL-BODY",
+   "old": [
+    "      (by rw [h_tok, h_line]; exact h_x) (by rw [h_tok]; exact h_cross)"
+   ],
+   "new": [
+    "      (by rw [h_tok, h_line]; exact h_x)"
+   ],
+   "count": 1
+  }
+ ]
+}
