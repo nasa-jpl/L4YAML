@@ -68867,4 +68867,6 @@ Row W says the wider form is **not exercised** by these strings: the two forms s
 
 **Declared gaps.**  916, reserved for another branch.
 
+**Not said above, added at review.**  The row "`P914`: none left" speaks of stops right of the level only.  This item's own population holds a class of stops AT OR LEFT of the level that the entry did not report: `P914.hist (P917.pop 3)` reads `left: no-real-prev` at 41 steps of accepted inputs and 24 of refused ones (`a: &x⏎  !t⏎b: c` — content behind a property run that crossed a line, then a dedent; `ContentStayResidue`'s `¬ RealPrev s_prep ∧ ¬ CrossedProp s_prep`).  Neither definition moved in this item, so the class is not caused by it; item 912's "no stop at or left of the level" was a miss of its population.  Not pinned here; item 918 states and pins it.  `SideContentRest` is therefore still false-shaped at accepted inputs after this item.
+
 **NEXT — item 918: a skeleton build of `sideContentRest`**, pricing R1–R4: errors by class, and what `sideOpenRest`'s machinery (`park_kind_of_prefix`, `slotGate_of_prefix`) carries to each; a report, no refusal class proved.
