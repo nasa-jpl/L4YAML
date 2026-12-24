@@ -67214,6 +67214,52 @@ P6 taught: item 868's sweeps read 0 failures of the directive arm over 0 steps o
 
 **NEXT —** the owner's decision on repairing `Owed` (item 868's statement), its own item, before any cursor leaf is proved.  The candidates, by reading only, unpriced.  (a) `parkOf` behind a directive: the directive tokens (`versionDirective`, `tagDirective`) are passed over when the park is read, and the park is `.directive` when the last token is one of them (today: when it is a placeholder, which no state behind a directive has).  It must satisfy: `.directive` at the 8 states of `P885.dirs` and `Cursor`'s twin 1 there (a directive behind the stream start, behind another directive, behind a `...`, with a comment on its line and on the next); the park unchanged at every other state of `P885.rows`; `owed_fails_behind_directive` then fails to build, by design.  (b) `[? a: b]`: `FlowEntry`'s single-pair `:` behind an explicit `?` should not ask for a saved simple key; it must satisfy the flow inputs of `owedDirected`, both ways (`[? a]`, `{? a: b}`, `[? : b]` stay as they are), and keep item 868's refusals outside (`:⏎[]`).  Then re-run `--owed-arms` and the directed inputs; then the cursor leaves, cheapest first (`flowEntry`, `seqStart`, `mapStart`), to test the estimate before the content arms.
 
+### Item 886 (2026-12-23)
+
+**`EntryLast` admitting the explicit `:` park PRICED by a flip and three builds, no proof, no library edit: one disjunct narrows all three residues; 10 library declarations and one constructor field move, no side's text and no paid side's proof; four sites owe one scanner fact that is not proved; in the walk's re-read the stops at accepted strings fall 11 / 20 / 16 to 8 / 1 / 0.**  Tests and docs only.  `TraceSidesCensus.expectedSides` unmoved: 25 / 19 / 6.
+
+**The mandate.**  Item 879's: "item 886: the residue narrowing (`IndicatorOpenResidue`, `ColonOpenResidue`, `KeyResidue` / `CompactGuard`, `EntryLast` admitting the explicit `:` park) PRICED by a flip and a build first, no proof: which paid sides break, which of the six open sides it would unblock, lines.  Item 873 stays open."
+
+**Predictions.**  None was written before the first flip ran; this is a departure from the protocol, recorded here.  What was said before the second and third rounds: the three `not_entryLast_*` producers are the only round-1 breaks and `not_entryLast_scanValue` is false as stated (HELD, round 1 read 3); the premise reaches at most the five callers of `colon_step` (HELD: 5); the widened walk clears the five accepted instances of item 879 (HELD).
+
+**What is priced.**  One edit, not four.  Item 879's `explicit_colon_step` parks the `:` of a pending `?` as `pendingKey` behind a `value` token; the three residues (`IndicatorOpenResidue`, `ColonOpenResidue`, `KeyResidue` through `CompactGuard`) recognise that park kind only through `EntryLast`, which reads the last token as `blockEntry` or `key`.  The candidate is a third disjunct of `EntryLast`: `t.val = .value ∧ sc.implicitValueLine ≠ some sc.line` — `scanValue` stamps `implicitValueLine` with its line except in flow and on its `explicitValue` branch.  The residues' own text is not edited.
+
+**The candidate is the pending `?`'s `:` and no other (a search).**  `P886.rows` reads every block `:` step taken: the level's bit (`pendAt`, at or left of the level) against the candidate at the state behind the step.  Over item 879's three populations, 12,441 strings, (up ∧ cand, up ∧ ¬cand, ¬up ∧ cand, ¬up ∧ ¬cand):
+
+| population | accepted | refused |
+|---|---|---|
+| ≤ 5 of `?:- ⏎a` (9,331) | 39, 0, 0, 3904 | 1, 0, 0, 830 |
+| ≤ 4 behind `? a⏎` (1,555) | 103, 0, 0, 312 | 18, 0, 0, 179 |
+| ≤ 4 behind `- ? a⏎  ` (1,555) | 53, 0, 0, 233 | 35, 0, 0, 200 |
+
+No step off the diagonal.  The alphabet has no flow indicator and no property; a search, not a proof.
+
+**The flip.**  `scripts/flips/item886_entry_last_explicit.json` (`lake exe scripts-flip`), `lake build L4YAML` per round, the file restored hash-identical and the library rebuilt each time.  A floor: the guard modules behind the library are not measured.
+
+| round | patches | breaks |
+|---|---|---|
+| 1 | the disjunct | 3: `not_entryLast_docStart`, `not_entryLast_of_content` (one more `rcases` arm each), `not_entryLast_scanValue` (false as stated) |
+| 2 | those three repaired; `not_entryLast_scanValue` and `colon_step` take `s'.implicitValueLine = some s'.line` | 5: `indicator_step_park`, `explicit_colon_step`, `colonStay_of_landing`, `colon_of_landing`, `keyColon_of_keyFramesOn` |
+| 3 | the premise as a field of `IndicatorRoute.colon` | 7: `colonRoute`, `colonEmptyRoute`, `compactColonEmptyRoute`, and round 2's last four |
+
+In all: 10 declarations restated or re-proved and one constructor field.  No side's declaration and no paid side's proof is among them.  `explicit_colon_step` only destructures `colon_step`'s result.  `colonRoute` and `colonEmptyRoute` have no library caller; `compactColonEmptyRoute` has one (`- : a`).  The flip was not driven to exit 0: four sites owe the same fact, that a block `:` which is not the pending `?`'s value stamps `implicitValueLine` — the bit down at the level's column (`colonStay_of_landing`), right of the level (`colon_of_landing`), behind a live key (`keyColon_of_keyFramesOn`), behind `-` (`compactColonEmptyRoute`'s caller).  That fact is read off `scanValue`'s `explicitValue` and `PendingKeySound.Sound`; it is not stated or proved, and whether a caller of those four must itself be restated to carry it is unmeasured.
+
+**What it would unblock (the walk, re-read).**  `P886.hist` pins the walk's first stops at accepted strings as they stand.  The re-read widens `P165.entryLastB` by the candidate in place in `Tests/AdversarialInstantiation.lean`, elaborates the file (`lake env lean`), and restores it; it is a reading, not a guard, since a guard would copy the walk.
+
+| population | stops at accepted strings, now | with the decider widened |
+|---|---|---|
+| ≤ 5 of `?:- ⏎a` | 11: `colon: self-saved…` 9, `indicator ?` 1, `indicator -` 1 | 8, all `colon: self-saved behind a separator` |
+| behind `? a⏎` | 20: `indicator ?` 5, `indicator -` 5, `colon: self-saved…` 6, `content: the key's side` 4 | 1, `colon: self-saved…` |
+| behind `- ? a⏎  ` | 16: `indicator ?` 4, `indicator -` 4, `colon: self-saved…` 4, `content: the key's side` 4 | 0 |
+
+Item 879's seven: the five accepted read `clear`, the two refused keep their stop.  The corpus stays 625 clear.  Eleven existing guards move under the widened decider (items 867 and 870's open-side tables behind `?⏎: `, item 879's stop row) and `entryLast_iff_B` needs its third arm.  In all 47 stops fall to 9: the 20 `indicator` stops and the 8 `content` stops go, and 10 of the 19 `colon: self-saved…` stops.  By side: every `indicatorRest` stop and every `contentRest` stop at an accepted string behind an explicit `:` goes; `colonRest` keeps `colon: self-saved behind a separator` (`?⏎: :`), which the widening does not touch.  The walk is the deciders' reading; it does not show a side paid.
+
+**Lines.**  An estimate, not a measurement: 150 to 300 library lines (the 10 declarations, the field, the stamp lemma and its four uses).
+
+**Gates.**  Local; CI did not run on this tree; on the base through item 892 (merged in once; before that merge 2896 jobs, the same readings).  `lake build` exit 0, 2899 jobs.  `run-all-tests` exit 0 (adversarialinstantiation 65834 / 65834); suiterunner 869 / 0 / 151; eventscore 347 / 358; `check-hygiene` 0 sorries, 0 unvalidated axioms; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure`, `dead-census -- --check` pass.  No pin moved (`census-dashboard -- --diff`: directed 0, population 0); new guards: six in `Tests/AdversarialInstantiation.lean` (`P886`).  `declaredGaps` drops 886.  No library declaration touched, so no axiom census.
+
+**NEXT —** item 896: `EntryLast` widened by the explicit-`:` disjunct and the stamp lemma, adversarial instances first at the four sites (flow `:` outside the statement).  Stop line: 400 library lines, or any side's text changing, or a paid side's proof breaking beyond a mechanical arm.  Its entry ends with a table per open side of the stop kinds left at accepted inputs, and what `?⏎: :` needs.  Item 873 stays open.
+
 ### Item 887 (2026-12-23)
 
 **`scans.34` (`invalidFlowEntry`) PRICED.**  No library edit; test tree and this log only.

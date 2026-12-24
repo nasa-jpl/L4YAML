@@ -55548,6 +55548,58 @@ end P879
 #guard P879.tally ((P879.pop 5).map ("? a\n" ++ ·)) == (1555, 610, 369, 121, 0, 18, 226, 63)
 #guard P879.tally ((P879.pop 5).map ("- ? a\n  " ++ ·)) == (1555, 469, 369, 88, 0, 35, 216, 40)
 #guard ((P879.pop 6).filter fun r => !P737.parses r && (P879.colons r).any (·.2.2.1)) == ["?\n:\na"]
+/-! ### Item 886: `EntryLast` admitting the explicit `:` park, priced
+
+Capstone: `parse_iff_grammar` (the `trace` leaf's open sides).  The candidate third disjunct of `EntryLast`
+is read at every block `:` step taken, against the level's pending bit; the walk's stops are pinned as they
+stand, before any widening.  Searches, not proofs. -/
+namespace P886
+/-- the candidate: the last token is a `value` whose `:` did not stamp its line -/
+def cand (s : ScannerState) : Bool :=
+  (match s.tokens.back? with | some t => (match t.val with | .value => true | _ => false) | none => false) &&
+    s.implicitValueLine != some s.line
+/-- per block `:` step taken: (the level's bit up at or left of the level, the candidate behind the step) -/
+def rows (s : String) : List (Bool × Bool) :=
+  (P879.statesOf s).filterMap fun sc =>
+    match scanNextToken_preprocess sc, scanNextToken sc with
+    | .ok (some (p, ':')), .ok (some s') =>
+      if p.flowLevel == 0 then
+        some ((p.col : Int) ≤ p.currentIndent &&
+          L4YAML.Proofs.Serialization.TraceOf.StreamBridge.pendAt p.indents p.pendingKeys p.col, cand s')
+      else none
+    | _, _ => none
+/-- (up ∧ cand, up ∧ ¬cand, ¬up ∧ cand, ¬up ∧ ¬cand) over the accepted strings, then over the refused -/
+def tally (rs : List String) : (Nat × Nat × Nat × Nat) × (Nat × Nat × Nat × Nat) :=
+  rs.foldl (fun a r =>
+    let c := rows r
+    let v : Nat × Nat × Nat × Nat := ((c.filter fun x => x.1 && x.2).length,
+      (c.filter fun x => x.1 && !x.2).length, (c.filter fun x => !x.1 && x.2).length,
+      (c.filter fun x => !x.1 && !x.2).length)
+    let add (x y : Nat × Nat × Nat × Nat) := (x.1 + y.1, x.2.1 + y.2.1, x.2.2.1 + y.2.2.1, x.2.2.2 + y.2.2.2)
+    if P737.parses r then (add a.1 v, a.2) else (a.1, add a.2 v)) ((0, 0, 0, 0), (0, 0, 0, 0))
+/-- the walk's first stops over the accepted strings of a population -/
+def hist (rs : List String) : List (String × Nat) :=
+  let ss := (rs.filter P737.parses).map P287.stop
+  ss.eraseDups.map fun s => (s, (ss.filter (· == s)).length)
+end P886
+-- the candidate is the pending `?`'s `:` and no other, 12441 strings (item 879's three populations): no
+-- step off the diagonal, in accepted and in refused strings
+#guard P886.tally (P879.pop 6) == ((39, 0, 0, 3904), (1, 0, 0, 830))
+#guard P886.tally ((P879.pop 5).map ("? a\n" ++ ·)) == ((103, 0, 0, 312), (18, 0, 0, 179))
+#guard P886.tally ((P879.pop 5).map ("- ? a\n  " ++ ·)) == ((53, 0, 0, 233), (35, 0, 0, 200))
+-- the walk's stops at accepted strings as they stand (11, 20, 16); the item reads them again with
+-- `P165.entryLastB` widened by the candidate (8, 1, 0: only `colon: self-saved behind a separator` left)
+#guard P886.hist (P879.pop 6) == [("clear", 7912), ("colon: self-saved behind a separator", 9),
+  ("indicator ?: right of the top level on a `:` park's or a property's line", 1),
+  ("indicator -: right of the top level on a `:` park's or a property's line", 1)]
+#guard P886.hist ((P879.pop 5).map ("? a\n" ++ ·)) == [("clear", 590),
+  ("indicator ?: right of the top level on a `:` park's or a property's line", 5),
+  ("colon: self-saved behind a separator", 6),
+  ("indicator -: right of the top level on a `:` park's or a property's line", 5), ("content: the key's side", 4)]
+#guard P886.hist ((P879.pop 5).map ("- ? a\n  " ++ ·)) == [("clear", 453),
+  ("indicator ?: right of the top level on a `:` park's or a property's line", 4),
+  ("colon: self-saved behind a separator", 4),
+  ("indicator -: right of the top level on a `:` park's or a property's line", 4), ("content: the key's side", 4)]
 /-! ### Item 887: `scans.34` (`invalidFlowEntry`) priced
 
 Capstone: `parse_iff_grammar` (`scans.34`).  Rows at the three scanner sites that raise 34, and their
