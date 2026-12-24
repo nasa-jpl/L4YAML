@@ -691,5 +691,37 @@ lemma levels_content_of_prefix {i : String} {s p s' : ScannerState} {c : Char} (
   (levelsOf_dispatchContent hc).trans
     ((levelsOf_congr (by unfold adOf; split <;> rfl) fun _ => by unfold adOf; split <;> rfl).trans
       (levelsPre_step (L4YAML.Proofs.IndentReplay.scanBundle_of_prefix path) hpre))
+
+/-! ### (c) The key saved in front of an alias -/
+
+open L4YAML.Proofs.EntryBoundaryLayout L4YAML.Proofs.StreamAccum L4YAML.Proofs.CloseStaleExplicitKey in
+/-- **(c)** Outside flow, where a simple key is allowed behind preprocessing, the state behind an alias
+holds a key saved at the alias's column, on its line.  A bare step: no premise on the scan. -/
+lemma keySaved_alias {s p s' : ScannerState} (hpre : scanNextToken_preprocess s = .ok (some (p, '*')))
+    (hfl : p.flowLevel = 0) (ha : p.simpleKeyAllowed = true)
+    (hc : scanNextToken_dispatchContent (adOf p) '*' = .ok s') : KeySaved p s' := by
+  have hnf : p.inFlow = false := by simp [ScannerState.inFlow, hfl]
+  obtain ⟨u, w, -, hsave, -⟩ := preprocess_save_elim hpre
+  have hfu : u.inFlow = false := by
+    rw [← saveSimpleKey_inFlow u, ← closeStaleExplicitKey_inFlow, ← hsave]; exact hnf
+  have hau : u.simpleKeyAllowed = true := by
+    cases h_s : u.simpleKeyAllowed with
+    | true => rfl
+    | false =>
+      rw [hsave, closeStaleExplicitKey_simpleKeyAllowed, saveSimpleKey_id_of_not_allowed h_s, h_s] at ha
+      exact absurd ha (by simp)
+  have hkey : p.simpleKey.possible = true ∧ p.simpleKey.pos = p.currentPos := by
+    rw [hsave, closeStaleExplicitKey_simpleKey, closeStaleExplicitKey_currentPos]
+    unfold saveSimpleKey
+    rw [ite_eq_right (by simp [hfu]), ite_eq_left hau]
+    exact ⟨rfl, rfl⟩
+  have hpk : (adOf p).peek? = some '*' :=
+    (adOf_fields p).2.1.trans (L4YAML.Proofs.ScannerCorrectness.preprocess_peek_eq s p '*' hpre)
+  have hk := dispatchContent_alias_simpleKey hc
+  have hl := (L4YAML.Proofs.PropsRunLineCoupling.dispatchContent_alias_line_nic hpk hc).1
+  have he : (adOf p).simpleKey = p.simpleKey ∧ (adOf p).line = p.line := by unfold adOf; split <;> exact ⟨rfl, rfl⟩
+  refine ⟨by rw [hk.1, he.1]; exact hkey.1, ?_, ?_⟩
+  · rw [hk.1, he.1, hkey.2, hl, he.2]; rfl
+  · rw [hk.1, he.1, hkey.2]; rfl
 end L4YAML.Proofs.StepFacts
 end Blanket
