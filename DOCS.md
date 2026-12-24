@@ -68347,6 +68347,46 @@ G2: behind a property the start is the one the state in front already had.  G3: 
 
 **NEXT — `scans.37`, `scans.9` and the directive site of 38** are item 908's, on its own branch, off the same walk and `member_site`.  After them the prolog holds no open leaf but 38's site at a node, which needs the cursor.
 
+### Item 908 (2026-12-24)
+
+**`scans.37` and `scans.9` PAID off the directive line of the prolog's reading, and the `%TAG` site of `scans.38` proved with the leaf left OPEN: `IffGapCensus` 55 → 57 of 97 paid, `scans` 11 → 13 of 47.**  No library edit, no existing statement changed: one new test module (`DirectiveLine.lean`, 506 lines), one lemma added at the end of the walk's module (`DirectiveSites.structural_site`, 19 lines), a `P908` block, this log.
+
+**The mandate.**  Item 907's NEXT: "`scans.37`, `scans.9` and the directive site of 38 are item 908's, on its own branch, off the same walk and `member_site`."  Paid in that order.
+
+**Predictions** (item 905's prices, set before this item; P5 to P7 written with the first rows).  P1 no member is refused with 37, none with 9, and none with 38 at a directive line.  P2 `scans.37`: 130 to 220 lines.  P3 `scans.9`: 220 to 380.  P4 the `%TAG` site of 38: 90 to 160, with a clause of the constructor's own in the walk.  P5 no existing statement changes, `ScanRaised` and `site_of_error` among them; no library declaration.  P6 pins: `IffGapCensus.expectedLeaves` by one per paid leaf and not for 38; the dead census and the gate vocabulary may move.  P7 axioms: the standard three.
+
+**Adversarial instances first**, a commit per leaf in front of its proof's commit.  For 37 (H1 to H5): 14 handles (`!`, `!!`, `!a!`, `!a-b!`, `!0!`, `!a`, `a!`, `!!!`, none, and five neighbours) in 17 frames (both blanks, a byte-order mark, CRLF, a lone CR, a second document behind `...`, a `%YAML` and a reserved directive beside it, a comment behind the prefix, no prefix) and with no document behind; 44,816 swept lines.  A shaped handle's line is a member's and scans; any other is refused with 37 at a directive line of the prolog and has no trace (38,608 of the sweep).  For 9 (T1 to T5): 22 versions in 9 frames (`1.2`, `1.2 #c`, `1.2 x`, `1.`, `.2`, `1`, none, `1.2#c`, `1.2.3`, a tab in front of the comment), 20 prefixes in 8 frames, 37,320 swept lines: a line is refused with 9 exactly when its text, cut as `SLDirective` cuts it, is no directive (17,292 of the sweep), and no line of 13,352 members is.  For the `%TAG` site of 38 (E1 to E5): 25 prefixes in 8 frames (local, global, `%41`, `%4`, `%zz`, a `%` at the end, a comment holding `%zz` behind the prefix) and 33,612 swept lines: the scanner collects the prefix run read off the text and refuses it with 38 exactly when `uriEscapesOk` fails on it (12,876 of the sweep); no line of 9,728 members is refused with 38.  E5 pins the other site: six inputs with a tag at a node are refused with 38 and not at a directive line.  No statement was refuted.  The membership side is the mirror's search, no proof.
+
+**What is proved.**
+- `DirectiveLine.line_at`: where the scan of a string of the language lands on a `%` with a directive allowed, the grammar reads an `SLDirective` from the cursor's text.  Off `reading_of_prefix`; no index over the scan's history.
+- `line_refused`: a line refused there with a constructor other than 12 is named `YAML` or `TAG` by the scanner, the grammar's line starts with the same name, and the blanks behind it end at the scanner's state.
+- `member_37` (`scans.37`): `(∃ ev, TraceOf i ev) → scan i = .error e → e.ctorIdx ≠ 37`.  The grammar's handle run and the scanner's loop are both maximal runs of one step from one position (`star_unique`), and `TagHandleRun`'s three shapes are `isTagHandleShaped`'s (`shaped_of_run`).
+- `member_9` (`scans.9`): the same for 9.  `%YAML`: both digit runs are the grammar's `GPlus`, so neither is empty (`yaml_tail`); `%TAG`: the cut up to the prefix's end is the grammar's (`tag_cut`); behind either, off column 0, `SSLComments` is the end, a break, or a `#` behind a blank, which is what the scanner's check passes (`tail_pass`).
+- `line_38`: a directive line of a string of the language is not refused with 38.  The scanner's prefix string is the run `UriEscapes` speaks of (`tag_escapes`).
+- `DirectiveSites.structural_site`, the walk's clause for 38: an error of `scanNextToken_dispatchStructural` is `scanDirective`'s at a `%` in column 0, or is not 38.  `DirectiveLine.structural_38` joins the two: at a state of a member's scan the structural dispatch raises no 38.
+
+**The `%TAG` site and the leaf.**  `scans.38` is not paid and its pin does not count it.  What stands: no refusal with 38 comes out of the structural dispatch of a member's step.  The leaf's payment will consume `structural_38` at that arm of `scanNextToken` and owes the rest: 38 raised by `scanTag` or `scanVerbatimTag` at a node, where the grammar's tag must be read at the cursor.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | no member refused with 37, 9, or 38 at a directive line | none; proved | HELD |
+| P2 | `scans.37` 130 to 220 | 223, about 110 of them (`line_at`, `directive_cut`, `line_refused`) shared with 9 and 38 | REFUTED by 3 lines |
+| P3 | `scans.9` 220 to 380 | 244 | HELD |
+| P4 | the `%TAG` site 90 to 160, a clause in the walk | 62: 43 in `DirectiveLine`, 19 the clause; `tag_cut` was paid by 9 | REFUTED, under |
+| P5 | no statement changed, no library declaration | so; item 907's `member_site` replaced a duplicate cut out of `member_13` here | HELD |
+| P6 | the leaf pin by two, not for 38 | 55 → 57, open 42 → 40, `scans` 11/47 → 13/47; no other pin moved | HELD |
+| P7 | the standard three | so | HELD |
+
+**Departures.**  The proof of 9 was begun in the working tree while its rows were compiling; it did not build until after the rows' commit, and no row changed afterwards.  The readings E3 and E4 of the 38 rows were printed on the rows' commit and pinned in the merge of item 907 that followed, in front of the proof's commit.
+
+**What is not shown.**  Leaf 38 at a node.  The indexed scanner and `scanLoopFull` raise 9, 37 and 38 at sites of their own, off `scan`'s path.  That a non-member is refused with one of the three and not with another constructor is not claimed; the rows read it, no lemma states it.
+
+**Gates.**  On base `5c8ba1d0` (item 909), merged in.  `lake build` exit 0, 2942 jobs, 134 lines with `warning`, none in `DirectiveLine` or `DirectiveSites`.  Pin moved: `IffGapCensus.expectedLeaves` (paid 55 → 57, open 42 → 40, `scans` 11/47 → 13/47), cause the two leaves; `census-dashboard` follows.  No other pin: the dead census and the gate vocabulary agree as they stood.  `check-theorem-keyword`, `check-import-closure` (306 library modules, none new), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (903 declared; the row for 908 dropped), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure`, `census-dashboard -- --check`, `dead-census -- --check`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `run-all-tests`: exit 0.  Adversarial instantiation 65890 / 65890 on the rows' commit of 37, 65895 / 65895 on that of 9, 65898 / 65898 on that of 38 (65904 / 65904 with E3 and E4 pinned), on bases before item 909; 65911 / 65911 on the head.  `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms of `member_37`, `member_9`, `line_38`, `structural_38`, `structural_site`, `line_at`: `propext`, `Classical.choice`, `Quot.sound`.
+
+**NEXT — the node site of `scans.38`,** on the cursor: at a `!` the grammar's tag property is read at the cursor's text, its suffix or verbatim run is the scanner's, and `UriEscapes` gives `uriEscapesOk` as `tag_escapes` does for the prefix; `structural_38` closes the other arm.  Adversarial instances first (`!a%zz`, `!<%zz>`, `!!a%4z`, a handle of a `%TAG` in front, a `%` at the end of the input).
+
 ### Item 909 (2026-12-24)
 
 **`cursor_alias` restated on premises that hold, and the four bridges between its reading of a state and the scanner's PROVED along `ScanPrefix`: the top level's width, the park off the last token, the preprocessed column at a `*`, no level open behind the stream's start, a document marker or a directive.  Item 898's `hN` and `hT`, tested by their text, are false at 36 and 145 of 293 alias steps outside flow.  The `here × alias` leaf stays OPEN, 48 paid / 24 open: it also holds flow states and states with a property in front, and four premises of its block part are not discharged.**  Test tree only; one new module, `Tests/Guards/Proofs/OwedAliasBridges.lean`; the one existing statement changed is `cursor_alias`.
