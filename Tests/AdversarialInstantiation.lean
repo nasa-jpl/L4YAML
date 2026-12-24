@@ -56104,6 +56104,110 @@ def r4 : Nat × Nat := tally ((List.range 5).flatMap (cat ["...", "---", " ", "\
 /-- items 842's and 855's alphabets and item 895's marker inputs -/
 def r5 : Nat × Nat := tally (P895.marks ++ P895.cut ++ (List.range 4).flatMap fun n => P842.cat n ++ P855.cat2 n)
 end P899
+namespace P898
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedStepSplit
+open L4YAML.Proofs.Serialization.TraceOf (skipSep)
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (levelsOf)
+open L4YAML.Proofs.IndentStackCover (FrameLevel)
+/-- the twin of `Hd CP`: a character a flow node or an implicit key starts at, no property, and none of `-` `.` `%` `?` `:` -/
+def cp : List Char → Bool
+  | ch :: _ => !(ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' || ch == '\uFEFF') && !"#|>&!-.%?:".toList.contains ch
+  | [] => false
+/-- a content character is one, in front of anything; an indicator, a property, a blank, a break, the end are none -/
+def cp1 : Bool := ["a", "*a", "'a'", "\"a\"", "[a]", "{a: b}", "a: b", "@", "`", ",", "]", "}", "é"].all (cp ·.toList) &&
+  ["", " a", "\ta", "\na", "\r\na", "\uFEFFa", "#a", "|", ">", "&a b", "!t a", "- a", "-a", "--- a", "... ", ".a", "%YAML 1.2", "? a", "?a",
+    ": a", ":a"].all (!cp ·.toList)
+/-- **Part 1, `park_land` and `tails_land`.**  The steps outside flow, with no property in front, whose separations end at a
+content character (`n`), and those at which a premise or the reading fails: the park's column premise (`col`: one past the
+indicator behind `-`, `?` and a `?` entry's `:`, past the mapping's column behind another `:`), a park with no production
+that is not a finished node (`park`), the step's last token not a flow node's first (`tok`), and behind a finished node no
+open mapping level at the character's column (`lvl`: the tails read the key there) -/
+def landTally (rows : List String) : Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut col := 0; let mut park := 0; let mut tok := 0; let mut lvl := 0
+  for i in rows do
+    if (parseYaml i).isOk then
+      for (s, s') in (P855.steps i).1 do
+        let a := surf i s
+        let q := skipSep a
+        if s.flowLevel == 0 && cp q.chars && (propsOf s).isEmpty then
+          let w := topWidth s
+          n := n + 1
+          match parkOf s with
+          | .value => if !(if explicitKey i s w then a.col == w + 1 else w + 1 ≤ a.col) then col := col + 1
+          | .blockEntry | .key => if a.col != w + 1 then col := col + 1
+          | .streamStart | .documentStart | .documentEnd | .directive => pure ()
+          | .finished => if !(levelsOf s).any fun (l : FrameLevel) => !l.isSeq && l.width == q.col then lvl := lvl + 1
+          | .other => park := park + 1
+          match s'.tokens.toList.getLast?.map fun (t : Positioned YamlToken) => t.val with
+          | some (YamlToken.scalar ..) | some (YamlToken.alias _) | some YamlToken.flowSequenceStart | some YamlToken.flowMappingStart => pure ()
+          | _ => tok := tok + 1
+  return (n, col, park, tok, lvl)
+def clean (t : Nat × Nat × Nat × Nat × Nat) : Bool := t.2 == (0, 0, 0, 0)
+/-- the content character first, middle and last; behind each token kind; at each park; empty, singleton and nested
+collections; a byte order mark; `\r\n` and `\r`; a key on an open level, on an outer one, behind a same-column sequence -/
+def lands : List String := ["a", "'a'", "\"a\"", "[a]", "{a: b}", "[]", "{}", "a: b", "a: b\nc: d", "a: b\nc: d\ne: f", "- a", "- a\n- b",
+  "- a\n- b\n- c", "- - a", "- - - a", "- a: b", "- a: b\n  c: d", "- a: b\n- c", "a:\n  b: c\nd: e", "a:\n  b:\n    c: d\n  e: f\ng: h",
+  "a:\n- b\n- c\nd: e", "a:\n  - b\nc: d", "? a", "? a\n: b", "? a\n: b\nc: d", "? - a\n: - b", "- ? a\n  : b", "? a: b\n: c",
+  "--- a", "---\na", "--- a\n...", "a\n...\nb", "a\n---\nb", "--- a\n--- b", "...\na", "%YAML 1.2\n---\na", "%FOO x\n---\na: b",
+  "\uFEFFa", "\uFEFFa: b", "\uFEFF# c\na", "\uFEFF--- a", "a: b\r\nc: d", "- a\r\n- b", "a:\r\n  b\r\n", "a: b\rc: d", "# c\na", "a: # c\n  b",
+  "a:   b", "a:\tb", "-   a", "-\ta", "?   a", "a:\n\n  b", "- # c\n  a", "&x a: *x", "- &x a\n- *x", "&x a: b\n*x : c", "a: [b]\nc: {d: e}",
+  "a: 'b'\n'c': \"d\"", "[a]: b", "{a: b}: c", "a: |\n  b\nc: d", "a: >\n  b\nc: d", "- |\n  a\n- b", "a: !t b", "!t a: b\nc: d", "a: &x\n  b"]
+def l1 := landTally lands
+def l2 : Bool := clean (landTally (P885.named ++ P888.dirs ++ P885.dirs ++ P888.keys ++ P895.marks ++ P868.own ++ P855.mine))
+def cat3 : Nat → List String
+  | 0 => [""]
+  | n + 1 => (cat3 n).flatMap fun w => ["&a ", "*a", " ", "\n", "b", ": ", "- ", "? ", "---\n", "'c'"].map (w ++ ·)
+def l3 : Bool := (List.range 4).all fun n => clean (landTally (P842.cat n ++ P855.cat2 n)) && clean (landTally (cat3 n))
+/-- off the premises: a property in front, an entry inside flow, an indicator, a marker, a block scalar or nothing at the
+separations' end are not counted; the two flow openers are -/
+def l4 : Bool := (landTally ["&x a", "!t a", "[a, b]", "{a: b}", "- - -", "? - ", "---\n...", "- |\n  a", "", "# c"]).1 == 2
+/-- **Part 2, `cursor_alias`.**  The steps outside flow, with no property in front, whose separations end at a `*` (`n`), and
+those at which a scanner premise fails: the state behind the step is not parked behind a finished node with no property,
+outside flow, on the alias's line past its column (`park`); the open levels are neither kept nor cut to a mapping level at
+the alias's column (`lvl`); a level kept changes its `?` state (`exp`); the alias is a key (the next step's token is a `:`
+on its line) and no simple key is saved at its column on the line (`key`); a level is cut and the next token is no `:`
+(`cut`) -/
+def aliasTally (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut park := 0; let mut lvl := 0; let mut exp := 0; let mut key := 0; let mut cut := 0
+  for i in rows do
+    if (parseYaml i).isOk then
+      let st := (P855.steps i).1
+      for ((s, s'), nx) in st.zip ((st.drop 1).map (some ·.2) ++ [none]) do
+        let q := skipSep (surf i s)
+        if s.flowLevel == 0 && q.chars.head? == some '*' && (propsOf s).isEmpty then
+          n := n + 1
+          let a' := surf i s'
+          if !(parkOf s' == .finished && (propsOf s').isEmpty && s'.flowLevel == 0 && q.col < a'.col) then park := park + 1
+          let ls := levelsOf s; let ls' := levelsOf s'
+          let kept := ls' == ls
+          let cutTo := ls'.length < ls.length && ls.drop (ls.length - ls'.length) == ls' &&
+            (ls'.head?.map fun (l : FrameLevel) => !l.isSeq && l.width == q.col).getD false
+          if !(kept || cutTo) then lvl := lvl + 1
+          if !ls'.all fun (l : FrameLevel) => explicitOpen i s' l.width == explicitOpen i s l.width then exp := exp + 1
+          let isKey := (nx.bind fun (x : ScannerState) => x.tokens.toList.getLast?).any fun (t : Positioned YamlToken) =>
+            t.val == .value && t.pos.line == s'.line
+          if isKey && !(keyOk s' && s'.simpleKey.pos.col == q.col) then key := key + 1
+          if cutTo && !isKey then cut := cut + 1
+  return (n, park, lvl, exp, key, cut)
+def clean2 (t : Nat × Nat × Nat × Nat × Nat × Nat) : Bool := t.2 == (0, 0, 0, 0, 0)
+/-- the alias first, middle and last; behind each token kind and at each park; a value, an entry, a key of a new mapping, of
+an open one, of an outer one; behind a same-column sequence; empty, singleton, nested; a byte order mark; `\r\n` -/
+def aliases : List String := ["&x a: *x", "- &x a\n- *x", "- &x a\n- *x\n- *x", "&x a: b\n*x : c", "&x a: b\n*x : c\nd: e", "- &x a\n- *x : b",
+  "- &x a\n- *x : b\n  c: d", "&x a:\n  b: c\n*x : d", "&x a:\n  b:\n    c: d\n  *x : e\nf: g", "&x a:\n- b\n*x : c", "&x a:\n  - b\n*x : c",
+  "- &x a\n- - *x", "- &x a\n- - - *x", "? &x a\n: *x", "? &x a\n: b\n? *x\n: c", "&x a: b\n? *x", "&x a: b\n? *x : c\n: d", "- &x a\n- ? *x\n  : *x",
+  "--- &x a\n--- *x", "&x a\n---\n*x", "&x a\n...\n*x", "&x a\n...\n*x : b", "--- &x a\n...\n--- *x\n...", "%YAML 1.2\n--- &x a\n...\n%YAML 1.2\n---\n*x",
+  "\uFEFF&x a: *x", "\uFEFF- &x a\n- *x", "&x a: b\r\n*x : c", "- &x a\r\n- *x\r\n", "&x a: b\rc: *x", "&x a:   *x", "&x a:\t*x", "&x a:\n  *x",
+  "&x a: # c\n  *x", "&x a:\n\n  *x\n", "- &x a\n-   *x", "- &x a\n-\t*x", "- &x a\n- # c\n  *x", "&x a: *x # c", "&x a: *x\n# c\nb: *x",
+  "&x a: [b]\n*x : {c: d}", "&x a: 'b'\n*x : \"c\"", "&x a: |\n  b\n*x : c", "&x a: >\n  b\nc: *x", "&x a: b\nc: !t\n  *x", "&x a: [*x]\n*x : *x",
+  "&x a: {*x : b}\nc: *x", "- &x a\n- b: *x\n  *x : c\n- *x", "&x a:\n  b:\n    c: *x\n*x : d", "&x a:\n  b:\n  - *x\n  *x : c"]
+def a1 := aliasTally aliases
+def a2 : Bool := clean2 <| aliasTally (P885.named ++ P888.dirs ++ P885.dirs ++ P888.keys ++ P895.marks ++ P868.own ++ P855.mine)
+def a3 : Bool := (List.range 4).all fun n => clean2 (aliasTally (P842.cat n ++ P855.cat2 n)) && clean2 (aliasTally (cat3 n))
+/-- every concatenation of ≤ 3 words behind an anchored key, an anchored entry, an anchored nested mapping -/
+def a5 := aliasTally ((List.range 4).flatMap fun n => (cat3 n).flatMap fun w => ["&a b: c\n" ++ w, "- &a b\n- " ++ w, "&a b:\n  c: d\n" ++ w])
+/-- off the premises: an alias inside flow, no alias, an alias in another document (no parse): not counted -/
+def a4 : Bool := (aliasTally ["&x a: [*x]", "&x a: {b: *x}", "a: b", "- a", "", "&x a\n---\n*x", "&x a\n...\n*x : b"]).1 == 0
+end P898
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
@@ -56191,6 +56295,15 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P899 R3 every string of length ≤ 6 over `. a#⏎`: no string refused with 15 has a trace" (P899.r3.2 == 0 && P899.r3.1 > 0)
   check state "P899 R4 every concatenation of ≤ 4 of 12 words: the same" (P899.r4.2 == 0 && P899.r4.1 > 0)
   check state "P899 R5 items 842's and 855's alphabets, item 895's marker inputs: the same" (P899.r5.2 == 0 && P899.r5.1 > 0)
+  check state "P898 CP1 the twin of `Hd CP`: 13 content characters are one; an indicator, a property, a marker, a blank, a break, the end are none" P898.cp1
+  check state "P898 L1 67 inputs with a content character first, middle, last, behind each token kind and at each park, empty to nested, BOM, `\\r\\n`: `park_land`'s column premises, the step's token, the key's level" (P898.clean P898.l1 && P898.l1.1 > 140)
+  check state "P898 L2 item 874's three inputs, the directive forms, the flow `?` family, the marker inputs, items 868's and 855's: the same" P898.l2
+  check state "P898 L3 every concatenation of ≤ 3 words of three alphabets: the same" P898.l3
+  check state "P898 L4 off the premises: a property in front, an indicator, a marker, a block scalar, nothing: not counted" P898.l4
+  check state "P898 A1 49 inputs with an alias outside flow first, middle, last, as a value, an entry, a key of a new, an open, an outer mapping, behind each token kind, BOM, `\\r\\n`: `cursor_alias`'s scanner premises (the park behind, the levels kept or cut to the key's, the `?` states, the saved key)" (P898.clean2 P898.a1 && P898.a1.1 == 50)
+  check state "P898 A2 item 874's three inputs, the directive forms, the flow `?` family, the marker inputs, items 868's and 855's: the same" P898.a2
+  check state "P898 A3 every concatenation of ≤ 3 words of three alphabets, and of one behind three anchored fronts (75 alias steps): the same" (P898.a3 && P898.clean2 P898.a5 && P898.a5.1 == 75)
+  check state "P898 A4 off the premises: an alias inside flow, none, one in another document: not counted" P898.a4
   check state "P877 G1 each of the four arms fires and leaves the replayed stack, depths 0 to 3" P877.g1
   check state "P877 G2 the arms off the scan: a close at level 0 and a mismatched close keep the replay" P877.g2
   check state "P877 G3 the bare step is false off the scan: a saved key whose second slot is the `[` loses the open at `:`; `FlowInv` refuses that state" P877.g3
