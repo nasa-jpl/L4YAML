@@ -68674,3 +68674,107 @@ Row A raises every site: 222, 302, 180, 48 (constructors 4, 5, 6, 3), 235 and 21
 **Gates.**  On the base `143e8308` (item 911), merged into the branch; items 910 and 912 are not on it.  `lake build` exit 0, 2950 jobs (2945 on the base: the two new modules), 135 lines with `warning`, none in `QuotedSites.lean` or `OwedTwin.lean`.  Pins moved: none; the closure censuses, `DeadDeclarationCensus`, `GateVocabulary` and `IffGapCensus.expectedLeaves` (57 of 97 paid) read as on the base, measured by the full build and the gates on this head, not assumed.  `IffGapCensus.lean` gains one import line so that the build reaches `QuotedSites`; no leaf is marked paid and `leafPayers` is unchanged.  `check-theorem-keyword`, `check-import-closure` (306 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (888 entries; 912 declared beside 910), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure` (1159 tracked files), `census-dashboard -- --check`, `dead-census -- --check`, `check-hygiene`, `run-all-tests`: exit 0.  Adversarial instantiation 65916 / 65916 (five `P913` rows); `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms of the 20 lemmas of `QuotedSites.lean` (`site_4`, `dq_escapes`, `loop_escapes`, `dispatch_escapes` among them): `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`, no `sorryAx`.
 
 **NEXT — the first-character inversion, PRICED once in general form** before any further site: for a landing of the preprocess on an indicator (a quote, `&`, `!`, `*`, `|`, `>`, `[`, `{`) or on a plain scalar's first character, what `Owed.here`'s `Head`, `Tails` and `Rest` read from the landing, by park and by flow depth; rows for the statement over that indicator table, the lemmas on the tree it can stand on (`flowNode_head`, `key_head`, `content_head`, `chain_head`), a line count per park.  `QuoteReading` is its instance at the two quotes.  Report before proof.
+
+### Item 915 (2026-12-24)
+
+**`ColonAtIndent` along `ScanPrefix`, PRICED: the missing invariant is stated (`KeySlot`) and tested, about 390 lines (band 290 to 535, an estimate); five of the six other content `here` arms need it, the block scalar's does not.  Nothing proved, nothing paid, no pin moved, no `leafPayers` entry.**  `ColonAtIndent` holds at 2,233,034 scan states and `KeySlot` at 2,232,844, no failure.  No library edit, no statement changed: one new test module (`Tests/AdversarialInstantiation/KeySlot.lean`), the `P915` rows, this log.
+
+**The mandate.**  Item 910's NEXT: "`ColonAtIndent` along `ScanPrefix`, its own item".  The log's last NEXT is item 913's, the first-character inversion, another branch's.  In the coordinator's words: "`ColonAtIndent` along `ScanPrefix` (the saved key's slot invariant through flow-collection keys) — rows by its text, what `StepFacts`/`IndentReplay`/`EntryLast` already give, the missing invariant stated, lines; and say which of the other `here` content arms need it (I expect all six).  Report before proof."  After the report the coordinator ruled: PRICED, no proof in this item.
+
+**Predictions**, written before the rows ran.  P1 `ColonAtIndent` by its text fails at 0 states of every population.  P2 its second disjunct (`implicitKeyAt`) is the one used, alone, at more than half of the states with a last `:` outside flow, and behind a flow-collection key the first disjunct holds at none.  P3 both disjuncts hold together only at an empty key.  P4 the slot invariant fails at 0 states with a "the next preprocessing saves again" disjunct and at more than 0 without it.  P5 without the half about `simpleKeyStack` the step is false.  P6 five of the six other content arms need `ColonAtIndent`, the block scalar's does not.  P7 340 lines, band 260 to 450.  P8 three lemmas are missing beside the invariant: a pushed token's position, the cursor strictly past the key, the floor at the KEY's column.  P9 the pricing adds about 300 lines, under 500, and moves no pin.
+
+**The rows, `ColonAtIndent` by its text** (`P915` S to B, committed before the invariant was written; decided by the statement's own instance, no twin; the seed is the first state, a refused scan is walked up to its refusal).
+
+| row | population | inputs | scanned | states | fails |
+|---|---|---|---|---|---|
+| S | 34 named inputs, to the end and at fuel 0, 1, 2 | 34 | 30 | 186, 34, 65, 91 | 0 |
+| G | 61 keys (block and flow collections, nested, over lines, `?` entries, behind a property on the line and the line before, aliases, quoted, empty) behind 24 fronts, 3 separations, 11 ends | 48,312 | 24,650 | 478,269 | 0 |
+| A | aliases as keys and in flow keys, 4 definitions | 19,008 | 3,588 | 155,377 | 0 |
+| D | the keys behind two fronts | 1,220 | 909 | 13,029 | 0 |
+| R | the grid with CRLF, CR, a byte order mark, and it with CRLF | 46,848 | 29,276 | 431,748 | 0 |
+| W | every concatenation of ≤ 6 of 7 words, ≤ 5 of 11, ≤ 4 of 20 (tab, comment, directive, `---`, `é`, a block scalar) | 482,834 | 178,250 | 1,151,200 | 0 |
+| K | the seven content arms behind the `:` of a `?` entry | 250 | not counted | 3,035 | 0 |
+
+Row F: every walk stops by itself, inside its fuel.  Row B: the bare step is false: of 16,488 states whose saved key has its slot moved, its offset moved or its column moved left, 3,298, 3,298 and 29 step to a state where `ColonAtIndent` fails.
+
+**The missing invariant**, over the scanner's state alone, its indices the saved keys' own `tokenIndex` and `pos`:
+
+```lean
+def Past (p q : YamlPos) : Prop := p.line < q.line ∨ p.line = q.line ∧ p.col < q.col
+
+def SlotOf (s : ScannerState) (k : SimpleKeyState) : Prop :=
+  match s.tokens.toList.drop (k.tokenIndex + 2) with
+  | [] => s.currentPos = k.pos
+  | t :: ts => t.pos = k.pos ∧ t.val ≠ .key ∧ Past k.pos s.currentPos ∧
+      ∀ u ∈ ts, Past k.pos u.pos ∧ u.pos.line ≤ s.line
+
+def KeySlot (s : ScannerState) : Prop :=
+  (s.simpleKey.possible = true → SlotOf s s.simpleKey ∨ s.simpleKeyAllowed = true ∧ s.inFlow = false) ∧
+    ∀ k ∈ s.simpleKeyStack.toList, k.possible = true → SlotOf s k
+```
+
+- Row I: no failure at 2,232,844 states nor at the 1,967,852 behind a preprocessing.  Without the second disjunct it fails at 16,878 states of the grid: 14,865 behind a `-`, which leaves the key it stands at possible, and 2,013 behind a reserved directive, which pushes no token; the next preprocessing saves again.
+- Row J: seven hand-built perturbations of the states of 4,000 of the grid's inputs and 4,000 of the aliases'.  Where `KeySlot` holds, no step loses it.  This is a search over those states, not the step lemma.
+- Established where `saveSimpleKey` reserves the two slots (the `[]` case), then at the first token pushed behind them (content, `[`, `{`).
+- Carried through the preprocessing (unwinding, the save), flow open and close, `,`, `:`, `?`, `-`, content, `---`, `...`, directives.
+- Consumed at one arm, the `:` outside flow.
+
+**The `LiveKeyTop` dependency at the `:`.**  `KeySlot` alone does not give `ColonAtIndent` there: the key must also stand at or right of the top level.  Row L names the state: behind `ab` of `ab: c` with a level opened at column 1, right of the saved key at column 0, `KeySlot` holds and `ColonAtIndent` fails behind the `:`; as scanned, without that level, it holds.  Row J counts 1,767 and 4,737 such steps.  `LiveKeyTop` excludes the state and is on the tree along a scan (`ScanBundle.lkt`).
+
+**What the tree gives** (each name elaborated with `#check`).
+- `StepFacts`: `atIndent_of_prefix`, a last `:` at or right of the level's column, not the equality; `behind_of_prefix`.
+- `IndentReplay`: `scanBundle_of_prefix`, with the slots reserved (`akpi`), the keys behind the cursor (`kbc`), `LiveKeyTop` (`lkt`), the cursor's floor (`cf`), no `-` behind a slot (`saved`); `repInv_of_prefix`.  None says which token follows the slot.
+- `StreamBridge`: `keyLive_of_prefix`; `dirInv_of_prefix`; `step_kind` and `scanNextToken_keyStack` for the arms; `colonWalk_of_step`, the pattern for the `:` arm.
+- `OwedAliasStep` (test tree, item 910): `unwind_added`, an unwind adds block ends at the cursor; `explicit_not_implicit`, which turns `ColonAtIndent` into the equality at a `?` entry.
+- `EntryLast` describes the last token only; `FlowReplay` and `CursorReplay` do not state the slot fact.
+
+**The price: an estimate, no instrument ran.**
+
+| missing part | lines | band |
+|---|---|---|
+| the definitions | 25 | 20 to 30 |
+| `SlotOf` under a push, a write to an inner slot, a move of the cursor | 60 | 45 to 85 |
+| a pushed token sits at the cursor, per dispatcher | 60 | 40 to 90 |
+| the preprocessing (unwinding, the save) | 50 | 35 to 70 |
+| the step's arms | 90 | 70 to 120 |
+| along `ScanPrefix` | 15 | 10 to 20 |
+| `ColonAtIndent` from it: an implicit key deeper than the level or at it, no key, a `?` entry's `:`, the steps that are no `:` | 90 | 70 to 120 |
+| total | 390 | 290 to 535 |
+
+Item 906 said 250, item 910 over 300; neither was measured.
+
+**The six other content `here` arms.**  Read off the alias arm's lemmas (`cursor_alias`, `cursor_alias_block`, `park_at`, `indented_land`, `indented_col`): the equality of the column is spent where the content behind the `:` of a `?` entry starts the first key of a compact mapping, whose level is counted from that `:`.  No `cursor_` lemma for these six arms is on the tree, so this is a reading of what they will need, not of what they use.  Row K counts the steps right behind such a `:` and those whose first character starts a key there.
+
+| arm | needs `ColonAtIndent` | why | a key starts / steps |
+|---|---|---|---|
+| anchor | yes | `: &y a : v` | 20 / 50 |
+| tag | yes | `: !t a : v` | 15 / 25 |
+| block scalar | NO | no key starts with `\|` or `>`; the node reading asks a lower bound on the column only, `atIndent_of_prefix` | 0 / 50 |
+| double quoted | yes | `: "a" : v` | 15 / 25 |
+| single quoted | yes | `: 'a' : v` | 15 / 25 |
+| plain | yes | `: a : v` | 15 / 75 |
+
+- The flow part of an arm does not need it: `ColonAtIndent` speaks outside flow only.
+- **Behind a property it says nothing**: the last token is then the property, not the `:`.  The part of an arm with a property in front must take the fact at the state before the property.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | no failure | none of 2,233,034 | HELD |
+| P2 | the second disjunct alone at more than half; behind a flow key the first at none | 73,845 of 82,443 in the grid, but 14,136 of 50,050, 14,122 of 41,927 and 4,924 of 17,878 in the three word sweeps; behind a flow key none in the grid | REFUTED on the share: short words make empty keys, where both hold |
+| P3 | both only at an empty key | 10 states of the grid at a plain key, `? a: b⏎  :` | REFUTED: the last `.key` at the column is then the entry before |
+| P4 | 0 with the disjunct, more than 0 without | 0; 16,878 in the grid | HELD |
+| P5 | the step false without the stack's half | 12,482 steps from a bad stacked slot to a bad state (row J); in 3,733 the saved key's own half is the one lost (a side count, no row) | HELD |
+| P6 | five of six | five, the block scalar's not | HELD |
+| P7 | 340, band 260 to 450 | 390, band 290 to 535 | estimate against estimate, not measured |
+| P8 | three lemmas missing | the floor at the key's column is on the tree, `LiveKeyTop` | REFUTED in part: two of the three |
+| P9 | about 300 lines, no pin moved | 352 with this entry; no pin moved | HELD under the 500 and on the pins, 52 over the 300 |
+
+**What is not shown.**  `ColonAtIndent` along `ScanPrefix`; `KeySlot` along `ScanPrefix`, or its step: every row is a search.  That `KeySlot` and `LiveKeyTop` suffice at the `:` (rows J and L show the second is needed).  The price, which no instrument measured.  The per-arm answer beyond the reading above.  `KeySlot` is in the test tree, on no census, and nothing takes it as a premise.
+
+**Gates.**  On the base `c8d37fc6` (item 910), merged.  `lake build` exit 0, 2958 jobs (2955 on the base: the new module), 116 lines beginning `warning`, none in `KeySlot.lean`.  Pins moved: none (`census-dashboard -- --diff`: directed 0, population 0); `expectedLeaves` stays 48 paid / 24 open.  `adversarialinstantiation` 65936 / 65936 (65924 on the base, the twelve `P915` rows); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358; `run-all-tests` exit 0; `check-theorem-keyword`, `check-import-closure` (306 library modules), `check-build-closure` (1162 tracked files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (891 entries, 14 gaps), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene`, `dead-census -- --check` green.  Axioms (`collectAxioms` over every declaration of `KeySlot.lean`): `propext`, `Classical.choice`, `Quot.sound`; `Past`, `SlotOf` and `KeySlot` depend on none.
+
+**Declared gaps.**  914, reserved for another branch.
+
+**NEXT — `KeySlot` along `ScanPrefix`, PROVED, and `ColonAtIndent` out of it**, in the library.  The step by `step_kind`, the slot's transport first (a push, a write to an inner slot, a move of the cursor), then the save, then the arms; the `:` arm on `colonWalk_of_step`'s pattern with `LiveKeyTop`.  Rows I, J and L stand as they are.  Stop at 535 library lines or at any existing statement that must change.  It discharges the one named premise of `cursor_alias_block`; the anchor, tag, quoted and plain arms spend it next.
