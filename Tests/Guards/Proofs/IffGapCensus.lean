@@ -4,6 +4,7 @@ import L4YAML.Proofs.Parser.StreamShapeScan
 import Tests.Guards.Proofs.ScanRaised
 import Tests.Guards.Proofs.ScanSitesUnraised
 import Tests.Guards.Proofs.ScanMarker
+import Tests.Guards.Proofs.DirectiveWithoutDocument
 import Tests.Guards.Proofs.ParseRaised
 import Tests.Guards.Proofs.DuplicateAnchorUnraised
 import Tests.Guards.Proofs.DuplicateTagDirectiveRefused
@@ -202,6 +203,9 @@ lemma scansAt_43 : ScansAt 43 := scansAt_of_unraised (by intro e h; cases e <;> 
 /-- Item 899: `trailingContentAfterDocEnd` has one raise site, behind a `...` the grammar reads as a marker
     whose line then ends (`ScanMarker.member_15`, off `OwedHere.traceOf_marker`). -/
 lemma scansAt_15 : ScansAt 15 := fun _ _ hs he hm => ScanMarker.member_15 hm.1 hs he
+/-- `scans.13` paid (item 905): behind a directive a member's text holds a further directive or its `---`
+(`DirectiveWithoutDocument.member_13`, off `PrologReading.reading_of_prefix`). -/
+lemma scansAt_13 : ScansAt 13 := fun _ _ hs he hm => DirectiveWithoutDocument.member_13 hm.1 hs he
 
 /-- Item 825: a constructor `parseStream` does not return has no case, so its `shape` leaf holds. -/
 lemma shapeAt_of_unraised {k : Nat} (hk : ∀ e : ScanError, ParseRaised.Raised e → e.ctorIdx ≠ k) :
@@ -351,7 +355,7 @@ example : ShapeAtBare 0 ∧ ShapeAt 0 :=
 
 /-- `(leaf, the declaration whose type is the leaf's statement)`. -/
 def leafPayers : List (String × Name) :=
-  [("scans.8", ``scansAt_8), ("scans.11", ``scansAt_11), ("scans.15", ``scansAt_15),
+  [("scans.8", ``scansAt_8), ("scans.11", ``scansAt_11), ("scans.13", ``scansAt_13), ("scans.15", ``scansAt_15),
    ("scans.27", ``scansAt_27), ("scans.28", ``scansAt_28),
    ("scans.29", ``scansAt_29), ("scans.31", ``scansAt_31), ("scans.39", ``scansAt_39), ("scans.43", ``scansAt_43),
    ("shape.props", ``shapeProps), ("shape.blocks", ``shapeBlocks),
@@ -374,7 +378,7 @@ def leafPayers : List (String × Name) :=
 def leafRefuters : List (String × Name) := []
 
 def expectedLeaves : String :=
-  "leaves=97 paid=53 open=44 refuted=0 scans=9/47 shape=44/49 trace=0/1"
+  "leaves=97 paid=54 open=43 refuted=0 scans=10/47 shape=44/49 trace=0/1"
 
 open Meta in
 run_cmd do
