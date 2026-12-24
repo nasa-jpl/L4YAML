@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 public import Tests.Guards.Proofs.OwedAliasBridges
 public import Tests.Guards.Proofs.OwedHereAlias
+public import L4YAML.Proofs.Scanner.KeySlot
 
 /-!
 # The alias step outside flow with no property in front (item 910)
@@ -17,7 +18,8 @@ public import Tests.Guards.Proofs.OwedHereAlias
   disjunct stands in for a lemma the tree lacks; on the rows (`P910` D) it never holds alone;
 * `alias_allowed`: with the cursor relation in front, a simple key is allowed at the preprocessed state;
 * `alias_step`: the step's own facts (`hf'`, `hp'`, `hpk'`, `ha`, `hE`);
-* `cursor_alias_block`: the assembly, on the single premise `ColonAtIndent s`, which is swept and not proved.
+* `cursor_alias_block`: the assembly, on the single premise `ColonAtIndent s`; `cursor_alias_block_of_prefix`
+  discharges it by `KeySlot.colonAtIndent_of_prefix`.
 
 The leaf also quantifies over flow states and over states with a property in front; neither is covered here.
 -/
@@ -410,5 +412,14 @@ lemma cursor_alias_block {i : String} {s p s' : ScannerState} (path : ScanPrefix
   · intro u e r col _ _
     rw [hpc]
     exact alias_key_saved hpre hpf (alias_allowed path hf hp hC hpre (star_no_directive h hpre hc)) hc
+
+/-- **The same with no premise**: `ColonAtIndent s` is the library's `colonAtIndent_of_prefix`, from the saved
+key's slot (`kept_along`) and `LiveKeyTop` along the scan.  Still not `Leaf .here .alias`: flow states and states
+with a property in front are not covered. -/
+lemma cursor_alias_block_of_prefix {i : String} {s p s' : ScannerState} (path : ScanPrefix i s)
+    (hf : s.flowLevel = 0) (hp : (propsOf s).isEmpty = true) (hC : Cursor i s)
+    (h : scanNextToken s = .ok (some s')) (hpre : scanNextToken_preprocess s = .ok (some (p, '*')))
+    (hc : scanNextToken_dispatchContent (adOf p) '*' = .ok s') : Cursor i s' :=
+  cursor_alias_block path hf hp hC (L4YAML.Proofs.KeySlot.colonAtIndent_of_prefix path) h hpre hc
 
 end L4YAML.Tests.Guards.OwedStepFacts
