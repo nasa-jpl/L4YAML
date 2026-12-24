@@ -55986,6 +55986,62 @@ def h1 : Bool := hereOnly.all fun (k, i) => (match scan i with | .error e => e.c
 /-- the same characters inside another production: scanned, so the leaf reads the cursor and not the characters -/
 def h2 : Bool := ["'\\q'", "\\q", "#\\q", "a@b", "'@a'", "a | b", "'... a'", "a&", "a!<>", "|\n \\q @a & !<>"].all fun i => (scan i).isOk && (parseYaml i).isOk
 end P895
+
+/-! ## P900: the `start` leaves of the seven content arms, by what the step stands behind (item 900) -/
+namespace P900
+open L4YAML L4YAML.Scanner L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedStepSplit
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (levelsOf)
+open L4YAML.Tests.Guards.PositionalStepFacts (width)
+def push : List Arm := [.anchor, .alias, .tag, .blockScalar, .doubleQuoted, .singleQuoted, .plain]
+/-- a leading byte-order mark and one not at the start, CRLF, multi-byte characters, stacked properties, a node behind a
+finished node (on the next line, deeper, behind blank and comment lines, behind a block scalar, in flow), empty and nested -/
+def extra : List String := ["\uFEFFa", "\uFEFF&a b", "\uFEFF&a !t b: c", "\uFEFF- !t\n  &a b", "\uFEFF# c\n&a\n!t b", "a: \uFEFFb", "- a\n- \uFEFF&a b",
+  "--- \uFEFF!t b", "a: b\r\nc: d", "- &a x\r\n- !t y\r\n", "&a\r\n!t\r\nb", "k: |\r\n x\r\nj: y", "é: ü\nñ: &a ö", "- \"日本\"\n- '語'\n- &é !ü ö",
+  "[é, &a ü]\nñ: ö", "&a !t b", "!t &a b", "- &a !t\n  b", "&a\n!t\nb", "k: &a\n  !t\n  b", "[&a !t b, !t &a c]", "{&a !t b: !t &a c}",
+  "&a !t [b]", "&a !t |\n b", "&a !t \"b\"", "&a !t 'b'", "- &a b\n- &b !t *a", "a: 1\nb: 2", "a:\n  b: 1\n  c: 2", "a:\n  b: 1\n\n  # c\n  c: 2",
+  "k: |\n x\nj: y", "k: |\n x\n# c\nj: y", "a: 1\n\n# c\nb: 2", "a: \"1\"\n\"b\": 2", "a: '1'\n'b': 2", "a: 1\n&x b: 2", "a: 1\n!t b: 2",
+  "a: 1\nb: |\n 2", "a: &x 1\nb: *x", "a: [1]\nb: 2", "a: {b: 1}\nc: 2", "[a]\nb", "[a] b", "\"a\" \"b\"", "{\"a\"\n b}", "a\nb", "a #c\nb",
+  "", "[]", "[[], [[]]]", "{a: {b: {c: d}}}", "- - - a\n    - b\n  - c\n- d", "? a\n: b\n? c\n: d", "%FOO x\n%BAR\n---\na", "...\n%YAML 1.2\n---\n&a b"]
+/-- item 894's rows (each arm first, in the middle and last; item 874's three inputs; the directive forms; the flow `?` families) and `extra` -/
+def rows : List String := P894.rows ++ extra
+def steps : List (String × ScannerState × ScannerState) := rows.flatMap fun i => (P855.steps i).1.map fun st => (i, st)
+/-- what the state in front of a step stands behind, by its last real token: 0 a property, 1 an indicator, a marker or an open
+bracket, 2 the stream's start, 3 a finished node -/
+def cls (s : ScannerState) : Nat :=
+  match (realToks s).head? with
+  | some l => if l.val.isNodeProperty then 0 else if finished l.val then 3 else if l.val == .streamStart then 2
+    else if (width l.val).isSome then 1 else 4
+  | none => 4
+/-- the fields the cursor relation reads, the saved key apart -/
+def view (a b : ScannerState) : Bool := a.tokens == b.tokens && a.offset == b.offset && a.col == b.col &&
+  levelsOf a == levelsOf b && a.flowLevel == b.flowLevel && a.flowStack == b.flowStack
+def at' (k : Nat) : List (String × ScannerState × ScannerState) := steps.filter fun (_, s, _) => (armOf s).any push.contains && cls s == k
+/-- behind a property: the start is the start the state in front already had, no key saved at either -/
+def gA : Bool := (at' 0).all fun (i, s, s') => match rewind i s, rewind i s' with
+  | some r, some r' => view r r' && !r.simpleKey.possible && !r'.simpleKey.possible
+  | _, _ => false
+/-- behind an indicator, a marker or an open bracket: the start is the state in front, no key saved; that state's last token
+is the indicator, its park is not a finished node and no property is in front of it -/
+def gB : Bool := (at' 1).all fun (i, s, s') => (rewind i s').any fun r' => view r' s && !r'.simpleKey.possible &&
+  parkOf s != .finished && (propsOf s).isEmpty && s.tokens.back?.map isReal == some true
+/-- at every state: behind a last token with a width the cursor is the token's offset plus the width -/
+def gI : Bool := rows.all fun i => (P868.states i).all fun s => (s.tokens.back?.bind fun t =>
+  (width t.val).map fun w => s.offset == t.pos.offset + w).getD true
+/-- per arm, the steps behind each of the four -/
+def table : List (List Nat) := push.map fun a => (List.range 5).map fun k => ((at' k).filter fun (_, s, _) => armOf s == some a).length
+/-- per class: the steps, and those whose start has the offset of a state of the scan -/
+def ho : List (Nat × Nat) := (List.range 4).map fun k => ((at' k).length,
+  ((at' k).filter fun (i, _, s') => (rewind i s').any fun s₀ => (P868.states i).any (·.offset == s₀.offset)).length)
+/-- where no state of the scan has the start's offset: byte 0 in front of a leading mark, or the first column of a line -/
+def gC : Bool := (List.range 4).all fun k => (at' k).all fun (i, _, s') => (rewind i s').any fun s₀ =>
+  (P868.states i).any (·.offset == s₀.offset) || (k != 1 && ((i.toList.head? == some '\uFEFF' && s₀.offset == 0) ||
+    (s₀.col == 0 && (charBefore i s₀.offset).any fun c => c == '\n' || c == '\r')))
+/-- 626 inputs, 3515 steps; no content step stands behind anything else -/
+def counts : Bool := (rows.length, steps.length, (at' 4).length) == (626, 3515, 0)
+/-- anchor, alias, tag, block scalar, double quoted, single quoted, plain × property, indicator, stream start, finished node -/
+def g1 : Bool := table == [[8, 109, 31, 6, 0], [0, 15, 0, 0, 0], [42, 50, 9, 3, 0], [2, 14, 2, 0, 0], [2, 54, 3, 2, 0], [2, 23, 3, 2, 0],
+  [126, 778, 129, 50, 0]]
+end P900
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
@@ -56068,6 +56124,12 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P895 H1 `HereStop`'s eleven constructors: refused with it, no member" P895.h1
   check state "P895 H2 their characters inside another production: scanned and parsed" P895.h2
   check state "P895 F3 every concatenation of ≤ 3 words of the two alphabets: the same" P895.f3
+  check state "P900 G1 626 inputs, 3515 steps: each of the seven content arms behind a property, an indicator, the stream's start and a finished node, by count" (P900.counts && P900.g1)
+  check state "P900 G2 behind a property the start is the one the state in front already had, no key saved at either" P900.gA
+  check state "P900 G3 behind an indicator, a marker or an open bracket the start is the state in front, no key saved; its park is no finished node, no property in front" P900.gB
+  check state "P900 G4 at every state behind a last token with a width the cursor is the token's offset plus the width" P900.gI
+  check state "P900 G5 the start's offset is a scan state's at all 1043 steps behind an indicator; not at 18 of 182 behind a property, 14 of 177 behind the stream's start, 49 of 63 behind a finished node" (P900.ho == [(182, 164), (1043, 1043), (177, 163), (63, 14)])
+  check state "P900 G6 each of those 81 is byte 0 in front of a leading mark or the first column of a line" P900.gC
   check state "P877 G1 each of the four arms fires and leaves the replayed stack, depths 0 to 3" P877.g1
   check state "P877 G2 the arms off the scan: a close at level 0 and a mismatched close keep the replay" P877.g2
   check state "P877 G3 the bare step is false off the scan: a saved key whose second slot is the `[` loses the open at `:`; `FlowInv` refuses that state" P877.g3
