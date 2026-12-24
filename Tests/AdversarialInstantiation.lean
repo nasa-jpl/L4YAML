@@ -58246,6 +58246,79 @@ open P904 in -- at every state of the sweep's walks a pending directive stands i
 open P904 in -- 52,650 inputs: the refusals with 9, 10, 12, 13, 15, 37, 38, and none outside its window
 #guard sweep.length == 52650 && tally sweep [9, 10, 12, 13, 15, 37, 38] window == ([14022, 882, 3510, 17896, 585, 1776, 4188], 0)
 
+namespace P902
+/-- the alias steps of a scan, the refused one included: (the dispatch succeeds, the scanner's guard
+`lastTokenIsNodeProperty` at the dispatched state, `PropLast` at the step's source, in flow, the
+characters the step consumed) -/
+def aliasSteps (i : String) : List (Bool × Bool × Bool × Bool × String) :=
+  (P893.walk i).filterMap fun s =>
+    match scanNextToken_preprocess s with
+    | .ok (some (p, '*')) =>
+      let q := P146.ad p
+      match scanNextToken_dispatchContent q '*' with
+      | .ok t => some (true, lastTokenIsNodeProperty q, P278.propB s, s.flowLevel != 0,
+          String.ofList ((i.toList.drop q.offset).take (t.offset - q.offset)))
+      | .error _ => some (false, lastTokenIsNodeProperty q, P278.propB s, s.flowLevel != 0, "")
+    | _ => none
+/-- (parses, the alias steps) -/
+def row (i : String) : Bool × List (Bool × Bool × Bool × Bool × String) := (P737.parses i, aliasSteps i)
+/-- prefixes defining two anchor names: at a level, in a value, in a nested mapping, behind `-`, in a flow key -/
+def prefixes : List String :=
+  ["&a a: &b b\n", "&a a:\n  &b b: c\n  ", "- &a a\n- &b b\n- ", "&a [&b b]: c\n", "&a a: b\n&b c:\n  "]
+def pop (n : Nat) : List String :=
+  (P893.upTo ['*', 'a', 'b', ':', ' ', '\n', '&', '!', '['] n).flatMap fun r => prefixes.map (· ++ r)
+/-- over a population: (strings, accepted, alias steps dispatched, of them with the guard up, with `PropLast`,
+refused alias steps with the guard up) -/
+def tally (is : List String) : Nat × Nat × Nat × Nat × Nat × Nat :=
+  is.foldl (fun a i =>
+    let st := aliasSteps i
+    let ok := st.filter (·.1)
+    (a.1 + 1, a.2.1 + (if P737.parses i then 1 else 0), a.2.2.1 + ok.length,
+      a.2.2.2.1 + (ok.filter (·.2.1)).length, a.2.2.2.2.1 + (ok.filter (·.2.2.1)).length,
+      a.2.2.2.2.2 + (st.filter fun x => !x.1 && x.2.1).length)) (0, 0, 0, 0, 0, 0)
+end P902
+
+-- item 902, before the alias key's producer: (parses, the alias steps: dispatched, the scanner's guard up,
+-- `PropLast` at the source, in flow, what the step consumed).  Empty; an alias with no anchor; the alias key
+-- at a level, with two names, twice, nested
+#guard ["", "*a", "*a : b", "&a a: b\n*a : c", "&a a: &b b\n*b : *a", "&a a: &b b\n*a : c\n*b : d",
+  "&a a:\n  &b b: c\n  *a : *b"].map P902.row ==
+  [(true, []), (false, [(false, false, false, false, "")]), (false, [(false, false, false, false, "")]),
+   (true, [(true, false, false, false, "*a")]),
+   (true, [(true, false, false, false, "*b"), (true, false, false, false, "*a")]),
+   (true, [(true, false, false, false, "*a"), (true, false, false, false, "*b")]),
+   (true, [(true, false, false, false, "*a"), (true, false, false, false, "*b")])]
+-- "an alias dispatched has no property as the last token" is FALSE: behind a property of an earlier line the
+-- alias key is accepted (`&x` and its `!t` twin, in a value's block, on the value's line, behind `?`); the
+-- scanner's guard reads the current line and is down there
+#guard ["&a a: b\nc:\n  &x\n  *a : d", "&a a: b\nc: &x\n  *a : d", "&a a: b\n? &x\n  *a : d",
+  "&a a: b\nc:\n  !t\n  *a : d", "&a a: b\nc: !t\n  *a : d", "&a a: b\n? !t\n  *a : d"].all fun i =>
+  P902.row i == (true, [(true, false, true, false, "*a")])
+-- the refused twins: on the property's line the alias dispatch refuses, the guard up (`&x *a`, `!t *a`, in
+-- flow across a break too); at a level's column the dispatch succeeds and §9.2's dangling check refuses later
+#guard ["&a a: b\n&x *a : c", "&a a: b\n!t *a : c", "&x *a : c", "&a a: b\n[&x *a]", "&a a: b\n[!t\n*a]",
+  "&a a: b\n&x\n*a : c", "&a a: b\n!t\n*a : c"].map P902.row ==
+  [(false, [(false, true, true, false, "")]), (false, [(false, true, true, false, "")]),
+   (false, [(false, true, true, false, "")]), (false, [(false, true, true, true, "")]),
+   (false, [(false, true, true, true, "")]), (false, [(true, false, true, false, "*a")]),
+   (false, [(true, false, true, false, "*a")])]
+-- behind a tag-less property-free park (a value's block, an explicit `:`, `?`, a nested `-`), inside `[ ]`
+-- (a pair's key, the collection a key, the second entry), and what is no key: no `:`, the name eating it,
+-- an undelimited name
+#guard ["&a a: b\nc:\n  *a : d", "&a a: b\n?\n: *a : d", "&a a: b\n? *a\n: c", "&a a: b\n- *a : d", "&a a: b\n- - *a : c",
+  "&a a: b\n[*a : c]", "&a a: b\n[*a]: c", "&a a: b\n[*a, *a : c]", "&a a: b\n*a", "&a a: b\n*a\n", "&a a: b\n*a:",
+  "&a a: b\n*a :", "&a a: b\n*a[b]"].map P902.row ==
+  [(true, [(true, false, false, false, "*a")]), (true, [(true, false, false, false, "*a")]),
+   (true, [(true, false, false, false, "*a")]), (false, []), (false, []),
+   (false, [(true, false, false, true, "*a")]), (true, [(true, false, false, true, "*a")]),
+   (false, [(true, false, false, true, "*a"), (true, false, false, true, "*a")]),
+   (false, [(true, false, false, false, "*a")]), (false, [(true, false, false, false, "*a")]),
+   (false, [(false, false, false, false, "")]), (true, [(true, false, false, false, "*a")]),
+   (false, [(false, false, false, false, "")])]
+-- 36,905 strings behind two anchor names (9,946 accepted): 336 alias steps dispatched, the scanner's guard up
+-- at none, `PropLast` at 2 of them; 132 refused alias steps have the guard up.  A search, not a proof.
+#guard P902.tally (P902.pop 4) == (36905, 9946, 336, 0, 2, 132)
+
 end Tests.AdversarialInstantiation
 
 end Blanket
