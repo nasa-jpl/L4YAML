@@ -68870,3 +68870,55 @@ Row W says the wider form is **not exercised** by these strings: the two forms s
 **Not said above, added at review.**  The row "`P914`: none left" speaks of stops right of the level only.  This item's own population holds a class of stops AT OR LEFT of the level that the entry did not report: `P914.hist (P917.pop 3)` reads `left: no-real-prev` at 41 steps of accepted inputs and 24 of refused ones (`a: &x⏎  !t⏎b: c` — content behind a property run that crossed a line, then a dedent; `ContentStayResidue`'s `¬ RealPrev s_prep ∧ ¬ CrossedProp s_prep`).  Neither definition moved in this item, so the class is not caused by it; item 912's "no stop at or left of the level" was a miss of its population.  Not pinned here; item 918 states and pins it.  `SideContentRest` is therefore still false-shaped at accepted inputs after this item.
 
 **NEXT — item 918: a skeleton build of `sideContentRest`**, pricing R1–R4: errors by class, and what `sideOpenRest`'s machinery (`park_kind_of_prefix`, `slotGate_of_prefix`) carries to each; a report, no refusal class proved.
+
+### Item 918 (2026-12-24)
+
+**`SideContentRest` PRICED as a skeleton, no proof: the side is ten classes of step (`P918.sides_of_classes`), a reduction whose hypotheses are NOT all true: three of the ten are false at accepted inputs, `noRealPrev` (left of the level behind a property run that crossed a line, `a: &x⏎  !t⏎b: c`), `alias` (`a: &x⏎  !t⏎  *x : c`) and `full` (`a: &x⏎  !t⏎  &y b: c`); the side is still false there.  Seven are reached by no row.  Tests only; `TraceSidesCensus` 25 / 19 / 6 unmoved.**
+
+**The mandate.**  Item 917's NEXT, quoted: "item 918: a skeleton build of `sideContentRest`, pricing R1–R4: errors by class, and what `sideOpenRest`'s machinery (`park_kind_of_prefix`, `slotGate_of_prefix`) carries to each; a report, no refusal class proved."
+
+**Predictions**, written before the skeleton ran.  P1 the skeleton leaves the four groups of item 914 as open goals and nothing else.  P2 every stop left in the populations is at a refused scan (item 917's "no stop is left" at accepted inputs).  P3 `sideOpenRest`'s two facts state at the content step unchanged.
+
+**The skeleton** (`Tests/AdversarialInstantiation/ContentRestSkeleton.lean`).  `intro` and `rcases` on `ContentOwed` leave twelve goals; two close free (`OpenFinished` by `NodeLast` against `¬ NodeLast sc`; the run's `col ≤ currentIndent` against the right conjunct).  The ten left are the fields of `P918.Classes`, and `P918.sides_of_classes : Classes input → SideContentRest input` is proved: a reduction, no class proved.
+
+| group | class (`Classes` field) | steps in the populations |
+|---|---|---|
+| R1 | `stayProp`: `StayProp sc`, right of the level, behind none of the three producers | none |
+| R2 | `underRun`: `OpenUnderRun` | none |
+| R3 | `alias`: `*` behind a run | none in `pop 3`, `P917.pop 3`; **accepted: 99 (`pop2`)** |
+| R3 | `full`: a property or alias behind two properties | refused only: 1,022 (`pop 3`), 135 (`P917.pop 3`); **accepted: 77 (`pop2`)**, refused 2,480 |
+| R3 | `anchor`, `tag`: a second anchor, a second tag | none |
+| R3 | `propUnderRun` | none |
+| R4 | `directives`: the directive flag up | none |
+| R4 | `noRealPrev`: `¬ RealPrev ∧ ¬ CrossedProp` | **accepted: 69 (`pop 3`), 41 (`P917.pop 3`), 602 (`pop2`)**; refused 49, 24, 595 |
+| R4 | `noLevel`: no level at the column | none |
+
+"None" is untested, not shown unreachable: no row reaches the class at any state, accepted or refused.
+
+**The accepted class.**  A content step at or left of the level whose last real token is a property of a run that crossed a line, behind a dedent: `a: &x⏎  !t⏎b: c`, `a: &x⏎  !t⏎b`, `- &x⏎  !t⏎b`, `? &x⏎  !t⏎b: c`, `a:⏎  b: &x⏎    !t⏎  c: d`, `a: &x⏎  !t⏎&y b: c`, `a: &x⏎  !t⏎*x : c`, `a: &x⏎  !t⏎"b": c` parse, and each has one stop, `left: no-real-prev` (`P918.crossed`, pinned).  `a: &x !t⏎b: c`, `a: !t⏎b: c`, `a: &x⏎  !t⏎[b]: c`, `a: &x⏎!t b: c` clear.  The cause by the text: `CrossedProp` holds `runLineCrossPos? s_prep.tokens = none`, false behind a run that crossed a line, and `RealPrev` is false behind a property.  Neither definition moved in item 917.
+
+**The wider population, read after the skeleton** (`P918.pop2`: 11 openers at depth 0–2 behind `:`, `-`, `?`; 14 runs of one to three properties crossing no, one or two lines; 24 landings at each open level's column and right of them; 10,752 strings, 3,594 accepted).  Its stops by class, pinned: `noRealPrev` 602 accepted / 595 refused, `alias` 99 accepted, `full` 77 accepted / 2,480 refused; no other class.  So `alias` and `full` are false at accepted inputs too: the key of the mapping that owns the run, right of the level, as an alias (`a: &x⏎  !t⏎  *x : c`, `a: &x !t⏎  *x : c`) or behind a third property (`a: &x⏎  !t⏎  &y b: c`); six named inputs pinned (`P918.owned`).  The first reading of this entry ("`alias` none, `full` refused only") was of `pop 3` and `P917.pop 3`, which hold no such landing.  Of the eight inputs of `P918.crossed`, `a: &x⏎  !t⏎b` and `- &x⏎  !t⏎b` are accepted by the scanner and the parser and have no trace in the grammar's mirror (`lake exe traceenum`, a search): a disagreement of scanner and grammar, not a step the side owes; the six key landings have one well-formed trace each.
+
+**Corrections.**  Item 912's "no stop at or left of the level in 12,300 strings" and item 914's "every stop left is one class" are of their populations, which hold no run crossing a line before a dedent.  Item 917's population holds the class (41 accepted, 24 refused steps in `P917.pop 3`, pinned here); item 917's entry reads the right of the level only.
+
+**What `sideOpenRest`'s machinery carries.**  `park_kind_of_prefix` and `slotGate_of_prefix` instantiate at the content step's `sc` (both read a scan prefix, no flow level): a typecheck of the hypotheses, no goal closed.  `slotStand_of_underRun` is the candidate for `underRun` (the same `OpenUnderRun`), untried.  Nothing of it reaches R3 (the candidates are the dispatch refusals `propertyRunFull_false_of_anchor_dispatch`, `propertyRunFull_false_of_tag_dispatch`, `propertyRunHasAnchor_false_of_dispatch`, `propertyRunHasTag_false_of_dispatch`) or R4.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| P1 | REFUTED in count | ten goals, not four: R3 is five, R4 three |
+| P2 | REFUTED | `noRealPrev` is at accepted inputs; items 912 and 914's populations lacked the shape |
+| P3 | HELD | as a typecheck only |
+
+P2's refutation is wider than first read: three classes, not one.
+
+**The price.**  No refusal fact pays `noRealPrev`: it needs a producer, as items 911, 912 and 917 were.  Nor `alias` and `full` at the owning mapping's key.  No line count is given for the seven other classes: they have no row, and a class with no row is bought blind.
+
+**What is not shown.**  `pop2`: no flow context around the opener, no tab, no CR, no depth past 2, no run past three properties.  `pop 3`: 19,998 strings, the alphabet of `P914.al` up to length 3 behind 18 prefixes; runs of two properties at most, depth 1 at most, no flow context behind the run, no CR.
+
+**Gates.**  On the base at item 917 (`2fcf0dca`).  `lake build` exit 0, 2967 jobs (2964 before: the new module), 118 lines beginning `warning` (118 before).  No pin moved; no library file touched.  `check-theorem-keyword` (27 sites), `check-import-closure` (306 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..918, 14 gaps declared), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22030 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests`, `check-build-closure` (1165 tracked files), `dead-census -- --check` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms of `P918.sides_of_classes`: `propext`, `Classical.choice`, `Quot.sound`.  25 / 19 / 6 unmoved.
+
+**Declared gaps.**  916, reserved for another branch.
+
+**NEXT — item 922 (919–921 are other branches' or unspent): the scanner's acceptance of a body at an open level's column behind a run that crossed a line (`a: &x⏎  !t⏎b`), PRICED only.**  Rows first (scanner verdict against the mirror's traces, both directions, on a widened population), the candidate fix by its text (`runLineCrossPos?` reading the body's own crossing), which inputs change verdict, one flip; report before any fix.  No refusal class of `P918.Classes` is bought before a row reaches it or a reason it is unreachable is stated; the producers for `noRealPrev`, `alias` and `full` wait for that price.
