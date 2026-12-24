@@ -67749,7 +67749,7 @@ P1 taught: the estimate counted the arm's own token, but a reserved directive ap
 
 **Merged behind item 895.**  Item 895 landed first with three `here` leaves, so on the merged tree `expectedLeaves` reads 48 paid, 24 open (`here=3/18 start=9/18`), by build of the merge; the counts above are this item's own base.
 
-**NEXT —** item 897, the scanner's exact line and column along `ScanPrefix` (`cursorOf input s.offset = (s.line, s.col)`), a library item: with it the 7 content `start` leaves can be taken on their own.  `start × seqEnd` and `start × mapEnd` follow the `here` leaves of item 895.  Number 896 is reserved for another branch.
+**NEXT —** item 897, the scanner's exact line and column along `ScanPrefix` (`cursorOf input s.offset = (s.line, s.col)`), a library item: with it the 7 content `start` leaves can be taken on their own.  (Corrected by item 900: they are not blocked only on the column; the premise that `rewind`'s offset is a scan state's offset is false behind a finished node and behind a leading byte-order mark.)  `start × seqEnd` and `start × mapEnd` follow the `here` leaves of item 895.  Number 896 is reserved for another branch.
 
 ### Item 895 (2026-12-23)
 
@@ -67867,7 +67867,7 @@ Every block `:` outside the explicit value is stamped and no explicit one is; th
 
 | open side | stop kinds left at accepted inputs | where |
 |---|---|---|
-| `key` | none read | — |
+| `key` | none read here; corrected by item 901: the alias key stops (`&a a: b⏎*a : c`), which no population of this item could take | an alias key behind a defined anchor |
 | `aheadRest` | none read | — |
 | `closeKeyRest` | none read | — |
 | `colonRest` | `colon: self-saved behind a separator` ("STOP behind no node") | `?⏎ :`, `? ⏎ :`, `?⏎- :`; behind `? ?⏎  : ` 98 strings (`? ?⏎  : - :`) |
@@ -67918,6 +67918,85 @@ Recommended order, one item each: (1) `key`, `aheadRest`, `closeKeyRest` — no 
 
 **NEXT — the nine `start` leaves of item 894, on their own branches, spend `cursorOf_of_prefix`.**  Each reads the scanner's column at a `ScanPrefix` state as `(cursorOf input s.offset).2`, which is what `rewind` writes; PRICED per leaf first.  Item 893's NEXT (item 896 and the four dead arms) stands beside it, unchanged.
 
+### Item 898 (2026-12-23)
+
+**The block side PRICED by proof, no leaf paid: the block production read at a content character is PROVED (344 lines against the 500 to 1,000 extrapolated), and the cursor is carried across an alias outside flow under the scanner's facts of the step, which are premises.  The split stays 47 paid, 25 open.**  No library edit: two test modules, a `P898` block, two declared gaps, this log.
+
+**The mandate.**  Item 895's NEXT: "The block side, on the one arm that prices it: `alias` outside flow.  First the shared lemma, the production of each park read at the character landed on, then the leaf's block half; stop at 700 lines.  It fixes the row that sets the width of the band.  Beside it, `scans.15` off `traceOf_marker`, the first `scans` leaf that needs no `Owed`."  The owner's word, relayed, set the order (the shared lemma, `alias`, then `blockEntry` if the stop allows), raised the stop to 1,500 lines, kept the work in the test tree (a part that needs a library lemma stops and reports) and gave `scans.15` to item 899.  Departure: the third part, `blockEntry`, is not started; the cause is below.
+
+**Pins read first.**  `OwedStepSplit.expectedLeaves`: 72 leaves, 47 paid, 0 refuted, 25 open (15 `here`, 10 `start`).  Not moved here.
+
+**Predictions** (before any build of new code).  P1 the shared lemma: 350 to 550 lines of proof, 60 to 90 of rows, in the test tree.  P2 `alias`, block half: 400 to 700 lines of proof, 40 to 60 of rows; the grammar side proved, the scanner side likely short of facts (the cursor's column behind `-` `?` `:`, the saved key, the lexeme's end), in which case the part stops there.  P3 `blockEntry`: 300 to 600, not started unless the first two land under 900.  P4 the pin stays 47 / 25: the `alias` leaf also quantifies over flow states.
+
+**What is proved.**
+- *The block production read at a content character* (`OwedHereBlock.lean`, 344 lines).  A content character (`CP`) is what a flow node or an implicit key starts at: no blank, no break, no `#`, no property, none of `-` `.` `%` `?` `:`.  Where the separations at the cursor end at one, the cursor's derivation reads it in one of three places.  `park_land`: the park's production reads nothing, or lands there on a flow node followed by its comments or on the first implicit key of a block mapping (`Land`); over the seven parks that have a production.  `tails_land`: the open levels' tails read nothing, or a mapping level's next entry starts there with an implicit key at that level's indentation (`TailKey`).  `rest_land`: the rest of the stream does not read it.  Grammar only; no scanner step is read.  `park_land` has two premises on the cursor's column: at least the top level's width plus one behind a `:`, exactly that behind `-`, behind `?` and behind a `?` entry's `:`.
+- *The cursor behind an alias outside flow* (`OwedHereAlias.lean`, 226 lines): `cursor_alias`, off the cursor in front of the step.  The alias is the park's node, and the relation behind it is a finished node with the same tails; or it is the first key of a mapping the park opens, or the next key of an open mapping level, and the relation behind it is the saved key's `:`, its value and that mapping's tail.  The scanner's facts of the step are its premises, listed next.
+
+**What the `alias` leaf still needs, and why part 2 stopped short of paying it.**  Each of these is a fact about the scanner and has no lemma in the tree on this base; proving one is a library lemma, which this item was told not to write.
+1. *The cursor's column behind an indicator* (`park_land`'s two premises).  On this base it is only the statement `CursorFacts.BehindIndicator`.  Item 897's `cursor_of_prefix` (read off `e6a9c3b4`, not built here) gives `(s.line, s.col)` as a function of the consumed prefix.  That is needed and not enough: the premise also needs the indicator's token column to be the top level's width, and that nothing but blanks was consumed behind the indicator.
+2. *The levels across the step.*  `levelsOf` is kept where the park reads the alias, and cut to the key's mapping level where a tail reads it (the preprocess unwinds).  `levels_append` (item 895) is the flow twin, where nothing unwinds.
+3. *The saved key.*  Where the alias is an implicit key, a simple key is saved at its column on its line.
+4. *The park, the properties, the flow level and the surface position behind the alias, and the `?` state of each kept level.*  `scanAnchorOrAlias_trace` gives the token and the surface; the rest is the flow arm's `explicit_append` read outside flow.
+5. *The flow half.*  The leaf quantifies over every state; inside flow the reading is `flowEntry_here`'s, not written here.
+
+In `cursor_alias` facts 2 and 3 are premises indexed by what the grammar reads the alias as (`hN`: under `Land`; `hT`: under a level's indentation in front of the alias; `hK`: under an implicit key followed by `:`).  That is weaker than a premise on the scanner alone, and it is what the `P898` twin can not read directly: its rows read the scanner-side proxies (the levels kept or cut to a mapping level at the alias's column; a `:` token on the line implies the key saved there).  No index over the scan's history is introduced: every premise is on `s`, `s'` and surface positions.
+
+**`blockEntry` not started.**  Its `here` leaf needs fact 1 for the `-` it scans, the production read at `-` (which `CP` excludes, so `park_land` does not serve) and the levels pushed.  With fact 1 a premise it would be a second transport under premises and pay no leaf; the lines were left unspent.
+
+**The measured cost.**
+
+| part | own lines | shared lines | paid | basis |
+|---|---|---|---|---|
+| 1, `park_land` and its productions (`CP`, `Land`, nine lemmas) | | 186 | no leaf; the reading every content arm outside flow starts from | measured |
+| 1, `tails_land` (`TailKey`, `ind_clash`, `mapTail_land`) | | 73 | the same | measured |
+| 1, `rest_land` (`suffixes_land`) | | 47 | the same | measured |
+| 1, header | | 38 | | measured |
+| 1, `P898` CP1, L1 to L4 | 63 | | rule 2, committed before the proof | measured |
+| 2, an alias read off a node and off a key | 37 | | no leaf | measured |
+| 2, `comments_stop`, `done_skip`, `colonVal_clash`, `tails_congr_on` | | 64 | of use to every content arm behind a finished park | measured |
+| 2, `cursor_alias` | 93 | | no leaf: the transport, under facts 1 to 4 | measured |
+| 2, header | 32 | | | measured |
+| 2, `P898` A1 to A4 | 50 | | rule 2, committed before the proof | measured |
+| 3, `blockEntry` | 0 | 0 | not started | |
+
+Proof modules 570 lines, rows 113, two import lines; with this log and the gaps, 768 lines added against the stop of 1,500.
+
+**The 15 open `here` leaves, re-priced.**
+
+| arm | lines left | basis |
+|---|---|---|
+| shared: a block production read at a content character | 0 | MEASURED here: 344 spent |
+| shared: the same read at `-` `?` `:`, at a property, at `\|` `>` | 300 to 600 | EXTRAPOLATED from `park_land` and `tails_land` (259 lines for one class of characters); three classes left, each with fewer landings |
+| shared: the scanner's facts of a step outside flow (1 to 3 above) | 450 to 1,150 | NOT measured; library lemmas; item 897 gives the column of a prefix, `levels_append` (item 895) the levels where nothing unwinds |
+| shared: a flow entry entered at a character, the byte order mark's column | 100 to 200 | EXTRAPOLATED, item 895's row, not touched |
+| `alias` | 150 to 350 | the block half's transport MEASURED here (130 own, 64 shared, spent); left EXTRAPOLATED: the flow half from `flowEntry`'s 220, the step read back from `flowEntry`'s 51, fact 4 from `explicit_append` |
+| `doubleQuoted` / `singleQuoted` / `plain` | 100 to 200 / 60 to 120 / 250 to 500 | EXTRAPOLATED from `alias`'s measured 130: the same transport, the lexeme's end differs; `plain` also membership (item 895) |
+| `anchor` / `tag` | 350 to 700 / 60 to 150 | EXTRAPOLATED, item 895's row; the property's reading is the second shared row |
+| `blockScalar` | 300 to 600 | EXTRAPOLATED, item 895's row |
+| `blockEntry` | 250 to 500 | EXTRAPOLATED, item 895's row; the `-` reading is the second shared row |
+| `key` | 300 to 600 | EXTRAPOLATED, item 895's row |
+| `value` | 600 to 1,300 | EXTRAPOLATED, item 895's row |
+| `directive` | 250 to 500 | EXTRAPOLATED, item 895's row |
+| `seqStart` / `mapStart` | 250 to 450 / 60 to 120 | EXTRAPOLATED, item 895's row (from `flowEntry`, measured there) |
+| `seqEnd` / `mapEnd` | 400 to 900 / 60 to 120 | EXTRAPOLATED, item 895's row |
+
+Sum: 4,290 to 9,060 lines for 15 leaves, against item 895's 4,240 to 8,660.  The band did not narrow.  The row that set its width is measured and came in under its estimate (344 against 500 to 1,000), and the measurement exposed a row item 895 did not price: the scanner's facts of a step outside flow, which no arm outside flow can be paid without.  The only block-side or content rows that are measured are the first and `alias`'s transport; every other is an extrapolation.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | 350 to 550 proof, 60 to 90 rows | 344, 63 | REFUTED by 6 lines on the proof, HELD on the rows: the parks share one reading of `TBlockIndented` |
+| P2 | 400 to 700 proof, 40 to 60 rows; the scanner side short | 226, 50; the scanner side is premises | REFUTED on the lines, because the scanner side is not in them; HELD on the rows and on the stop |
+| P3 | not started unless under 900 | not started, at 685: fact 1 | not scored |
+| P4 | 47 / 25 | 47 / 25 | HELD |
+
+**What is not shown.**  No leaf is paid.  Facts 1 to 5 are not proved; `P898` sweeps Bool twins of 1 to 4 that are not proved against the premises, and reads proxies for `hN`, `hT` and `hK`.  The production read at an indicator, a property or a block scalar's header is not written.  `cursor_of_prefix` was read, not used in a build.  The sweeps ran on this item's base `21e02e8d`, not on a later one.
+
+**Gates.**  On base `21e02e8d` (item 895); items 894, 896, 897 and 899 merged after it and are not in these readings.  `lake build` exit 0, 2915 jobs (2911 on the base, the two new modules), 111 warnings as on the base, none in the new modules.  No pin moved: `OwedStepSplit.expectedLeaves` stays 47 paid, 25 open, since no leaf is paid; the dead census and the closure censuses repeat their pins (the new modules are test modules).  `check-theorem-keyword`, `check-import-closure` (304 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (872 entries, 16 gaps declared: 896 and 897 added; 899 is past this base's last number and cannot be declared here), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure` (1144 tracked files, two of them new here), `census-dashboard -- --check`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `dead-census -- --check`, `run-all-tests`: exit 0.  Adversarial instantiation 65861 / 65861 (65852 on the base, nine `P898` checks); `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms: the 24 lemmas of the two modules, `park_land`, `tails_land`, `rest_land` and `cursor_alias` among them, the standard three; no `native_decide`, no `sorryAx`.  Rule 2 in the history: the `P898` rows of each part are a commit of their own in front of the commit of its proof.
+
+**NEXT — item 901 (899 and 900 are on other branches).**  The scanner's facts of a step outside flow, in the library, cheapest first: the cursor's column behind `-`, `?` and `:` off `cursor_of_prefix` (fact 1), then `levelsOf` across the preprocess unwinding (fact 2), then the saved key (fact 3); each swept by its `P898` twin first.  With them `cursor_alias`'s premises are discharged at the step and the `alias` leaf's block half is paid; its flow half is `flowEntry_here` read at `*`.  Then `blockEntry`, off the production read at `-`.
+
 ### Item 899 (2026-12-23)
 
 **`scans.15` PAID off `traceOf_marker`, with no `Owed` and no step leaf: `IffGapCensus` 52 → 53 of 97 paid, `scans` 8 → 9 of 47.**  No library edit: one new test module (`ScanMarker.lean`, 148 lines), `ScanRaised.lean`'s walk given one parameter, a `P899` block, this log.
@@ -67957,6 +68036,84 @@ P6 taught that `traceOf_marker` and the lemmas under it were already reached fro
 **Gates.**  On base `21e02e8d` (item 895), before items 894 and 897 were merged.  `lake build` exit 0, 2913 jobs, 130 lines with `warning`, as on the base.  Pins moved: `IffGapCensus.expectedLeaves` (paid 52 → 53, open 45 → 44, `scans` 8/47 → 9/47), cause the leaf; `ExplicitRoutePrice.expectedUse` (`FrameLevel` 319/361 → 324/369, `levelsOf` 61/132 → 63/138, `FrameLevel.isSeq` 13/39 → 13/40), cause `IffGapCensus` now imports `OwedHere`, whose declarations that census then counts: a population pin, no proof moved.  `check-closure-log`: gaps 896, 897 and 898 declared beside 894.  Axioms: `member_15`, `scansAt_15`, `docEnd_ok`, `skip_peek`, `stops_comment`, `scan_ok'`, `raised`: `propext`, `Classical.choice`, `Quot.sound`; no `sorryAx`.
 
 **NEXT — item 900.**  The other leaves item 889 leaves to `here` alone, tried the same way before any is given to `Owed`: for each of 1, 4, 5, 6, 7, 37, 40, 44, 45 and 46, count the raise sites on `scan`'s path and say whether the grammar's reading at the site needs the walk; `scan_ok'` takes a second parameter for each one that does not.  Price before proving; item 898 keeps the block side.
+
+### Item 900 (2026-12-23)
+
+**The seven content arms' `start` leaves are NOT blocked only on the column: PRICED, none PAID; the step of `Owed` stays at 48 leaves paid, 24 open.  Two cases of each are proved: the start behind a property (`start_behind_property`) and, given the cursor behind the token, behind an indicator (`start_behind_indicator`).**  The premise that `rewind`'s offset is a scan state's offset is false at 81 of the 1,465 content steps of the instances: behind a finished node and behind the stream's start `rewind` stands where no state of the scan does.  No library edit; `Owed`, `parkOf`, `Leaf` and every existing statement unchanged; `OwedStepSplit.lean` not touched.
+
+**The mandate.**  Item 897's NEXT: "the nine `start` leaves of item 894, on their own branches, spend `cursorOf_of_prefix`."  The owner's word, relayed, narrowed it to the seven content arms (`anchor`, `alias`, `tag`, `blockScalar`, `doubleQuoted`, `singleQuoted`, `plain`), in order: discharge the premise `ho` of `rewind_cursor_of_prefix` or say exactly why it cannot be discharged from scanner state; prove the seven, cheapest first; re-pin.  Departed from at the second step, by the reading below.
+
+**Pins read first.**  `OwedStepSplit.expectedLeaves`: `leaves=72 paid=48 refuted=0 open=24`, `here=3/18 start=9/18`, each content arm `2/4`.
+
+**Predictions** (before the build).  P1 `ho` holds at every content step (item 894's reading: the seven are blocked only on the column).  P2 the price item 894 gave: 3 to 5 lines per leaf on about 560 shared.  P3, written after the instances and before the proof: shared 200 lines (the cursor relation's congruence, `rewind` by its tokens and its byte, a content arm's step), behind a property 25, behind an indicator 85, 330 to 420 in all; no leaf paid.
+
+**The instances first** (`Tests/AdversarialInstantiation.lean`, `P900`, in their own commit before the proof; 626 inputs, 3,515 steps, 1,465 of them at a content arm).  Item 894's rows (each arm first, in the middle and last in a document, a sequence, a mapping and a flow collection; empty and nested; item 874's three inputs; the directive forms; the flow `?` families) and 55 more: a leading byte-order mark and one not at the start, CRLF, multi-byte characters, properties stacked (`&a !t`, on one line and on three), a node behind a finished node (on the next line, deeper, behind blank and comment lines, behind a block scalar, in flow).  Each content step is classed by the last real token in front of it:
+
+| the step stands behind | steps | `rewind`'s offset is a scan state's | where it is not |
+|---|---|---|---|
+| a property | 182 | 164 | 18: the property's own start is one of the two below |
+| an indicator, a marker or an open bracket | 1,043 | 1,043 | |
+| the stream's start | 177 | 163 | 14: byte 0 in front of a leading mark; the seed stands behind the mark |
+| a finished node | 63 | 14 | 49: the first column of the node's line; the scanner passes it inside preprocessing (`z: y⏎k: b`, `a:⏎  b: 1⏎  c: 2`) |
+
+G2: behind a property the start is the one the state in front already had.  G3: behind an indicator it is the state in front, and that state's park is no finished node.  G4: at every state behind a last token with a width, the cursor is the token's offset plus the width.  G6: each of the 81 is byte 0 in front of a leading mark or a line's first column.  By arm (property, indicator, stream start, finished node): `anchor` 8/109/31/6, `alias` 0/15/0/0, `tag` 42/50/9/3, `blockScalar` 2/14/2/0, `doubleQuoted` 2/54/3/2, `singleQuoted` 2/23/3/2, `plain` 126/778/129/50; an alias behind a property, the stream's start or a finished node, and a block scalar behind a finished node, are not reached.
+
+**Why `ho` cannot be discharged.**  Not for want of an index over the scan's history (Rule 8 is not in play): at 81 steps there is no state to name.  Behind a finished node on an earlier line `rewind` returns `t.pos.offset - t.pos.col`, a line start, and the scanner's states stand behind the node in front and behind the new token, never between.  So the column there cannot come from `cursorOf_of_prefix`; and the cursor relation at that start is not the relation at any state `Owed` speaks of.  It has to be derived from `Cursor` at the state behind the finished node by reading the blanks, comments and breaks up to the line start, and refuted where `rewind` returns nothing (`"a" "b"`): the landing work of a `here` leaf, not a column.  `anchor`, `tag`, the quoted and the plain arms have this case by instance; `alias` and `blockScalar` are not reached behind a finished node by the instances, but their leaves range over the same states and no lemma excludes it.  So none is paid.  No instance refutes a leaf; no statement has to change.
+
+**What is proved** (`Tests/Guards/Proofs/OwedStart.lean`, 349 lines, no leaf).
+- *The cursor relation reads six fields and the saved key* (39 lines): `core`, `head_core`, `cursor_of_head`.  `Cursor` at two states with the same tokens, offset, column, indents, flow level and flow stack is one relation when neither saves a key.
+- *`rewind` by its tokens and its byte* (110): `rewind_eq` (`startAt`, `startOff`), `cutAt_append`, `cutAt_all`, `target_push`, `rewind_push`: a step that appends and keeps the target keeps the start.
+- *A content arm's step* (47): `content_step`: tokens that are not real, then one property, scalar or alias; the flow kept.
+- *Behind a property* (25): `start_behind_property`, the leaf's conclusion off `Owed`'s own `start` field at the state in front.  `ho` is not needed: both starts recompute one cursor at one offset.
+- *Behind an indicator* (84): `start_behind_indicator`, off `Owed`'s `here` and `indents` fields and `cursorOf_of_prefix`, with one premise left: the state in front stands at its last token's offset plus the token's width.  This is `ho` where it is true, as a fact of one state and its own last token (`BehindIndicator`'s first conjunct, stated by item 855's `CursorFacts`, not proved).  `head_plain`: behind such a token the head reads no saved key, so the key the state in front may hold (behind `[`) is not in the way.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | `ho` at every content step | false at 81 of 1,465 | REFUTED, by the item's own instances; item 894's G3 had the three cases and did not ask whether the third is a state |
+| P2 | 3 to 5 lines per leaf on 560 shared | not a price of these leaves: the finished-node case is not in it | REFUTED |
+| P3 | shared 200, property 25, indicator 85; 330 to 420 | shared 196, property 25, indicator 84; 349 with the header and the axiom guards | HELD |
+
+**Not shown.**  No `start` leaf.  The start behind a finished node and behind the stream's start (240 of the 1,465 steps).  The premise of `start_behind_indicator`: it needs the byte width of the character each of the eight arms advances over, read back from the step as items 895's `docEnd` and `flowEntry` did, and that a reserved directive's step leaves a placeholder last (the instances have it; no lemma does).  `seqEnd` and `mapEnd` were not in this item.  `OwedStepSplit.lean`'s header still says the nine wait for the column; the file was outside this item's edits.
+
+**Gates.**  On `e6a9c3b4` (item 897's merge), the base this item was cut from; later heads of the base are not merged here.  `lake build` exit 0, 2918 jobs (2916 on the base: the new module and its object), the warning count of the base's build, none from this item's files; `scripts-repin --check`: no moved pin.  **No pin moved**: `OwedStepSplit.expectedLeaves` reads 48 paid, 24 open as before, and `dead-census -- --check` agrees with its pin (no library declaration added or newly reached).  The dashboard's row for the 72 leaves follows the pin (`open` 24); its text said the nine `start` leaves wait for the exact column and now says what they wait for.  Lines added: 62 `P900`, 349 the module, 1 its import, 2 the roster's text, 4 the gaps, 44 this entry: 462 against the stop line of 900.  `check-theorem-keyword` (27 sites), `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (gaps 898 and 899 declared, on other branches), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure` (1144 tracked files), `census-dashboard -- --check`, `dead-census -- --check`, `check-hygiene` (22025 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests`: exit 0.  Adversarial instantiation 65863 / 65863; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axiom census (`#guard_msgs` in the module): `start_behind_property`, `start_behind_indicator`: `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`.
+
+**NEXT —** the start behind a finished node: `Cursor` at the first column of the node's line, from `Cursor` at the state behind the node, by reading the blanks, comments and breaks between (and its refutation where `rewind` returns nothing); PRICED first against the `here` leaves' landing lemmas (`land_skip`), since it is their work.  Beside it, the two smaller pieces: the start at byte 0 in front of a leading mark, and the offset behind an indicator at every scan state, which discharges `start_behind_indicator`'s premise.  With the three, `payment` marks the seven `start` leaves paid by case on the last real token in front of the step.
+
+### Item 901 (2026-12-23)
+
+**The `key` side PRICED, no proof: it stops at accepted inputs, at an alias key (`&a a: b⏎*a : c`), where the fold has no key producer; item 896's "`key`: none read" was its populations' blind spot.  Tests and this log only; `TraceSidesCensus` 25 / 19 / 6 unmoved.**  The price of `SideKey` as stated is the alias key's producer and five scanner refusals, estimated over the 800-line stop; stopped there, before any proof.
+
+**The mandate.**  Assigned by the coordinator after item 896: "the `key` side of the trace — price it as a side first (predictions, P901 adversarial rows before any proof, Rule 2 in commit order this time), then prove it if the price is under 800 library lines; stop and report at 800 or at any side/statement change."  It follows item 896's recommended order ("`key` first").  It is not item 899's NEXT (item 900, the `here` leaves), which is another branch's.
+
+**Predictions.**  P1 is item 896's reading, the premise of the mandate: no `key` stop at any accepted string.  P2, said when the first stop was reported and before the other sides were re-read on the new populations: `aheadRest` and `closeKeyRest`, read clear on the same populations, have the same blind spot and stop somewhere once an anchor is defined.  P3: under 800 library lines.  No other prediction was written before the first scratch reading; the histogram below is a reading, not a scored prediction.
+
+**The blind spot.**  The scanner refuses an alias whose anchor is not defined (`*a : b` does not scan).  `P879.pop` and the populations of items 867, 870, 886 and 896 are strings of at most 5 or 6 characters over alphabets that cannot both define an anchor and use it as a key, so no alias key was ever taken.  `P901.prefixes` defines the anchor `a` at five sites (a mapping level, a value, behind `-`, behind an explicit `:`, behind `?`); `P901.pop n` and `P901.popF n` put them before every string of length < `n` over `a:- ⏎*&?` and `a:*[] ⏎&`.  Later items should read on them as well.
+
+**The reading** (`P901`, guards; searches, not proofs).
+- Instances, 23 rows: the alias key stops once at each prefix's site and at `&a a: b⏎*a :`, `&a a: b⏎*a :⏎ :`, `&a a: b⏎*a : *a`, and one level down (`&a a:⏎  &b b: c⏎  *a : *b`); no stop at the empty input, at an alias that is no key, at an alias in a flow key or inside `[ ]`, at `? *a⏎: c`.  Refused twins: `&a a: b⏎*a : c : d` stops too (the stop is at the first `:`; the refusal is later), the other nine refused rows stop nowhere (no anchor, twice; the name eating the `:`; another name; an alias that is no key; indented; on a value's line; over a break; behind a property).
+- The six sides over 2 × 23,405 strings (12,540 and 6,401 accepted): `key | STOP` at 5 accepted strings in each population, all the alias key; `colonRest | STOP behind no node` at 8 and 6 (`&a a: b⏎? ⏎ :`, item 896's shape); `indicatorRest | STOP` at 18 (`&a a:⏎  &a⏎-`); `aheadRest`, `closeKeyRest`, `contentRest`: none; no stop at a refused string.
+- `indicatorRest`'s stop needs no `?`: `a:⏎  !⏎-` and `a:⏎  &a⏎-` parse and stop (a property alone on a value's line, then `-` at the mapping's column).  Item 896's table located it "behind `?⏎: `" only.
+- The `key` rows by reading (`P901.hist`, three populations).  Where an inherited key's `:` is next, the row is not owed (`clearB`, `compactClearB` or `PropOwed` refuted), but behind an alias.  Every owed row has no such `:`: none next, the key saved at the `:` itself, or the scanner refuses the `:` — the last in refused strings only (`a⏎a:`, `: a:`, `-⏎a:`, `⇥"":`, `: ! :`).  No row behind `|` or `>`: the key's flag is up behind a block scalar, so `SideKey`'s premise fails.
+
+**Why the alias stops, read in the library.**  `keyAt_of_content` returns `KeyOwed` by its `c = '*'` disjunct at its first case split, before any frames lemma; `keyStay_of_frames0`, `keyStayAt_of_frames0` and `keyOnly_of_frames0` each take `c ≠ '*' ∧ c ≠ '|' ∧ c ≠ '>'`.  At an alias key `SideKey` therefore asks for `TKeyFrames0` or `TKeyStay0` behind an alias with nothing in hand.  The statement is not refuted there; what is missing is a producer, which belongs in the fold (and then `KeyOwed` loses `c = '*'`, a statement change).
+
+**The price** (an estimate, no flip and no build; that is item 902).  (a) The alias key's producer: the three frames lemmas without `c ≠ '*'`, estimated 300 to 600 lines.  (b) Off the alias, `SideKey` needs, for each owed class, that no inherited key's `:` step follows, for every input: a node over a break, then `:`; right of the level under `KeyResidue` (`OpenFinished`, column 0, the white run under `CompactGuard`); at or left of the level with no mapping level there; the landing behind a tab; the flag behind `|` and `>`.  Five lemmas, none found in the library under these premises (a grep, not a build), estimated 60 to 150 lines each.  Both stop conditions are met.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | no `key` stop at accepted strings | 5 of 12,540 and 5 of 6,401 | REFUTED: a population reads only the steps the scanner lets it take; an alias needs its anchor |
+| P2 | `aheadRest`, `closeKeyRest` stop on anchored prefixes | none | REFUTED: the blind spot did not hide a stop of theirs in these two populations; `popF` has `[ ]` and no `{ }` or `,` |
+| P3 | under 800 lines | not measured; estimated over | not scored |
+
+**What is not shown.**  That `SideKey` holds at an alias key, or anywhere: nothing is proved.  That the alias is the only stop: 46,810 strings behind five prefixes, one anchor name, no tag, no flow mapping.  The five refusals are read at refused strings of these populations, not stated or instantiated as lemmas.  Item 896's row was corrected in its table.
+
+**Gates.**  No library edit and no pin moved: the item adds `P901` (five definitions, a population and its guards) to `Tests/AdversarialInstantiation.lean`, one `declaredGaps` row (900, another branch's), and this entry.  `lake build` 2918 jobs, exit 0, 115 warnings (the base's count); `adversarialinstantiation` 65862 / 65862; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358; `run-all-tests` exit 0; `check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard`, `check-scripts-lean`, `check-hygiene`, `dead-census -- --check` green.  Axiom census: no declaration of the library touched; the guards are `#guard`s.  Run on base 39409fda.
+
+**NEXT — item 902: the alias key's producer, PRICED by a flip first.**  Drop `c ≠ '*'` from `keyOnly_of_frames0`, `keyStay_of_frames0` and `keyStayAt_of_frames0` in a flip and read what breaks (which arms of the content route, which paid sides); report before building.  Then the producer, narrowing `KeyOwed` by `c = '*'`, stop at 800 library lines.  The five refusals are numbered when item 902 reports; `aheadRest` and `closeKeyRest` are priced as sides after them, on `P901`'s populations and one with `{ }` and `,`.
 
 ### Item 904 (2026-12-23)
 

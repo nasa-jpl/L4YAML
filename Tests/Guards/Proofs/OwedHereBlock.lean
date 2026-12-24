@@ -1,0 +1,344 @@
+/-
+Copyright (c) 2026 California Institute of Technology. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+public import Tests.Guards.Proofs.OwedHereFlow
+
+/-!
+# The block production read at a content character (item 898)
+
+The shared half of the `here` leaves of the content arms outside flow.  The cursor relation is the park's
+production, the open levels' tails and the rest of the stream.  Where the separations at the cursor end at a
+content character (`CP`: a flow node's or an implicit key's first character, no property and none of `-` `.`
+`%` `?` `:`), one of the three reads it:
+
+* `park_land` — the park's production (`Node`) reads nothing, or lands there on a flow node or on the first
+  implicit key of a block mapping (`Land`).  Its two column premises are facts of the scanner's cursor behind an
+  indicator; they are premises here.
+* `tails_land` — the tails read nothing, or a mapping level's next entry starts there with an implicit key
+  (`TailKey`).
+* `rest_land` — the rest of the stream does not read it.
+
+Grammar only: no scanner step is read here.
+-/
+
+@[expose] public section
+
+namespace L4YAML.Tests.Guards.OwedHere
+open L4YAML L4YAML.Surface L4YAML.CharPredicates L4YAML.Scanner
+open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
+open L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (levelsOf mapTail_of_entries)
+open L4YAML.Tests.Guards.OwedStatement
+open L4YAML.Proofs.IndentStackCover (FrameLevel)
+
+/-- A content character: what a flow node or an implicit key starts at; no property, and none of `-` `.` `%` `?`
+`:`, which a marker, a directive or a block indicator may start with. -/
+def CP (ch : Char) (r : List Char) : Prop :=
+  FlowP ch r ∧ ¬ PropP ch r ∧ ch ≠ '\uFEFF' ∧ ch ≠ '-' ∧ ch ≠ '.' ∧ ch ≠ '%' ∧ ch ≠ '?' ∧ ch ≠ ':'
+
+/-- An implicit key at `q`, its `:` and value, and the other entries of the mapping at `q`'s column. -/
+def KeyAt (q b : SurfPos) (e : List Event) : Prop :=
+  ∃ u e₁ e₂, TImplicitKey q u e₁ ∧ e = e₁ ++ e₂ ∧
+    TSeq (Lift (GLit ':')) (TSeq (Val q.col) (TCompactMapTail q.col)) u b e₂
+
+/-- A block production read at the content character its separations end at: a flow node and its comments,
+or the first implicit key of a mapping. -/
+def Land (a b : SurfPos) (e : List Event) : Prop :=
+  (∃ n m₀, TFlowNode n .flowOut (skipSep a) m₀ e ∧ SSLComments m₀ b) ∨ KeyAt (skipSep a) b e
+
+lemma cp_ns {ch : Char} {r : List Char} (h : CP ch r) : NsP ch r := flowP_ns h.1
+
+/-- A mapping entry at a content character starts with an implicit key. -/
+lemma entry_key {k : Nat} {x m : SurfPos} {ev : List Event} (h : TBlockMapEntry k x m ev) (hx : Hd CP x) :
+    ∃ u e₁ e₂, TImplicitKey x u e₁ ∧ ev = e₁ ++ e₂ ∧ TSeq (Lift (GLit ':')) (Val k) u m e₂ := by
+  obtain ⟨ch, r, col, rfl, hcp⟩ := hx
+  cases h with
+  | explicit _ _ _ _ _ _ _ _ _ hl => cases hl; exact absurd rfl hcp.2.2.2.2.2.2.1
+  | explicitEmpty _ _ _ _ _ hl => cases hl; exact absurd rfl hcp.2.2.2.2.2.2.1
+  | implicitKeyNode _ _ s₁ s₂ _ e₁ e₂ hk hl hn =>
+    exact ⟨s₁, e₁, e₂, hk, rfl, TSeq.mk (P := Lift (GLit ':')) (Q := Val k) _ _ _ [] _ ⟨hl, rfl⟩ (TAlt.left _ _ _ hn)⟩
+  | implicitKeyEmpty _ _ s₁ s₂ _ _ hk hl hc =>
+    exact ⟨s₁, ev, [], hk, by simp, TSeq.mk (P := Lift (GLit ':')) (Q := Val k) _ _ _ [] [] ⟨hl, rfl⟩ (TAlt.right _ _ _ ⟨hc, rfl⟩)⟩
+  | emptyKeyNode _ _ _ _ _ hl => cases hl; exact absurd rfl hcp.2.2.2.2.2.2.2
+  | emptyKeyEmpty _ _ _ _ hl => cases hl; exact absurd rfl hcp.2.2.2.2.2.2.2
+
+/-- A mapping's entries behind their indentation at a content character: the first key and the rest as a tail. -/
+lemma entries_key {k : Nat} {s x m : SurfPos} {ev : List Event} (hi : SIndent k s x) (h : TBlockMapEntries k s m ev)
+    (hx : Hd CP x) : ∃ u e₁ e₂, TImplicitKey x u e₁ ∧ ev = e₁ ++ e₂ ∧
+      TSeq (Lift (GLit ':')) (TSeq (Val k) (TCompactMapTail k)) u m e₂ := by
+  cases h with
+  | single _ _ s₁ _ _ hi' he =>
+    cases sindent_det hi hi'
+    obtain ⟨u, e₁, e₂, hk, rfl, hv⟩ := entry_key he hx
+    cases hv; rename_i hc hv
+    refine ⟨u, e₁, _, hk, ?_, TSeq.mk _ _ _ _ _ hc (TSeq.mk _ _ _ _ [] hv (.nil _ _))⟩
+    simp
+  | cons _ _ s₁ s₂ _ ev1 ev2 hi' he hl ht =>
+    cases sindent_det hi hi'
+    obtain ⟨u, e₁, e₂, hk, rfl, hv⟩ := entry_key he hx
+    cases hv; rename_i hc hv
+    refine ⟨u, e₁, _, hk, ?_, TSeq.mk _ _ _ _ _ hc (TSeq.mk _ _ _ _ _ hv (mapTail_of_entries ht hl))⟩
+    simp
+
+/-- **A block node read at a content character.**  Its separations end there, at a flow node or at the first
+implicit key of a block mapping; or it is empty. -/
+lemma node_land {n : Nat} {c : YamlContext} {a b : SurfPos} {e : List Event} (hn : n ≤ a.col)
+    (h : TBlockNode n c a b e) (hq : Hd CP (skipSep a)) : (SSLComments a b ∧ e = []) ∨ Land a b e := by
+  rcases node_shape hn h with hc | ⟨-, m₀, hf, hc⟩ | hb | ⟨-, P, e₁, e₂, hp, -⟩
+  · exact .inl hc
+  · exact .inr (.inl ⟨n, m₀, hf, hc⟩)
+  · rcases hb with ⟨-, hs, -⟩ | ⟨k, s₂, c₂, -, hi, he⟩ | ⟨k, s₂, c₂, -, hi, he⟩
+    · exact (hq.clash (scl_head hs) fun _ _ p q => by rcases q with rfl | rfl <;> simp [CP, FlowP] at p).elim
+    · exact (hq.clash (seq_head_at hi he) fun _ _ p q => p.2.2.2.1 q.1).elim
+    · obtain ⟨u, e₁, e₂, hk, rfl, hv⟩ := entries_key hi he hq
+      have hcol : (skipSep a).col = n + k := by rw [sindent_col hi, c₂]; omega
+      exact .inr (.inr ⟨u, e₁, e₂, hk, rfl, hcol ▸ hv⟩)
+  · exact (hq.clash (props_hd hp) fun _ _ p q => p.2.1 q).elim
+
+/-- **A block-indented production read at a content character**, behind an indicator at column `n`. -/
+lemma indented_land {n : Nat} {c : YamlContext} {a b : SurfPos} {e : List Event} (hcol : a.col = n + 1)
+    (h : TBlockIndented n c a b e) (hq : Hd CP (skipSep a)) : (SSLComments a b ∧ e = []) ∨ Land a b e := by
+  cases h with
+  | compactSeq _ _ m _ s₁ _ _ hi hs =>
+    cases hs; rename_i hl _
+    cases hl
+    rw [sindent_skip hi, skipSep_stop (by simp [SepStop])] at hq
+    obtain ⟨_, _, _, heq, hcp⟩ := hq
+    cases heq; exact absurd rfl hcp.2.2.2.1
+  | compactMap _ _ m _ s₁ _ _ hi hs =>
+    cases hs; rename_i x e₁ e₂ he ht
+    have hs₁ : skipSep a = s₁ := by
+      rw [sindent_skip hi, skipSep_stop (nsP_sepStop ((mapEntry_head he).mono fun _ _ => mapP_ns))]
+    rw [hs₁] at hq
+    obtain ⟨u, k₁, k₂, hk, rfl, hv⟩ := entry_key he hq
+    cases hv; rename_i hc hv
+    have hw : s₁.col = n + 1 + m := by rw [sindent_col hi, hcol]
+    refine .inr (.inr ?_)
+    rw [hs₁]
+    refine ⟨u, k₁, _, hk, ?_, TSeq.mk _ _ _ _ _ hc (TSeq.mk _ _ _ _ _ (hw ▸ hv) (hw ▸ ht))⟩
+    simp
+  | node _ _ _ _ _ hn => exact node_land (by omega) hn hq
+  | empty _ _ _ _ hc => exact .inl ⟨hc, rfl⟩
+
+/-- A block value read at a content character. -/
+lemma val_land {w : Nat} {a b : SurfPos} {e : List Event} (hcol : w + 1 ≤ a.col) (h : Val w a b e)
+    (hq : Hd CP (skipSep a)) : (SSLComments a b ∧ e = []) ∨ Land a b e := by
+  cases h with
+  | left _ _ _ h => exact node_land hcol h hq
+  | right _ _ _ h => exact .inl h
+
+/-- A bare document read at a content character. -/
+lemma bare_land {a b : SurfPos} {e : List Event} (h : TLBareDocument a b e) (hq : Hd CP (skipSep a)) :
+    (SSLComments a b ∧ e = []) ∨ Land a b e := by
+  cases h with
+  | mk _ _ _ hn _ => exact node_land (Nat.zero_le _) hn hq
+
+/-- No explicit or directive document starts where the separations end at a content character. -/
+lemma optAny_land {a b : SurfPos} {e : List Event} (h : TOpt TLAnyDocument a b e) (hq : Hd CP (skipSep a)) :
+    (skipSep b = skipSep a ∧ e = []) ∨ Land a b e := by
+  cases h with
+  | none => exact .inl ⟨rfl, rfl⟩
+  | some _ _ _ h =>
+    cases h with
+    | directive _ _ _ h =>
+      have hd := dirDoc_hd h
+      rw [← pct_dash_stop (hd.mono fun _ _ => Or.inl)] at hd
+      exact (hq.clash hd fun _ _ p q => p.2.2.2.2.2.1 q).elim
+    | explicit _ _ _ h =>
+      have hd := (explicit_hd h).2
+      rw [← pct_dash_stop (hd.mono fun _ _ => Or.inr)] at hd
+      exact (hq.clash hd fun _ _ p q => p.2.2.2.1 q).elim
+    | bare _ _ _ h =>
+      rcases bare_land h hq with ⟨hc, rfl⟩ | hl
+      · exact .inl ⟨(sslComments_skip hc).symm, rfl⟩
+      · exact .inr hl
+
+/-- `Land` from a position with the same separations' end. -/
+lemma Land.of_skip {a a' b : SurfPos} {e : List Event} (hs : skipSep a' = skipSep a) (h : Land a' b e) : Land a b e := by
+  unfold Land at h ⊢; rwa [hs] at h
+
+/-- **The park's production read at a content character**, outside flow with no property in front.  Behind a
+`-`, a `?` or a `?` entry's `:` the cursor is one column past the indicator; behind another `:` it is past the
+mapping's column.  The production reads nothing, or lands on a flow node or a mapping's first key. -/
+lemma park_land {i : String} {s : ScannerState} {a b : SurfPos} {e : List Event} (hp : (propsOf s).isEmpty = true)
+    (h : Node i s a b e) (hq : Hd CP (skipSep a))
+    (hv : parkOf s = .value → explicitKey i s (topWidth s) = false → topWidth s + 1 ≤ a.col)
+    (hi : parkOf s = .blockEntry ∨ parkOf s = .key ∨ (parkOf s = .value ∧ explicitKey i s (topWidth s) = true) →
+      a.col = topWidth s + 1) :
+    (skipSep b = skipSep a ∧ e = []) ∨ Land a b e := by
+  have fromC : ∀ {a b e}, (SSLComments a b ∧ e = []) ∨ Land a b e → (skipSep b = skipSep a ∧ e = []) ∨ Land a b e := by
+    rintro a b e (⟨hc, rfl⟩ | hl)
+    · exact .inl ⟨(sslComments_skip hc).symm, rfl⟩
+    · exact .inr hl
+  cases hpk : parkOf s <;> simp only [Node, hpk] at h
+  · simp only [hp, ↓reduceIte] at h
+    cases h; rename_i a₁ e₁ e₂ hpre hdoc
+    obtain ⟨hpre, rfl⟩ := hpre
+    have hs : skipSep a₁ = skipSep a := by
+      cases hpre with
+      | comments _ _ hc => exact (gstar_slComment_skip hc).symm
+      | bom rest col _ hc =>
+        rw [skipSep_stop (by simp [SepStop])] at hq
+        obtain ⟨_, _, _, heq, hcp⟩ := hq
+        cases heq; exact absurd rfl hcp.2.2.1
+    rcases optAny_land hdoc (hs ▸ hq) with ⟨h1, rfl⟩ | hl
+    · exact .inl ⟨h1.trans hs, rfl⟩
+    · exact .inr (hl.of_skip hs)
+  · rcases body_cases h with hb | hc
+    · exact fromC (bare_land hb hq)
+    · exact fromC (.inl hc)
+  · cases h; rename_i a₁ e₁ e₂ hc h
+    obtain ⟨hc, rfl⟩ := hc
+    cases h; rename_i a₂ e₂ e₃ hc' hdoc
+    obtain ⟨hc', rfl⟩ := hc'
+    have hs : skipSep a₂ = skipSep a := ((sslComments_skip hc).trans (gstar_slComment_skip hc')).symm
+    rcases optAny_land hdoc (hs ▸ hq) with ⟨h1, rfl⟩ | hl
+    · exact .inl ⟨h1.trans hs, rfl⟩
+    · exact .inr (hl.of_skip hs)
+  · cases h; rename_i a₁ e₁ e₂ hc h
+    obtain ⟨hc, rfl⟩ := hc
+    cases h; rename_i a₂ e₂ e₃ hd h
+    cases h; rename_i a₃ e₃ e₄ he _
+    have hs : skipSep a₁ = skipSep a := by
+      rcases hc with hc | hc
+      · exact (gstar_slComment_skip hc).symm
+      · exact (sslComments_skip hc).symm
+    have hd' := dirs_head hd (by cases he.1; exact ⟨_, _, _, rfl, rfl⟩)
+    rw [← pct_dash_stop hd', hs] at hd'
+    exact (hq.clash hd' fun _ _ p q => by
+      rcases q with q | q
+      · exact p.2.2.2.2.2.1 q
+      · exact p.2.2.2.1 q).elim
+  ·
+    split at h
+    · rename_i hx; exact fromC (indented_land (hi (.inr (.inr ⟨hpk, hx⟩))) h hq)
+    · rename_i hx; exact fromC (val_land (hv hpk (by simpa using hx)) h hq)
+  · exact fromC (indented_land (hi (.inl hpk)) h hq)
+  · exact fromC (indented_land (hi (.inr (.inl hpk))) h hq)
+  · exact h.elim
+  · exact h.elim
+
+/-- No `-` or `:` behind an indentation where the separations end at a content character. -/
+lemma ind_clash {n : Nat} {d : Char} {a s₁ s₂ : SurfPos} (hi : SIndent n a s₁) (hl : GLit d s₁ s₂)
+    (hd : d = '-' ∨ d = ':') (hq : Hd CP (skipSep a)) : False := by
+  cases hl
+  rcases hd with rfl | rfl
+  · rw [sindent_skip hi, skipSep_stop (by simp [SepStop])] at hq
+    obtain ⟨_, _, _, heq, hcp⟩ := hq
+    cases heq; exact hcp.2.2.2.1 rfl
+  · rw [sindent_skip hi, skipSep_stop (by simp [SepStop])] at hq
+    obtain ⟨_, _, _, heq, hcp⟩ := hq
+    cases heq; exact hcp.2.2.2.2.2.2.2 rfl
+
+/-- The open levels' tails read at a content character by the mapping level `l`: the levels inside it read
+nothing, its next entry is indented to the character and starts with an implicit key there. -/
+def TailKey (i : String) (s : ScannerState) (ls : List FrameLevel) (a b : SurfPos) (e : List Event) : Prop :=
+  ∃ pre l post a₀ m m' e₁ e₂ e₃, ls = pre ++ l :: post ∧ l.isSeq = false ∧ skipSep a₀ = skipSep a ∧
+    SIndent l.width a₀ (skipSep a) ∧ LaterColonOk (skipSep a) ∧
+    (∃ u k₁ k₂, TImplicitKey (skipSep a) u k₁ ∧ e₁ = k₁ ++ k₂ ∧ TSeq (Lift (GLit ':')) (Val l.width) u m k₂) ∧
+    TCompactMapTail l.width m m' e₂ ∧ Tails i s post m' b e₃ ∧ e = e₁ ++ e₂ ++ e₃
+
+lemma TailKey.cons {i : String} {s : ScannerState} {ls : List FrameLevel} {a b : SurfPos} {e : List Event}
+    (l : FrameLevel) (h : TailKey i s ls a b e) : TailKey i s (l :: ls) a b e := by
+  obtain ⟨pre, l', post, a₀, m, m', e₁, e₂, e₃, rfl, h⟩ := h
+  exact ⟨l :: pre, l', post, a₀, m, m', e₁, e₂, e₃, rfl, h⟩
+
+/-- A mapping level's tail read at a content character: nothing, or its next entry's implicit key. -/
+lemma mapTail_land {w : Nat} {a b : SurfPos} {e : List Event} (h : TCompactMapTail w a b e) (hq : Hd CP (skipSep a)) :
+    (b = a ∧ e = []) ∨ ∃ m e₁ e₂, SIndent w a (skipSep a) ∧ LaterColonOk (skipSep a) ∧
+      (∃ u k₁ k₂, TImplicitKey (skipSep a) u k₁ ∧ e₁ = k₁ ++ k₂ ∧ TSeq (Lift (GLit ':')) (Val w) u m k₂) ∧
+      TCompactMapTail w m b e₂ ∧ e = e₁ ++ e₂ := by
+  cases h with
+  | nil => exact .inl ⟨rfl, rfl⟩
+  | cons _ _ s₁ s₂ _ ev1 ev2 hi hl he ht =>
+    have hs₁ : skipSep a = s₁ := by
+      rw [sindent_skip hi, skipSep_stop (nsP_sepStop ((mapEntry_head he).mono fun _ _ => mapP_ns))]
+    rw [hs₁] at hq ⊢
+    exact .inr ⟨s₂, ev1, ev2, hi, hl, entry_key he hq, ht, rfl⟩
+
+/-- **The open levels' tails read at a content character.**  They read nothing, or a mapping level's next
+entry starts there with an implicit key. -/
+lemma tails_land {i : String} {s : ScannerState} : ∀ (ls : List FrameLevel) {a b : SurfPos} {e : List Event},
+    Tails i s ls a b e → Hd CP (skipSep a) → (b = a ∧ e = []) ∨ TailKey i s ls a b e
+  | [], _, _, _, h, _ => .inl h
+  | l :: ls, a, b, e, h, hq => by
+    cases h; rename_i a₁ e₁ e₂ hl ht
+    have key : ∀ {a' : SurfPos} {e₁ : List Event}, a' = a → TCompactMapTail l.width a' a₁ e₁ → l.isSeq = false →
+        (b = a ∧ e₁ ++ e₂ = []) ∨ TailKey i s (l :: ls) a b (e₁ ++ e₂) := by
+      rintro a' e₁ rfl hm hseq
+      rcases mapTail_land hm hq with ⟨rfl, rfl⟩ | ⟨m, k₁, k₂, hi, hc, hk, hm', rfl⟩
+      · rcases tails_land ls ht hq with ⟨rfl, rfl⟩ | hk
+        · exact .inl ⟨rfl, rfl⟩
+        · exact .inr (by simpa using hk.cons l)
+      · exact .inr ⟨[], l, ls, a', m, a₁, k₁, k₂, e₂, rfl, hseq, rfl, hi, hc, hk, hm', ht, rfl⟩
+    unfold LevelTail at hl
+    split at hl
+    · cases hl with
+      | nil =>
+        rcases tails_land ls ht hq with h | hk
+        · exact .inl (by simpa using h)
+        · exact .inr (by simpa using hk.cons l)
+      | cons _ _ s₁ s₂ _ _ _ _ hi hd => exact (ind_clash hi hd (.inl rfl) hq).elim
+    · rename_i hseq
+      split at hl
+      · cases hl; rename_i a₂ k₁ k₂ ho hm
+        cases ho with
+        | left _ _ _ hh =>
+          obtain ⟨rfl, rfl⟩ := hh
+          simpa using key rfl hm (by simpa using hseq)
+        | right _ _ _ hx =>
+          obtain ⟨x₁, x₂, hi, hd, -⟩ := hx
+          exact (ind_clash hi hd (.inr rfl) hq).elim
+      · exact key rfl hl (by simpa using hseq)
+
+/-- No document suffix where the separations end at a content character. -/
+lemma suffixes_land {a b : SurfPos} {e : List Event} (h : TStar TLDocumentSuffix a b e) (hq : Hd CP (skipSep a)) :
+    b = a ∧ e = [] := by
+  cases h with
+  | nil => exact ⟨rfl, rfl⟩
+  | cons _ _ _ _ _ hs =>
+    have hd := (suffix_hd hs).2
+    have hst : skipSep a = a := by
+      obtain ⟨ch, r, col, rfl, rfl⟩ := hd
+      exact skipSep_stop (by simp [SepStop])
+    rw [hst] at hq
+    exact (hq.clash hd fun _ _ p q => p.2.2.2.2.1 q).elim
+
+/-- **The rest of the stream reads no content character**: behind the open document's node and its levels'
+tails, the separations end at a document marker or at the end. -/
+lemma rest_land {a b : SurfPos} {e : List Event} (h : Rest a b e) (hq : Hd CP (skipSep a)) : skipSep b = skipSep a := by
+  cases h; rename_i a₁ e₁ e₂ hs ht
+  obtain ⟨rfl, -⟩ := suffixes_land hs hq
+  clear hs
+  induction ht with
+  | nil => rfl
+  | cons s₁ s₂ s₃ _ _ hstep _ ih =>
+    have h12 : skipSep s₂ = skipSep s₁ := by
+      cases hstep with
+      | left _ _ _ h =>
+        cases h; rename_i hp _
+        cases hp; rename_i hs _
+        have hd := (suffix_hd hs).2
+        have hst : skipSep s₁ = s₁ := by
+          obtain ⟨ch, r, col, rfl, rfl⟩ := hd
+          exact skipSep_stop (by simp [SepStop])
+        rw [hst] at hq
+        exact (hq.clash hd fun _ _ p q => p.2.2.2.2.1 q).elim
+      | right _ _ _ h =>
+        cases h; rename_i x _ _ hc h
+        cases h; rename_i y _ _ ho hs
+        have hx : skipSep x = skipSep s₁ := (gstar_slComment_skip hc.1).symm
+        have hy : y = x := by
+          cases ho with
+          | none => rfl
+          | some _ _ _ he =>
+            have hd := (explicit_hd he).2
+            rw [← pct_dash_stop (hd.mono fun _ _ => Or.inr), hx] at hd
+            exact (hq.clash hd fun _ _ p q => p.2.2.2.1 q).elim
+        subst hy
+        rw [(suffixes_land hs (hx ▸ hq)).1, hx]
+    rw [ih (h12 ▸ hq), h12]
+
+end L4YAML.Tests.Guards.OwedHere
