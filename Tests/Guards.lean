@@ -289,6 +289,7 @@ import Tests.Guards.Proofs.PositionalStepWalk
 import Tests.Guards.Proofs.PositionalStepAssembly
 import Tests.Guards.Proofs.OwedStepSplit
 import Tests.Guards.Proofs.CursorReplayAgreement
+import Tests.Guards.Proofs.DirectiveReplayAxioms
 import Tests.Guards.Proofs.ParseStops
 import Tests.Guards.Proofs.ContentOnDocStartLineUnraised
 import Tests.Guards.Proofs.TraceSidesCensus
