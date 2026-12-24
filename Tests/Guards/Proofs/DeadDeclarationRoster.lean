@@ -1761,7 +1761,6 @@ L4YAML.Proofs.EmitterScannability.emitPairList_body_recmapbody thm
 L4YAML.Proofs.CommentProperties.stripComments_compose_value_eq thm
 L4YAML.Proofs.EmitterScannability.MapInteriorSeparators_descend thm
 L4YAML.Proofs.RoundTripComposition.roundtrip_typed_int_100 thm
-L4YAML.Proofs.Acceptance.peek_of_corr thm
 L4YAML.Proofs.EmitterScannability.recseqbody_single_window thm
 L4YAML.Proofs.DocumentProduction.directives_end_comments_give_explicit thm
 L4YAML.Proofs.Indexed.EmitterScannability.ParseStream.parseYamlRawIx_emitScalar_value thm
