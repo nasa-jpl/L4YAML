@@ -14,6 +14,7 @@ public import Tests.Guards.Proofs.PositionalStepFacts
 public import Tests.Guards.Proofs.OwedStatement
 public import Tests.Guards.Proofs.OwedStepSplit
 public import L4YAML.Proofs.Scanner.IndentReplay
+public import L4YAML.Proofs.Scanner.AnchorReplay
 public import L4YAML.Proofs.Scanner.DirectiveReplay
 public import Tests.Guards.Proofs.ParseStops
 public import L4YAML.Proofs.Serialization.TokenEvents
@@ -38,6 +39,7 @@ public meta import L4YAML.Parser.Composition
 public meta import L4YAML.Proofs.Serialization.TokenEvents
 public meta import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 public meta import L4YAML.Proofs.Serialization.RefLex
+public meta import L4YAML.Proofs.Scanner.AnchorReplay
 public import L4YAML.Proofs.Serialization.RefLex
 public import L4YAML.Proofs.Serialization.SerializationWellFormed
 public import L4YAML.Proofs.Serialization.TokenEvents
@@ -35317,7 +35319,9 @@ lemma tagDirective (rest : List Char) : TLDirective ⟨dT ++ rest, 0⟩ ⟨rest,
       (.cons _ _ _ (SSWhite.space _ 6) (.nil _))
       (.cons _ _ _ (GChar.mk 'a' _ 7 (by unfold isUriCharProp isWordCharProp; decide)) (.nil _))
       (.withComment _ ⟨rest, 0⟩ _ (.noSep _ _ (.break _ _ (SBBreak.lf _ 8))) (.nil _))
-      ⟨['a'], rfl, by decide⟩, ?_⟩
+      ⟨['a'], rfl, by decide⟩
+      (fun _ hg => by cases hg)
+      (fun _ hg => by cases hg with | mk _ _ _ hp => exact absurd hp (by unfold isUriCharProp isWordCharProp; decide)), ?_⟩
   have e : span ⟨dT ++ rest, 0⟩ ⟨rest, 0⟩ = dT := by
     have h : (dT ++ rest).length - rest.length = dT.length := by simp
     simp only [span, h, List.take_left']
@@ -55570,6 +55574,182 @@ def differ : List String := ["[[]#", "{: a\n:}", "{: []\n:?", "{: a\n:}]", "{: a
 example : differ.map (fun i => (verdict i, verdictIx i)) = [("s34", "s1"), ("s34", "p27"), ("s34", "s1"), ("s34", "s16"), ("s34", "s17"), ("s34", "s24"), ("s34", "s33"), ("s34", "s34"), ("s34", "s34"), ("s34", "s35")] := by
   native_decide
 end P887
+/-! ### Item 890: `%TAG`'s white run and prefix run made maximal in `SLDirective.tag`
+
+Capstone: `parse_iff_grammar` (`scans.9`, `scans.38`).  The statement repaired is the grammar's rule; the
+scanner is not edited, so these readings of both pipelines are the same before and after the edit (pinned at
+this item's first commit, before it).  Membership of each row, before and after, is in the item. -/
+namespace P890
+open P884
+/-- item 889's refused members and their CRLF twin; the empty prefix; two whites then `#`; `#` inside and
+behind a prefix; a tab as the white; CRLF and end-of-input ends; a full prefix; the neighbours -/
+def rows : List String := ["%TAG ! #%\n---", "%TAG ! # a\n---", "%TAG ! #%\r\n---", "%TAG !\n---", "%TAG ! \n---",
+  "%TAG !  #c\n---", "%TAG ! a#b\n---", "%TAG ! a #c\n---", "%TAG !\t#c\n---", "%TAG !\ta\n---", "%TAG ! a\t#c\n---",
+  "%TAG ! #c\r\n---", "%TAG ! #c", "%TAG ! #%", "%TAG ! a", "%TAG !", "%TAG !e! tag:e,2000:\n---", "%TAG ! #%41\n---",
+  "%TAG ! %\n---", "%TAG ! a b\n---", "%TAG ! #c #d\n---", "%TAG !#c\n---", "%TAG !!#\n---"]
+example : rows.map (fun i => (verdict i, verdictIx i)) = [("s38", "s38"), ("s9", "s9"), ("s38", "s38"), ("ok", "ok"),
+    ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"),
+    ("s13", "s13"), ("s38", "s38"), ("s13", "s13"), ("s13", "s13"), ("ok", "ok"), ("ok", "ok"), ("s38", "s38"),
+    ("s9", "s9"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok")] := by
+  native_decide
+
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.EventsOf
+open P265 P265.BarePair P273
+
+/-- `TAG ! #%⏎---` behind the `%` -/
+def tg : List Char := ['T', 'A', 'G', ' ', '!', ' ', '#', '%', '\n', '-', '-', '-']
+
+/-- No directive reads `%TAG ! #%⏎---`: the white run ends at `#`, the prefix run is `#%`, and `%` opens no
+escape.  Before the two premises the rule took no white, the empty prefix and ` #%` as a comment. -/
+lemma no_directive {t : SurfPos} (h : SLDirective (pct tg) t) : False := by
+  cases h with
+  | tag _ _ s₁ s₂ s₃ s₄ _ _ hw hh hhn h89 hw₂ hu _ he hnw hnu =>
+    have h₁ : s₁ = ⟨['!', ' ', '#', '%', '\n', '-', '-', '-'], 5⟩ := by
+      cases hw with
+      | nil => obtain ⟨run, hr, h⟩ := h89; rcases h with rfl | rfl | ⟨w, _, _, rfl⟩ <;> simp at hr
+      | cons _ _ _ h1 h2 =>
+        cases h1; cases h2 with
+        | nil => rfl
+        | cons _ _ _ h1 _ => cases h1
+    subst h₁
+    have h₂ : s₂ = ⟨[' ', '#', '%', '\n', '-', '-', '-'], 6⟩ := by
+      cases hh with
+      | nil => exact (hhn _ (GChar.mk '!' _ _ (Or.inr rfl))).elim
+      | cons _ _ _ h1 h2 =>
+        cases h1; cases h2 with
+        | nil => rfl
+        | cons _ _ _ h1 _ => cases h1 with | mk _ _ _ hp => exact absurd hp (by unfold isWordCharProp; decide)
+    subst h₂
+    have h₃ : s₃ = ⟨['#', '%', '\n', '-', '-', '-'], 7⟩ := by
+      cases hw₂ with
+      | nil => exact (hnw _ (SSWhite.space _ _)).elim
+      | cons _ _ _ h1 h2 =>
+        cases h1; cases h2 with
+        | nil => rfl
+        | cons _ _ _ h1 _ => cases h1
+    subst h₃
+    have hU : ∀ c, c = '#' ∨ c = '%' → isUriCharProp c := by
+      rintro c (rfl | rfl) <;> unfold isUriCharProp isWordCharProp <;> decide
+    have h₄ : s₄ = ⟨['\n', '-', '-', '-'], 9⟩ := by
+      cases hu with
+      | nil => exact (hnu _ (GChar.mk '#' _ _ (hU _ (Or.inl rfl)))).elim
+      | cons _ _ _ h1 h2 =>
+        cases h1; cases h2 with
+        | nil => exact (hnu _ (GChar.mk '%' _ _ (hU _ (Or.inr rfl)))).elim
+        | cons _ _ _ h1 h2 =>
+          cases h1; cases h2 with
+          | nil => rfl
+          | cons _ _ _ h1 _ => cases h1 with | mk _ _ _ hp => exact absurd hp (by unfold isUriCharProp isWordCharProp; decide)
+    subst h₄
+    obtain ⟨run, hr, hok⟩ := he
+    have : run = ['#', '%'] :=
+      List.append_cancel_right (show run ++ ['\n', '-', '-', '-'] = ['#', '%'] ++ ['\n', '-', '-', '-'] from hr.symm)
+    subst this; exact absurd hok (by decide)
+  | reserved _ _ s₀ _ _ hg hn _ hT =>
+    cases hg with
+    | nil => exact hn _ (GChar.mk 'T' _ _ (by unfold isNsChar; decide))
+    | cons _ _ _ h1 hg =>
+      cases h1; cases hg with
+      | nil => exact hn _ (GChar.mk 'A' _ _ (by unfold isNsChar; decide))
+      | cons _ _ _ h1 hg =>
+        cases h1; cases hg with
+        | nil => exact hn _ (GChar.mk 'G' _ _ (by unfold isNsChar; decide))
+        | cons _ _ _ h1 hg =>
+          cases h1; cases hg with
+          | nil => exact hT rfl
+          | cons _ _ _ h1 _ =>
+            cases h1; exact absurd ‹isNsChar ' '› (by unfold isNsChar; decide)
+
+lemma no_doc {t : SurfPos} {ev : List Event} (h : TOpt TLAnyDocument (pct tg) t ev) : t = pct tg := by
+  cases h with
+  | none => rfl
+  | some =>
+    cases ‹TLAnyDocument _ _ _› with
+    | bare => cases ‹TLBareDocument _ _ _›; exact block (by decide) ‹TBlockNode _ _ _ _ _›
+    | explicit => cases ‹TLExplicitDocument _ _ _›; cases ‹SCDirectivesEnd _ _›
+    | directive =>
+      cases ‹TLDirectiveDocument _ _ _›
+      cases ‹TLDirectiveRun _ _ _› with
+      | plain _ _ _ hp =>
+        obtain ⟨_, _, _, _, _, ⟨hd, _⟩, _⟩ := hp
+        exact (no_directive hd.1).elim
+      | yaml _ _ _ _ _ _ _ h₁ hy _ =>
+        cases h₁ with
+        | nil => exact (no_directive hy.1.1).elim
+        | cons _ _ _ _ _ ho _ => exact (no_directive ho.1.1).elim
+
+lemma stuck {a b : SurfPos} {ev : List Event} (h : StreamX a b ev) (ha : a = pct tg) : b = pct tg := by
+  induction h with
+  | single s s₁ s₂ s' e₁ e₂ hp hdoc hs =>
+    subst ha
+    cases prefix_eq (.percent _) (.cons _ _ _ hp (.nil _))
+    cases no_doc hdoc
+    exact ((tstar_suffix_nil hs (by decide)).1).symm
+  | suffixContinue s s₁ _ _ _ _ _ _ _ _ h0 hs1 _ _ _ ih =>
+    cases ih ha
+    cases hs1 with
+    | mk _ _ _ _ _ h1 _ => exact absurd (suffix_dot h1) (by decide)
+  | implicitContinue s s₁ s₂ s₃ s' e₀ e₁ e₂ h0 hp hdoc hs ih =>
+    cases ih ha
+    cases prefix_eq (.percent _) (.cons _ _ _ (.comments _ _ hp) (.nil _))
+    cases hdoc with
+    | some _ _ _ h => cases h; cases ‹SCDirectivesEnd _ _›
+    | none => exact ((tstar_suffix_nil hs (by decide)).1).symm
+
+/-- Item 889's member refused with 38 is no member: the refuted → 0 move of `IffGapCensus`, proved. -/
+lemma not_member_38 : ¬ ExactSurfaceLanguage "%TAG ! #%\n---" := by
+  rintro ⟨_, _, h⟩
+  cases stuck (.ofStream h) rfl
+
+/-- `%TAG !⏎---`, the empty prefix (`[93]` is non-empty in YAML 1.2.2): a member, and scanned —
+row one of `Blueprint/10-limitations.md`. -/
+lemma emptyPrefix_directive (rest : List Char) :
+    TLDirective ⟨'%' :: 'T' :: 'A' :: 'G' :: ' ' :: '!' :: '\n' :: rest, 0⟩ ⟨rest, 0⟩ [.declareTag "!"] := by
+  refine ⟨SLDirective.tag _ 0 ⟨'!' :: '\n' :: rest, 5⟩ ⟨'\n' :: rest, 6⟩ ⟨'\n' :: rest, 6⟩ ⟨'\n' :: rest, 6⟩ _
+      (fun _ hg => by cases hg with | mk _ _ _ hp => exact absurd hp (by unfold isNsChar; decide))
+      (.cons _ _ _ (SSWhite.space _ 4) (.nil _))
+      (.cons _ _ _ (GChar.mk '!' _ 5 (Or.inr rfl)) (.nil _))
+      (fun _ hg => by cases hg with | mk _ _ _ hp => exact absurd hp (by unfold isWordCharProp; decide))
+      ⟨['!'], rfl, Or.inl rfl⟩
+      (.nil _) (.nil _)
+      (.withComment _ ⟨rest, 0⟩ _ (.noSep _ _ (.break _ _ (SBBreak.lf _ 6))) (.nil _))
+      ⟨[], rfl, by decide⟩
+      (fun _ hg => by cases hg)
+      (fun _ hg => by cases hg with | mk _ _ _ hp => exact absurd hp (by unfold isUriCharProp isWordCharProp; decide)), ?_⟩
+  have e : span ⟨'%' :: 'T' :: 'A' :: 'G' :: ' ' :: '!' :: '\n' :: rest, 0⟩ ⟨rest, 0⟩ =
+      ['%', 'T', 'A', 'G', ' ', '!', '\n'] := by
+    have h : ('%' :: 'T' :: 'A' :: 'G' :: ' ' :: '!' :: '\n' :: rest).length - rest.length = 7 := by simp only [List.length_cons]; omega
+    simp only [span, h, List.take]
+  rw [e]; decide
+
+lemma emptyPrefix_member : ExactSurfaceLanguage "%TAG !\n---" ∧ TraceWellFormed "%TAG !\n---" :=
+  have h : TraceOf "%TAG !\n---" [Event.beginDocument, .declareTag "!"] := ⟨3, by
+    have h := TLYamlStream.single ⟨"%TAG !\n---".toList, 0⟩ _ ⟨[], 3⟩ ⟨[], 3⟩ _ [] (.comments _ _ (.nil _))
+      (.some _ _ _ (.directive _ _ _
+        (TLDirectiveDocument.mk _ ⟨['-', '-', '-'], 0⟩ ⟨[], 3⟩ ⟨[], 3⟩ _ _
+          (.plain _ _ _ (TPlus.mk _ _ _ _ _
+            ⟨emptyPrefix_directive ['-', '-', '-'], fun ⟨_, hr, _⟩ => by simp at hr⟩ (.nil _)))
+          (SCDirectivesEnd.mk [])
+          (TAlt.right _ _ _ (TSeq.mk _ ⟨[], 3⟩ _ [] []
+            ⟨GEps.mk _, rfl⟩ ⟨.withComment _ _ _ (.noSep _ _ (.eof 3)) (.nil _), rfl⟩)))))
+      (.nil _)
+    simpa using h⟩
+  ⟨⟨_, h⟩, fun _ h' => traceOf_det h' h ▸ (checkFrom_correct _ _).1 (by decide)⟩
+example : verdict "%TAG !\n---" = "ok" ∧ verdictIx "%TAG !\n---" = "ok" := by native_decide
+/-- The prefix the scanner stores is the grammar's maximal run: behind two whites `#c` is the prefix, not a
+comment; `a#b` is one prefix; behind `a` and a white `#c` is a comment; a tab is a white. -/
+example : ["%TAG !  #c\n---", "%TAG ! a#b\n---", "%TAG ! a #c\n---", "%TAG !\t#c\n---", "%TAG ! a\t#c\n---",
+    "%TAG ! #c #d\n---", "%TAG !#c\n---", "%TAG !\n---", "%TAG ! \n---", "%TAG !e! tag:e,2000:\n---"].map
+      (fun i => (scannerTagPartition i, mirrorTagPartition i)) =
+    [(some ("!", "#c"), ("!", "#c")), (some ("!", "a#b"), ("!", "a#b")), (some ("!", "a"), ("!", "a")),
+     (some ("!", "#c"), ("!", "#c")), (some ("!", "a"), ("!", "a")), (some ("!", "#c"), ("!", "#c")),
+     (some ("!", "#c"), ("!", "#c")), (some ("!", ""), ("!", "")), (some ("!", ""), ("!", "")),
+     (some ("!e!", "tag:e,2000:"), ("!e!", "tag:e,2000:"))] := by
+  native_decide
+end P890
 
 /-! ## P888: the repaired `parkOf` and `FlowEntry` of `Owed` (item 888); the cursor's twin runs in `scansweep --owed-arms-at` -/
 namespace P888
@@ -55606,7 +55786,7 @@ unrepaired entry -/
 def g4 : Bool := ((P887.adjacency ++ P887.secondValue).filter fun i => (i.drop 1).startsWith "?").all fun i =>
   let o := (P868.states i).map (flowExplicitOpen i)
   o.any id && (((o.dropWhile (!·)).dropWhile id).all (!·))
-/-- item 889's `%TAG` forms (`TagPrefixCommentRefused.neighbours` and its two refused members): behind each
+/-- item 889's `%TAG` forms (the neighbours and the two refused members of `TagPrefixCommentRefused`, a file item 890 removed): behind each
 directive that scans the park is `.directive`; the five the scanner refuses stop at the seed, never parked so -/
 def tags : List String := ["%TAG ! a #%\n---", "%TAG ! a # a\n---", "%TAG !\n---", "%TAG ! #a\n---", "%TAG ! #%41\n---",
   "%TAG ! %\n---", "%TAG ! a b\n---", "%TAG ! #% a\n---", "%TAG ! #%\n---", "%TAG ! # a\n---"]
@@ -57223,6 +57403,91 @@ open P875 in
         | some d => (match d.value with | .mapping _ ps _ _ => some ps.size | _ => none)
         | none => none)
     | .error _ => none) == [some 1, some 1, some 1, some 1, some 1, some 2]
+
+/-! ## P892: the defined anchors are the replay of the tokens (item 892)
+
+Instantiated before the proof.  `rep`: the field is the replay of the tokens; `link`: the replay is
+the anchors the token trace has defined in its current document.  Both at every state of a scan;
+the bare step refuted at a hand-built state whose saved key points at an anchor. -/
+namespace P892
+open L4YAML L4YAML.Scanner L4YAML.Proofs.AnchorReplay
+open L4YAML.Proofs.Serialization.TokenEvents (tokenEvents tok)
+/-- every state of the scan of `i`: the seed and each step's target -/
+def states (i : String) : List ScannerState := Id.run do
+  let mut sc := L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scanSeed i
+  let mut acc : List ScannerState := [sc]
+  for _ in [0:(i.utf8ByteSize + 1) * 4] do
+    match scanNextToken sc with
+    | .ok (some s') => sc := s'; acc := s' :: acc
+    | _ => return acc.reverse
+  return acc.reverse
+def rep (s : ScannerState) : Bool := decide (AnchorReplay s)
+def link (s : ScannerState) : Bool :=
+  anchorReplay s.tokens == eventAnchors (tokenEvents s.tokens)
+/-- the anchors defined at the last state reached -/
+def last (i : String) : List String := ((states i).getLast?.map (·.definedAnchors.toList)).getD []
+/-- no anchor, one, the same name twice, anchor then alias, alias before anchor, flow and block, keys and
+values, across `---` and `...`, an anchor on an empty node, the empty input, directives pending -/
+def own : List String := ["", "a", "&a x", "&a x: &a y", "- &a x\n- &a y", "&a x: *a", "*a", "- *a\n- &a x",
+  "[&a x, *a]", "{&a k: &b v, *a : *b}", "[&a [&b x], *b]", "&a k: v", "k: &a v", "? &a k\n: &b v",
+  "&a x\n--- &b y", "&a x\n---\n*a", "&a x\n...\n&b y", "&a x\n...\n*a", "--- &a x\n...\n--- &a y\n...", "&a",
+  "- &a\n- *a", "&a : &b", "[&a , *a]", "%TAG !e! tag:e,\n--- &a !e!t x\n...\n%TAG !f! tag:f,\n--- &b y",
+  "&a x: y\n&b z: *a", "&a\n- &b x\n- *a", "a: &x\n  b: *x\nc: *x", "&a &b x", "&a !t x", "- &é ü\n- *é"]
+/-- (states, states off the replay, states off the link) -/
+def tally (rows : List String) : Nat × Nat × Nat :=
+  rows.foldl (fun (n, a, b) i => (states i).foldl (fun (n, a, b) s =>
+    (n + 1, a + (if rep s then 0 else 1), b + (if link s then 0 else 1))) (n, a, b)) (0, 0, 0)
+def clean (t : Nat × Nat × Nat) : Bool := t.2.1 == 0 && t.2.2 == 0
+/-- the field itself, read at the last state: append in order, reset at both markers, an alias adds nothing -/
+def g1 : Bool :=
+  last "" == [] && last "a" == [] && last "&a x" == ["a"] && last "&a x: &a y" == ["a", "a"] &&
+  last "&a x: *a" == ["a"] && last "*a" == [] && last "[&a x, &b y]" == ["a", "b"] &&
+  last "&a x\n--- &b y" == ["b"] && last "&a x\n---" == [] && last "&a x\n..." == [] &&
+  last "&a x\n...\n&b y" == ["b"] && last "&a" == ["a"] && last "&a k: &b v" == ["a", "b"]
+/-- the replay is refutable: a name too many, too few, out of order, kept across a marker -/
+def g2 : Bool :=
+  anchorReplay #[] == [] && anchorReplay #[tok (.anchor "a"), tok (.anchor "a")] == ["a", "a"] &&
+  anchorReplay #[tok (.anchor "a"), tok (.alias "a"), tok (.anchor "b")] == ["a", "b"] &&
+  anchorReplay #[tok (.anchor "a"), tok .documentStart] == [] &&
+  anchorReplay #[tok (.anchor "a"), tok .documentEnd, tok (.anchor "b")] == ["b"] &&
+  anchorReplay #[tok (.anchor "a"), tok .placeholder, tok .blockEnd, tok .streamEnd] == ["a"] &&
+  (states "&a x").all (fun s => !rep { s with definedAnchors := s.definedAnchors.push "b" }) &&
+  !rep { (states "&a x").getLast! with definedAnchors := #[] }
+/-- the link on hand-built arrays: pending `%TAG` handles before and after a marker, a tag, an alias -/
+def g3 : Bool :=
+  [#[], #[tok (.anchor "a")], #[tok (.tagDirective "!e!" "p"), tok (.anchor "a")],
+   #[tok (.anchor "a"), tok (.tagDirective "!e!" "p"), tok .documentStart, tok (.anchor "b")],
+   #[tok (.anchor "a"), tok .documentEnd], #[tok (.anchor "a"), tok (.tag "!" "t"), tok (.alias "a")],
+   #[tok (.anchor "a"), tok .documentEnd, tok (.tagDirective "!e!" "p")]].all fun ts =>
+    anchorReplay ts == eventAnchors (tokenEvents ts)
+/-- the bare step, refuted: the first state of `a: b` with an anchor written into the saved key's first
+slot.  The replay holds before the `:` and is lost after it; the slot is no placeholder. -/
+def bare : Bool × Bool × Bool :=
+  match states "a: b" with
+  | _ :: s :: _ =>
+    let k := s.simpleKey.tokenIndex
+    let s₀ := { s with tokens := s.tokens.setIfInBounds k (tok (.anchor "z")), definedAnchors := #["z"] }
+    (s.simpleKey.possible && rep s₀, (s₀.tokens[k]?.map (·.val == .placeholder)).getD true,
+      match scanNextToken s₀ with
+      | .ok (some s') => rep s'
+      | _ => true)
+  | _ => (false, true, true)
+def sweep (n : Nat) (al : List Char) : Nat × Nat × Nat := tally ((List.range n).flatMap (P739.gen al))
+/-- the test-tree consumer: the `*` arm's guard at a state of a scan, read off the trace -/
+lemma alias_guard {i : String} {s : ScannerState}
+    (h : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.ScanPrefix i s) (name : String) :
+    s.definedAnchors.any (· == name) = true ↔ name ∈ eventAnchors (tokenEvents s.tokens) :=
+  alias_guard_iff_trace h name
+/-- the guard's two sides agree at every state, on a name defined, one not, and one from an earlier document -/
+def g4 : Bool := own.all fun i => (states i).all fun s => ["a", "b", "zz"].all fun n =>
+  s.definedAnchors.any (· == n) == (eventAnchors (tokenEvents s.tokens)).contains n
+end P892
+
+#guard P892.clean (P892.tally P892.own) && 100 < (P892.tally P892.own).1
+#guard P892.g1 && P892.g2 && P892.g3 && P892.g4
+#guard P892.bare == (true, false, false)
+#guard P892.clean (P892.sweep 5 ['a', '&', '*', ':', '-', ' ', '\n', '[', ']', ','])
+#guard P892.clean (P892.sweep 5 ['a', '&', '*', '.', '-', ' ', '\n', '?', '{', '}'])
 
 namespace BlockQuestionAliasRegression
 open L4YAML L4YAML.Surface L4YAML.CharPredicates

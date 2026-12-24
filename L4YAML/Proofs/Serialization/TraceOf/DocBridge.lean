@@ -385,7 +385,7 @@ lemma scanTagDirective_trace
       GStar SSWhite s₂ s₃ ∧ GStar (GChar isUriCharProp) s₃ s₄ ∧
       GStar SSWhite s₄ sp_v ∧ DirectiveStop s₄ sp_v ∧ ScannerSurfCorr s' sp_v ∧
       s'.tokens = s_after_ws.tokens.push { pos := startPos, val := .tagDirective handle pfx } ∧
-      UriEscapes s₃.chars s₄.chars := by
+      UriEscapes s₃.chars s₄.chars ∧ GNot SSWhite s₃ ∧ GNot (GChar isUriCharProp) s₄ := by
   unfold scanTagDirective at hok
   simp only [bind, Except.bind] at hok
   obtain ⟨run, sp_hdl, hchars, hacc, hall, hstop, hg, hn, hcorr_hdl⟩ :=
@@ -394,6 +394,10 @@ lemma scanTagDirective_trace
   obtain ⟨sp_ws2, h_ws, hcorr_ws2⟩ := skipWhitespace_corr _ sp_hdl hcorr_hdl
   obtain ⟨sp_pfx, h_pfx, hcorr_pfx⟩ := collectTagPrefixLoop_prod _ sp_ws2 hcorr_ws2 "" _
   obtain ⟨sp_val, h_ws_val, hcorr_val⟩ := skipWhitespace_corr _ sp_pfx hcorr_pfx
+  have h_nw : GNot SSWhite sp_ws2 := gnot_white_of_skipWhitespace hcorr_ws2
+  have h_nu : GNot (GChar isUriCharProp) sp_pfx :=
+    gnot_uri_of_collectTagPrefixLoop (by
+      rw [skipWhitespace_inputEnd', collectTagHandleDirectiveLoop_inputEnd, hend]; exact Nat.le_refl _) hcorr_pfx
   have lift : ∀ (s_v : ScannerState) (sp_v : SurfPos), ScannerSurfCorr s_v sp_v →
       ∀ (startPos : YamlPos) (h t : String),
       ScannerSurfCorr { s_v.emitAt startPos (.tagDirective h t) with directivesPresent := true } sp_v :=
@@ -438,7 +442,7 @@ lemma scanTagDirective_trace
       exact ⟨run, sp_hdl, sp_ws2, sp_pfx, sp_val, _, _, hchars, hacc', hshaped, hall, hstop, hg, hn,
         h_ws, h_pfx, h_ws_val,
         directiveStop_of_validated hcorr_pfx hcorr_val (Or.inr (Or.inr ⟨hpeek, hcol⟩)),
-        lift _ _ hcorr_val _ _ _, htoks _ _ _ hval_toks, h_run⟩
+        lift _ _ hcorr_val _ _ _, htoks _ _ _ hval_toks, h_run, h_nw, h_nu⟩
   · rename_i c _ hpeek
     split at hok
     · exact absurd hok (by simp)
@@ -447,13 +451,13 @@ lemma scanTagDirective_trace
       exact ⟨run, sp_hdl, sp_ws2, sp_pfx, sp_val, _, _, hchars, hacc', hshaped, hall, hstop, hg, hn,
         h_ws, h_pfx, h_ws_val,
         directiveStop_of_validated hcorr_pfx hcorr_val (Or.inr (Or.inl ⟨c, hpeek, by simpa using hlb⟩)),
-        lift _ _ hcorr_val _ _ _, htoks _ _ _ hval_toks, h_run⟩
+        lift _ _ hcorr_val _ _ _, htoks _ _ _ hval_toks, h_run, h_nw, h_nu⟩
   · rename_i hpeek
     have h := Except.ok.inj hok; subst h
     exact ⟨run, sp_hdl, sp_ws2, sp_pfx, sp_val, _, _, hchars, hacc', hshaped, hall, hstop, hg, hn,
       h_ws, h_pfx, h_ws_val,
       directiveStop_of_validated hcorr_pfx hcorr_val (Or.inl hpeek),
-      lift _ _ hcorr_val _ _ _, htoks _ _ _ hval_toks, h_run⟩
+      lift _ _ hcorr_val _ _ _, htoks _ _ _ hval_toks, h_run, h_nw, h_nu⟩
 
 /-- **`%`**: the scanner's directive is `ScannedDirective` on its span, ending at a break or
 EOF, and the tokens it pushes read through `goOut` as nothing emitted and exactly
@@ -535,7 +539,7 @@ lemma scanDirective_trace (sc : ScannerState) (sp : SurfPos)
         · rename_i s_tag h_tag_ok
           have h_eol := Except.ok.inj hok; subst h_eol
           obtain ⟨run, s₂, s₃, s₄, sp_v, handle, pfx, hchars_ws, hhd, hshaped, hrun, hstop2, h_hdl, h_hnot,
-            h_ws2, h_pfx, h_wsv, hstop, hcorr_v, htok, h_esc⟩ :=
+            h_ws2, h_pfx, h_wsv, hstop, hcorr_v, htok, h_esc, h_nw, h_nu⟩ :=
             scanTagDirective_trace _ sp_ws hcorr_ws sc hend_ws _ s_tag h_tag_ok
           obtain ⟨sp', h_skip, hcorr'⟩ := skipToEndOfLine_corr _ sp_v hcorr_v
           obtain ⟨ws, htail, hws⟩ := gstar_sswhite_chars h_ws
@@ -563,7 +567,7 @@ lemma scanDirective_trace (sc : ScannerState) (sp : SurfPos)
                 declaredHandle (span ⟨'%' :: (['T', 'A', 'G'] ++ tail), sc.col⟩ sp'') = some handle :=
               fun sp'' hl => declaredHandle_span_TAG _ sp'' c hc ws' run s₂.chars hsp hws' hrun hstop2
                 handle hhd hshaped hl
-            refine ⟨sp', .tag tail sc.col sp_ws s₂ s₃ s₄ sp' hnot h_ws h_hdl h_hnot (tagHandleRun_of_shaped handle hchars_ws hhd hshaped) h_ws2 h_pfx ⟨sp_v, h_wsv, hstop, h_skip⟩ h_esc,
+            refine ⟨sp', .tag tail sc.col sp_ws s₂ s₃ s₄ sp' hnot h_ws h_hdl h_hnot (tagHandleRun_of_shaped handle hchars_ws hhd hshaped) h_ws2 h_pfx ⟨sp_v, h_wsv, hstop, h_skip⟩ h_esc h_nw h_nu,
               hcorr', skipToEndOfLine_at_break_or_eof_chars _ sp' hcorr',
               [{ pos := sc.currentPos, val := .tagDirective handle pfx }], ?_, ?_, ?_⟩
             · rw [skipToEndOfLine_preserves_tokens, htok, hws_toks]; simp

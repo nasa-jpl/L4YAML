@@ -14,6 +14,7 @@ the history cites; it does not duplicate them.  Task-shaped recipes live in
 | The rules of proof work | [`Blueprint/06-discipline.md`](Blueprint/06-discipline.md) (Rules 1–9) | invent a parallel rule set |
 | What the active campaign is doing *right now* | `DOCS.md` → Row 12 closure log: `lake run docs-nav -- next` and `-- remaining`; how far each census is from its goal: `lake run census-dashboard`, published by CI as the [census dashboard](https://nasa-jpl.github.io/L4YAML/reports/census-dashboard.html) | read DOCS.md top to bottom (45k lines) |
 | Which YAML productions are covered | [`L4YAML/YAML_PRODUCTIONS.md`](L4YAML/YAML_PRODUCTIONS.md) — machine-checked by `Tests/ProductionCoverage.lean` | edit by hand without the check |
+| Where the language deviates from YAML 1.2.2 (grammar and scanner agree, both differ from the spec) | [`Blueprint/10-limitations.md`](Blueprint/10-limitations.md) | repair one while `parse_iff_grammar` is open; list one anywhere else |
 | Vocabulary of the pipeline | [`Blueprint/01-terminology.md`](Blueprint/01-terminology.md); campaign vocabulary in §6 below | |
 | Lessons from closed proof episodes | [`Blueprint/08-init4.md`](Blueprint/08-init4.md) (digest of `Tests/Reflections/*`) | |
 

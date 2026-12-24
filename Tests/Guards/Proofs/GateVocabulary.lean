@@ -162,8 +162,11 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- `StreamBridge.lean` names the library's tab refutation once (not spelled here; `DOCS.md` is not scanned).
 -- 2026-12-23 (item 887): mentions 564 → 565 — one gate name in the docstrings of the `P887` section of
 -- `Tests/AdversarialInstantiation.lean`, the item's only Lean (`DOCS.md` is not scanned; not traced to the name).
+-- 2026-12-23 (item 892): mentions 565 → 566 — one gate name in the docstrings of the new module
+-- `L4YAML/Proofs/Scanner/AnchorReplay.lean` or of the `P892` section of `Tests/AdversarialInstantiation.lean`,
+-- the item's only Lean prose (`DOCS.md` is not scanned; not traced to the name).
 def expectedGateVocab : String :=
-  "names=125 mentions=565 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
+  "names=125 mentions=566 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 
