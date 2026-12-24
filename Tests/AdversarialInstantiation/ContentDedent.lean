@@ -17,12 +17,6 @@ namespace Tests.AdversarialInstantiation.P912
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 
-/-- the last real token of the preprocessed state is no property -/
-def realPrevB (p : ScannerState) : Bool :=
-  match prevRealIdx? p.tokens p.tokens.size with
-  | some i => !p.tokens[i]!.val.isNodeProperty
-  | none => false
-
 /-- (content kind, park, `contentRest` stops, `RealLast` before, real predecessor after the
 preprocess, `CrossedProp`, an open level at the column, levels popped, dangling behind) -/
 def rows (r : String) : List (String × String × Bool × Bool × Bool × Bool × Bool × Bool × Bool) := Id.run do
@@ -39,7 +33,7 @@ def rows (r : String) : List (String × String × Bool × Bool × Bool × Bool �
         if s.flowLevel == 0 && t.flowLevel == 0 && P287.contentArmB s c && !P269.nodeLastB s &&
             decide ((p.col : Int) ≤ p.currentIndent) && !s.allowDirectives then
           out := out ++ [(if c == '&' || c == '!' then "property" else if c == '*' then "alias" else "body",
-            P911.park s, !P287.contentClearB s p c, P287.realLastB s, realPrevB p, P911.crossed p,
+            P911.park s, !P287.contentClearB s p c, P287.realLastB s, P287.realPrevB p, P911.crossed p,
             p.indents.any (fun e => e.column == (p.col : Int)), decide (p.indents.size < s.indents.size),
             (danglingNodePos? t).isSome)]
       | _ => pure ()
