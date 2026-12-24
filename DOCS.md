@@ -69219,7 +69219,7 @@ Item 919's row E tested `Kept s ∧ LiveKeyTop s` at the state BEFORE the step. 
 | **`ColonAtIndent`** | 100 | 100 | 195 |
 | **library total** | 240 | 280, then 315 at the `BlockArm` stop (both counted 30 for the alias lemma, which is test tree) | 380 |
 
-Test tree: `KeySlotStep.lean` +181, `AdversarialInstantiation.lean` +16 (rows A–L), `OwedAliasStep.lean` +12 −1 (the alias lemma, 8 lines, in the 30 priced for it).
+Test tree: `KeySlotStep.lean` +181, `AdversarialInstantiation.lean` +19 (rows A–L in `testKeySlotArms`), `OwedAliasStep.lean` +12 −1 (the alias lemma, 8 lines, in the 30 priced for it).
 
 **Predictions, scored.**
 
