@@ -129,4 +129,100 @@ def bad (s : ScannerState) : List ScannerState :=
 def bare (rs : List String) : List (Nat × Nat) := (List.range 3).map fun n =>
   let ss := (rs.flatMap fun i => (walk i).1.filter (·.simpleKey.possible)).filterMap fun s => (bad s)[n]?
   (ss.length, (ss.filter fun s => match scanNextToken s with | .ok (some t) => !decide (ColonAtIndent t) | _ => false).length)
+
+/-! ### The missing invariant, stated and tested, not proved -/
+
+/-- Strictly in front, by line and column. -/
+def Past (p q : YamlPos) : Prop := p.line < q.line ∨ p.line = q.line ∧ p.col < q.col
+
+/-- What stands behind the two slots reserved for `k`: the token at `k`'s own position, no `?`, then only tokens
+strictly behind it, up to the cursor's line; before that token is there, the cursor itself is at `k`. -/
+def SlotOf (s : ScannerState) (k : SimpleKeyState) : Prop :=
+  match s.tokens.toList.drop (k.tokenIndex + 2) with
+  | [] => s.currentPos = k.pos
+  | t :: ts => t.pos = k.pos ∧ t.val ≠ .key ∧ Past k.pos s.currentPos ∧
+      ∀ u ∈ ts, Past k.pos u.pos ∧ u.pos.line ≤ s.line
+
+/-- The saved key's slot, unless the next preprocessing saves again, and each stacked key's. -/
+def KeySlot (s : ScannerState) : Prop :=
+  (s.simpleKey.possible = true → SlotOf s s.simpleKey ∨ s.simpleKeyAllowed = true ∧ s.inFlow = false) ∧
+    ∀ k ∈ s.simpleKeyStack.toList, k.possible = true → SlotOf s k
+
+instance (p q : YamlPos) : Decidable (Past p q) := by unfold Past; infer_instance
+instance (s : ScannerState) (k : SimpleKeyState) : Decidable (SlotOf s k) := by unfold SlotOf; split <;> infer_instance
+instance (s : ScannerState) : Decidable (KeySlot s) := by unfold KeySlot; infer_instance
+
+/-- (states, with a live key, live keys on the stack, `KeySlot` fails, fails without its second disjunct,
+preprocessed states, `KeySlot` fails there, a saved key's slot fails there) -/
+def slots (rs : List String) : List Nat := Id.run do
+  let mut c : Array Nat := Array.replicate 8 0
+  for i in rs do
+    for s in (walk i).1 do
+      let live := s.simpleKey.possible
+      c := (c.modify 0 (· + 1)).modify 1 (· + live.toNat)
+      c := c.modify 2 (· + (s.simpleKeyStack.toList.filter (·.possible)).length)
+      if !decide (KeySlot s) then c := c.modify 3 (· + 1)
+      if live && !decide (SlotOf s s.simpleKey) then c := c.modify 4 (· + 1)
+      match scanNextToken_preprocess s with
+      | .ok (some (p, _)) =>
+        c := c.modify 5 (· + 1)
+        if !decide (KeySlot p) then c := c.modify 6 (· + 1)
+        if p.simpleKey.possible && !decide (SlotOf p p.simpleKey) then c := c.modify 7 (· + 1)
+      | _ => pure ()
+  return c.toList
+
+/-- hand-built: `bad`'s three; the innermost stacked key's slot moved right; its offset moved; the last token moved to
+the line's start; a level opened right of the saved key -/
+def worse (s : ScannerState) : List ScannerState :=
+  let onTop (f : SimpleKeyState → SimpleKeyState) := { s with simpleKeyStack := s.simpleKeyStack.modify (s.simpleKeyStack.size - 1) f }
+  bad s ++ [onTop fun k => { k with tokenIndex := k.tokenIndex + 1 },
+    onTop fun k => { k with pos := ⟨k.pos.offset + 1, k.pos.line, k.pos.col⟩ },
+    { s with tokens := s.tokens.modify (s.tokens.size - 1) fun t => { t with pos := ⟨t.pos.offset, t.pos.line, 0⟩ } },
+    { s with indents := s.indents.push { column := s.simpleKey.pos.col + 1, isSequence := false }, pendingKeys := s.pendingKeys.push none }]
+
+/-- per perturbation of every state: (`KeySlot` fails, steps from there to a state where it fails; it holds and the
+step loses it, it holds and `ColonAtIndent` fails behind the step) -/
+def bareSlot (rs : List String) : List (List Nat) := (List.range 7).map fun n => Id.run do
+  let mut c : Array Nat := Array.replicate 4 0
+  for i in rs do
+    for s in (walk i).1 do
+      match (worse s)[n]? with
+      | none => pure ()
+      | some b =>
+        let h := decide (KeySlot b)
+        if !h then c := c.modify 0 (· + 1)
+        match scanNextToken b with
+        | .ok (some t) =>
+          if !decide (KeySlot t) then c := c.modify (if h then 2 else 1) (· + 1)
+          if h && !decide (ColonAtIndent t) then c := c.modify 3 (· + 1)
+        | _ => pure ()
+  return c.toList
+
+/-- each content arm right behind the `:` of a `?` entry, alone and as a key -/
+def explicit : List String := ["? a\n: ", "- ? a\n  : ", "? - a\n: ", "? ? a\n  : b\n: ", "? [a]\n:   "].flatMap fun f =>
+  ["&y a", "&y", "*x", "!t a", "|\n    a", ">\n    a", "\"a\"", "'a'", "a", "[a]"].flatMap fun c => ["", "\n", " : v", ": v", ":\n      - v"].map fun e =>
+    "&x x: y\n" ++ (if f.startsWith "-" then "z:\n" else "") ++ f ++ c ++ e
+
+/-- the content arm of a step outside flow -/
+def armOf (c : Char) : Nat := match c with
+  | '&' => 0 | '*' => 1 | '!' => 2 | '|' | '>' => 3 | '"' => 4 | '\'' => 5 | _ => 6
+
+/-- per content arm (`&`, `*`, `!`, block scalar, `"`, `'`, plain): steps right behind a `:` at the top level's
+column, those whose first character starts a key of a mapping on that line, those behind any other `:` -/
+def arms (rs : List String) : List (Nat × Nat × Nat) := Id.run do
+  let mut a : Array (Nat × Nat × Nat) := Array.replicate 7 (0, 0, 0)
+  for i in rs do
+    let ss := (walk i).1
+    let fin := (ss.getLast?.map (·.tokens.toList)).getD []
+    for (s, t) in ss.zip (ss.drop 1) do
+      match colon s, scanNextToken_preprocess s with
+      | some (own, imp, _), .ok (some (p, c)) =>
+        if t.flowLevel == 0 && (scanNextToken_dispatchContent (if p.allowDirectives then
+            { p with allowDirectives := false, directivesPresent := false } else p) c).isOk &&
+            !(c matches ':' | '?' | '-' | '%' | '#' | ',' | ']' | '}') then
+          let key := own && !imp && p.line == s.line && fin.any fun x => x.val == .key && x.pos == p.currentPos
+          a := a.modify (armOf c) fun (x, y, z) => (x + (own && !imp).toNat, y + key.toNat, z + (!(own && !imp)).toNat)
+      | _, _ => pure ()
+  return a.toList
+
 end Tests.AdversarialInstantiation.P915
