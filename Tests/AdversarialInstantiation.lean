@@ -56797,6 +56797,31 @@ def directiveRows : List String := ["%YAML 1.2\n---\na", "%YAML 1.2\n--- a", "%T
   "%YAML 1.2\n--- &x a", "%YAML 1.2\n--- |\n a", "%YAML 1.2\n---\n...\n%YAML 1.2\n---\na", "\uFEFF%YAML 1.2\n---\na", "%YAML 1.2\r\n---\r\na\r\n", "%YAML\t1.2\n---\na",
   "%YAML 1.2 # c\n---\na", "%YAML 1.2\n# c\n---\na", "# c\n%YAML 1.2\n---\na", "%YAML 1.2\n\n---\na", " %YAML 1.2\n---\na", "%YAML 1.3\n---\na", "%YAML 1\n---\na",
   "%TAG !\n---\na", "%\n---\na", "a: %b", "- %YAML 1.2", "[%a]", "%YAML 1.2\n...", "%FOO\n---\na", "%FOO bar baz\n--- a", "a\n...\n%FOO b\n---\nc"]
+/-- (b) the state-only fact as proved (`OwedStepFacts.Armed`'s text): the form above with a pending directive -/
+def armed4B (s : ScannerState) : Bool :=
+  s.flowLevel != 0 || s.simpleKeyAllowed || s.directivesPresent ||
+    (s.tokens.toList.map (·.val)).getLast?.any fun t => t.isNodeProperty || (decide (0 < s.col) && finished t)
+/-- states behind `%YAML`, `%TAG` and reserved directives, with and without `---`, accepted and refused -/
+def pendingRows : List String := ["%YAML 1.2\n---\na", "%YAML 1.2\n--- *x", "%YAML 1.2\n--- a: b", "%YAML 1.2\n---\n*x : b", "%YAML 1.2\n--- &x a\n...\n%YAML 1.2\n--- *x",
+  "%TAG ! tag:x,2000:\n--- !t a", "%TAG !e! tag:x,2000:\n--- !e!t a", "%TAG ! tag:x,2000:\n%TAG !e! tag:y,2000:\n---\na", "%TAG ! tag:x,2000:\n---\n- a",
+  "%FOO bar\n--- a", "%FOO\n---\na", "%FOO bar baz\n---\na: b", "%FOO a\n%BAR b\n---\n[a]", "%YAML 1.2\n%TAG ! tag:x,2000:\n%FOO b\n---\na",
+  "%YAML 1.2", "%YAML 1.2\n", "%YAML 1.2\na", "%YAML 1.2\n*x", "%YAML 1.2\n- a", "%YAML 1.2\na: b", "%YAML 1.2\n[a]", "%YAML 1.2\n&x a", "%YAML 1.2\n!t a",
+  "%YAML 1.2\n'a'", "%YAML 1.2\n|\n a", "%YAML 1.2\n? a", "%YAML 1.2\n...", "%YAML 1.2\n# c", "%YAML 1.2\n\n", "%YAML 1.2\n  a", "%YAML 1.2\n%YAML 1.2\n---\na",
+  "%TAG ! tag:x,2000:", "%TAG ! tag:x,2000:\na", "%TAG ! tag:x,2000:\n*x", "%TAG !\n---\na", "%TAG ! tag:x,2000:\n!t a", "%TAG ! tag:x,2000:\n- a",
+  "%FOO bar", "%FOO bar\na", "%FOO bar\n*x : b", "%FOO bar\n- a", "%FOO bar\n{a: b}", "%\n---\na", "%FOO bar\n...",
+  "a\n...\n%YAML 1.2\n---\nb", "a\n...\n%YAML 1.2\nb", "a\n...\n%TAG ! tag:x,2000:\n*x", "a\n...\n%FOO b\n---\nc", "a\n...\n%FOO b\nc", "--- a\n...\n%YAML 1.2\n--- b",
+  "\uFEFF%YAML 1.2\n---\na", "\uFEFF%YAML 1.2\na", "%YAML 1.2\r\n---\r\na\r\n", "%YAML 1.2\r\na\r\n", "%YAML\t1.2\n---\na", "%YAML 1.2\n\ta", "%YAML 1.2 # c\n---\na",
+  "%YAML 1.2 # c\na", "%YAML 1.2\n# c\n---\na", "%YAML 1.2\n# c\na", "%FOO bar # c\n# d\n*x"]
+/-- (inputs, accepted; states, with a directive pending, at which the directive disjunct alone holds, failures of
+`armed4B`) -/
+def pending (rows : List String) : (Nat × Nat) × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut d := 0; let mut o := 0; let mut x := 0
+  for i in rows do
+    let (st, last) := P855.steps i
+    for s in st.map (·.1) ++ [last] do
+      n := n + 1; d := d + s.directivesPresent.toNat; x := x + (!armed4B s).toNat
+      o := o + (s.directivesPresent && !armedB s).toNat
+  return ((rows.length, (rows.filter fun i => !(Tests.TraceEnum.traces i).isEmpty).length), n, d, o, x)
 /-- an arm's row of `hist` with the corpus's tally -/
 def thin (k : Nat) (rows : List String) : (Nat × Nat × Nat) × List Nat := (tally rows, (hist rows).getD k [])
 /-- `hist sweep`, in dispatch order: (block, lost, flow, lost, property, lost, flow and property, lost, `Owed` off in front) -/
@@ -57120,6 +57145,7 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P910 a `ColonAtIndent` at each of the 85,733 states of the sweep's scans" (P910.colon (P910.sweep ++ P910.sameLine) == (85733, 0))
   check state "P910 b behind a finished node on the alias's line (11 inputs) the scanner refuses before the alias step; at the sweep's 360 alias steps outside flow with no property in front a simple key is allowed at the preprocessed state, and `cursor_alias`'s `hf'`, `hp'`, `hpk'`, `ha`, `hE`, `hK` hold" (P910.tally P910.sameLine == (11, 0, 0) && P910.stepFacts P910.sameLine == (0, 0, 0, 0, [0, 0, 0, 0, 0], 0, 0) && P910.stepFacts P910.sweep == (360, 0, 0, 0, [0, 0, 0, 0, 0], 0, 0))
   check state "P910 b the state-only form at each of the 85,733 states: outside flow a simple key is allowed, or a property is the last token, or the cursor is off a line start behind a finished node's token; with no property in front and no key allowed the park is a finished node" (P910.armed (P910.sweep ++ P910.sameLine) == (85733, 0, 0))
+  check state "P910 D the state-only fact as proved (four disjuncts) behind `%YAML`, `%TAG` and reserved directives, with and without `---`: 61 inputs (23 with a trace), 196 states, 66 with a directive pending, no failure; the directive disjunct alone holds at none of them, nor at any of the sweep's 85,685 states (2 with a directive pending)" (P910.pending P910.pendingRows == ((61, 23), 196, 66, 0, 0) && P910.pending P910.sweep == ((15939, 3553), 85685, 2, 0, 0))
   check state "P910 T directed rows for three thin `here` arms, the leaf's text as in H: a tag (46 inputs, 43 with a trace) hypotheses at 41 + 7 + 2 steps (block, flow, property); a block scalar (40, 34) at 35 + 0 + 3; a directive (40, 30) at 31 + 0 + 0; no conclusion fails, `Owed` in front of every step" (P910.thin 13 P910.tagRows == ((46, 43, 42), [41, 0, 7, 0, 2, 0, 0, 0, 0]) && P910.thin 14 P910.blockScalarRows == ((40, 34, 34), [35, 0, 0, 0, 3, 0, 0, 0, 0]) && P910.thin 2 P910.directiveRows == ((40, 30, 30), [31, 0, 0, 0, 0, 0, 0, 0, 0]))
   check state "P905 S1 inputs that reach each site of `directiveWithoutDocument`, 14 at a `...`, 26 at content, 18 at the end: refused with 13, no trace" P905.s1
   check state "P905 S2 every concatenation of ≤ 4 of 13 words: 9069 refused with 13, at the three sites, none with a trace" (P905.s2 == (332, 4520, 4217, 0))
