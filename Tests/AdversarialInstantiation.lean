@@ -56806,6 +56806,24 @@ def armed (rows : List String) : Nat × Nat × Nat := Id.run do
 def bare : ScannerState := { ScannerState.mk' "*x" with simpleKeyAllowed := false }
 #guard !armedB bare && (match scanNextToken_preprocess bare with
   | .ok (some (p, '*')) => !p.simpleKeyAllowed && p.flowLevel == 0 | _ => false)
+/-- directed rows for three thin arms: a tag, a block scalar, a directive; a value, a key, a sequence entry, in flow, behind
+and in front of an anchor, on the line before its node, empty, nested, refused, BOM, CRLF, tabs, comments -/
+def tagRows : List String := ["!t a", "!!str a", "! a", "!<x> a", "!t", "- !t a", "a: !t b", "!t a: b", "? !t a\n: !u b", "!t\na", "a: !t\n  b",
+  "- !t\n  a", "!t\n- a", "!t\na: b", "[!t a]", "[!t a, !u b]", "{!t a: !u b}", "[!t]", "a: [!t b]", "&x !t a", "!t &x a", "a: &x !t b", "!t !u a",
+  "!t a\n--- !u b", "--- !t a", "a:\n  b: !t c\nd: !u e", "- - !t a", "\uFEFF!t a", "!t a\r\n", "a: !t b\r\nc: !u d\r\n", "!t\ta", "a:\t!t b",
+  "!t a # c", "!t # c\na", "a: !t # c\n  b", "!t 'a'", "!t |\n a", "!t [a]", "!t {a: b}", "!t *x", "!", "!t!u a", "a: !t", "- !t", "[!t", "!t a: !u"]
+def blockScalarRows : List String := ["|\n a", ">\n a", "|", ">", "|\n", "- |\n a", "a: |\n b", "a: >\n b\nc: d", "a: |-\n b\nc: |+\n d\n\n", "? |\n a\n: |\n b",
+  "- |\n a\n- >\n b", "- - |\n   a", "a:\n  b: |\n    c\nd: e", "|2\n  a", "|1-\n a", "&x |\n a", "!t |\n a", "a: &x |\n b", "--- |\n a", "|\n a\n--- |\n b",
+  "|\n a\n...", "[|]", "[a, |\n b]", "{a: |\n b}", "a: |\n b\n", "a: |\n\n b\n\n", "- |\n\n", "\uFEFF|\n a", "|\r\n a\r\n", "a: |\r\n b\r\nc: d\r\n", "|\t\n a",
+  "a: |\n \tb", "| # c\n a", "a: | # c\n b\n# d\ne: f", "|\n a\n# c", "|x\n a", "|\n a\nb", "a: |\n b\n c: d", "- |\n a\n  b", "a: |\nb"]
+def directiveRows : List String := ["%YAML 1.2\n---\na", "%YAML 1.2\n--- a", "%TAG ! tag:x,2000:\n--- !t a", "%TAG !e! tag:x,2000:\n--- !e!t a", "%FOO bar\n--- a",
+  "%YAML 1.2\n%TAG ! tag:x,2000:\n---\na", "%YAML 1.2\n---", "%YAML 1.2\n---\n", "%YAML 1.2", "%YAML 1.2\n", "%YAML 1.2\na", "%YAML 1.2\n%YAML 1.2\n---\na",
+  "a\n...\n%YAML 1.2\n---\nb", "--- a\n...\n%YAML 1.2\n--- b", "a\n%YAML 1.2\n---\nb", "%YAML 1.2\n---\na: b", "%YAML 1.2\n---\n- a", "%YAML 1.2\n--- [a]",
+  "%YAML 1.2\n--- &x a", "%YAML 1.2\n--- |\n a", "%YAML 1.2\n---\n...\n%YAML 1.2\n---\na", "\uFEFF%YAML 1.2\n---\na", "%YAML 1.2\r\n---\r\na\r\n", "%YAML\t1.2\n---\na",
+  "%YAML 1.2 # c\n---\na", "%YAML 1.2\n# c\n---\na", "# c\n%YAML 1.2\n---\na", "%YAML 1.2\n\n---\na", " %YAML 1.2\n---\na", "%YAML 1.3\n---\na", "%YAML 1\n---\na",
+  "%TAG !\n---\na", "%\n---\na", "a: %b", "- %YAML 1.2", "[%a]", "%YAML 1.2\n...", "%FOO\n---\na", "%FOO bar baz\n--- a", "a\n...\n%FOO b\n---\nc"]
+/-- an arm's row of `hist` with the corpus's tally -/
+def thin (k : Nat) (rows : List String) : (Nat × Nat × Nat) × List Nat := (tally rows, (hist rows).getD k [])
 /-- `hist sweep`, in dispatch order: (block, lost, flow, lost, property, lost, flow and property, lost, `Owed` off in front) -/
 def expected : List (List Nat) := [[576, 0, 0, 0, 2, 0, 0, 0, 0], [5, 0, 0, 0, 0, 0, 0, 0, 0], [2, 0, 0, 0, 0, 0, 0, 0, 0],
   [252, 0, 19, 0, 2, 0, 0, 0, 0], [0, 0, 226, 0, 0, 0, 26, 0, 0], [215, 0, 10, 0, 2, 0, 0, 0, 0], [0, 0, 180, 0, 0, 0, 26, 0, 0],
@@ -56954,6 +56972,7 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P910 a `ColonAtIndent` at each of the 85,733 states of the sweep's scans" (P910.colon (P910.sweep ++ P910.sameLine) == (85733, 0))
   check state "P910 b behind a finished node on the alias's line (11 inputs) the scanner refuses before the alias step; at the sweep's 360 alias steps outside flow with no property in front a simple key is allowed at the preprocessed state, and `cursor_alias`'s `hf'`, `hp'`, `hpk'`, `ha`, `hE`, `hK` hold" (P910.tally P910.sameLine == (11, 0, 0) && P910.stepFacts P910.sameLine == (0, 0, 0, 0, [0, 0, 0, 0, 0], 0, 0) && P910.stepFacts P910.sweep == (360, 0, 0, 0, [0, 0, 0, 0, 0], 0, 0))
   check state "P910 b the state-only form at each of the 85,733 states: outside flow a simple key is allowed, or a property is the last token, or the cursor is off a line start behind a finished node's token; with no property in front and no key allowed the park is a finished node" (P910.armed (P910.sweep ++ P910.sameLine) == (85733, 0, 0))
+  check state "P910 T directed rows for three thin `here` arms, the leaf's text as in H: a tag (46 inputs, 43 with a trace) hypotheses at 41 + 7 + 2 steps (block, flow, property); a block scalar (40, 34) at 35 + 0 + 3; a directive (40, 30) at 31 + 0 + 0; no conclusion fails, `Owed` in front of every step" (P910.thin 13 P910.tagRows == ((46, 43, 42), [41, 0, 7, 0, 2, 0, 0, 0, 0]) && P910.thin 14 P910.blockScalarRows == ((40, 34, 34), [35, 0, 0, 0, 3, 0, 0, 0, 0]) && P910.thin 2 P910.directiveRows == ((40, 30, 30), [31, 0, 0, 0, 0, 0, 0, 0, 0]))
   check state "P905 S1 inputs that reach each site of `directiveWithoutDocument`, 14 at a `...`, 26 at content, 18 at the end: refused with 13, no trace" P905.s1
   check state "P905 S2 every concatenation of ≤ 4 of 13 words: 9069 refused with 13, at the three sites, none with a trace" (P905.s2 == (332, 4520, 4217, 0))
   check state "P905 S3 the rows of R5: 1651 refused with 13, none with a trace" (P905.s3 == (133, 575, 943, 0))
