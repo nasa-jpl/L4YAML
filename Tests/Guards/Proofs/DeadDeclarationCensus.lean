@@ -576,8 +576,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `fuel_of_corr`, `flowLinePrefix_length`, `SIndent_length_le`, `collectHexDigitsLoop_accepts` and
 -- `parseHexEscape_accepts` of `Acceptance/Quoted.lean`; with what those apply, 14 declarations (thm) leave the
 -- roster for the test tree's reach: D-test-only +14, B-roster -14.
+-- Item 924: `bodyLineCrossPos?`, `bodyLineCrossPosIx?` (def +2) and the three body-crossing lemmas of `StreamAccum`
+-- (thm +3): population +5; unreached +1 (thm +1), D-test-only +1 — which declaration was not read off the roster.
 def expectedDeadCensus : String :=
-  "population=16879 thm=12438 def=2989 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8475 thm=6278 A-campaign=2716 A-orphan=137 C-api=1244 D-test-only=1470 B-roster=3045 thm=2779 cluster-roots=1448"
+  "population=16884 thm=12441 def=2991 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8476 thm=6279 A-campaign=2716 A-orphan=137 C-api=1244 D-test-only=1471 B-roster=3045 thm=2779 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
