@@ -57463,6 +57463,89 @@ def nA : Need := named.foldl need {}
 def nF : Need := P913.fuel.foldl need {}
 def nS : Need := (P913.sweep starts words 3).foldl need {}
 end P923
+/-! ## P925: `QuoteReadingAt` and the three goals it is derived from, each by its own text; rows only, nothing proved
+
+`BlockBare`, `BlockProp`, `FlowWalk` (`Tests/Guards/Proofs/QuoteReadingAt.lean`): `ScanPrefix i s → Cursor i s → C s →
+Reads (floor s) (skipSep (surf i s))`, for `C` no property outside flow, a property outside flow, inside flow.  The rows
+decide `Reads` at `skipSep (surf i s)` itself, `"` at the indentation `floor s` and `'` at any up to the column + 1, at
+every state of the scan, member or not: no goal has a membership premise.  Both sides: where the twin holds, and where it
+does not.  THE TWIN STANDS FOR `Cursor` (it searches all of `Owed`) and is NOT proved equal to it; the readings and
+membership are the grammar mirror's searches, not proved equal to theirs. -/
+namespace P925
+open L4YAML L4YAML.Scanner Tests.TraceEnum
+open L4YAML.Tests.Guards.OwedStatement (propsOf topWidth surf)
+open L4YAML.Proofs.Serialization.TraceOf (skipSep)
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (levelsOf)
+/-- `QuoteReadingAt.floor`, the same text -/
+def floor (s : ScannerState) : Nat := if (levelsOf s).isEmpty then 0 else topWidth s + 1
+def dq (n : Nat) (q : L4YAML.Surface.SurfPos) : Bool := P916.ctxs.any fun k => !(sDoubleQuoted n k q).isEmpty
+def sq (n : Nat) (q : L4YAML.Surface.SurfPos) : Bool := P916.ctxs.any fun k => !(sSingleQuoted n k q).isEmpty
+/-- `Reads n q`, at a `q` whose first character is `c` -/
+def reads (c : Char) (n : Nat) (q : L4YAML.Surface.SurfPos) : Bool :=
+  if c == '"' then dq n q else (List.range (q.col + 2)).any (sq · q)
+/-- landings on a quote, and those where the text's reading is missing -/
+abbrev Cell := Nat × Nat
+def Cell.add (a : Cell) (ok : Bool) : Cell := (a.1 + 1, a.2 + (!ok).toNat)
+structure Tally where
+  /-- `QuoteReadingAt` behind its premises and off them, `"` then `'` -/
+  at_ : List Cell := [(0, 0), (0, 0)]
+  off : List Cell := [(0, 0), (0, 0)]
+  /-- the goals where the twin holds, then where it does not: `BlockBare`, `BlockProp`, `FlowWalk` with no property in front,
+  `FlowWalk` behind one -/
+  goal : List Cell := List.replicate 4 (0, 0)
+  loose : List Cell := List.replicate 4 (0, 0)
+  /-- the landings on `"` behind `QuoteReadingAt`'s premises, in the same four classes -/
+  cls : List Nat := List.replicate 4 0
+  /-- `'` behind the premises: no reading at `currentIndent + 1`, none at `floor` (more than either text asks) -/
+  sq : Nat × Nat := (0, 0)
+  /-- `"` at a non-member's state where the twin holds: landings, no pinned reading, a marker inside a reading -/
+  free : Nat × Nat × Nat := (0, 0, 0)
+  /-- `currentIndent + 1` above `floor` (proved never), and below it -/
+  low : Nat × Nat := (0, 0)
+deriving Repr, BEq
+def step (t : Tally) (i : String) : Tally := Id.run do
+  let m := P905.member i.toList
+  let mut t := t
+  for s in P868.states i do
+    let o := P868B.owedB i s
+    let w := 2 * (s.flowLevel != 0).toNat + (!(propsOf s).isEmpty).toNat
+    let l := skipSep (surf i s)
+    match l.chars.head? with
+    | some c => if c == '"' || c == '\'' then
+        let ok := reads c (floor s) l
+        t := if o then { t with goal := t.goal.modify w (Cell.add · ok) } else { t with loose := t.loose.modify w (Cell.add · ok) }
+    | none => pure ()
+    match scanNextToken_preprocess s with
+    | .ok (some (p, c)) => if c == '"' || c == '\'' then
+        let q : L4YAML.Surface.SurfPos := ⟨P905.text p, p.col⟩
+        let n := (p.currentIndent + 1).toNat
+        let ok := reads c n q
+        let j := (c == '\'').toNat
+        t := { t with low := (t.low.1 + (decide (n > floor s)).toNat, t.low.2 + (decide (n < floor s)).toNat) }
+        if m && o then
+          t := { t with at_ := t.at_.modify j (Cell.add · ok) }
+          if c == '"' then t := { t with cls := t.cls.modify w (· + 1) }
+          else t := { t with sq := (t.sq.1 + (!sq n q).toNat, t.sq.2 + (!sq (floor s) q).toNat) }
+        else
+          t := { t with off := t.off.modify j (Cell.add · ok) }
+          if o && c == '"' then
+            let mk := (List.range (p.col + 2)).any fun n => P916.ctxs.any fun k => (sDoubleQuoted n k q).any (P923.markerIn q)
+            t := { t with free := (t.free.1 + 1, t.free.2.1 + (!ok).toNat, t.free.2.2 + mk.toNat) }
+    | _ => pure ()
+  return t
+def tally (l : List String) : Tally := l.foldl step {}
+/-- a quote behind a property, over a break, in flow in flow, behind a dedent and in a deeper mapping -/
+def props : List (String × String) := [("&a !t ", ""), ("&a\n", ""), ("- !t\n  ", ""), ("k: &a\n ", ""), ("k: !t\n  ", ": v"),
+  ("? &a ", "\n: b"), ("--- &a ", ""), ("[&a\n ", "]"), ("{&a ", ": v}"), ("{k: !t ", "}"), ("[[&a ", "], b]"), ("k: [!t ", "]"),
+  ("k:\n  - x\n", ": v"), ("- a: b\n  ", ": v"), ("- - ", ""), ("- - a\n- ", "")]
+def bodies : List String := ["\"\"", "\"a\"", "\"a\n b\"", "\"a\n  b\"", "\"a\n   b\"", "\"a\nb\"", "\"a\n\n  b\"", "\"a\\\n  b\"",
+  "\"a\n--- b\"", "\"a\n...\"", "\"a", "''", "'a\n b'", "'a\n   b'", "'a\nb'", "'a"]
+def named : List String := (P913.frames ++ props).flatMap fun (a, b) => bodies.map fun q => a ++ q ++ b
+def tF : Tally := tally P913.fuel
+def tA : Tally := tally named
+def tS : Tally := tally (P913.sweep P923.starts P923.words 3)
+def tT : Tally := tally (P913.sweep ["", "- ", "k: ", "[", "{", "&a "] ["\"", "'", "a", "\n", "\n ", " ", ": ", ", ", "&a ", "- ", "]"] 3)
+end P925
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
@@ -57624,6 +57707,10 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P923 N F what the continuation line's sites would need, by its text, item 913's fuel rows: at the 9 landings on a double quote of members' states where the twin holds, `QuoteReadingAt`'s reading (n = currentIndent + 1) exists at 9 and `NoMarkerInQuote`'s clause holds at 9; off those premises 8 landings, the pinned reading missing at 7" (P923.nF == { land := 9, pinned := 9, tidy := 9, out := 8, outPin := 7, outClean := 0 })
   check state "P923 N A the same, the 82 texts in 62 frames: 2828 landings behind the premises, the pinned reading at 2828 and no marker inside any reading at 2828: neither refuted; OFF the premises 2094 landings, the pinned reading missing at 1626 and a marker inside a reading at 300: both fail off them. THE SITES behind them: 14 raised at none of the landings where the mirror reads and no reading has a marker inside, at 300 where one has; 20 raised at none where the pinned reading exists, at 318 where it does not" (P923.nA == { land := 2828, pinned := 2828, tidy := 2828, out := 2094, outPin := 1626, outClean := 300, site := (0, 300, 0, 318) })
   check state "P923 N S the same, the sweep: 60 landings behind the premises, both hold at 60; off them 869, the pinned reading missing at 809; 20 raised at none where the pinned reading exists, at 86 where it does not" (P923.nS == { land := 60, pinned := 60, tidy := 60, out := 869, outPin := 809, outClean := 0, site := (0, 0, 0, 86) })
+  check state "P925 F `QuoteReadingAt` and the three goals behind it (`BlockBare`, `BlockProp`, `FlowWalk`), each by its text, item 913's fuel rows (the scalar 0, 1 and 2 characters from the end): 18 landings on a quote behind `QuoteReadingAt`'s premises, 18 of the goals' where the twin holds, none without its reading; where the twin does not hold 11 of 14 lack it" (P925.tF == { at_ := [(9, 0), (9, 0)], off := [(8, 7), (6, 4)], goal := [(12, 0), (0, 0), (6, 0), (0, 0)], loose := [(14, 11), (0, 0), (0, 0), (0, 0)], cls := [6, 0, 3, 0] })
+  check state "P925 A 16 quoted texts in 78 frames (item 913's 62 and 16: behind a property, over a break, flow in flow, behind a dedent): 747 landings behind `QuoteReadingAt`'s premises and 765 of the goals' where the twin holds (310, 160, 201 + 94), none without its reading; off them 278 of 469, and 176 of 298, 48 of 80, 58 of 73 lack it. 18 landings at non-members' states where the twin holds: the pinned reading at each, a marker inside a reading at each, so `NoMarkerInQuote` needs membership and the goals do not" (P925.tA == { at_ := [(516, 0), (231, 0)], off := [(320, 202), (149, 76)], goal := [(310, 0), (160, 0), (201, 0), (94, 0)], loose := [(298, 176), (80, 48), (55, 41), (18, 17)], cls := [213, 111, 131, 61], free := (18, 0, 18), low := (0, 16) })
+  check state "P925 S item 923's sweep (6666 inputs): 60 landings behind the premises and 60 of the goals' where the twin holds, none without its reading; off them 809 of 869, and 828 of 889 lack it" (P925.tS == { at_ := [(60, 0), (0, 0)], off := [(869, 809), (0, 0)], goal := [(60, 0), (0, 0), (0, 0), (0, 0)], loose := [(735, 695), (0, 0), (154, 133), (0, 0)], cls := [60, 0, 0, 0], low := (0, 19) })
+  check state "P925 T every concatenation of ≤ 3 of 11 words (both quotes, a break, `: `, `, `, `&a `, `- `, `]`) behind 6 starts: 152 landings behind the premises and 152 of the goals' where the twin holds, none without its reading; off them 2324 of 2494, and 2328 of 2498 lack it" (P925.tT == { at_ := [(76, 0), (76, 0)], off := [(1248, 1164), (1246, 1160)], goal := [(108, 0), (42, 0), (2, 0), (0, 0)], loose := [(1178, 1128), (436, 422), (808, 706), (76, 72)], cls := [54, 21, 1, 0], low := (0, 4) })
   -- item 915: `ColonAtIndent` at every scan state; the counts are (inputs, scanned, parsed, states, fails; first disjunct alone, second alone, both; implicit key: empty, flow, behind a property, alias, quoted, plain)
   check state "P915 S 34 named inputs, to the end and stopped at fuel 0, 1 and 2: 186, 34, 65 and 91 states, none fails" (P915.tally P915.small == [34, 30, 29, 186, 0, 3, 21, 7, 7, 15, 1, 0, 0, 5] && P915.tally P915.small (some 0) == [34, 0, 0, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] && P915.tally P915.small (some 1) == [34, 3, 3, 65, 0, 0, 0, 5, 5, 0, 0, 0, 0, 0] && P915.tally P915.small (some 2) == [34, 6, 6, 91, 0, 0, 4, 7, 7, 0, 0, 0, 0, 4])
   check state "P915 G 61 keys (flow, nested, over lines, `?`, behind a property on the line and the line before, alias, quoted) behind 24 fronts, 3 separations, 11 ends: 48312 inputs, 24650 scanned, 478269 states, none fails; 20333 `:` behind a flow key" (P915.tally P915.grid == [48312, 24650, 24615, 478269, 0, 7659, 73845, 939, 929, 20333, 6654, 66, 1386, 45416])
