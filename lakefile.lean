@@ -225,7 +225,8 @@ lean_lib «Tests.AdversarialInstantiation» where
   roots := #[`Tests.AdversarialInstantiation, `Tests.AdversarialInstantiation.FoldStep,
     `Tests.AdversarialInstantiation.ContentRest,
     `Tests.AdversarialInstantiation.PropAcrossLine,
-    `Tests.AdversarialInstantiation.ContentDedent]
+    `Tests.AdversarialInstantiation.ContentDedent,
+    `Tests.AdversarialInstantiation.KeySlot]
 
 @[default_target]
 lean_exe adversarialinstantiation where
