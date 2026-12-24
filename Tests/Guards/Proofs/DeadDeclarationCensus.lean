@@ -538,8 +538,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Item 879 (the pending frame, `explicit_colon_step`, the pending marks of `PendingKeySound.lean`): population +72
 -- (thm +61, def +8), unreached +72 (thm +61): A-campaign +52, D-test-only +20.  The roster does not grow: five
 -- lemmas the census listed as entering it were unused and are deleted.
+-- 2026-12-23 (item 891): the new module `Proofs/Scanner/DirectiveReplay.lean` (`seenReplay_of_prefix`,
+-- `allowReplay_of_prefix`, `dpReplay_of_prefix` and their walk), 90 declarations, all unreached by a capstone:
+-- population +90 (thm +75, def +13), unreached +90 (thm +75).  Its consumer is `directive_flags_of_prefix` in
+-- `Tests/Guards/Proofs/DirectiveReplayAxioms.lean`, which reaches all 90: D-test-only +90.  The roster stands.
 def expectedDeadCensus : String :=
-  "population=16450 thm=12071 def=2929 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8050 thm=5915 A-campaign=2708 A-orphan=138 C-api=1244 D-test-only=1038 B-roster=3060 thm=2802 cluster-roots=1444"
+  "population=16540 thm=12146 def=2942 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8140 thm=5990 A-campaign=2708 A-orphan=138 C-api=1244 D-test-only=1128 B-roster=3060 thm=2802 cluster-roots=1444"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
