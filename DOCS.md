@@ -69496,3 +69496,64 @@ No other pin moved; `ContentStayProp.lean`'s (674, 16824) held.
 **Gates.**  On the base at item 923 (`aa786cb4`).  `lake build` exit 0, 2980 jobs, 118 lines beginning `warning`; the before readings (2978 jobs, 118, `suiterunner`, `eventscore`) were taken on `fb17e160`, one item earlier, whose successor (item 923) touches the test tree only.  `check-theorem-keyword` (27 sites), `check-import-closure` (307 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..924, 15 gaps declared), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22182 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests`, `check-build-closure` (1170 tracked files), `dead-census -- --check` (pin moved: population +5, unreached +1, D-test-only +1, the two definitions and three lemmas) pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axiom census of the 15 declarations touched or added: `propext`, `Classical.choice`, `Quot.sound` only.  25 / 19 / 6 unmoved.
 
 **NEXT — item 925: the producers for `noRealPrev`, `alias` and `full` of `P918.Classes`, PRICED only.**  On the fixed tree the accepted steps are 315 `noRealPrev`, 99 `alias`, 77 `full` (`P918.pop2`).  For each class: the producer's statement by its text, instantiated on its rows before any proof; which paid declarations it would restate; one flip each; a stop line per class.  Report before any producer is built.
+
+### Item 926 (2026-12-24)
+
+**The left-of-level construction for the 315 accepted `noRealPrev` steps, PRICED, no library line: one statement covers them all — `CrossedProp` without its `runLineCrossPos? s_prep.tokens = none` — and on the fixed scanner the fold's own conclusion holds at every such step, accepted and refused.**  `P926.pop` (39480 inputs, 13760 accepted): 2450 accepted and 2800 refused steps stop at `noRealPrev` behind a run that crossed a line; behind every one the scanner's state has a dangling node and `FinishedLast`.  One flip: 2 errors, 2 declarations (`danglingPark_of_dispatch_crossed`, `stayProp_of_crossed`), restored identical.  A scratch skeleton leaves two goals.  Estimate, medium confidence: 100 to 140 net library lines.  The right-of-level `alias` / `full` steps do not share the construction: item 927, not started.  Test tree and this entry only; `TraceSidesCensus` 25 / 19 / 6 unmoved.
+
+**The mandate.**  Item 924's NEXT: "item 925: the producers for `noRealPrev`, `alias` and `full` of `P918.Classes`, PRICED only.  On the fixed tree the accepted steps are 315 `noRealPrev`, 99 `alias`, 77 `full` (`P918.pop2`).  For each class: the producer's statement by its text, instantiated on its rows before any proof; which paid declarations it would restate; one flip each; a stop line per class.  Report before any producer is built."  The coordinator split it, verbatim: "Item 926, PRICE FIRST, no library line before I answer: (b) the left-of-level construction for the 315 surviving accepted `noRealPrev` steps (`a: &x⏎  !t⏎b: c`): the statement that replaces `noRealPrev` there, what `SideContentRest` needs at those steps, rows both sides, skeleton, price. (c) the right-of-level `alias` 99 / `full` 77 producer is item 927 after it, unless your rows show both share one construction — then say so and price them together. Also in 926's entry: name the one declaration 924 left unreached (dead census unreached +1), off the roster."  So this item departs from 924's NEXT in number (925 is a declared gap) and in scope (the left class only; `alias` and `full` are item 927).
+
+**Predictions.**  None was written before the rows; that step of the protocol was skipped and is said here rather than reconstructed.  Two inherited readings stood in a prediction's place and are scored below: R1, item 920's scratch reading (before the scanner fix) that at these steps the fold's construction cannot serve a plain or alias key and only the `&` / `!` landing is a cheap producer; R2, the earlier flip (`True` for `runLineCrossPos? s_prep.tokens = none` in `CrossedProp` alone): 2 errors, both in `contentStay_of_frames0`.
+
+**The candidate, by its text.**  In `ContentStayResidue`, replace `CrossedProp s_prep` by its first conjunct alone:
+
+```lean
+∃ i, prevRealIdx? s_prep.tokens s_prep.tokens.size = some i ∧
+  s_prep.tokens[i]!.val.isNodeProperty = true ∧ s_prep.tokens[i]!.pos.line < s_prep.line
+```
+
+The left class becomes: no real predecessor that is no property, and no property on an earlier line.  The test tree's decider is `P926.propAboveB`.
+
+**The rows** (`Tests/AdversarialInstantiation/ContentLeftPrice.lean`, every count a `#guard`).  `P926.pop`: item 922's openers (depth 0 to 3 behind `:`, `-`, `?`), item 918's runs (one to three properties, no to two crossings), item 922's gaps (a break, a blank line, a comment), each open level's column and right of them, and twelve landings: plain, alias, double- and single-quoted, anchor, tag, anchor-and-tag keys, a flow key, and the bare plain, alias, anchor, tag.  39480 inputs, 13760 accepted.  The mirror (`Tests.TraceEnum`, a search, not a proof) agrees with the scanner and parser on every one: `P922.tally P926.pop = [13760, 0, 0, 25720]`.
+
+Content steps behind no node at the candidate's premises (at or left of the level, the directives flag down, a level at the column, no real non-property predecessor, a property on an earlier line), behind a run that crossed a line; every one stops at `left: no-real-prev` today:
+
+| landing | accepted | refused | arm of `danglingNodePos?` behind | `FinishedLast` behind |
+|---|---|---|---|---|
+| plain or quoted | 1050 | 1050 | `runLineCrossDanglingPos?` | yes |
+| alias | 350 | 175 | `runLineCrossDanglingPos?` | yes |
+| anchor | 700 | 875 | `crossedPropsExcessPos?` | yes |
+| tag | 350 | 700 | `crossedPropsExcessPos?` | yes |
+| total | 2450 | 2800 | never `none` | every step |
+
+Behind a run that crossed no line the same premises hold at 700 accepted and 800 refused steps, all clear today (item 911).  On `P918.pop2` the same instrument reads exactly the 315 accepted and 882 refused steps of item 924, with the dangling node and `FinishedLast` behind every one.  What the candidate leaves at or left of the level (no real non-property predecessor and no property above): no step on either side, in `P926.pop` and in `P918.pop2` (`histB`).  That class is empty BY SEARCH ONLY; nothing here refutes it, and it stays a field of `P918.Classes`.
+
+**What `SideContentRest` needs at those steps, and what the fold has.**  The side says a content step behind no node is not `ContentOwed`; left of the level that is `contentStay_of_frames0` building `TFrames0At`, which through `contentPark_of_dangling` is `danglingNodePos? s' ≠ none ∧ FinishedLast s'` at the dispatched state.  The fold has both producers, `danglingPark_of_dispatch_crossed` (a body or alias) and `stayProp_of_crossed` (a property), and each takes `runLineCrossPos? s.tokens = none`, false behind a run that crossed.  By the scanner's text the conclusion holds without it: a body pushed behind a property on an earlier line is read by `bodyLineCrossPos?` (item 924) where the run's own crossing stands at no level, and a property pushed behind a run that crossed is a third adjacent property, which `crossedPropsExcessPos?_push_prop_three` refuses.
+
+**The skeleton** (scratch, out of tree, not committed: it holds two `sorry`).  `contentStay_of_frames0` restated over the candidate elaborates, with the two producers restated without the premise, on two goals left open:
+
+- `prevProp_of_runLineCross`: the last real token `k` a property and `runLineCrossPos? ts ≠ none` give `∃ j, prevRealIdx? ts k = some j ∧ ts[j]!.val.isNodeProperty = true`.
+- `bodyLineCrossPos?_push_body_crossed`: a body `p` pushed behind a property on an earlier line gives `bodyLineCrossPos? (ts.push p) = some p.pos`.
+
+One further lemma closed in the skeleton from those two and `runLineCrossPos?_push_body_onProp` / `runLineCrossPos?_push_body_crossed`: `runLineCrossDanglingPos? (ts.push p) ind ≠ none` at a level's column.  Neither open goal's text has been instantiated on rows; that is the next item's first step.
+
+**The flip** (`scripts/flips/item926_prop_above.json`, tag PROP-ABOVE): `True` for `runLineCrossPos? s_prep.tokens = none` in `CrossedProp`, the premise `h_cross` dropped from both producers and from their two call sites.  2 errors, 2 declarations: `danglingPark_of_dispatch_crossed` (1 site, `Unknown identifier h_cross`) and `stayProp_of_crossed` (1 site, the same); fixpoint at round 2; `contentStay_of_frames0` does not break.  Restored: hash `1106c5ce294d4b95` on both sides, identical, the rebuild on the restored tree exit 0.  The flip is a FLOOR and measured the library only (`L4YAML`); the guard modules behind it are unmeasured.
+
+**The price, an ESTIMATE, medium confidence.**  100 to 140 net library lines: the two open goals 60 to 75, the body's crossing behind a run that crossed about 25, the two producers and the definition 20 to 40.  Pins and the test tree's decider mirror (`P287`) come on top and are not counted.
+
+**Right of the level: not the same construction.**  `P918.pop2`: 99 accepted `alias` and 77 accepted `full`, as item 924 read them; `P926.pop`: 720 and 1200 accepted (`histC`).  Behind an `alias` step the scanner's state has NO dangling node (the arm reads `none` at all 720), so `contentPark_of_dangling` cannot serve it.  Behind a `full` step it has one, by `crossedPropsExcessPos?`, but no level stands at the column.  Both classes hold steps behind a run that crossed no line (`a: &x⏎  *x : c`, `a: &x !t⏎  &y b: c`).  They are item 927, not started.
+
+**The declaration item 924 left unreached.**  `L4YAML.Proofs.StreamAccum.runLineCrossDanglingPos?_of_level`: reached by no capstone, export or Blueprint root, reached by the test tree, so class D-test-only and NOT on the roster file (`DeadDeclarationRoster.lean` pins class B alone).  How it was read: a scratch program calling the census's own `classify` and `Scripts.Path.CapstonePath.reach` on the built environment, whose summary equalled the pinned `expectedDeadCensus`, printed the reach of the five declarations item 924 added; the other four are reached.  It was not read off a build diff against the tree before item 924.
+
+**Readings, scored.**
+
+| | | |
+|---|---|---|
+| R1 | REFUTED | does not survive item 924: plain, quoted and alias keys have the dangling node behind them at every step (1400 accepted, 1225 refused), through `bodyLineCrossPos?` |
+| R2 | not repeated | this flip also drops the premise from the producers, so its 2 errors are in the producers, not in `contentStay_of_frames0` |
+
+**What is not covered.**  The leftover class is empty by search only.  The mirror is a search.  `directives` and `noLevel` are untouched, so `SideContentRest` stays open and `TraceSidesCensus` stays 25 / 19 / 6.  No flow context is in the population; nor tabs, CR, depth past 3, runs past three properties.  The flip measured the library only.  The two open goals are stated, not instantiated.
+
+**Gates.**  On the base at item 924 (`07bbbf2c`, Lean v4.37.1; the toolchain moved under this branch, so the before reading is a full build of the base on it: exit 0, 2980 jobs, 118 lines beginning `warning`).  After: `lake build` exit 0, 2983 jobs (the new module), 118 lines beginning `warning`.  No pin moved: no guard file is touched, and the dead census agrees with its pin (a test-tree module adds no library declaration).  `Tests/AdversarialInstantiation/Runner.lean` imports the new module in `RunCrossBody`'s place (it imports `RunCrossBody`), which `check-build-closure` asked for.  `declaredGaps`: 925, anchored here.  `check-theorem-keyword` (27 sites), `check-import-closure` (307 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..926, 16 gaps declared), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22182 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests`, `check-build-closure` (1171 tracked files), `dead-census -- --check` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  No library declaration is touched or added, so there is no axiom census to take.  25 / 19 / 6 unmoved.
+
+**NEXT — item 928: the producer, built.**  Rows first, for the exact texts of `prevProp_of_runLineCross` and `bodyLineCrossPos?_push_body_crossed`; then the two producers without `runLineCrossPos? s.tokens = none`, `CrossedProp` narrowed to its first conjunct, `P918.Classes`'s `noRealPrev` restated.  Stop at 200 net library lines or 5 declarations beyond the two flipped producers, and report.  Item 927 is the right-of-level `alias` / `full` producer, priced separately.
