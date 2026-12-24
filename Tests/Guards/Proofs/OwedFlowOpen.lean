@@ -23,6 +23,10 @@ open L4YAML.Tests.Guards.OwedStepSplit
 open L4YAML.Tests.Guards.PositionalStepFacts (PT)
 open L4YAML.Tests.Guards.PositionalStepProofs (unwind_toks pushSeq_toks scanDirective_toks)
 
+/-- `flowExplicitOpen` of an entry's tokens, last first. -/
+def openIn (i : String) (e : List PT) : Bool :=
+  (e.getLast?.map fun k => k.val == .key && charAt i k.pos.offset == some '?').getD false && !e.any (·.val == .value)
+
 /-- What each arm makes of `flowExplicitOpen`. -/
 def openAfter (i : String) (s : ScannerState) : Arm → Bool
   | .seqStart | .mapStart | .flowEntry | .value => false

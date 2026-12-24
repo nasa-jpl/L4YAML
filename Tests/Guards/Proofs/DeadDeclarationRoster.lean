@@ -418,7 +418,6 @@ L4YAML.Proofs.DirectiveRuns.AllKeysValid_saveSimpleKey_closeStale thm
 L4YAML.Proofs.FlowIndexLift.SNsPlain_at thm
 L4YAML.Proofs.ScannerProofs.flowSeqStart_canStartNode thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanNextTokenIx_checkFlowValueIndent_ok_of_no_run thm
-L4YAML.Proofs.ScanStrictCoupling.scanDocumentEnd_result_dp thm
 L4YAML.Proofs.Indexed.ScannerCorrectness.scanIx_positions_ordered thm
 L4YAML.Proofs.Indexed.EmitterScannability.EmitScans.scanNextTokenIx_preprocess_simpleKey_pointwise_inv thm
 L4YAML.Proofs.RegisterWitness.unwindIndents_witness thm
@@ -1023,7 +1022,6 @@ L4YAML.Proofs.Acceptance.PlainBreakStopOk.docMarker ctor
 L4YAML.Proofs.SchemaResolution.scalarType_plain thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.skipToContentS_flowStack thm
 L4YAML.Proofs.RegisterWitness.SlotsWitness.of_doc_reset thm
-L4YAML.Proofs.ScannerProofs.isBlank_def thm
 L4YAML.Proofs.ScannerIndentStack.pushMappingIndent_preserves_monotone thm
 L4YAML.Proofs.EndToEndCorrectness.parseYamlIx_implies_validYaml thm
 L4YAML.Proofs.Indexed.ScannerPlainScalarValid.saveSimpleKeyIx_new_tokens_not_flow thm
@@ -1492,7 +1490,6 @@ L4YAML.Proofs.Acceptance.parseBlockHeaderLoop_stop thm
 L4YAML.Proofs.CommentProperties.commentTexts_empty_iff thm
 L4YAML.Scanner.Indexed.ScannerStateIx.advance_inFlow thm
 L4YAML.Scanner.Indexed.trimTrailingWSIx_noSpaceHash thm
-L4YAML.Proofs.ScannerProofs.isBlank_iff thm
 L4YAML.Proofs.EmitterScannability.NoOverwriteAt_of_flow_open thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanFlowSequenceEndIx_needIndentCheck thm
 L4YAML.Proofs.FlowIndexLift.FlowNode0Residue.content ctor
@@ -1931,7 +1928,6 @@ L4YAML.Proofs.Indexed.WfaProofs.parseNode_wfa_all thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.advance_indents thm
 L4YAML.Proofs.RegisterWitness.SlotsWitness.closeStale thm
 L4YAML.Proofs.BlockScalarContracts.chomp_indicators_are_header_chars thm
-L4YAML.Proofs.ScannerProofs.isWhiteSpace_iff thm
 L4YAML.Proofs.ScannerProofs.mk'_not_inFlow thm
 L4YAML.Proofs.Indexed.EmitterScannability.EmitScans.FlowMonoChainIx_filtered_prefix_no_overwrite_list thm
 L4YAML.Proofs.EscapeResolution.escape_cr thm

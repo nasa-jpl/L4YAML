@@ -484,8 +484,4 @@ lemma cursor_marker {i : String} {s p s' : ScannerState} {c : Char} (m : ∃ ev,
             exact ⟨_, .mk _ _ _ _ _ ⟨hb, rfl⟩ (.mk _ _ _ _ _ h₁ h₂)⟩
           exact cursor_of_head (input_of_prefix (.step path h)) hcr hlv hh.choose_spec h₃ hf
 
-/-- `flowExplicitOpen` of an entry's tokens, last first. -/
-def openIn (i : String) (e : List PT) : Bool :=
-  (e.getLast?.map fun k => k.val == .key && charAt i k.pos.offset == some '?').getD false && !e.any (·.val == .value)
-
 end L4YAML.Tests.Guards.OwedHere
