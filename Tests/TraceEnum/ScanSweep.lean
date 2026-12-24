@@ -621,7 +621,9 @@ def owedDirected : List String :=
    -- item 888: a reserved directive, `?` entries on two lines and nested, and the members of `P887`'s rows
    "%FOO x\n---\na", "%YAML 1.2\n--- [? a: b]", "[? a\n: b]", "[? a]", "[? a, b]", "[a, ? b: c, d]", "[[? a: b]]",
    "[? [? a: b]: c]", "{a: {? b: c}}", "[? a: [b]]", "[? a : b]", "[&x ,]", "{\"a\"\n:b}", "{\"a\"\n: b}", "[\"a\" :b]",
-   "{\"a\" :b}", "{[a]\n:b}", "[\"a\":b]", "{\"a\":b}"]
+   "{\"a\" :b}", "{[a]\n:b}", "[\"a\":b]", "{\"a\":b}",
+   -- item 889's `%TAG` forms that scan
+   "%TAG ! a #%\n---", "%TAG ! a # a\n---", "%TAG !\n---", "%TAG ! #a\n---", "%TAG ! #%41\n---"]
 
 /-- Item 885: the leaves of the premise-free step, one field behind one arm, on every step of an input
 with a trace: the steps from a state in `Owed`'s twin, the fields that fail behind them, and the steps

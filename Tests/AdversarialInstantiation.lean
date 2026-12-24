@@ -55353,7 +55353,7 @@ def dirs : List String := ["%FOO x\n---\na", "%YAML 1.2\na", "%YAML 1.2\n&a b", 
 def g1 : Bool := (dirs.map fun i => (P868.states i).map fun s => parkOf s == .directive) ==
   [[false, true, false, false], [false, true], [false, true],
    [false, true, false, false, false, false, false, false, false], [false, false, false, false, false],
-   [false, false], [false, false, false]]
+   [false], [false, false]]
 /-- `? node` in a flow collection: item 885's forms, item 884's glued ones, the flow mappings, the `?` at
 the first, middle and last entry, nested in a sequence and in its own key, with no `:` and with two -/
 def keys : List String := ["[? a: b]", "[?\na: b]", "[? \"a\": b]", "[? 'a': b]", "[? [a]: b]", "[? {a: b}: c]",
@@ -55368,15 +55368,22 @@ def g2 : Bool := (keys.map fun i => (P868.states i).map fun s => if flowExplicit
    [0, 0, 1, 1, 0], [0, 0, 1, 0, 0, 0], [0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 1, 1, 0, 0, 0, 0],
    [0, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0], [0, 0, 1, 1, 0, 0], [0, 0, 1, 1, 0, 0, 0, 0, 0]]
 /-- where no `?` is written the repaired `FlowEntry` is item 868's: item 887's adjacency and second-value
-rows, the three named inputs, item 868's and item 855's own, and a block `?` -/
+rows, the three named inputs, item 868's and item 855's own, a block `?`, a `?` refused behind a scalar -/
 def plainRows : List String := (P887.adjacency ++ P887.secondValue ++ P885.rows ++ P885.dirs).filter fun i => !i.contains '?'
-def g3 : Bool := (plainRows ++ ["? a\n: b", "- ? a\n  : b"]).all fun i =>
+def g3 : Bool := (plainRows ++ ["? a\n: b", "- ? a\n  : b", "[\"a\" ? b]"]).all fun i =>
   (P868.states i).all fun s => !flowExplicitOpen i s
-/-- item 887's rows with a `?`: open from the `?` to the first `:` only, so the second `:` is read by the
+/-- item 887's rows that start with a `?` entry: open from the `?` to the first `:` only, so the second `:` is read by the
 unrepaired entry -/
-def g4 : Bool := ((P887.adjacency ++ P887.secondValue).filter (·.contains '?')).all fun i =>
+def g4 : Bool := ((P887.adjacency ++ P887.secondValue).filter fun i => (i.drop 1).startsWith "?").all fun i =>
   let o := (P868.states i).map (flowExplicitOpen i)
   o.any id && (((o.dropWhile (!·)).dropWhile id).all (!·))
+/-- item 889's `%TAG` forms (`TagPrefixCommentRefused.neighbours` and its two refused members): behind each
+directive that scans the park is `.directive`; the five the scanner refuses stop at the seed, never parked so -/
+def tags : List String := ["%TAG ! a #%\n---", "%TAG ! a # a\n---", "%TAG !\n---", "%TAG ! #a\n---", "%TAG ! #%41\n---",
+  "%TAG ! %\n---", "%TAG ! a b\n---", "%TAG ! #% a\n---", "%TAG ! #%\n---", "%TAG ! # a\n---"]
+def g5 : Bool := (tags.map fun i => (P868.states i).map fun s => parkOf s == .directive) ==
+  [[false, true, false], [false, true, false], [false, true, false], [false, true, false], [false, true, false],
+   [false], [false], [false], [false], [false]]
 end P888
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
@@ -55443,6 +55450,7 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P888 G2 `flowExplicitOpen` at each state of 20 flow `?` inputs: from the `?` to its `:` or `,`, not inside a nested collection" P888.g2
   check state "P888 G3 no state of an input with no flow `?` has `flowExplicitOpen`: item 887's adjacency and second-value rows, the named inputs, items 868's and 855's rows, the directives, a block `?`" P888.g3
   check state "P888 G4 item 887's rows with a `?`: open on one run of states only, closed from the first `:`" P888.g4
+  check state "P888 G5 item 889's 10 `%TAG` forms: the park is `.directive` behind each of the 5 that scan, and the 5 refused stop at the seed" P888.g5
   check state "P877 G1 each of the four arms fires and leaves the replayed stack, depths 0 to 3" P877.g1
   check state "P877 G2 the arms off the scan: a close at level 0 and a mismatched close keep the replay" P877.g2
   check state "P877 G3 the bare step is false off the scan: a saved key whose second slot is the `[` loses the open at `:`; `FlowInv` refuses that state" P877.g3

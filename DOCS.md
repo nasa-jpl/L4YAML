@@ -67207,6 +67207,119 @@ These are estimates from reading, not measurements: about 1,300 lines for the th
 
 **NEXT —** item 875's NEXT stands.  For this item's subject: `scans.34` is paid as three arms of `OwedStop`, after item 885's repair of `Owed` and the flow arms' cursor leaves, within the stop line above; S2's converse of `isValueCandidate` is to be instantiated first, since two repairs came from it.  Open beside it, each needing the owner's word: the general membership statement for the forms item 884 accepted (no closed-path statement asks for it), and the pipelines' differing refusal constructors (no closed-path statement asks for equality).
 
+### Item 888 (2026-12-23)
+
+**`Owed` RESTATED at the two places item 885 found it false, re-tested and recounted: 72 leaves = 44 paid + 0 refuted + 28 open, none read false by the sweeps.  Before the repair the second defect was proved, not only read: `Owed` as item 868 stated it fails at the third scan state of `[? a: b]` (`owed_fails_behind_flow_key`, in this item's first commit).  Nothing of the step is proved.  Test tree only.**
+
+**The mandate.**  Item 885's NEXT: "the owner's decision on repairing `Owed` (item 868's statement), its own item, before any cursor leaf is proved", with its two candidates (a) `parkOf` behind a directive and (b) `FlowEntry`'s `:` behind an explicit `?`.  The owner's order: decide defect 2 first, by a lemma or by correcting the twin; then restate, with instances written before the statement is relied on; then recount.  Item 887's reading (the false cursor behind `? node` sits in the flow entry's `:`; S2 and S3 of `scans.34` are arms of `OwedStop` stated against it) is checked against this item's, and its `adjacency` and `secondValue` rows are among the instances.
+
+**Predictions** (written before the repaired statement's first build).
+- P1: the park is `.directive` at the 8 states behind a directive of `P885.dirs` and the twin's cursor is 1 there; the park is unchanged at every other state of those inputs.
+- P2: directive arm: `here` false 8 → 0; steps from a state off `Owed`: 9 → 0 behind directives.
+- P3: the six flow arms' `here` false (2, 2, 1, 2, 1, 6 directed) → 0; the 14 steps from a state off `Owed` behind `[? a` → 0.
+- P4: the count reads `leaves=72 paid=44 refuted=0 open=28 (twin-false=0)`.
+- P5: no field is newly false behind any step of the six sweeps or the directed inputs.
+- P6: both refutation lemmas fail to build on the repaired statement; `not_cursor_behind_flow_key` with one more hypothesis (no `?` open) proves the repaired cursor false at a wrong state (`["a⏎ b": c]` behind the scalar).
+- P7: membership of `%YAML 1.2⏎---⏎a` is proved in Lean in under 60 lines.
+- P8: under 500 lines changed; pins moved: `expectedLeaves` and `P885.g6` only; 2892 jobs.
+
+**(a) Defect 2 is a refutation of `Owed`; the twin was right.**  `P868B.flowEntry` mirrors `FlowEntry` constructor for constructor, so the twin's false reading was the statement's.  The lemma (first commit of this item, `OwedStepSplit.lean`): `owed_fails_behind_flow_key : ScanPrefix "[? a: b]" s₃ ∧ armOf s₂ = some .plain ∧ ¬ Owed "[? a: b]" s₃`, where `s₃` is the third state of the scan (tokens `streamStart, [, key, scalar a`, cursor at the `:`, column 4).  Its content is `not_cursor_behind_flow_key`: in a flow sequence, behind a finished node, with no simple key saved on the cursor's line (`keyOk s = false`) and a `:` next off column 0, there is no `Cursor`.  The steps: `sep_at_colon` (no `s-separate` consumes at a `:` off column 0), `not_flowTail_at_colon` (a sequence's tail starts at `,` or `]`), `not_flowInner_at_colon` (the entry's `:` is under `Guard (keyOk s = true)`, so the entry is empty and the tail must start at the `:`).  Since item 871 the scanner saves no simple key behind `?`, so `keyOk` is false there.  Axioms: the standard three and 7 `native_decide` call sites (the state's projections).  This agrees with item 887's reading: the false cursor is in the flow entry's `:`, the top-level branch's `keyOk` guard, and nowhere else in `Cursor`.  That `[? a: b]` has a trace and that `s₂` has `Owed` were the twin's readings, as for the directive in item 885.
+
+**(b) The restated relation** (`OwedStatement.lean`; `Owed`'s four fields, `Cursor`, `rewind` and `Pending` are untouched).
+
+```lean
+def isDirective : YamlToken → Bool
+  | .versionDirective .. | .tagDirective .. => true
+  | _ => false
+
+def parkOf (s : ScannerState) : Park :=
+  let toks := s.tokens.toList.reverse
+  let props := propsOf s
+  let behind := toks.dropWhile fun t => t.val.isNodeProperty || (t.val == .placeholder && !props.isEmpty)
+  let real := behind.filter (·.val != .placeholder)
+  let named : Option YamlToken → Park := …            -- item 868's match, unchanged
+  let p := named (real.head?.map (·.val))
+  let start := fun (q : Park) => q == .streamStart || q == .documentEnd
+  if (real.head?.map (isDirective ·.val)).getD false then
+    if props.isEmpty && start (named ((real.dropWhile (isDirective ·.val)).head?.map (·.val))) then .directive
+    else .other
+  else if start p && props.isEmpty &&
+      (toks.head?.map fun (t : PT) => t.val == .placeholder).getD false then .directive else p
+
+def entryToks : List PT → Nat → List PT              -- the innermost open flow collection's current entry
+def flowExplicitOpen (i : String) (s : ScannerState) : Bool :=
+  let e := entryToks (realToks s) 0
+  (e.getLast?.map fun k => k.val == .key && charAt i k.pos.offset == some '?').getD false &&
+    !e.any (·.val == .value)
+
+-- in `FlowEntry`:
+let colonHere : TRel :=
+  if top && !flowExplicitOpen i s then Guard (keyOk s = true) (TSeq (Lift (RSeq (GOpt SSeparateInLine) (GLit ':'))) val)
+  else TSeq (OSep n c) (TSeq (Lift (GLit ':')) val)
+```
+
+The park behind a directive: `.directive` when the last token that is no property and no placeholder is a directive's, the run of them sits on the stream start or a `...`, and no property is pending; item 868's case (the last token is a placeholder: a reserved directive leaves only those) is kept.  The flow entry: behind a `?` whose entry holds no `:` yet, the `:` is read as a flow mapping's (separation over lines, no saved key asked), the reading the grammar gives an explicit entry; an implicit pair keeps the `keyOk` guard.  Rule 8: `flowExplicitOpen` and the park read the input and the token array, both projections of the state; no index over the scan's history is added, and `Owed` is still a `Prop` on `(i, s)`.  `owed_indent` and `owed_flow` are unchanged and build (standard three axioms).
+
+**Instances, written before the sweeps were relied on** (`Tests/AdversarialInstantiation.lean`, `P888`, and `P885.g6` rewritten; the cursor's twin is in `scansweep`, not the suite).
+The suite refused two of these on their first run, both errors in the expected value and not in the statement: G1 pinned one state too many for the empty input and for `a`, and G4 counted `["a" ? b]`, where the `?` is never a key.
+- G1 and `P885.g6`: the park is `.directive` at the 8 states behind a directive of item 885's 7 inputs and at no other state of them; also behind `%FOO x` (reserved), behind `%YAML 1.2` with no `---` (`%YAML 1.2⏎a`, `%YAML 1.2⏎&a b`: non-members, parked `.directive`, and the twin's cursor is 0 at both of their states), before a flow `?` (`%YAML 1.2⏎--- [? a: b]`); never at a state of `--- a⏎%YAML 1.2⏎---⏎b`, the empty input or `a`.  No state of the directive inputs or of item 874's three is parked `.other` outside flow with no property.
+- G2: `flowExplicitOpen` at each state of 20 flow `?` inputs (item 885's, item 884's glued forms, flow mappings, `?` at the first, middle and last entry, nested in a sequence and in its own key, with no `:`, with two): true from the `?` to its `:` or `,`, false inside a collection nested in the key, true again behind that collection's close.
+- G3: no state of an input with no flow `?` has it: item 887's `adjacency` and `secondValue` rows without `?`, item 874's three, item 868's and item 855's rows, the directive inputs, a block `?`, and `["a" ? b]` (a `?` refused behind a scalar: no key token).  There the restated `FlowEntry` is item 868's.
+- G4: item 887's rows that start with a `?` entry: open on one run of states, closed from the first `:`, so a second `:` (`[? a: b: c]`) is read by the guarded branch.
+- Item 887's 46 rows on the twin (`--owed-prop-at`): 7 members, the cursor 1 at every state of each; 39 non-members, the cursor 0 at some state of each (at the refused state of 27).
+- G5, item 889's `%TAG` forms (`TagPrefixCommentRefused.neighbours` and its refused members, 10 inputs): behind each of the 5 directives that scan the park is `.directive` and the twin reads all four fields at its 3 states; the 5 the scanner refuses stop at the seed, parked on the stream start, where the twin's cursor is 1 for the 3 members (`%TAG ! #%⏎---`, `%TAG ! # a⏎---`, `%TAG ! #% a⏎---`: item 889's refuters, `Owed` at a member's refused state, which is `OwedStop`'s business and not the step's) and 0 for the 2 non-members.
+- **Still discriminating**, by lemma: `cursor_fails_behind_wrong_key`: the second state of `["a⏎ b": c]` (an implicit key on two lines, refused with 35) is a scan prefix with no `Cursor`, by the same `not_cursor_behind_flow_key`, which now asks `flowExplicitOpen i s = false`; at the corresponding state of `[? a: b]` that hypothesis is false, and it is the only one that differs.  By the twin: `[? a: b⏎: c]` (refused with 35) reads the cursor 0 at all 6 states, `[a⏎: b]` 0 at all 3; `[? a⏎: b]` and `[? a⏎ b: c]` (members) 1 at every state.  `--owed-prop 5` over `[]?a: ⏎` (19 608 inputs, 44 108 states): no member state off the twin, no member's step off it, and of the non-members refused (constructors 1, 16, 20, 22, 24, 25, 26, 30, 33, 34, 35, 36; 9 430 inputs) none has `Owed`'s twin at its refused state; item 868's `:⏎[]` is still refused by the relation at its last state (`start` 0).
+
+**(c) The recount.**  `expectedLeaves`: `leaves=72 paid=44 refuted=0 open=28 (twin-false=0)`; per field `indents=18/18 flow=18/18 here=0/18 start=8/18`, unchanged.  The pin moved from `refuted=1 open=27 (twin-false=6)`: `refuted` and `twinFalse` are now empty lists, because the directive lemma no longer builds (the park is `.directive`) and the six flow arms read true.  No leaf is refuted; no leaf is twin-false.
+
+| arm | steps, six sweeps | steps, directed (91) | fields false |
+|---|---|---|---|
+| `docStart` | 27 | 21 | 0 |
+| `docEnd` | 4 | 8 | 0 |
+| `directive` | 0 | 16 | 0 |
+| `seqStart` | 1 632 | 48 | 0 |
+| `seqEnd` | 1 632 | 48 | 0 |
+| `mapStart` | 1 633 | 21 | 0 |
+| `mapEnd` | 1 633 | 21 | 0 |
+| `flowEntry` | 84 | 15 | 0 |
+| `blockEntry` | 1 211 | 16 | 0 |
+| `key` | 2 655 | 38 | 0 |
+| `value` | 23 062 | 59 | 0 |
+| `anchor` | 5 425 | 12 | 0 |
+| `alias` | 0 | 7 | 0 |
+| `tag` | 748 | 9 | 0 |
+| `blockScalar` | 656 | 6 | 0 |
+| `doubleQuoted` | 240 | 14 | 0 |
+| `singleQuoted` | 241 | 6 | 0 |
+| `plain` | 126 629 | 124 | 0 |
+
+The six sweeps are item 885's (same alphabets, lengths and input counts: 11 690, 15 994, 36 653, 11 101, 31 272, 31 272); 167 512 steps, every one from a state in the twin, none into a state with a field false; `value` gains the 3 steps item 885 left uncounted (from a state then off the twin).  Directed: `owedDirected` grows from 67 to 91 inputs, all with a trace (a reserved directive, a directive before a flow `?`, `?` over two lines, nested, at each position, the 7 members of item 887's two row lists and its `[&x ,]`, item 889's 5 `%TAG` forms that scan); on the first 67 the reading was taken separately before the 24 were added: every field 0 false, 0 steps from a state off the twin (item 885: 22 false, 23 such steps).  `directive` and `alias` are still reached by directed inputs only.
+
+**Predictions, scored.**
+
+| | Prediction | Reading | |
+|---|---|---|---|
+| P1 | `.directive` at the 8 states, cursor 1 there, park unchanged elsewhere | `P885.g6` with the same 8 positions; twin 1 at each (directive arm, 16 steps, 0 false) | HELD |
+| P2 | directive `here` 8 → 0; off-`Owed` steps behind directives → 0 | 0 and 0 | HELD |
+| P3 | flow arms' `here` → 0; 14 off-`Owed` steps → 0 | 0 and 0 | HELD |
+| P4 | 44 paid, 0 refuted, 28 open, 0 twin-false | the pin | HELD |
+| P5 | no field newly false | none in 167 512 + 489 steps | HELD |
+| P6 | the two refutations fail to build; one more hypothesis gives a wrong-state instance | the directive lemma failed (`parkOf dirState = Park.other` is false) and was deleted; the flow lemma's `simp` no longer closed; `cursor_fails_behind_wrong_key` | HELD |
+| P7 | membership of `%YAML 1.2⏎---⏎a` in under 60 lines | not attempted | NOT TESTED |
+| P8 | under 500 lines; two pins; 2892 jobs | 197 insertions and 53 deletions outside this log; `expectedLeaves`, `P885.g6`; 2892 | HELD |
+
+P7: the derivation needs `SLDirective` for `%YAML 1.2⏎`, then `[208]` with a bare document and its `SForbiddenFree`; the nearest on the tree (`traceOf_dashesMarker`, a bare `a` and a `---`) is a dozen lines over its helpers, with no directive.  Judged not cheap and left; membership of the directive inputs and of `[? a: b]` is by the sweep's mirror (1 trace each).
+
+**Not shown.**  The step: no leaf of `here` and none of the 10 open `start` leaves is proved, and `OwedSeed`, `OwedStop` are untouched.  That any input is a member, in Lean (above).  The twin against `Cursor`: `P868B` mirrors the relation by construction and by item 868's agreement sweeps, no lemma.  `Owed` at the state before the wrong-state instance, and that `flowExplicitOpen` is kept by each arm as the proof will need it (a statement about `entryToks` under a pushed token), are not stated.  A `?` in a flow sequence whose key is itself an implicit pair on two lines was not instantiated beyond `[? a⏎ b: c]`.  `[? a: b⏎: c]` is refused by scanner and grammar alike (0 traces); whether the grammar should admit it was not asked.
+
+**Departures.**  Two commits, one push: the first holds the refutation of the old statement so that it is on record as built; the second restates and deletes what the restatement makes false.  No library edit, no edit to `StreamBridge.lean`.
+
+**Estimate, revised** (no proof attempted; item 885's basis).  The cursor field is now 18 leaves, not 17: the directive arm is a leaf like the other markers (150 to 400 lines).  The flow `?` adds one shared lemma, `flowExplicitOpen` across a pushed token by arm (100 to 250 lines, by the size of the `Keep_*` family), and one more case in the six arms that end a node in flow.  `here` × 18: 4 300 to 8 700 lines (item 885: 4 000 to 8 000 for 17).  `start` unchanged (15 to 30 for the directive arm, 300 to 520 for the nine).
+
+**Gates.**  Local; CI did not run on this tree.  On the base through item 889, merged in (item 887's and item 889's; the count string and the six sweeps were read on the base through item 887, the directed inputs, the suite and every gate again after item 889).  `lake build` exit 0, 2894 jobs, 111 warnings (item 889's numbers); no module is new; with `OwedStepSplit.olean` deleted the build rebuilt it.  Pins moved: `OwedStepSplit.expectedLeaves` (`refuted` 1 → 0, `open` 27 → 28, `twin-false` 6 → 0; cause: the restatement, above) and the suite's `P885.g6` (the park behind a directive `.other` → `.directive`; same cause).  `census-dashboard -- --diff` against the base: 0 directed, 3 population, the three fields of `expectedLeaves`; `scripts-repin --check`: no moved pin.  Exit 0: `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (864 entries, 15 gaps declared: item 889's row for 888 is dropped, 879 to 881 and 886 were declared on the base), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure` (1136 tracked files, 0 unbuilt), `census-dashboard -- --check`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `dead-census -- --check` (agrees), `run-all-tests`.  Adversarial instantiation 65834 / 65834 (5 rows added); `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms: `not_cursor_behind_flow_key`, `sep_at_colon`, `not_flowTail_at_colon`, `not_flowInner_at_colon`, `owedStepFree_of_open`, `owed_indent`, `owed_flow`: `propext`, `Classical.choice`, `Quot.sound`; `cursor_fails_behind_wrong_key`: those and its 8 `native_decide` sites.
+
+**NEXT —** the cursor leaves, cheapest first as item 885 named them (`flowEntry`, `seqStart`, `mapStart`), each instantiated before it is proved, to test the estimate before the content arms; `flowExplicitOpen`'s step lemma beside the first flow arm that needs it.  Item 887's three arms of `OwedStop` (S2's converse of `isValueCandidate` instantiated first) now stand against a cursor that is true behind `? node`, so its stop line for them should be re-read on this statement before they are priced further.  Item 875's NEXT stands.
+
 ### Item 889 (2026-12-23)
 
 **The open `scans.k` leaves TRIAGED and PRICED; `scans.9` and `scans.38` REFUTED in Lean at a comment where `%TAG`'s prefix stands.**  No library edit; test tree and this log only.
