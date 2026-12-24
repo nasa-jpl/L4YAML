@@ -15,6 +15,7 @@ public import Tests.Guards.Proofs.OwedStatement
 public import Tests.Guards.Proofs.OwedHere
 public import Tests.Guards.Proofs.OwedFlowOpen
 public import L4YAML.Proofs.Scanner.IndentReplay
+public import L4YAML.Proofs.Scanner.CursorReplay
 public import L4YAML.Proofs.Scanner.AnchorReplay
 public import L4YAML.Proofs.Scanner.DirectiveReplay
 public import Tests.Guards.Proofs.ParseStops
@@ -41,6 +42,7 @@ public meta import L4YAML.Proofs.Serialization.TokenEvents
 public meta import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 public meta import L4YAML.Proofs.Serialization.RefLex
 public meta import L4YAML.Proofs.Scanner.AnchorReplay
+public meta import L4YAML.Proofs.Scanner.CursorReplay
 public import L4YAML.Proofs.Serialization.RefLex
 public import L4YAML.Proofs.Serialization.SerializationWellFormed
 public import L4YAML.Proofs.Serialization.TokenEvents
@@ -57990,6 +57992,56 @@ open P893 in -- sites 7, 8: REACHED by `scanWithComments`, whose loop is `scanLo
    ((false, true), "directiveWithoutDocument 0", "directiveWithoutDocument 0"),
    ((false, true), "directiveWithoutDocument 0", "directiveWithoutDocument 0"),
    ((false, false), "ok", "ok"), ((false, false), "ok", "ok")]
+namespace P897
+open L4YAML.Proofs.CursorReplay (cursorAt stripBOM)
+open L4YAML.Proofs.CouplingBridge (listByteSize colOf)
+open L4YAML.Tests.Guards.PositionalStepFacts (cursorOf)
+/-- the characters in front of byte `off`, when `off` is a character boundary -/
+def pre (i : String) (off : Nat) : Option (List Char) :=
+  ((List.range (i.length + 1)).map i.toList.take).find? fun p => listByteSize p == off
+/-- the statement at a state: the offset splits the input, not inside a `\r\n`, and the cursor is `cursorAt` and `cursorOf` -/
+def exact (i : String) (s : ScannerState) : Bool :=
+  match pre i s.offset with
+  | some p => !(p.getLast? == some '\r' && (i.toList.drop p.length).head? == some '\n') &&
+      cursorAt p == (s.line, s.col) && cursorOf i s.offset == (s.line, s.col)
+  | none => false
+/-- the Bool twin of `CursorInv` -/
+def inv (s : ScannerState) : Bool :=
+  s.inputEnd == s.input.utf8ByteSize && match pre s.input s.offset with
+  | some p => !(p.isEmpty && s.input.toList.head? == some '\uFEFF') && s.col == colOf (stripBOM p)
+  | none => false
+def holds (i : String) : Bool := (P893.walk i).all fun s => exact i s && inv s
+def states (is : List String) : Nat := (is.map fun i => (P893.walk i).length).sum
+/-- the state at offset 0 of `i`, the mark not consumed: off the scan when `i` opens with it -/
+def raw (i : String) : ScannerState := (ScannerState.mk' i).emit .streamStart
+def grid : List String := [
+  "", "\n", "\r", "\r\n", "\uFEFF", "\uFEFFa", "\uFEFF\n", "\uFEFF\r\na", "\uFEFFa: b\nc: d", "\uFEFF# c\na", "\uFEFF---\na",
+  "\uFEFF- a\n- b", "\uFEFF[a,\n b]", "\uFEFF\"a\n b\"", "\uFEFF%YAML 1.2\n---\na", "\uFEFF|\n a\n", "\uFEFF\ta", "\uFEFF é: ü",
+  "a\uFEFFb", "a: \uFEFFb", "a\n\uFEFFb", "---\n\uFEFFa", "--- \uFEFFa", "a\n...\n\uFEFFb", "a\n...\n\uFEFF---\nb", "\"a\uFEFFb\"", "# \uFEFF\na",
+  "a\r\nb", "a: b\r\nc: d\r\n", "- a\r\n- b", "a\rb", "a: b\rc: d\r", "a\r\rb", "a\r\n\r\nb", "\"a\r\n b\"", "|\r\n a\r\n b\r\n",
+  "é", "é: ü\nñ: 日本", "- 😀\n- é", "\"é\n 日\"", "[é, 😀]", "# é\na", "'日\n\n 本'",
+  "a:\tb", "-\ta", "a\t\n", "\ta", "a: b\t# c", "[\ta,\tb\t]", "\"a\tb\"",
+  "# c", "# c\n", "a # c\nb", "# c\n# d\n\na", "a: # c\n  b", "- a # c\n- b # d",
+  "|\n a\n b\n", ">\n a\n\n b\n", "a: |\n  b\n  c\nd: e", "- >-\n  a\n  b\n- c", "|2\n   a\n", "|+\n a\n\n", "a: |\n\n  b\n",
+  "\"a\n b\n c\"", "'a\n b\n c'", "\"a\\\n  b\"", "a: \"b\n  c\"\nd: e", "- 'a\n\n  b'", "a\n b\n c", "a: b\n  c\n  d",
+  "[a,\n b,\n c]", "{a: b,\n c: d}", "[\n[a,\n b],\n{c:\n d}\n]", "- [a,\n   b]\n- c", "a: {b:\n  c}", "[a, # c\n b]",
+  "%YAML 1.2\n---\na", "%TAG ! tag:x,2000:\n---\n!a b", "%YAML 1.2\n%TAG !e! tag:e,2000:\n--- !e!a\nb", "%FOO bar\n---\na",
+  "--- a\n...\n%YAML 1.2\n---\nb", "---\na\n---\nb\n...", "--- |\n a\n...", "&a b\n*a", "!!str a: !!int 1", "? a\n: b", "? - a\n  - b\n: c"]
+end P897
+open P897 in -- the statement and the invariant at every state of every walk
+#guard grid.all holds
+open P897 in -- 87 inputs, 320 states
+#guard (grid.length, states grid) == (87, 320)
+open P897 in -- off the scan, at offset 0 in front of the mark: the cursor is exact, the invariant is not there, the step is refused
+#guard ["\uFEFFa", "\uFEFF", "\uFEFF\na", "\uFEFF# c\na"].all fun i => exact i (raw i) && !inv (raw i) &&
+  (match scanNextToken (raw i) with | .error (.unexpectedChar '\uFEFF' _ _) => true | _ => false) &&
+  !exact i (raw i).advance && (raw i).advance.col == 1
+open P897 in -- the bare step is false off the scan: `inputEnd` past the input, the cursor exact, the step lands outside the input
+#guard [("a", 5), ("a", 2), ("", 1)].all fun (i, e) => let s := { raw i with inputEnd := e }
+  exact i s && !inv s && match scanNextToken s with | .ok (some t) => !exact i t && t.offset == e | _ => false
+open P897 in -- `inputEnd` short of the input: the step keeps the cursor exact, the invariant is not there
+#guard [("ab", 1), ("a: b", 9)].all fun (i, e) => let s := { raw i with inputEnd := e }
+  exact i s && !inv s && match scanNextToken s with | .ok (some t) => exact i t | _ => false
 end Tests.AdversarialInstantiation
 
 end Blanket
