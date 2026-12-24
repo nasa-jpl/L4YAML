@@ -8,7 +8,6 @@ import Tests.Guards.Proofs.DuplicateTagDirectiveRefused
 import Tests.Guards.Proofs.UndeclaredTagHandleRefused
 import Tests.Guards.Proofs.ContentOnDocStartLineUnraised
 import Tests.Guards.Proofs.PositionalStepAssembly
-import Tests.Guards.Proofs.TagPrefixCommentRefused
 
 /-!
 # The open fields of 7.7's biconditional (item 569), and their leaves (item 787)
@@ -51,7 +50,9 @@ PAID when `leafPayers` names a declaration whose type is the leaf's statement (c
 refuted leaf stays open: its statement must change before it can be paid.  Item 787 refuted `verdict`
 at `?- *x` (the parser's one plain scalar, read by the trace grammar as an explicit key holding the
 alias `*x`); PR #649's blank after a block `?` removed that trace and the refuter with it.  Item 889
-refuted `scans.9` and `scans.38` at a comment where `%TAG`'s prefix stands (`TagPrefixCommentRefused`).
+refuted `scans.9` and `scans.38` at a comment where `%TAG`'s prefix stands; item 890 made the rule's white
+run and prefix run maximal, which removed both members and their refuters
+(`Tests.AdversarialInstantiation.P890.not_member_38`).
 -/
 
 namespace L4YAML.Tests.Guards.IffGapCensus
@@ -362,19 +363,11 @@ def leafPayers : List (String × Name) :=
    ("shape.40", ``shapeAt_40), ("shape.42", ``shapeAt_42), ("shape.43", ``shapeAt_43), ("shape.44", ``shapeAt_44),
    ("shape.45", ``shapeAt_45), ("shape.46", ``shapeAt_46)]
 
-/-- Item 889: a member refused with `k` refutes `ScansAt k`. -/
-lemma not_scansAt_of_refusedMember {k : Nat} (h : TagPrefixCommentRefused.RefusedMember k) : ¬ ScansAt k :=
-  fun hs => let ⟨i, e, he, hk, hm⟩ := h; hs i e he hk hm
-/-- `%TAG ! # a⏎---`: the grammar reads a comment where the scanner reads the prefix `#` and trailing content. -/
-lemma not_scansAt_9 : ¬ ScansAt 9 := not_scansAt_of_refusedMember TagPrefixCommentRefused.refusedMember_9
-/-- `%TAG ! #%⏎---`: the grammar reads a comment where the scanner reads the prefix `#%`, a malformed escape. -/
-lemma not_scansAt_38 : ¬ ScansAt 38 := not_scansAt_of_refusedMember TagPrefixCommentRefused.refusedMember_38
-
 /-- `(leaf, the declaration that proves its negation)`. -/
-def leafRefuters : List (String × Name) := [("scans.9", ``not_scansAt_9), ("scans.38", ``not_scansAt_38)]
+def leafRefuters : List (String × Name) := []
 
 def expectedLeaves : String :=
-  "leaves=97 paid=52 open=45 refuted=2 scans=8/47 shape=44/49 trace=0/1"
+  "leaves=97 paid=52 open=45 refuted=0 scans=8/47 shape=44/49 trace=0/1"
 
 open Meta in
 run_cmd do
