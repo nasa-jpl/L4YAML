@@ -69146,3 +69146,75 @@ Test tree, rows and the walk's test-tree application: 180 lines added, 19 remove
 No pin on `expectedLeaves`, `OwedStepSplit` or `leafPayers` moved; 25 / 19 / 6 unmoved.  `check-theorem-keyword` (27 sites), `check-import-closure` (307 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..919, 13 gaps declared, none added), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22175 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests` (adversarial 65949 / 65949), `check-build-closure` (1168 tracked files), `dead-census -- --check` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms, over the module's 33 declarations and `P919.keySlot_of_prefix`: 9 none, 2 a subset of the standard three, 21 `propext`, `Classical.choice`, `Quot.sound`; `kept_of_prefix` and `P919.keySlot_of_prefix` add 20 existing `native_decide` sites of the lemmas they apply, none new; no `sorryAx`.
 
 **NEXT — item 921: the block-indicator arm, `ColonAtIndent`, the alias premise.**  (1) `BlockArm` proved (`-`, `?`, `:`; the `:` writes the two slots, the `?` pushes a `.key` and so cannot go through `Ready.arm` as stated), which makes `kept_of_prefix` premise-free without changing its statement; (2) `ColonAtIndent` from `Kept ∧ LiveKeyTop` at the `:` outside flow, rows D/E's text, `colonWalk_of_step` as the template; (3) a lemma beside `cursor_alias_block` without the premise, in the test tree.  Priced at this item's rate: about 90 + 100 library lines, about 280 with the alias lemma and its rows; the arm with a missing positioned-token lemma cost 83 here against 26–40 for the arms that had one, the three indicators have one, so the risk is the slot write at the `:`, not a re-walk.  No leaf paid until the flow and property-in-front parts of `Leaf .here .alias` are proved.
+
+### Item 922 (2026-12-24)
+
+**The scanner against the grammar's mirror behind a property run that crossed a line, PRICED, no fix: a KNOWN SCANNER DEFECT, pinned.  A body at an open level's column behind such a run (`a: &x⏎  !t⏎b`) scans and parses and the mirror has no well-formed trace of it: 3,675 of 111,860 strings (`P922.pop`), 65 of `P918.pop 3`, 41 of `P917.pop 3`; the converse cell (refused, mirror holds) is empty in all three.  Two candidate fixes flipped; the fix is item 924.  Tests only; `TraceSidesCensus` 25 / 19 / 6 unmoved.**
+
+**The mandate.**  Item 918's NEXT, quoted: "item 922 (919–921 are other branches' or unspent): the scanner's acceptance of a body at an open level's column behind a run that crossed a line (`a: &x⏎  !t⏎b`), PRICED only.  Rows first (scanner verdict against the mirror's traces, both directions, on a widened population), the candidate fix by its text (`runLineCrossPos?` reading the body's own crossing), which inputs change verdict, one flip; report before any fix."
+
+**The instruments.**  The scanner's side is `scan` and `parseYaml` (`P869.cls r == 0`).  The grammar's side is `Tests.TraceEnum.traces` filtered by `wf`: a hand-written mirror of the grammar, a SEARCH, not a proof of membership or of non-membership.  "Holds" below means the mirror finds a well-formed trace.
+
+**Predictions**, written before the population ran.  P1 every accepts × NOT string is the one shape (a body at an open level's column behind a crossed run).  P2 the converse cell is empty.  P3 the fix by the mandate's text breaks only `runLineCrossPos?_push_*` proofs, no statement.
+
+**The table item 920 was ruled on** (`P922.table`, 15 rows pinned as (parses, well-formed traces)).
+
+| input | scanner and parser | mirror | YAML 1.2.2 |
+|---|---|---|---|
+| `a: &x⏎  !t⏎b` | accepts | 0 | not held: [190] gives the value to [192] `s-l+block-node(0,block-out)`, whose content sits at column ≥ 1 |
+| `- &x⏎  !t⏎b` | accepts | 0 | not held: [181] gives the entry to [182] `s-l+block-indented(0,block-in)`, whose content sits at column ≥ 1 |
+| `a: &x⏎  !t⏎'b'` | accepts | 0 | not held, as the first |
+| `a: &x⏎  !t⏎b: c` | accepts | 1 | held: the value is the empty node with properties, `b` the next key |
+| `a: &x⏎  !t⏎*x : c` | accepts | 1 | held |
+| `a: &x⏎  !t⏎&y b: c` | accepts | 1 | held |
+| `? &x⏎  !t⏎b: c` | accepts | 1 | held |
+| `a: &x⏎  !t⏎  b` | accepts | 1 | held |
+| `a: &x⏎  !t⏎  *x : c` | accepts | 1 | held |
+| `a: &x !t⏎b` | refuses | 0 | not held |
+| `a: &x⏎b` | refuses | 0 | not held |
+| `a: c⏎b` | refuses | 0 | not held |
+| `a: &x⏎  !t⏎[b]` | refuses | 0 | not held |
+| `a: &x⏎  !t⏎*x` | refuses | 0 | not held |
+| `- &x⏎  !t⏎b: c` | refuses | 0 | not held: a mapping key at the sequence's column |
+
+Three disagreements, all accepts × NOT; the grammar's mirror and YAML 1.2.2 agree on each.  A disagreement, not a kept deviation: nothing goes to `Blueprint/10-limitations.md`.
+
+**The widened population** (`P922.pop`, `Tests/AdversarialInstantiation/RunCrossBody.lean`).  16 openers (item 918's eleven, `? a⏎: `, a `?` at depth 3, `- - - `, `a:⏎  - b: `, the top level) × 14 runs (one to three properties, no, one or two crossings) × each open level's column and right of them × 34 landings (plain, `'`, `"`, `|`, `>`, `[b]`, `{b}`, `[b, c]`, alias, the key forms, `b c`, `b⏎c`, `- b: c`, …) × 5 gaps between run and landing (a break, a blank line, a trailing comment, a comment line, a trailing space): 111,860 strings.  Pinned by `#guard` as [accepts × holds, accepts × NOT, refuses × holds, refuses × NOT]:
+
+| population | accepts × holds | accepts × NOT | refuses × holds | refuses × NOT |
+|---|---|---|---|---|
+| `P922.pop` (111,860) | 29,635 | **3,675** | **0** | 78,550 |
+| `P918.pop 3` (19,998) | 8,597 | **65** | **0** | 11,336 |
+| `P917.pop 3` (57,856) | 1,387 | **41** | **0** | 56,428 |
+
+The accepts × NOT rows read (a scratch reading of the first rows of each opener, not pinned) are the one shape: a body (plain, quoted, `|`, `>`, `b c`, `b # c`) at an open level's column behind a property, a break, a property, with or without a blank line, comment or trailing space between.
+
+**The fix by its text, two candidates** (scratch readings off a patched library, compiled, over the dumped populations and the yaml-test-suite's 406 cases; not pinned, the library is restored).
+
+- F1, the mandate's wording: `runLineCrossPos?`'s body arm reads the body's own crossing first, the run's internal one after.
+- F2: `runLineCrossPos?` untouched; a new `bodyLineCrossPos?` (the body's own crossing alone), which `runLineCrossDanglingPos?` reads when the first reading is at no level.  The indexed twins move with either.
+
+Under either the verdicts are the same string for string: exactly the accepts × NOT strings become refused (3,675, 65, 41), no other verdict moves, and the scanner agrees with the mirror on all 189,714 strings.  The per-case scan and parse verdict of the yaml-test-suite's 406 cases is unchanged.  `suiterunner` and `eventscore` were NOT run on a fixed tree (the library does not build there); item 924 runs them.  No accepts × holds string becomes refused.
+
+**The flips** (`scripts/flips/item922_body_first.json`, `scripts/flips/item922_body_too.json`; both restored with identical hashes).
+
+- F1: 1 error, 1 declaration, `runLineCrossPos?_push_body_onProp` (`StreamAccum`).  REJECTED: its statement (the park's reading is `none` or the pushed body's position) is false under F1, and item 917's `dangling_of_push_onProp` spends it.  A statement change in a paid producer.
+- F2: round 1, 2 errors / 2 declarations, `runLineCrossDanglingPos?_none_of_no_level` and its `Ix` twin: proof repairs (built by hand).  Round 2, by hand: 3 errors / 2 declarations in `StreamAccum`, `danglingNodePos?_congr` and `runLineCrossDanglingPos?_none_of`, each needing one new premise (RESTATED).  Round 3, those two sorried with statements kept: 3 errors / 3 declarations in `StreamBridge`, `danglingPark_of_dispatch_crossed`, item 911's `stayProp_of_crossed`, item 917's `dangling_of_push_onProp`: proof repairs by reading, not built.  A FLOOR of 7 declarations, 2 restated; the callers of the two restated lemmas and everything behind `StreamBridge` are unmeasured.
+
+**Whether the fix retires the left class's producer.**  No.  Of `P918.pop2`'s 602 accepted `noRealPrev` steps, 287 are in strings the fix refuses; 315 remain, in accepts × holds strings (key landings, `a: &x⏎  !t⏎b: c`), where by the text the fix does not touch the property arm of `runLineCrossPos?`.  `alias` (99) and `full` (77) do not move.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| P1 | HELD on the rows read | a reading of rows, not a classifier over all 3,675 |
+| P2 | HELD | 0 of 189,714 |
+| P3 | REFUTED | F1 falsifies a statement; F2 restates two |
+
+**What is not covered.**  Tabs, CR, a flow context around the opener, depth past 3, runs past three properties; the yaml-test-suite under the mirror; the mirror itself (a search).
+
+**Gates.**  On the base at item 916 (`a559418f`).  `lake build` exit 0, 2972 jobs (the new module is one of them), 118 lines beginning `warning` (118 before).  The new module's four population guards take about six minutes of the build.  No pin moved; no library file touched; `L4YAML/Scanner/TokenQueries.lean` and `L4YAML/Scanner/IndexedDispatch.lean` are the base's.  `check-theorem-keyword` (27 sites), `check-import-closure` (306 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..922, 16 gaps declared), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22030 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests`, `check-build-closure` (1167 tracked files), `dead-census -- --check` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  No declaration proved.  25 / 19 / 6 unmoved.
+
+**Declared gaps.**  919, 920, 921, reserved for other branches or unspent.
+
+**NEXT — item 924 (923 is another branch's): the scanner fix F2, on its own branch.**  `bodyLineCrossPos?` and its indexed twin read by `runLineCrossDanglingPos?`; the rows of `P922` flip from the known defect to scanner = mirror (accepts × NOT 0) in the same PR; `suiterunner` and `eventscore` quoted before and after on the fixed tree; every moved pin by cause; stop at 250 library lines net of the scanner's definitions, or if the callers of the two restated lemmas break more than 5 further declarations, or if a side's statement would change.  The producers for `noRealPrev`, `alias` and `full` are priced after it.
