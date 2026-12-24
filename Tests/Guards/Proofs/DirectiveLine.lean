@@ -7,7 +7,9 @@ import Tests.Guards.Proofs.ScanMarker
 Where the scan of a string of the language reads a directive in the prolog, the grammar reads an `l-directive`
 from the same position (`line_at`, off `PrologReading.reading_of_prefix`).  The scanner's cut of the line (the
 name's run, the blanks, the handle's run) is the grammar's, each run being maximal on both sides, so the line is
-not refused with `invalidTagHandle`: `member_37`.  Capstone 7.7, the `scans` leaves of the directive line.
+not refused with `invalidTagHandle`: `member_37`.  Nor with `directiveTrailingContent` (`member_9`: the version's
+runs, the prefix's and the comments behind them), nor, at the line, with `malformedUriEscape` (`line_38`; that leaf
+has a second site, a tag at a node).  Capstone 7.7, the `scans` leaves of the directive line.
 -/
 
 namespace L4YAML.Tests.Guards.DirectiveLine

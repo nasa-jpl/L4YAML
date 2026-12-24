@@ -293,6 +293,7 @@ import Tests.Guards.Proofs.OwedHereBlock
 import Tests.Guards.Proofs.OwedHereAlias
 import Tests.Guards.Proofs.OwedStart
 import Tests.Guards.Proofs.OwedStepFacts
+import Tests.Guards.Proofs.OwedAliasBridges
 import Tests.Guards.Proofs.DirectiveReplayAxioms
 import Tests.Guards.Proofs.ParseStops
 import Tests.Guards.Proofs.ContentOnDocStartLineUnraised

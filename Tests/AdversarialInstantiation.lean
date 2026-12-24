@@ -56539,6 +56539,176 @@ def s2 : Nat × Nat × Nat × Nat × Nat := tally ((List.range 5).flatMap (cat w
 def s3 : Nat × Nat × Nat × Nat × Nat := tally (fronts.flatMap fun h =>
   ((List.range 4).flatMap (cat ["%YAML 1.2\n", "%YAML", "%YAMLX 1\n", "%FOO\n", "%TAG ! p\n", "---", "...", "a", "#c\n", "\n"])).map (h ++ ·))
 end P907
+
+/-! ## P909: `cursor_alias`'s premises as it states them, the repaired forms, three bridges, the alias arm (item 909)
+
+Item 898's `cursor_alias` (`Tests/Guards/Proofs/OwedHereAlias.lean`) at the alias steps outside flow with no property in
+front, each premise by its own text.  Committed before any proof. -/
+namespace P909
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Tests.Guards.OwedStatement L4YAML.Proofs.StepFacts
+open L4YAML.Proofs.Serialization.TraceOf (skipSep)
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (levelsOf)
+open L4YAML.Proofs.IndentStackCover (FrameLevel)
+open L4YAML.Surface (SurfPos)
+def white (c : Char) : Bool := c == ' ' || c == '\t'
+def brk (c : Char) : Bool := c == '\n' || c == '\r'
+/-- `SCNsAliasNode q ·`: the position behind the alias at `q` (the name's characters: no blank, no break, no byte order
+mark, no flow indicator) -/
+def aliasEnd (q : SurfPos) : Option SurfPos :=
+  match q.chars with
+  | '*' :: r =>
+    let n := (r.takeWhile fun c => !(white c || brk c || c == '\uFEFF' || ",[]{}".toList.contains c)).length
+    if n == 0 then none else some ⟨r.drop n, q.col + 1 + n⟩
+  | _ => none
+/-- `Land`'s node reading at the alias at `q`: the alias (the one flow node a `*` starts) and `SSLComments` behind it,
+which exist exactly when the line ends behind it, bare or with a comment behind a blank -/
+def landNode (q : SurfPos) : Bool := (aliasEnd q).any fun m =>
+  let r := m.chars.dropWhile white
+  r.head?.all brk || (r.head? == some '#' && r.length < m.chars.length)
+/-- `TImplicitKey q u ·` with `u` at a `:`, the antecedent of `hK`: the alias and its blanks, a `:` behind -/
+def keyText (q : SurfPos) : Bool := (aliasEnd q).any fun m => (m.chars.dropWhile white).head? == some ':'
+/-- `Land`'s key reading (`KeyAt`), where the constructors give it at sight: the `:` is followed by nothing or one blank
+and a word of letters, then at most one break, to the input's end (the value a plain scalar or empty, no other entry) -/
+def landKey (q : SurfPos) : Bool := (aliasEnd q).any fun m =>
+  match m.chars.dropWhile white with
+  | ':' :: r =>
+    let v := match r with | ' ' :: w => w.dropWhile Char.isAlpha | w => w
+    v == [] || v == ['\n']
+  | _ => false
+/-- the premises, each as `cursor_alias` states it at the step `s → s'` of input `i`: `hv`, `hi`, `hf'`, `hp'`, `hpk'`, `ha`,
+`hE`, `hN` (`∀ m e, Land … → levels kept`: the antecedent by `landNode` or `landKey`), `hT` (`∀ pre l post a₀`: an `a₀` with
+`SIndent l.width a₀ q` exists exactly when `l.width ≤ q.col`), `hK` -/
+def premises (i : String) (s s' : ScannerState) : List Bool :=
+  let q := skipSep (surf i s); let w := topWidth s; let ls := levelsOf s; let ls' := levelsOf s'
+  [!(parkOf s == .value && !explicitKey i s w) || decide (w + 1 ≤ (surf i s).col),
+   !(parkOf s == .blockEntry || parkOf s == .key || (parkOf s == .value && explicitKey i s w)) || (surf i s).col == w + 1,
+   s'.flowLevel == 0, (propsOf s').isEmpty, parkOf s' == .finished, aliasEnd q == some (surf i s'),
+   ls'.all fun (l : FrameLevel) => explicitOpen i s' l.width == explicitOpen i s l.width,
+   !(landNode q || landKey q) || ls' == ls,
+   (List.range ls.length).all fun k => match ls.drop k with
+     | l :: post => l.isSeq || !decide (l.width ≤ q.col) || (ls' == l :: post && l.width == q.col)
+     | [] => true,
+   !keyText q || (keyOk s' && s'.simpleKey.pos.col == q.col)]
+/-- the repaired forms: the levels behind are those in front cut at the alias's column (`alias_levels`); kept when none is
+right of it (`alias_levels_kept`); where they are not kept the alias is a key, a mapping level stands at its column, and
+the levels behind are that level, those under it, and sequence levels of the same column on top -/
+def repaired (i : String) (s s' : ScannerState) : List Bool :=
+  let q := skipSep (surf i s); let ls := levelsOf s; let ls' := levelsOf s'
+  let tops := ls'.takeWhile fun (l : FrameLevel) => l.isSeq && l.width == q.col
+  [ls' == cutLevels q.col ls, !(ls.all fun (l : FrameLevel) => decide (l.width ≤ q.col)) || ls' == ls,
+   ls' == ls || !(parseYaml i).isOk || (keyText q &&
+     ((ls'.drop tops.length).head?.any fun (l : FrameLevel) => !l.isSeq && l.width == q.col) &&
+     ls.drop (ls.length - ls'.length) == ls')]
+/-- the park, read off the last token -/
+def lastPark (s : ScannerState) : Option Park := s.tokens.back?.bind fun t => match t.val with
+  | .value => some .value | .blockEntry => some .blockEntry | .key => some .key | _ => none
+/-- the three bridges.  At every state: `topWidth` is `currentIndent`; with no property in front, the park is `value`,
+`blockEntry` or `key` exactly when the last token is that one.  At a step that preprocesses to a `*`: the separations end
+at a `*`, at the preprocessed column -/
+def bridgeState (s : ScannerState) : List Bool :=
+  [topWidth s == s.currentIndent.toNat,
+   !(propsOf s).isEmpty || [Park.value, .blockEntry, .key].all fun k => (parkOf s == k) == (lastPark s == some k)]
+def bridgeStep (i : String) (s : ScannerState) : Option Bool :=
+  match scanNextToken_preprocess s with
+  | .ok (some (p, '*')) => let q := skipSep (surf i s); some (q.chars.head? == some '*' && p.col == q.col)
+  | _ => none
+/-- the alias steps of `rows`: those outside flow with no property in front (`n`), the failures of the ten premises, of the
+three repaired forms, of the column bridge; then the alias steps inside flow and those behind a property (not the arm's part
+read here), and the failures of the column bridge at them -/
+def arm (rows : List String) : Nat × List Nat × List Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut pr := List.replicate 10 0; let mut rp := List.replicate 3 0; let mut b := 0
+  let mut fl := 0; let mut pp := 0; let mut b' := 0
+  for i in rows do
+    for (s, s') in (P855.steps i).1 do
+      match bridgeStep i s with
+      | some ok =>
+        if s.flowLevel != 0 then fl := fl + 1; if !ok then b' := b' + 1
+        else if !(propsOf s).isEmpty then pp := pp + 1; if !ok then b' := b' + 1
+        else
+          n := n + 1
+          pr := (pr.zip (premises i s s')).map fun (c, v) => if v then c else c + 1
+          rp := (rp.zip (repaired i s s')).map fun (c, v) => if v then c else c + 1
+          if !ok then b := b + 1
+      | none => pure ()
+  return (n, pr, rp, b, fl, pp, b')
+/-- the two state bridges over every state of `rows`: (states, failures of each) -/
+def bridges (rows : List String) : Nat × List Nat := Id.run do
+  let mut n := 0; let mut f := [0, 0]
+  for i in rows do
+    let (st, last) := P855.steps i
+    for s in st.map (·.1) ++ [last] do
+      n := n + 1
+      f := (f.zip (bridgeState s)).map fun (c, v) => if v then c else c + 1
+  return (n, f)
+/-- an arm with no failure but `hN`'s and `hT`'s, which are counted -/
+def clean (t : Nat × List Nat × List Nat × Nat × Nat × Nat × Nat) : Bool :=
+  (t.2.1.take 7).all (· == 0) && t.2.1[9]? == some 0 && t.2.2.1.all (· == 0) && t.2.2.2.1 == 0 && t.2.2.2.2.2.2 == 0
+/-- the alias in each context: a value, an implicit key, a sequence entry; behind `-`, `?`, a `?` entry's `:`, another `:`;
+at the stream's start; behind a finished node; after a dedent by one and by several levels; a sequence at its mapping's
+column; a byte order mark; `\r\n`; tabs; comments and blank lines in front -/
+def contexts : List String := ["&x a: *x", "&x a: b\n*x : c", "- &x a\n- *x", "- &x a\n- - *x", "- &x a\n-\n  *x", "&x a: b\n? *x",
+  "&x a: b\n? *x\n: *x", "? &x a\n: *x", "? &x a\n:\n  *x", "&x a: b\nc:\n  *x", "*x", "*x : a", "\n\n*x", "&x a: b\n*x : c\n*x : d", "&x a\n*x",
+  "&x a:\n  b: c\n*x : d", "&x a:\n  b:\n    c: d\n*x : e", "&x a:\n  b:\n    c:\n      d: e\n  *x : f", "- &x a\n- b:\n    c: d\n  *x : e",
+  "&x a:\n- b\n*x : c", "&x a:\n- b\n- *x\n*x : c", "&x a:\n- - b\n*x : c", "\uFEFF*x", "\uFEFF&x a: *x", "\uFEFF&x a: b\n*x : c", "&x a: b\r\n*x : c\r\n",
+  "- &x a\r\n- *x\r\n", "&x a:\t*x", "-\t*x", "&x a: b\n*x\t: c", "?\t*x", "&x a: # c\n\n  # d\n  *x", "&x a: b\n# c\n\n*x : d", "- &x a\n\n# c\n- *x",
+  "&x a: *x # c", "&x a: *x\n", "&x a: b\n*x :\n  c", "&x a: b\n*x :", "&x a:\n  b:\n*x :\n"]
+/-- behind a property, inside flow, in another document: no step outside flow -/
+def outside : List String := ["&x a: b\nc: &y *x", "- &x a\n- !t *x", "&x a: [*x]", "&x a: {*x : b}", "&x a: [b,\n*x]", "&y *x : a",
+  "&x a: b\nc: &y\n  *x", "&x a: b\n--- *x", "&x a: b\n...\n*x", "--- &x a\n--- *x"]
+/-- item 874's three inputs (no alias), and each with an alias behind it -/
+def named874 : List String := P885.named ++ ["a: !\n! : *x", "a: &x b\n&y !t c: *x", "a: &x\n&y b: *x", "a: &x b\n&y !t c: d\n*x : e"]
+def refN : String := "&x a:\n  b:\n*x : c"
+def refT : String := "&x a:\n- b\n*x : c"
+/-- every concatenation of ≤ 3 words behind four anchored fronts -/
+def behind : List String := ((List.range 4).flatMap P898.cat3).flatMap fun w =>
+  ["&a b: c\n" ++ w, "- &a b\n- " ++ w, "&a b:\n  c: d\n" ++ w, "&a b:\n- c\n" ++ w]
+def sweep : List String := contexts ++ outside ++ named874 ++ P898.aliases ++ behind ++ (List.range 4).flatMap P898.cat3
+/-- the alias steps of each input -/
+def stepsOf (rows : List String) : List Nat := rows.map fun i => (arm [i]).1
+/-- off the bridge: each state in front of a step with its stack replaced by one entry and no sentinel under it -/
+def moved : Nat × List Nat := bridges contexts |> fun (n, _) => (n, Id.run do
+  let mut f := [0, 0]
+  for i in contexts do
+    for (s, _) in (P855.steps i).1 do
+      f := (f.zip (bridgeState { s with indents := #[⟨3, false⟩] })).map fun (c, v) => if v then c else c + 1
+  return f)
+/-- the states parked at the stream's start, a `---`, a `...` or a directive with no property in front: (states, those with an open level) -/
+def docLevels (rows : List String) : Nat × Nat := Id.run do
+  let mut n := 0; let mut f := 0
+  for i in rows do
+    let (st, last) := P855.steps i
+    for s in st.map (·.1) ++ [last] do
+      if (propsOf s).isEmpty && ([Park.streamStart, .documentStart, .documentEnd, .directive].contains (parkOf s)) then
+        n := n + 1
+        if !(levelsOf s).isEmpty then f := f + 1
+  return (n, f)
+def docs : List String := ["a:\n  b: c\n---\nd", "- a\n...\nb", "a:\n- b\n--- c", "--- a: b\n--- c", "a: b\n...\n---\n- c", "---\n&x a: *x",
+  "%YAML 1.2\n---\na: b", "a:\n  b: c\n...\n%TAG !e! tag:e,2000:\n--- d", "%FOO bar\n--- a"]
+def r1 : Bool := arm [refN] == (1, [0, 0, 0, 0, 0, 0, 0, 1, 0, 0], [0, 0, 0], 0, 0, 0, 0) && (parseYaml refN).isOk
+def r2 : Bool := arm [refT] == (1, [0, 0, 0, 0, 0, 0, 0, 0, 1, 0], [0, 0, 0], 0, 0, 0, 0) && (parseYaml refT).isOk
+def r3 : Bool := arm ["&x a: *x"] == (1, [0, 0, 0, 0, 0, 0, 0, 0, 1, 0], [0, 0, 0], 0, 0, 0, 0)
+end P909
+open P909 in -- **`hN` as merged is refuted** at the step that scans `*x` (a member; `Land` by its key reading, the levels cut)
+#guard r1
+open P909 in -- **`hT` as merged is refuted** there (a member; the sequence level stays on top of the mapping level), and at a plain
+-- alias value: its `a₀` is free, so it asks every mapping level left of the alias to stand at the alias's column
+#guard r2 && r3
+open P909 in -- the alias in 39 contexts (35 steps; the stream's start, a tab behind `-` or `?`, a second line of a scalar: none):
+-- every premise but `hN` (6) and `hT` (17) holds at each, the three repaired forms and the column bridge at each
+#guard arm contexts == (35, [0, 0, 0, 0, 0, 0, 0, 6, 17, 0], [0, 0, 0], 0, 0, 0, 0) && stepsOf contexts ==
+  [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 0, 0, 0, 2, 0, 1, 1, 1, 1, 1, 2, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1]
+open P909 in -- behind a property, at the stream's start of another document: refused, no step; inside flow: two steps, not read here
+#guard arm outside == (0, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0], 0, 2, 0, 0)
+open P909 in -- item 874's three inputs (no alias step) and four with an alias behind them
+#guard arm named874 == (3, [0, 0, 0, 0, 0, 0, 0, 0, 2, 0], [0, 0, 0], 0, 0, 0, 0) && stepsOf named874 == [0, 0, 0, 0, 1, 1, 1]
+open P909 in -- 5,660 inputs (the above, item 898's 49, every concatenation of ≤ 3 of ten words bare and behind four anchored
+-- fronts): 293 alias steps outside flow with no property in front, none behind a property; `hN` fails at 36, `hT` at 145, no
+-- other premise, no repaired form, the column bridge at none, in or out of flow
+#guard sweep.length == 5660 && arm sweep == (293, [0, 0, 0, 0, 0, 0, 0, 36, 145, 0], [0, 0, 0], 0, 4, 0, 0) && clean (arm sweep)
+open P909 in -- the two state bridges at the 33,860 states of those scans: none fails; with the stack replaced, the first at 221
+#guard bridges sweep == (33860, [0, 0]) && moved == (260, [221, 0])
+open P909 in -- the premise the restatement takes: no level is open at a state parked at the stream's start, a `---`, a `...` or a directive
+#guard (docLevels (sweep ++ docs)).2 == 0 && 6308 ≤ (docLevels (sweep ++ docs)).1 && 13 ≤ (docLevels docs).1
 /-! ## P908: the directive line at a member, before the proofs of `scans.37`, `scans.9` and the `%TAG` site of 38 (item 908)
 
 At a state of a walk whose preprocess lands on a `%` at column 0 with a directive allowed, `scanDirective` reads one line.
@@ -56819,6 +56989,13 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P905 R3 the reading's twin is refuted at every such state of the 21 strangers" (P905.r3 == [2, 2, 2, 2, 2, 3, 1, 1, 2, 2, 2, 2, 3, 3, 1, 1, 1, 1, 1, 2, 2])
   check state "P905 R4 every concatenation of ≤ 4 of 13 words: the reading holds on the 12702 members, a pending directive is allowed on every input" (P905.r4 == (12702, 13951, 363, 0, 0))
   check state "P905 R5 behind a `...`, a `---`, a directive line or a block scalar's header, every concatenation of ≤ 3 of 9 words: the same on 2160 members" (P905.r5 == (2160, 3203, 148, 0, 0))
+  check state "P909 N the merged `hN` of `cursor_alias`, by its text, at `&x a:⏎  b:⏎*x : c` (a member): refuted, every other premise and the repaired forms hold" P909.r1
+  check state "P909 T the merged `hT`, by its text, at `&x a:⏎- b⏎*x : c` (a member) and at `&x a: *x`: refuted, every other premise and the repaired forms hold" (P909.r2 && P909.r3)
+  check state "P909 C the alias in 39 contexts, 35 steps: `hN` fails at 6, `hT` at 17, no other premise, no repaired form, no bridge" (P909.arm P909.contexts == (35, [0, 0, 0, 0, 0, 0, 0, 6, 17, 0], [0, 0, 0], 0, 0, 0, 0))
+  check state "P909 O behind a property, at a stream's or another document's start: no step; inside flow: counted apart" (P909.arm P909.outside == (0, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0], 0, 2, 0, 0))
+  check state "P909 S 5,660 inputs, 293 alias steps: `hN` fails at 36, `hT` at 145, no other premise, no repaired form, the column bridge at none" (P909.arm P909.sweep == (293, [0, 0, 0, 0, 0, 0, 0, 36, 145, 0], [0, 0, 0], 0, 4, 0, 0))
+  check state "P909 B `topWidth` against `currentIndent` and the park against the last token at 33,860 states: none fails; off the stack's shape the first does" (P909.bridges P909.sweep == (33860, [0, 0]) && P909.moved == (260, [221, 0]))
+  check state "P909 D no level is open at a state parked at the stream's start, a `---`, a `...` or a directive (≥ 6,308 states)" ((P909.docLevels (P909.sweep ++ P909.docs)).2 == 0 && 6308 ≤ (P909.docLevels (P909.sweep ++ P909.docs)).1)
   check state "P905 S1 inputs that reach each site of `directiveWithoutDocument`, 14 at a `...`, 26 at content, 18 at the end: refused with 13, no trace" P905.s1
   check state "P905 S2 every concatenation of ≤ 4 of 13 words: 9069 refused with 13, at the three sites, none with a trace" (P905.s2 == (332, 4520, 4217, 0))
   check state "P905 S3 the rows of R5: 1651 refused with 13, none with a trace" (P905.s3 == (133, 575, 943, 0))
