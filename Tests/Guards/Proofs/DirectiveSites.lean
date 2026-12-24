@@ -203,4 +203,23 @@ lemma site_of_error {i : String} {e : ScanError} (h : scan i = .error e) (ha : �
       · exact ih _ (hs.step ‹_›) h
   exact loop _ (scanSeed i) .seed h
 
+/-- The walk's clause for `malformedUriEscape` (38): the structural dispatch raises it at `scanDirective` only, at a
+`%` in column 0.  Its other raises are behind the dispatch, at a tag of a node. -/
+lemma structural_site {p : ScannerState} {c : Char} {e : ScanError} (h : scanNextToken_dispatchStructural p c = .error e) :
+    (c = '%' ∧ p.col = 0 ∧ scanDirective p = .error e) ∨ e.ctorIdx ≠ 38 := by
+  unfold scanNextToken_dispatchStructural at h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  repeat' split at h
+  all_goals first | (cases h; done) | obtain rfl := Except.error.inj h
+  · exact .inr (fun h => by cases h)
+  · exact .inr (fun h => by cases h)
+  · rename_i hr; exact .inr fun h38 => by
+      unfold scanDocumentEnd at hr
+      simp only [bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at hr
+      repeat' split at hr
+      all_goals first | (cases hr; done) | (cases hr; cases h38) | (rename_i hq; cases hr; cases hq; cases h38)
+  · rename_i hc _ _ hd
+    simp only [Bool.and_eq_true, beq_iff_eq] at hc
+    exact .inl ⟨hc.1, hc.2, hd⟩
+
 end L4YAML.Tests.Guards.DirectiveSites

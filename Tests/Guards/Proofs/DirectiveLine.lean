@@ -460,4 +460,47 @@ lemma member_9 {i : String} {e : ScanError} (m : ∃ ev, TraceOf i ev) (h : scan
   · exact line_9 m path hpre hr h9
   · rcases docEnd_ctor hr with h' | h' <;> omega
 
+/-! ## The prefix of `%TAG` and its escapes -/
+
+/-- Behind the grammar's prefix run, its escapes whole, `scanTagDirective` raises no `malformedUriEscape`. -/
+lemma tag_escapes {p ws : ScannerState} {sw s₂ s₃ s₄ : SurfPos} {pos : YamlPos} {e : ScanError} (hc : ScannerSurfCorr ws sw)
+    (hend : ws.inputEnd = p.inputEnd) (hh : GStar (GChar HandleCh) sw s₂) (hn : GNot (GChar HandleCh) s₂)
+    (hw : GStar SSWhite s₂ s₃) (hnw : GNot SSWhite s₃) (hu : GStar (GChar isUriCharProp) s₃ s₄)
+    (hnu : GNot (GChar isUriCharProp) s₄) (hesc : UriEscapes s₃.chars s₄.chars)
+    (h : scanTagDirective p ws pos = .error e) : e.ctorIdx ≠ 38 := by
+  obtain ⟨hc₂, hc₃⟩ := tag_cut hc hend hh hn hw hnw hu hnu
+  obtain ⟨sp', L, hc', hL, hacc⟩ := collectTagPrefixLoop_run (p.inputEnd -
+    (skipWhitespace (collectTagHandleDirectiveLoop ws "" (p.inputEnd - ws.offset)).2).offset) _ _ "" hc₂
+  obtain ⟨run, hrun, hok⟩ := hesc
+  have he : sp'.chars = s₄.chars := CharsFromOffset_unique hc'.chars_from hc₃.chars_from
+  obtain rfl : L = run := List.append_cancel_right (by rw [← hL, he, ← hrun])
+  have hs : uriEscapesOk (collectTagPrefixLoop (skipWhitespace (collectTagHandleDirectiveLoop ws "" (p.inputEnd - ws.offset)).2) ""
+      (p.inputEnd - (skipWhitespace (collectTagHandleDirectiveLoop ws "" (p.inputEnd - ws.offset)).2).offset)).1.toList = true := by
+    rw [hacc]; simpa using hok
+  intro h38
+  unfold scanTagDirective at h
+  simp only [bind, Except.bind, throw, throwThe, MonadExceptOf.throw, hs, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h
+  repeat' split at h
+  all_goals first | (cases h; done) | (cases h; cases h38)
+
+/-- **A directive line of a string of the language is not refused with `malformedUriEscape`**: the `%TAG` site of
+`scans.38`.  The leaf's other site is a tag at a node (`scanTag`, `scanVerbatimTag`) and is not shown here. -/
+lemma line_38 {i : String} {s p : ScannerState} {e : ScanError} (m : ∃ ev, TraceOf i ev) (path : ScanPrefix i s)
+    (hpre : scanNextToken_preprocess s = .ok (some (p, '%'))) (h : scanDirective p = .error e) : e.ctorIdx ≠ 38 := by
+  intro h38
+  obtain ⟨nm, tail, sw, ws, z, hl, hn, hw, hnw, hcw, hend, ⟨rfl, hy⟩ | ⟨rfl, ht⟩⟩ :=
+    line_refused m path hpre h (by rw [h38]; decide)
+  · rcases yaml_ctor hy with h' | h' <;> omega
+  · obtain ⟨s₂, s₃, s₄, hh, hhn, -, hw₂, hnw₃, hu, hnu, hesc, -⟩ := tag_line hl hn hw hnw
+    exact tag_escapes hcw hend hh hhn hw₂ hnw₃ hu hnu hesc ht h38
+
+/-- **At a string of the language the structural dispatch raises no `malformedUriEscape`**: a step refused with 38
+is refused behind it, at a tag of a node.  The consumer of `scans.38`'s payment. -/
+lemma structural_38 {i : String} {s p : ScannerState} {c : Char} {e : ScanError} (m : ∃ ev, TraceOf i ev)
+    (path : ScanPrefix i s) (hpre : scanNextToken_preprocess s = .ok (some (p, c)))
+    (h : scanNextToken_dispatchStructural p c = .error e) : e.ctorIdx ≠ 38 := by
+  rcases structural_site h with ⟨rfl, -, hd⟩ | hne
+  · exact line_38 m path hpre hd
+  · exact hne
+
 end L4YAML.Tests.Guards.DirectiveLine
