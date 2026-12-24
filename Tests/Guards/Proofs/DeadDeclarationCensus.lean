@@ -538,13 +538,15 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Item 879 (the pending frame, `explicit_colon_step`, the pending marks of `PendingKeySound.lean`): population +72
 -- (thm +61, def +8), unreached +72 (thm +61): A-campaign +52, D-test-only +20.  The roster does not grow: five
 -- lemmas the census listed as entering it were unused and are deleted.
+-- Item 890: population +4, thm +4, all reached (`gnot_white_of_skipWhitespace`, `collectTagPrefixLoop_stop`,
+-- `gnot_uri_of_collectTagPrefixLoop`, `collectTagHandleDirectiveLoop_inputEnd`, read by `scanTagDirective_prod`).
 -- 2026-12-23 (item 892): the new module `Proofs/Scanner/AnchorReplay.lean` (`anchorReplay_of_prefix`, its walk,
 -- and the link `alias_guard_iff_trace`); its one consumer is `P892.alias_guard` in
 -- `Tests/AdversarialInstantiation.lean`, which reaches all of it: population +125 (thm +117, def +8), unreached
 -- +125, D-test-only +126.  The one more is `closeStaleExplicitKey_definedAnchors` (`CloseStaleExplicitKey`), which
 -- the walk now uses: it leaves the roster, B-roster -1 (thm -1), cluster-roots -1.  No name enters.
 def expectedDeadCensus : String :=
-  "population=16575 thm=12188 def=2937 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8175 thm=6032 A-campaign=2708 A-orphan=138 C-api=1244 D-test-only=1164 B-roster=3059 thm=2801 cluster-roots=1443"
+  "population=16579 thm=12192 def=2937 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8175 thm=6032 A-campaign=2708 A-orphan=138 C-api=1244 D-test-only=1164 B-roster=3059 thm=2801 cluster-roots=1443"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

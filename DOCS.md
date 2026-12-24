@@ -67536,6 +67536,55 @@ Both are proved in Lean, not left to the mirror: `Tests/Guards/Proofs/TagPrefixC
 
 **NEXT — item 890.**  The grammar's `%TAG` prefix run made maximal in `SLDirective.tag` (the `#…` behind the handle is the prefix, as the scanner reads it), so the rows of `TagPrefixCommentRefused` stop being members: its two `member` lemmas and `IffGapCensus`'s two refuters are deleted there with the cause, `refuted` back to 0.  No scanner edit; the empty prefix stays accepted by both sides and opens a list of limitations.  PRICED first: the lemmas that read the rule and break by a flip, the mirror's before and after.  After it, the leaves of class (b) wait for item 888; the unreached raises and the four replays above can start at once, each under its own number.
 
+### Item 890 (2026-12-23)
+
+**`SLDirective.tag`'s white run and prefix run made maximal: the grammar reads the `#…` behind `%TAG`'s handle as the prefix, as the scanner does; `scans.9` and `scans.38` no longer refuted.**  Grammar and proofs; no scanner edit.
+
+**The mandate.**  Item 889's NEXT: the prefix run made maximal, no scanner edit, the empty prefix a recorded limitation, PRICED first.  The owner's rule, relayed: where grammar and scanner disagree, repair the cheaper side with no accepted input refused; where they agree and both deviate from YAML 1.2.2, no repair, a recorded limitation.
+
+**PRICED first, and a departure from the NEXT.**  Maximality of the prefix run alone removes no row: the white run in front of it (`GStar SSWhite s₂ s₃`) is not maximal either, so on `%TAG ! #%⏎---` the grammar takes no white, the empty prefix (maximal there: a space follows) and ` #%` as the comment, which is the derivation `TagPrefixCommentRefused.member_38` uses.  The rule gets two premises, `GNot SSWhite s₃` and `GNot (GChar isUriCharProp) s₄`.  The flip (`scripts/flips/item890_tag_prefix_maximal.json`, both premises, one round, full build): 1 error site in 1 declaration, `scannedDirective_toSL` (the library's one application of the constructor); the three readers that destructure the rule (`slDirective_suffix`, `directive_end`, `directive_head`) build unchanged; what stands behind `StreamAccum` is not measured by the round.  From reading, the repair carries the two facts through the scanner's cut: `ScannedDirective.tag`, `scanTagDirective_prod` and its `DocBridge` twin, with a stop lemma for `collectTagPrefixLoop` (none on the tree) and `skipWhitespace_peek_not_ws`.  Estimate: library ≤ 150 changed lines in 5 files, tests and this log ≤ 250.  **Stop line:** library over 300 changed lines or 7 files; a statement changing other than those four (conjuncts added only); a scanner edit; a `sorry`; a mirror member lost that is not a refused row; a row of the sets still a member and refused.
+
+**Predictions** (written before the edit).  P1: the scanner's readings do not move (no scanner edit): per set, the per-constructor counts of both pipelines are the same before and after.  P2: on the aimed set (`scansweep --fingerprint --members tagdir`, 84,258 inputs: six directive heads, every string of length ≤ 4 over `#%z4 !a⇥`, the ends `⏎---`, CRLF `---`, none) the mirror loses exactly the 2,214 members the scanner refuses (1,120 with 9, 1,094 with 38): 21,974 → 19,760, and no member is refused after.  P3: on N (item 889's `named` and its one-character edits, 15,694 inputs) it loses exactly 1 (4,189 → 4,188); on S1 to S6 none, their member counts and member fingerprints unchanged.  P4: of the 23 rows of `P890.rows`, three change membership (`%TAG ! #%⏎---`, `%TAG ! # a⏎---`, `%TAG ! #%` CRLF `---`: member → not); the fourteen the scanner accepts stay members, among them the empty prefix, two whites then `#c` (prefix `#c`), `a#b` (prefix `a#b`) and `a #c` (prefix `a`, comment `#c`).  P5: the library repair stays under the estimate, and no declaration outside the four changes statement.
+
+**Instances before the edit.**  `P890.rows` (23 rows: item 889's two members and their CRLF twin, the empty prefix with and without a white, two whites then `#c`, `a#b`, `a #c`, a tab as the white before and behind the prefix, CRLF and end-of-input ends, `tag:e,2000:`, the neighbours) with both pipelines' readings, committed with the predictions and the flip spec before the library edit; the scanner is not edited, so the pin is the same on both sides of it.
+
+**The edit.**  `SLDirective.tag` gains `GNot SSWhite s₃` and `GNot (GChar isUriCharProp) s₄`.  The scanner's cut carries them: `ScannedDirective.tag` (two premises), `scanTagDirective_prod` and its `DocBridge` twin `scanTagDirective_trace` (two conjuncts), `scanDirective_prod` and `scannedDirective_toSL` pass them on with their statements unchanged.  Four new lemmas in `StructureProduction`: `collectTagHandleDirectiveLoop_inputEnd`, `gnot_white_of_skipWhitespace` (from `skipWhitespace_peek_not_ws`), `collectTagPrefixLoop_stop` (with fuel covering the input the loop stops only at end of input or a character that is not `ns-uri-char`) and `gnot_uri_of_collectTagPrefixLoop`.  The flip's one site was a floor: `slDirective_suffix` (`SurfaceSpanSupply`) matches the constructor by position and needed two more binders, behind the first failure of the round.  Library: 85 lines added and 17 removed in 5 files; no scanner file touched; no `sorry`.  The mirror (`Tests/TraceEnum.lean`) filters both runs the same way.
+
+**The former member, proved out.**  `P890.not_member_38 : ¬ ExactSurfaceLanguage "%TAG ! #%⏎---"`: the rule's white run must end at `#`, the prefix run is then `#%`, and `%` opens no escape; `reserved` excludes the name; no other document reads a `%` in column 0.  `Tests/Guards/Proofs/TagPrefixCommentRefused.lean` (the two `member` lemmas, now false) is deleted, with `IffGapCensus`'s `not_scansAt_9` and `not_scansAt_38`.  `%TAG ! # a⏎---` (9) has no Lean non-membership: the mirror reads no trace (a search).  The leaves `scans.9` and `scans.38` are open, not paid.
+
+**Before and after** (`scansweep --fingerprint --members`, the mirror of the first commit against the mirror of this one; the scanner's per-constructor counts are the same on every set).
+
+| set | inputs | members before | members after | members refused before → after | member fingerprint before → after |
+|---|---|---|---|---|---|
+| aimed (`tagdir`) | 84,258 | 21,974 | 19,760 | 2,214 (1,120 with 9, 1,094 with 38) → 0 | 4859717401685522086 → 379071453938705683 |
+| N | 15,694 | 4,189 | 4,188 | 1 → 0 | 6006703583186933711 → 12898184621685612690 |
+| S1 | 21,435,888 | 6,153,257 | 6,153,257 | 0 → 0 | 10934636976370914727, unchanged |
+| S2 | 5,229,043 | 2,749,323 | 2,749,323 | 0 → 0 | 14925413289198523599, unchanged |
+| S3 | 3,257,437 | 2,615,975 | 2,615,975 | 0 → 0 | 10428018094664722291, unchanged |
+| S4 | 5,380,840 | 2,728,082 | 2,728,082 | 0 → 0 | 15071085292293920213, unchanged |
+| S5 | 3,257,437 | 1,045,128 | 1,045,128 | 0 → 0 | 5753794574947473320, unchanged |
+| S6 | 21,435,888 | 14,989,259 | 14,989,259 | 0 → 0 | 13098511671011438670, unchanged |
+
+S1 to S6 keep item 889's row fingerprints (8757993067692600214, 4100757021547875118, 15143678322267881869, 16334858349387636035, 4775881214450365816, 6328836967443328063); the row fingerprint of the aimed set (8862956375618948525 → 5271883773814567429) and of N (5435575914150955185 → 3331911803811438353) moves because it hashes the membership of the refused rows.  A search: the mirror has no soundness or completeness lemma.  The S sets hold no `%TAG` line (no alphabet has `T`, `A`, `G`), so their zero says only that nothing else moved.
+
+**Two whites then `#`.**  On `%TAG !  #c⏎---` the scanner stores the prefix `#c` and the grammar's maximal runs cut the same (`P890`'s last example pins both partitions on ten rows): by YAML 1.2.2 `#c` is a `[93]` prefix there (`ns-uri-char` holds `#`), so this is not a deviation.  `a#b` is one prefix; behind `a` and a white, `#c` is a comment; a tab is a white on both sides.
+
+**The limitation.**  `Blueprint/10-limitations.md` (linked from AGENTS.md §1 and the Blueprint README): row one, the empty prefix `%TAG !⏎---`, a member by `P890.emptyPrefix_member` (a derivation with the two new premises discharged at the break) and scanned by both pipelines.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | the scanner's counts do not move | the same per constructor on every set, both pipelines | HELD |
+| P2 | aimed set 21,974 → 19,760, no member refused after | 19,760; 0 | HELD |
+| P3 | N loses 1; S1 to S6 none | 4,188; counts and fingerprints unchanged | HELD |
+| P4 | three of the 23 rows leave; the fourteen accepted stay | so read by the mirror; `#c`, `a#b`, `a` the prefixes | HELD |
+| P5 | library under 150 lines in 5 files; no statement outside the four | 102 changed lines, 5 files; the four | HELD, with the flip's count of sites refuted (1 priced, 2 broken) |
+
+**Gates.**  On the base through item 893: `lake build` exit 0, 2894 jobs, 111 warnings.  Item 879 merged after that and moved three of the same pins; they were re-pinned by a build of the merged tree (`corrHyp` 820 → 822, `theorems` 7645 → 7649, `population` 16450 → 16454, `thm` 12071 → 12075: the same +2, +4, +4, +4 over item 879's readings), `lake build` exit 0, 2894 jobs, 130 warnings.  Pins moved, as read on the base through item 893: `IffGapCensus.expectedLeaves` `refuted` 2 → 0 (the two refuters are false and deleted); `ProducerDerivation.expectedCensus` `corrHyp` 819 → 821 (`gnot_white_of_skipWhitespace`, `gnot_uri_of_collectTagPrefixLoop` take a correspondence); `NarrowingWorthCensus.expectedNoopTally` `theorems` 7627 → 7631 and `DeadDeclarationCensus` `population` 16378 → 16382, `thm` 12010 → 12014 (the four new lemmas, all reached).  `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure`, `census-dashboard -- --check`, `dead-census -- --check`, `check-hygiene`, `run-all-tests`: exit 0.  `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms of `P890.not_member_38`, `P890.emptyPrefix_member`, `scanTagDirective_prod`, `scanDirective_prod`, `scannedDirective_toSL`, `collectTagPrefixLoop_stop`: the standard three.
+
+**NEXT — the scanner leaves as item 889 classed them.**  `scans.9` and `scans.38` are open and no longer refuted: class (b) with the other directive-line leaves, their refusal a non-membership along the directive's cut, for which `not_member_38`'s case split is the single-input form.  Nothing else follows from this item; a second limitation is added to `Blueprint/10-limitations.md` by the item that finds it.
+
 ### Item 892 (2026-12-23)
 
 **The anchor table is the replay of the tokens, and of their trace: PROVED at every state of a scan (`anchorReplay_of_prefix`, `alias_guard_iff_trace`).**  One new library module, `L4YAML/Proofs/Scanner/AnchorReplay.lean`, 655 lines; a `P892` block; no scanner edit.  `scans.41` is not paid here: no leaf moves.

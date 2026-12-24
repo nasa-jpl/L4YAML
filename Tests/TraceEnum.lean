@@ -170,8 +170,9 @@ def sDirective : R := fun s =>
                    w.dropLast.all (fun c => decide (isWordCharProp c))
                | _ => false)
             if okRun then
-              (gstar sWhite s₂).flatMap fun s₃ =>
-                (gstar (gchar (fun c => decide (isUriCharProp c))) s₃).flatMap fun s₄ =>
+              let uc : Char → Bool := fun c => decide (isUriCharProp c)
+              ((gstar sWhite s₂).filter (gnot sWhite)).flatMap fun s₃ =>
+                ((gstar (gchar uc) s₃).filter (gnot (gchar uc))).flatMap fun s₄ =>
                   if uriEscapesOk (span s₃ s₄) then sSLComments s₄ else []
             else []
       else []

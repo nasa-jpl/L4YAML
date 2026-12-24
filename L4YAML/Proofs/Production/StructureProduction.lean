@@ -1696,6 +1696,60 @@ lemma gstar_gchar_of_all {P : Char → Prop} (nm tail : List Char) (col : Nat)
     rw [show col + (nm.length + 1) = col + 1 + nm.length by omega]
     exact GStar.cons _ ⟨nm ++ tail, col + 1⟩ _ (GChar.mk c (nm ++ tail) col hc) hrest
 
+lemma collectTagHandleDirectiveLoop_inputEnd (sc : ScannerState) (h : String) (fuel : Nat) :
+    (collectTagHandleDirectiveLoop sc h fuel).snd.inputEnd = sc.inputEnd := by
+  induction fuel generalizing sc h with
+  | zero => simp [collectTagHandleDirectiveLoop]
+  | succ fuel' ih =>
+    unfold collectTagHandleDirectiveLoop; split
+    · split
+      · exact (ih _ _).trans (advance_inputEnd sc)
+      · rfl
+    · rfl
+
+/-- `skipWhitespace` stops where no `s-white` stands (item 890). -/
+lemma gnot_white_of_skipWhitespace {s : ScannerState} {sp : SurfPos}
+    (hcorr : ScannerSurfCorr (skipWhitespace s) sp) : GNot SSWhite sp := by
+  intro x hx
+  have hpk := peek_eq_head_of_corr hcorr
+  cases hx with
+  | space rest col => exact absurd (skipWhitespace_peek_not_ws s ' ' (by simpa using hpk)) (by decide)
+  | tab rest col => exact absurd (skipWhitespace_peek_not_ws s '\t' (by simpa using hpk)) (by decide)
+
+/-- With fuel covering the input, `collectTagPrefixLoop` stops only at end of input or at a
+    character that is not `ns-uri-char`: the prefix run is maximal (item 890). -/
+lemma collectTagPrefixLoop_stop (fuel : Nat) : ∀ (sc : ScannerState) (pfx : String),
+    sc.inputEnd - sc.offset ≤ fuel →
+    ∀ c, (collectTagPrefixLoop sc pfx fuel).2.peek? = some c → isUriCharBool c = false := by
+  induction fuel with
+  | zero =>
+    intro sc pfx hf c hc
+    simp only [collectTagPrefixLoop] at hc
+    rw [peek_none_of_fuel_zero hf] at hc; cases hc
+  | succ fuel' ih =>
+    intro sc pfx hf c hc
+    unfold collectTagPrefixLoop at hc
+    split at hc
+    · rename_i c' hpeek
+      split at hc
+      · have hmore := peek_some_has_more hpeek
+        have h1 := ScannerProgress.advance_offset_lt sc hmore
+        have h2 : sc.advance.inputEnd = sc.inputEnd := advance_inputEnd sc
+        exact ih sc.advance (pfx.push c') (by omega) c hc
+      · rename_i hn
+        rw [hpeek] at hc; cases hc; simpa using hn
+    · rename_i hpeek; rw [hpeek] at hc; cases hc
+
+lemma gnot_uri_of_collectTagPrefixLoop {sc : ScannerState} {sp : SurfPos} {pfx : String} {fuel : Nat}
+    (hf : sc.inputEnd - sc.offset ≤ fuel)
+    (hcorr : ScannerSurfCorr (collectTagPrefixLoop sc pfx fuel).2 sp) : GNot (GChar isUriCharProp) sp := by
+  intro x hx
+  have hpk := peek_eq_head_of_corr hcorr
+  cases hx with
+  | mk c rest col hc =>
+    have := collectTagPrefixLoop_stop fuel sc pfx hf c (by simpa using hpk)
+    rw [(isUriChar_iff c).mpr hc] at this; cases this
+
 /-- `[82]` as `scanDirective` cuts a line: the three bodies of `SLDirective`
     with the tail still in scanner form.  `ScannedDirective.toSLDirective`
     (StreamAccum) attaches the `s-l-comments` the next step supplies. -/
@@ -1718,6 +1772,8 @@ inductive ScannedDirective : SurfPos → SurfPos → Prop where
       GStar (GChar isUriCharProp) s₃ s₄ →
       DirectiveTail s₄ s' →
       UriEscapes s₃.chars s₄.chars →
+      GNot SSWhite s₃ →
+      GNot (GChar isUriCharProp) s₄ →
       ScannedDirective ⟨'%' :: 'T' :: 'A' :: 'G' :: rest, col⟩ s'
   | reserved (rest : List Char) (col : Nat) (s₀ s' : SurfPos) :
       GStar (GChar isNsChar) ⟨rest, col + 1⟩ s₀ →
@@ -1952,7 +2008,8 @@ lemma scanTagDirective_prod
       GNot (GChar (fun c => isWordCharProp c ∨ c = '!')) s₂ ∧
       GStar SSWhite s₂ s₃ ∧ GStar (GChar isUriCharProp) s₃ s₄ ∧ UriEscapes s₃.chars s₄.chars ∧
       GStar SSWhite s₄ sp_v ∧ DirectiveStop s₄ sp_v ∧
-      ScannerSurfCorr s' sp_v ∧ TagHandleRun sp_ws s₂ := by
+      ScannerSurfCorr s' sp_v ∧ TagHandleRun sp_ws s₂ ∧
+      GNot SSWhite s₃ ∧ GNot (GChar isUriCharProp) s₄ := by
   unfold scanTagDirective at hok
   simp only [bind, Except.bind] at hok
   obtain ⟨run, sp_hdl, hchars, hacc, -, -, h_hdl, h_hnot, hcorr_hdl⟩ :=
@@ -1961,6 +2018,10 @@ lemma scanTagDirective_prod
   obtain ⟨sp_ws2, h_ws, hcorr_ws2⟩ := skipWhitespace_corr _ sp_hdl hcorr_hdl
   obtain ⟨sp_pfx, h_pfx, hcorr_pfx⟩ := collectTagPrefixLoop_prod _ sp_ws2 hcorr_ws2 "" _
   obtain ⟨sp_val, h_ws_val, hcorr_val⟩ := skipWhitespace_corr _ sp_pfx hcorr_pfx
+  have h_nw : GNot SSWhite sp_ws2 := gnot_white_of_skipWhitespace hcorr_ws2
+  have h_nu : GNot (GChar isUriCharProp) sp_pfx :=
+    gnot_uri_of_collectTagPrefixLoop (by
+      rw [skipWhitespace_inputEnd', collectTagHandleDirectiveLoop_inputEnd, hend]; exact Nat.le_refl _) hcorr_pfx
   have lift : ∀ (s_v : ScannerState) (sp_v : SurfPos), ScannerSurfCorr s_v sp_v →
       ∀ (startPos : YamlPos) (h t : String),
       ScannerSurfCorr { s_v.emitAt startPos (.tagDirective h t) with directivesPresent := true } sp_v :=
@@ -1987,7 +2048,7 @@ lemma scanTagDirective_prod
       have h := Except.ok.inj hok; subst h
       exact ⟨sp_hdl, sp_ws2, sp_pfx, sp_val, h_hdl, h_hnot, h_ws, h_pfx, h_run, h_ws_val,
         directiveStop_of_validated hcorr_pfx hcorr_val (Or.inr (Or.inr ⟨hpeek, hcol⟩)),
-        lift _ _ hcorr_val _ _ _, h_run89⟩
+        lift _ _ hcorr_val _ _ _, h_run89, h_nw, h_nu⟩
   · rename_i c _ hpeek
     split at hok
     · exact absurd hok (by simp)
@@ -1995,12 +2056,12 @@ lemma scanTagDirective_prod
       have h := Except.ok.inj hok; subst h
       exact ⟨sp_hdl, sp_ws2, sp_pfx, sp_val, h_hdl, h_hnot, h_ws, h_pfx, h_run, h_ws_val,
         directiveStop_of_validated hcorr_pfx hcorr_val (Or.inr (Or.inl ⟨c, hpeek, by simpa using hlb⟩)),
-        lift _ _ hcorr_val _ _ _, h_run89⟩
+        lift _ _ hcorr_val _ _ _, h_run89, h_nw, h_nu⟩
   · rename_i hpeek
     have h := Except.ok.inj hok; subst h
     exact ⟨sp_hdl, sp_ws2, sp_pfx, sp_val, h_hdl, h_hnot, h_ws, h_pfx, h_run, h_ws_val,
       directiveStop_of_validated hcorr_pfx hcorr_val (Or.inl hpeek),
-      lift _ _ hcorr_val _ _ _, h_run89⟩
+      lift _ _ hcorr_val _ _ _, h_run89, h_nw, h_nu⟩
 
 /-- `scanDirective` produces `[82]` as the scanner cuts it (`ScannedDirective`),
     ending at a break or EOF (every branch closes with `skipToEndOfLine`).
@@ -2060,10 +2121,10 @@ lemma scanDirective_prod (sc : ScannerState) (sp : SurfPos)
         split at hok
         · rename_i s_tag h_tag_ok
           have h_eol := Except.ok.inj hok; subst h_eol
-          obtain ⟨s₂, s₃, s₄, sp_v, h_hdl, h_hnot, h_ws2, h_pfx, h_esc, h_wsv, hstop, hcorr_v, h_89⟩ :=
+          obtain ⟨s₂, s₃, s₄, sp_v, h_hdl, h_hnot, h_ws2, h_pfx, h_esc, h_wsv, hstop, hcorr_v, h_89, h_nw, h_nu⟩ :=
             scanTagDirective_prod _ sp_ws hcorr_ws sc hend_ws _ s_tag h_tag_ok
           obtain ⟨sp', h_skip, hcorr'⟩ := skipToEndOfLine_corr _ sp_v hcorr_v
-          exact ⟨sp', .tag tail sc.col sp_ws s₂ s₃ s₄ sp' hnot h_ws h_hdl h_hnot h_89 h_ws2 h_pfx ⟨sp_v, h_wsv, hstop, h_skip⟩ h_esc,
+          exact ⟨sp', .tag tail sc.col sp_ws s₂ s₃ s₄ sp' hnot h_ws h_hdl h_hnot h_89 h_ws2 h_pfx ⟨sp_v, h_wsv, hstop, h_skip⟩ h_esc h_nw h_nu,
             hcorr', skipToEndOfLine_at_break_or_eof_chars _ sp' hcorr'⟩
         · simp at hok
       · -- reserved: `skipToEndOfLine` + `directivesPresent` flag (Fix B)
