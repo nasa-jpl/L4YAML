@@ -134,4 +134,27 @@ def colons (rs : List String) (hand : Bool) : List Nat := Id.run do
         | _ => pure ()
   return c.toList
 
+/-- `KeySlot.BlockArm` by its text (`hand = false`: the states of the scans; `true`: hand-built states, which the
+text does not speak of): (block-indicator steps behind a preprocessing, those with `Ready`, those where `Kept`
+fails behind `Ready`, the `-`, the `?`, the `:` among the steps with `Ready`) -/
+def arm (rs : List String) (hand : Bool) : List Nat := Id.run do
+  let mut c : Array Nat := Array.replicate 6 0
+  for i in rs do
+    for s in (walk i).1 do
+      for b in (if hand then built s else [s]) do
+        match scanNextToken_preprocess b with
+        | .ok (some (p, ch)) =>
+          if p.directivesPresent == false then
+            match scanNextToken_dispatchBlockIndicators (if p.allowDirectives then
+              { p with allowDirectives := false, documentEverStarted := true } else p) ch with
+            | .ok (some t) =>
+              c := c.modify 0 (· + 1)
+              if decide (Ready p) then
+                c := c.modify 1 (· + 1)
+                if !decide (Kept t) then c := c.modify 2 (· + 1)
+                c := c.modify (if ch == '-' then 3 else if ch == '?' then 4 else 5) (· + 1)
+            | _ => pure ()
+        | _ => pure ()
+  return c.toList
+
 end Tests.AdversarialInstantiation.P919
