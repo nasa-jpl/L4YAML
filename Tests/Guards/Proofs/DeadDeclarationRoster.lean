@@ -298,7 +298,6 @@ L4YAML.Proofs.EmitterScannability.seqTokVals_flowClean thm
 L4YAML.Proofs.DumpRoundTrip.dump_plain_scalar thm
 L4YAML.Proofs.EmitterScannability.ScanChain.to_scanLoop_exists thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanNextTokenIx_preprocess_preserves_flowLevel thm
-L4YAML.Proofs.EntryBoundaryLayout.skipToEndOfLineLoop_preserves_simpleKeyAllowed thm
 L4YAML.Proofs.Soundness.blockMap_style_sound thm
 L4YAML.Scanner.Indexed.ScannerStateIx.advanceN_cursor thm
 L4YAML.Proofs.Indexed.ScannerCorrectness.scanNextTokenIx_dispatchFlowIndicators_maintains_SimpleKeyAboveIx thm
@@ -669,7 +668,6 @@ L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanDirectiveIx_preserve
 L4YAML.Proofs.EmitterScannability.seqEnclosed_map_push_breaks thm
 L4YAML.Proofs.EscapeResolution.escape_hex8_none thm
 L4YAML.Scanner.Indexed.ScannerStateIx.scanValueClearKeyIx_cursor thm
-L4YAML.Proofs.EntryBoundaryLayout.skipToEndOfLine_preserves_simpleKeyAllowed thm
 L4YAML.Proofs.Indexed.EmitterScannability.RoundTrip.ScanChainIx.split thm
 L4YAML.Proofs.Indexed.EmitterScannability.Basic.processEscapeIx_named_content thm
 L4YAML.Scanner.Indexed.peekIsBlank_atEnd thm
