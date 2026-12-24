@@ -53964,17 +53964,18 @@ def g4 : Bool := named.map pend == [[0, 1, 0, 1, 1, 0], [0, 1, 0, 1, 1, 1, 1, 0,
 def g5 : Bool := [P855.more, P855.verbatim, P842.named.map (·.1)].all fun rs =>
   (rs.all fun i => (P855.steps i).1.all fun (s, _) => (armOf s).isSome) &&
   ((tally rs).zip Arm.all).all fun ((_, off, p, _), a) => off == 0 && (payment .start a != .notPending || p == 0)
-/-- the refuted leaf (`owed_fails_behind_directive`): at every state behind a directive of a member the park
-is `.other` outside flow with no property, where `not_cursor_of_other` gives no cursor; at no other state
-of these inputs and at no state of the three named ones -/
+/-- item 885 refuted the cursor leaf here (the park read `.other` behind a directive); item 888 repaired
+`parkOf`: at every state behind a directive of a member the park is `.directive`, at no other state of
+these inputs, and no state of them or of the three named ones is outside flow with no property and parked
+`.other`, where `not_cursor_of_other` gives no cursor -/
 def dirs : List String := ["%YAML 1.2\n---\na", "%TAG !e! tag:e,2000:\n---\n!e!x a\n...\n", "%YAML 1.2\n---\n",
   "%YAML 1.2\n%TAG !e! tag:e,2000:\n---\na", "%YAML 1.2 # c\n---\na", "%YAML 1.2\n# c\n---\na", "a\n...\n%YAML 1.2\n---\nb"]
 def dead (s : ScannerState) : Bool := s.flowLevel == 0 && (propsOf s).isEmpty && parkOf s == .other
-def g6 : Bool := (dirs.map fun i => (P868.states i).map dead) ==
+def g6 : Bool := (dirs.map fun i => (P868.states i).map fun s => parkOf s == .directive) ==
     [[false, true, false, false], [false, true, false, false, false, false], [false, true, false],
      [false, true, true, false, false], [false, true, false, false], [false, true, false, false],
      [false, false, false, true, false, false]] &&
-  named.all fun i => (P868.states i).all fun s => !dead s
+  (dirs ++ named).all fun i => (P868.states i).all fun s => !dead s
 end P885
 
 /-! ## P877: the flow replay's step, by dispatch arm (item 877) -/
@@ -55508,6 +55509,50 @@ lemma emptyPrefix_member : ExactSurfaceLanguage "%TAG !\n---" ∧ TraceWellForme
   ⟨⟨_, h⟩, fun _ h' => traceOf_det h' h ▸ (checkFrom_correct _ _).1 (by decide)⟩
 example : verdict "%TAG !\n---" = "ok" ∧ verdictIx "%TAG !\n---" = "ok" := by native_decide
 end P890
+
+/-! ## P888: the repaired `parkOf` and `FlowEntry` of `Owed` (item 888); the cursor's twin runs in `scansweep --owed-arms-at` -/
+namespace P888
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedStepSplit
+/-- directives at the boundaries: a reserved one (placeholders only), one with no `---` behind it (a
+non-member, parked `.directive` all the same: the cursor is refused by the grammar, not the park), one
+behind a property-free `---` document with no `...` (refused, never parked), one before a flow `?` -/
+def dirs : List String := ["%FOO x\n---\na", "%YAML 1.2\na", "%YAML 1.2\n&a b", "%YAML 1.2\n--- [? a: b]",
+  "--- a\n%YAML 1.2\n---\nb", "", "a"]
+def g1 : Bool := (dirs.map fun i => (P868.states i).map fun s => parkOf s == .directive) ==
+  [[false, true, false, false], [false, true], [false, true],
+   [false, true, false, false, false, false, false, false, false], [false, false, false, false, false],
+   [false], [false, false]]
+/-- `? node` in a flow collection: item 885's forms, item 884's glued ones, the flow mappings, the `?` at
+the first, middle and last entry, nested in a sequence and in its own key, with no `:` and with two -/
+def keys : List String := ["[? a: b]", "[?\na: b]", "[? \"a\": b]", "[? 'a': b]", "[? [a]: b]", "[? {a: b}: c]",
+  "[? []:a]", "{? []:a}", "{? \"a\"\n:b}", "[? \"a\":b]", "[? {}:a]", "{? a: b}", "[? a\n: b]", "[? a]", "[? : b]",
+  "[a, ? b: c, d]", "[[? a: b]]", "[? [? a: b]: c]", "[? a: b: c]", "[? a, b: c]"]
+/-- the states at which the current flow entry starts at a `?` and holds no `:`: from the `?` to its `:`
+or `,`, not inside a collection nested in the key, again behind that collection's close -/
+def g2 : Bool := (keys.map fun i => (P868.states i).map fun s => if flowExplicitOpen i s then 1 else 0) ==
+  [[0, 0, 1, 1, 0, 0, 0], [0, 0, 1, 1, 0, 0, 0], [0, 0, 1, 1, 0, 0, 0], [0, 0, 1, 1, 0, 0, 0],
+   [0, 0, 1, 0, 0, 1, 0, 0, 0], [0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0], [0, 0, 1, 0, 1, 0, 0, 0], [0, 0, 1, 0, 1, 0, 0, 0],
+   [0, 0, 1, 1, 0, 0, 0], [0, 0, 1, 1, 0, 0, 0], [0, 0, 1, 0, 1, 0, 0, 0], [0, 0, 1, 1, 0, 0, 0], [0, 0, 1, 1, 0, 0, 0],
+   [0, 0, 1, 1, 0], [0, 0, 1, 0, 0, 0], [0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 1, 1, 0, 0, 0, 0],
+   [0, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0], [0, 0, 1, 1, 0, 0], [0, 0, 1, 1, 0, 0, 0, 0, 0]]
+/-- where no `?` is written the repaired `FlowEntry` is item 868's: item 887's adjacency and second-value
+rows, the three named inputs, item 868's and item 855's own, a block `?`, a `?` refused behind a scalar -/
+def plainRows : List String := (P887.adjacency ++ P887.secondValue ++ P885.rows ++ P885.dirs).filter fun i => !i.contains '?'
+def g3 : Bool := (plainRows ++ ["? a\n: b", "- ? a\n  : b", "[\"a\" ? b]"]).all fun i =>
+  (P868.states i).all fun s => !flowExplicitOpen i s
+/-- item 887's rows that start with a `?` entry: open from the `?` to the first `:` only, so the second `:` is read by the
+unrepaired entry -/
+def g4 : Bool := ((P887.adjacency ++ P887.secondValue).filter fun i => (i.drop 1).startsWith "?").all fun i =>
+  let o := (P868.states i).map (flowExplicitOpen i)
+  o.any id && (((o.dropWhile (!·)).dropWhile id).all (!·))
+/-- item 889's `%TAG` forms (`TagPrefixCommentRefused.neighbours` and its two refused members): behind each
+directive that scans the park is `.directive`; the five the scanner refuses stop at the seed, never parked so -/
+def tags : List String := ["%TAG ! a #%\n---", "%TAG ! a # a\n---", "%TAG !\n---", "%TAG ! #a\n---", "%TAG ! #%41\n---",
+  "%TAG ! %\n---", "%TAG ! a b\n---", "%TAG ! #% a\n---", "%TAG ! #%\n---", "%TAG ! # a\n---"]
+def g5 : Bool := (tags.map fun i => (P868.states i).map fun s => parkOf s == .directive) ==
+  [[false, true, false], [false, true, false], [false, true, false], [false, true, false], [false, true, false],
+   [false], [false], [false], [false], [false]]
+end P888
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
@@ -55568,7 +55613,12 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P885 G3 the 8 arms paid as not pending never step into a pending state, nor the directive arm (left open); every step of the other 9 does" P885.g3
   check state "P885 G4 a: !⏎! :, a: b⏎&x !t c: d, a: &x⏎&y b: c: both replays at every state; the pending states pinned, each with a start" P885.g4
   check state "P885 G5 the wider corpora: an arm at every step, no replay left, none of the 8 arms into a pending state" P885.g5
-  check state "P885 G6 REFUTED leaf (cursor × directive): the park is `.other` at each state behind a directive of 7 inputs, 8 states, at no other state of them and at none of the three named inputs" P885.g6
+  check state "P885 G6 repaired by item 888 (cursor × directive): the park is `.directive` at each state behind a directive of 7 inputs, 8 states, at no other state of them; no state of them or of the three named inputs parks `.other` outside flow with no property" P885.g6
+  check state "P888 G1 the park behind a reserved directive, a directive with no `---`, a directive before a flow `?`; none behind a refused second directive, the empty input, a scalar" P888.g1
+  check state "P888 G2 `flowExplicitOpen` at each state of 20 flow `?` inputs: from the `?` to its `:` or `,`, not inside a nested collection" P888.g2
+  check state "P888 G3 no state of an input with no flow `?` has `flowExplicitOpen`: item 887's adjacency and second-value rows, the named inputs, items 868's and 855's rows, the directives, a block `?`" P888.g3
+  check state "P888 G4 item 887's rows with a `?`: open on one run of states only, closed from the first `:`" P888.g4
+  check state "P888 G5 item 889's 10 `%TAG` forms: the park is `.directive` behind each of the 5 that scan, and the 5 refused stop at the seed" P888.g5
   check state "P877 G1 each of the four arms fires and leaves the replayed stack, depths 0 to 3" P877.g1
   check state "P877 G2 the arms off the scan: a close at level 0 and a mismatched close keep the replay" P877.g2
   check state "P877 G3 the bare step is false off the scan: a saved key whose second slot is the `[` loses the open at `:`; `FlowInv` refuses that state" P877.g3

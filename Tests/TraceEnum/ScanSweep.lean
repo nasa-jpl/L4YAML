@@ -542,7 +542,7 @@ def flowEntry (i : String) (s : ScannerState) (top : Bool) : T × T :=
   let whole := tseq (oSep n c) (if top then tFlowSeqEntry n c else tFlowMapEntry n c)
   let val : T := optT (tseq (if L4YAML.Tests.Guards.OwedStatement.jsonLast i s then oSep n c else lift (sSeparate n c)) node)
   let colonHere : T :=
-    if top then gd (L4YAML.Tests.Guards.OwedStatement.keyOk s) (tseq (lift (gseq (gopt sSepInLine) (glit ':'))) val)
+    if top && !L4YAML.Tests.Guards.OwedStatement.flowExplicitOpen i s then gd (L4YAML.Tests.Guards.OwedStatement.keyOk s) (tseq (lift (gseq (gopt sSepInLine) (glit ':'))) val)
     else tseq (oSep n c) (tseq (lift (glit ':')) val)
   let open_ := talt here (talt (tseq (oSep n c) (tseq node (optT (flowColonVal n c)))) (flowColonVal n c))
   match (((L4YAML.Tests.Guards.OwedStatement.realToks s).head?.map (·.val)) : Option YamlToken) with
@@ -619,7 +619,13 @@ def owedDirected : List String :=
    "? |\n a\n: b\n", "[? a]", "{? a: b}", "{? a}", "[? : b]", "[? &x : b]", "[? !t : b]", "[a, ? b]", "[? a: b]",
    "[?\na: b]", "[? \"a\": b]", "[? 'a': b]", "[? [a]: b]", "[? {a: b}: c]", "[? &x a: b]", "[? !t a: b]",
    "[&a b, ? *a : c]", "[a, ? b: c]", "{a: [? b: c]}", "[? []:a]", "{? []:a}", "{? \"a\"\n:b}", "[? \"a\":b]",
-   "[? {}:a]"]
+   "[? {}:a]",
+   -- item 888: a reserved directive, `?` entries on two lines and nested, and the members of `P887`'s rows
+   "%FOO x\n---\na", "%YAML 1.2\n--- [? a: b]", "[? a\n: b]", "[? a]", "[? a, b]", "[a, ? b: c, d]", "[[? a: b]]",
+   "[? [? a: b]: c]", "{a: {? b: c}}", "[? a: [b]]", "[? a : b]", "[&x ,]", "{\"a\"\n:b}", "{\"a\"\n: b}", "[\"a\" :b]",
+   "{\"a\" :b}", "{[a]\n:b}", "[\"a\":b]", "{\"a\":b}",
+   -- item 889's `%TAG` forms that scan
+   "%TAG ! a #%\n---", "%TAG ! a # a\n---", "%TAG !\n---", "%TAG ! #a\n---", "%TAG ! #%41\n---"]
 
 /-- Item 885: the leaves of the premise-free step, one field behind one arm, on every step of an input
 with a trace: the steps from a state in `Owed`'s twin, the fields that fail behind them, and the steps

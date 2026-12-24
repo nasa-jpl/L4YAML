@@ -20,6 +20,9 @@ surface position bound by the existential; there is no index over the scan's his
 
 * `OwedSeed`, `OwedStep`, `OwedStop`: what a proof would show of `Owed` along `ScanPrefix`.
 
+Restated by item 888: `parkOf` passes over a directive's token, and `FlowEntry` reads the `:` behind a
+flow `?` (`flowExplicitOpen`, a projection of the input and the tokens) as a mapping's.
+
 Only the two replays are proved (in the library, along `ScanPrefix`; `owed_indent` and `owed_flow` pay the `indents` and `flow` fields); `Owed` and its three steps are stated.
 -/
 
@@ -146,12 +149,18 @@ def propsOf (s : ScannerState) : List PT :=
   (s.tokens.toList.reverse.takeWhile fun t => t.val.isNodeProperty || t.val == .placeholder).filter
     (·.val.isNodeProperty)
 
-/-- The park: the last token that is no property (and no placeholder), a pending directive run apart. -/
+def isDirective : YamlToken → Bool
+  | .versionDirective .. | .tagDirective .. => true
+  | _ => false
+
+/-- The park: the last token that is no property (and no placeholder), a pending directive run apart:
+behind a directive's token, or behind the placeholders a reserved directive leaves, with no property. -/
 def parkOf (s : ScannerState) : Park :=
   let toks := s.tokens.toList.reverse
   let props := propsOf s
   let behind := toks.dropWhile fun t => t.val.isNodeProperty || (t.val == .placeholder && !props.isEmpty)
-  let p : Park := match ((behind.filter (·.val != .placeholder)).head?.map (·.val) : Option YamlToken) with
+  let real := behind.filter (·.val != .placeholder)
+  let named : Option YamlToken → Park := fun
     | some YamlToken.streamStart => .streamStart
     | some YamlToken.documentStart => .documentStart
     | some YamlToken.documentEnd => .documentEnd
@@ -160,7 +169,12 @@ def parkOf (s : ScannerState) : Park :=
     | some YamlToken.key => .key
     | some v => if finished v then .finished else .other
     | none => .other
-  if (p == .streamStart || p == .documentEnd) && props.isEmpty &&
+  let p := named (real.head?.map (·.val))
+  let start := fun (q : Park) => q == .streamStart || q == .documentEnd
+  if (real.head?.map (isDirective ·.val)).getD false then
+    if props.isEmpty && start (named ((real.dropWhile (isDirective ·.val)).head?.map (·.val))) then .directive
+    else .other
+  else if start p && props.isEmpty &&
       (toks.head?.map fun (t : PT) => t.val == .placeholder).getD false then .directive else p
 
 /-- A simple key is saved on the cursor's line. -/
@@ -287,15 +301,30 @@ def FlowOuter : List Bool → TRel
   | [] => Here
   | b :: r => TSeq (OptT (FlowColonVal n c)) (TSeq (FlowTail n c b) (FlowOuter r))
 
+/-- The innermost open flow collection's current entry, nested collections left out, last first. -/
+def entryToks : List PT → Nat → List PT
+  | t :: r, d => match t.val with
+    | .flowSequenceEnd | .flowMappingEnd => entryToks r (d + 1)
+    | .flowSequenceStart | .flowMappingStart => if d = 0 then [] else entryToks r (d - 1)
+    | .flowEntry => if d = 0 then [] else entryToks r d
+    | _ => if d = 0 then t :: entryToks r d else entryToks r d
+  | [], _ => []
+
+/-- The current flow entry starts at a `?` and holds no `:` yet. -/
+def flowExplicitOpen (i : String) (s : ScannerState) : Bool :=
+  let e := entryToks (realToks s) 0
+  (e.getLast?.map fun k => k.val == .key && charAt i k.pos.offset == some '?').getD false &&
+    !e.any (·.val == .value)
+
 /-- The innermost collection's entry at the cursor, by the last real token, and the collection
 closed with no entry. -/
 def FlowEntry (i : String) (s : ScannerState) (top : Bool) : TRel × TRel :=
   let node := TFlowNode n c
   let whole := TSeq (OSep n c) (if top then TFlowSeqEntry n c else TFlowMapEntry n c)
   let val : TRel := OptT (TSeq (if jsonLast i s then OSep n c else Lift (SSeparate n c)) node)
-  -- in a sequence the pair's key and `:` are on one line
+  -- in a sequence an implicit pair's key and `:` are on one line; behind `?` the `:` is as in a mapping
   let colonHere : TRel :=
-    if top then Guard (keyOk s = true) (TSeq (Lift (RSeq (GOpt SSeparateInLine) (GLit ':'))) val)
+    if top && !flowExplicitOpen i s then Guard (keyOk s = true) (TSeq (Lift (RSeq (GOpt SSeparateInLine) (GLit ':'))) val)
     else TSeq (OSep n c) (TSeq (Lift (GLit ':')) val)
   match (((realToks s).head?.map (·.val)) : Option YamlToken) with
   | some YamlToken.flowSequenceStart | some YamlToken.flowMappingStart | some YamlToken.flowEntry =>
