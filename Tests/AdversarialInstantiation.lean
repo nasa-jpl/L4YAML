@@ -55717,33 +55717,33 @@ def stops (rs : List String) : List ((Bool × String) × Nat) :=
 /-- (parses, `key` stops) -/
 def row (r : String) : Bool × Nat := (P737.parses r, ((keyRows r).filter (·.2 == "STOP")).length)
 end P901
--- (parses, `key` stops): empty, an alias with no anchor, the alias key at each prefix's site, its refused twins
+-- (parses, `key` stops; item 902: the alias key's producer, no stop left): empty, an alias with no anchor, the alias key at each prefix's site, its refused twins
 -- (a second `:`, the name eating the `:`, an undefined name, indented, on a value's line, over a break), flow
 #guard ["", "*a", "*a : b", "&a a: b\n*a : c", "&a a: b\n*a :", "&a a:\n  *a : c", "- &a a\n- *a : c", "&a a: b\n?\n: *a : c",
   "&a a: b\n? *a : c", "&a a: b\n*a :\n :", "&a a: b\n*a : c : d", "&a a: b\n*a: c", "&a a: b\n*b : c", "&a a: b\n*a",
   "&a a: b\n *a : c", "&a a: *a : c", "&a a: b\n*a\n: c", "&a a: b\n? *a\n: c", "&a [*a : b]", "&a a: b\n[*a]: c",
   "&a a: b\n&b *a : c", "&a a: b\n*a : *a", "&a a:\n  &b b: c\n  *a : *b"].map P901.row ==
-  [(true, 0), (false, 0), (false, 0), (true, 1), (true, 1), (true, 1), (true, 1), (true, 1), (true, 1), (true, 1),
-   (false, 1), (false, 0), (false, 0), (false, 0), (false, 0), (false, 0), (false, 0), (true, 0), (true, 0), (true, 0),
-   (false, 0), (true, 1), (true, 1)]
+  [(true, 0), (false, 0), (false, 0), (true, 0), (true, 0), (true, 0), (true, 0), (true, 0), (true, 0), (true, 0),
+   (false, 0), (false, 0), (false, 0), (false, 0), (false, 0), (false, 0), (false, 0), (true, 0), (true, 0), (true, 0),
+   (false, 0), (true, 0), (true, 0)]
 -- 2 × 23,405 strings (12,540 and 6,401 accepted): the six open sides' stops, all at accepted strings; `key` at
--- the alias key and nowhere else, `aheadRest`, `closeKeyRest`, `contentRest` nowhere
+-- the alias key until item 902's producer and nowhere since, `aheadRest`, `closeKeyRest`, `contentRest` nowhere
 #guard (P901.pop 5).length == 23405 && ((P901.pop 5).filter P737.parses).length == 12540 &&
   ((P901.popF 5).filter P737.parses).length == 6401
 #guard P901.stops (P901.pop 5) ==
-  [((true, "colonRest | STOP behind no node"), 8), ((true, "key | STOP"), 5), ((true, "indicatorRest | STOP"), 18)]
-#guard P901.stops (P901.popF 5) == [((true, "colonRest | STOP behind no node"), 6), ((true, "key | STOP"), 5)]
+  [((true, "colonRest | STOP behind no node"), 8), ((true, "indicatorRest | STOP"), 18)]
+#guard P901.stops (P901.popF 5) == [((true, "colonRest | STOP behind no node"), 6)]
 -- the `key` rows by reading: a `:` of an inherited key next is not owed, but behind an alias; an owed row has
 -- no such `:` (none next, the key saved at it, or the scanner refuses it: refused strings only)
 #guard P901.hist (P901.pop 5) ==
   [(true, 'a', "`:` next, not owed", 11671), (true, 'a', "not owed", 9712), (true, 'a', "owed, no `:` next", 6860),
    (true, 'a', "owed, the key saved at the `:`", 176), (true, '&', "`:` next, not owed", 30),
-   (true, '&', "not owed", 14406), (true, '&', "owed, no `:` next", 30), (true, '*', "STOP", 5),
-   (true, '*', "owed, no `:` next", 66), (true, '*', "owed, the key saved at the `:`", 3),
+   (true, '&', "not owed", 14406), (true, '&', "owed, no `:` next", 30), (true, '*', "`:` next, not owed", 5),
+   (true, '*', "not owed", 64), (true, '*', "owed, no `:` next", 5),
    (false, 'a', "`:` next, not owed", 9115), (false, 'a', "not owed", 5546), (false, 'a', "owed, no `:` next", 6952),
    (false, 'a', "owed, the key saved at the `:`", 539), (false, 'a', "owed, the `:` refused", 152),
-   (false, '&', "not owed", 11825), (false, '&', "owed, no `:` next", 90), (false, '*', "owed, no `:` next", 71),
-   (false, '*', "owed, the key saved at the `:`", 2)]
+   (false, '&', "not owed", 11825), (false, '&', "owed, no `:` next", 90), (false, '*', "not owed", 64),
+   (false, '*', "owed, no `:` next", 9)]
 -- quoted scalars, block scalars and a tab: no row behind `|` or `>` (the key's flag is up behind a block scalar)
 #guard P901.hist ((List.range 6).flatMap (P739.gen ['a', ':', ' ', '\n', '|', '>', '"', '\'', '\t'])) ==
   [(true, 'a', "`:` next, not owed", 2352), (true, 'a', "not owed", 10624), (true, 'a', "owed, no `:` next", 2650),
