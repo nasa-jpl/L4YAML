@@ -43,10 +43,13 @@ def frameConsts : List Name :=
 
 def expectedReach : String := "sides=25 stmtReach=24 payerReach=18 of 19 off=[closeLine]"
 
+-- item 879 (design (a) landed): `FrameLevel` gains `pend`, the frames stand over `pendLevels`; every count is
+-- population.  Before: 276/327, 67/129, 48/103, 8/14, 11/35, 2/16, 14/25, 6/12.
 def expectedUse : String :=
-  "IndentStackCover.FrameLevel=276/327 StreamBridge.levelsOf=67/129 StreamBridge.TResumeFrames=48/103 \
-StreamBridge.frameTail=8/14 StreamBridge.frameOf=11/35 FrameLevel.isSeq=2/16 FrameLevel.mk=14/25 \
-TResumeFrames.level=6/12"
+  "IndentStackCover.FrameLevel=319/361 StreamBridge.levelsOf=61/132 \
+StreamBridge.TResumeFrames=61/117 StreamBridge.frameTail=9/20 \
+StreamBridge.frameOf=11/37 FrameLevel.isSeq=13/39 FrameLevel.mk=23/43 \
+TResumeFrames.level=6/17"
 
 run_cmd do
   let env ← getEnv

@@ -1891,6 +1891,268 @@ lemma mk'_sound (input : String) : Sound (ScannerState.mk' input) := by
     rw [innermost_eq_go]; rfl
   · intro h; simp [ScannerState.mk'] at h
 
+/-! ## §5  The preprocess's writes to `pendingKeys`, slot by slot (item 879) -/
+
+/-- A slot marked after the stale-key hook was marked before. -/
+lemma closeStaleExplicitKey_marked (s : ScannerState) (i l : Nat)
+    (h : (closeStaleExplicitKey s).pendingKeys[i]? = some (some l)) :
+    s.pendingKeys[i]? = some (some l) := by
+  rcases closeStaleExplicitKey_cases s with h1 | ⟨c, -, h1⟩
+  · rwa [h1] at h
+  · rw [h1] at h
+    exact closeStale_marked _ _ _ _ _ i l h
+
+/-! ## §6  Marked slots across a step (item 879) -/
+
+/-- Slot `i` of a lockstep stack is marked, on the level `e`. -/
+def Marked (s : ScannerState) (i : Nat) (e : IndentEntry) : Prop :=
+  s.pendingKeys.size = s.indents.size ∧ s.indents[i]? = some e ∧
+    ∃ l, s.pendingKeys[i]? = some (some l)
+
+/-- Every marked slot of `s'` is one of `s`: the step only dropped pending `?`s. -/
+def MarksLe (s' s : ScannerState) : Prop := ∀ i e, Marked s' i e → Marked s i e
+
+lemma MarksLe.trans {a b c : ScannerState} (h1 : MarksLe a b) (h2 : MarksLe b c) : MarksLe a c :=
+  fun i e h => h2 i e (h1 i e h)
+
+lemma MarksLe.of_eq {s' s : ScannerState} (hi : s'.indents = s.indents)
+    (hp : s'.pendingKeys = s.pendingKeys) : MarksLe s' s := fun i e h => by
+  unfold Marked at h ⊢; rw [hi, hp] at h; exact h
+
+lemma MarksLe.of_drop {s' s : ScannerState} (hi : s'.indents = s.indents)
+    (hsz : s'.pendingKeys.size = s.pendingKeys.size)
+    (h : ∀ (i l : Nat), s'.pendingKeys[i]? = some (some l) → s.pendingKeys[i]? = some (some l)) :
+    MarksLe s' s := fun i e ⟨h1, h2, l, h3⟩ =>
+  ⟨by rw [← hsz, ← hi]; exact h1, by rw [← hi]; exact h2, l, h i l h3⟩
+
+lemma MarksLe.push_none {s' s : ScannerState} {x : IndentEntry}
+    (hi : s'.indents = s.indents.push x) (hp : s'.pendingKeys = s.pendingKeys.push none) :
+    MarksLe s' s := fun i e ⟨h1, h2, l, h3⟩ => by
+  rw [hi, hp] at h1; rw [hi] at h2; rw [hp] at h3
+  simp only [Array.size_push] at h1
+  have hlt : i < s.pendingKeys.size := by
+    rcases Nat.lt_trichotomy i s.pendingKeys.size with h | h | h
+    · exact h
+    · subst h; simp at h3
+    · rw [Array.getElem?_eq_none (by simp; omega)] at h3; cases h3
+  refine ⟨by omega, ?_, l, ?_⟩
+  · simpa [Array.getElem?_push, show i ≠ s.indents.size by omega] using h2
+  · simpa [Array.getElem?_push, show i ≠ s.pendingKeys.size by omega] using h3
+
+lemma MarksLe.pop {s' s : ScannerState}
+    (hi : s'.indents = s.indents.pop) (hp : s'.pendingKeys = s.pendingKeys.pop) :
+    MarksLe s' s := fun i e ⟨h1, h2, l, h3⟩ => by
+  rw [hi, hp] at h1; rw [hi] at h2; rw [hp] at h3
+  simp only [Array.size_pop] at h1
+  rw [Array.getElem?_pop] at h2 h3
+  split at h2
+  · split at h3
+    · exact ⟨by omega, h2, l, h3⟩
+    · cases h3
+  · cases h2
+
+lemma unwindIndentsLoop_marksLe (s : ScannerState) (col : Int) (fuel : Nat) :
+    MarksLe (unwindIndentsLoop s col fuel) s := by
+  induction fuel generalizing s with
+  | zero => exact .of_eq (by simp [unwindIndentsLoop]) (by simp [unwindIndentsLoop])
+  | succ fuel ih =>
+    unfold unwindIndentsLoop
+    split
+    · obtain ⟨h1, h2, -⟩ := unwindPop_fields s
+      exact (ih _).trans (.pop h1 h2)
+    · exact .of_eq rfl rfl
+
+lemma closeStaleExplicitKey_marksLe (s : ScannerState) : MarksLe (closeStaleExplicitKey s) s := by
+  refine .of_drop (L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_indents s) ?_
+    (closeStaleExplicitKey_marked s)
+  rcases closeStaleExplicitKey_cases s with h1 | ⟨c, -, h1⟩
+  · rw [h1]
+  · rw [h1]; exact closeStale_size _ _ _ _ _
+
+/-- **The preprocess only drops pending `?`s**, level by level. -/
+lemma preprocess_marksLe {s s' : ScannerState} {c : Char}
+    (hok : scanNextToken_preprocess s = .ok (some (s', c))) : MarksLe s' s := by
+  unfold scanNextToken_preprocess at hok
+  simp only [bind, pure, Pure.pure, Except.pure, Except.bind] at hok
+  split at hok
+  · contradiction
+  · rename_i s_skip h_skip
+    have hpk := skipToContent_preserves_pendingKeys s s_skip h_skip
+    have hind := L4YAML.Proofs.PreprocessIndentStable.skipToContent_preserves_indents s s_skip h_skip
+    have h0 : MarksLe s_skip s := .of_eq hind hpk
+    split at hok
+    · simp at hok
+    · split at hok
+      · split at hok
+        · contradiction
+        · split at hok
+          · simp at hok
+          · simp only [Except.ok.injEq, Option.some.injEq, Prod.mk.injEq] at hok
+            obtain ⟨rfl, rfl⟩ := hok
+            exact ((closeStaleExplicitKey_marksLe _).trans
+              (.of_eq (L4YAML.Proofs.PreprocessIndentStable.saveSimpleKey_preserves_indents _)
+                (saveSimpleKey_preserves_pendingKeys _))).trans
+              ((unwindIndentsLoop_marksLe _ _ _).trans h0)
+      · split at hok
+        · contradiction
+        · split at hok
+          · simp at hok
+          · simp only [Except.ok.injEq, Option.some.injEq, Prod.mk.injEq] at hok
+            obtain ⟨rfl, rfl⟩ := hok
+            exact ((closeStaleExplicitKey_marksLe _).trans
+              (.of_eq (L4YAML.Proofs.PreprocessIndentStable.saveSimpleKey_preserves_indents _)
+                (saveSimpleKey_preserves_pendingKeys _))).trans h0
+
+lemma pushSequenceIndent_marksLe (s : ScannerState) (col : Int) :
+    MarksLe (pushSequenceIndent s col) s := by
+  unfold pushSequenceIndent
+  split
+  · exact .push_none rfl rfl
+  · exact .of_eq rfl rfl
+
+lemma pushMappingIndent_marksLe (s : ScannerState) (col : Int) :
+    MarksLe (pushMappingIndent s col) s := by
+  unfold pushMappingIndent
+  split
+  · exact .push_none rfl rfl
+  · exact .of_eq rfl rfl
+
+/-- A `-` marks nothing. -/
+lemma scanBlockEntry_marksLe {s s' : ScannerState} (hnf : s.inFlow = false)
+    (hok : scanBlockEntry s = .ok s') : MarksLe s' s :=
+  (MarksLe.of_eq (L4YAML.Proofs.PreprocessIndentStable.scanBlockEntry_indents hnf hok)
+    (scanBlockEntry_pendingKeys hnf hok)).trans (pushSequenceIndent_marksLe _ _)
+
+/-- A `?` marks the top level's slot only. -/
+lemma scanKey_marked {s s' : ScannerState} (hnf : s.inFlow = false) (hok : scanKey s = .ok s')
+    {i : Nat} {e : IndentEntry} (h : Marked s' i e) : Marked s i e ∨ i + 1 = s'.indents.size := by
+  have hi := L4YAML.Proofs.PreprocessIndentStable.scanKey_indents hnf hok
+  have hp := scanKey_pendingKeys hnf hok
+  obtain ⟨h1, h2, l, h3⟩ := h
+  have hlt : i < s'.indents.size := by
+    refine Nat.lt_of_not_le fun hc => ?_
+    rw [Array.getElem?_eq_none hc] at h2; cases h2
+  by_cases hlast : i + 1 = s'.indents.size
+  · exact .inr hlast
+  · refine .inl (pushMappingIndent_marksLe s _ i e ⟨?_, by rw [← hi]; exact h2, l, ?_⟩)
+    · rw [hp, hi] at h1; simpa using h1
+    · rw [hp] at h3
+      rw [Array.set!_eq_setIfInBounds, Array.getElem?_setIfInBounds_ne (by rw [hi] at hlast hlt; omega)] at h3
+      exact h3
+
+lemma scanValuePrepare_marksLe (s : ScannerState) : MarksLe (scanValuePrepare s) s := by
+  unfold scanValuePrepare
+  repeat' split
+  all_goals first
+    | exact .of_eq rfl rfl
+    | exact .push_none rfl rfl
+    | exact pushMappingIndent_marksLe _ _
+
+/-- A `:` marks nothing. -/
+lemma scanValue_marksLe {s s' : ScannerState} (hok : scanValue s = .ok s') : MarksLe s' s := by
+  unfold scanValue at hok
+  simp only [bind, Except.bind] at hok
+  split at hok <;> try contradiction
+  split at hok <;> try contradiction
+  split at hok <;> try contradiction
+  simp only [Except.ok.injEq] at hok; subst hok
+  obtain ⟨hck1, hck2, -⟩ := scanValueClearKey_core s
+  have hadv : MarksLe (((scanValuePrepare (scanValueClearKey s)).emit .value).advance) s :=
+    (MarksLe.of_eq (by rw [L4YAML.Proofs.EmitterScannability.advance_preserves_indents]; rfl)
+      (by rw [advance_preserves_pendingKeys, emit_pendingKeys])).trans
+      ((scanValuePrepare_marksLe _).trans (.of_eq hck1 hck2))
+  refine MarksLe.trans (MarksLe.of_drop
+    (s := ((scanValuePrepare (scanValueClearKey s)).emit .value).advance) rfl ?_ ?_) hadv
+  · show (ite _ _ _ : Array (Option Nat) × Option Nat × Int).1.size = _
+    split
+    · rfl
+    · split
+      · rfl
+      · exact closeAt_size _ _ _
+  · intro i l hi
+    change (ite _ _ _ : Array (Option Nat) × Option Nat × Int).1[i]? = _ at hi
+    split at hi
+    · exact hi
+    · split at hi
+      · exact hi
+      · exact (closeAt_marked _ _ _ _ _ hi).1
+
+/-- A key that survives the `:`'s clearing is the key before it. -/
+lemma scanValueClearKey_key (s : ScannerState) (h : (scanValueClearKey s).simpleKey.possible = true) :
+    (scanValueClearKey s).simpleKey = s.simpleKey := by
+  unfold scanValueClearKey at h ⊢
+  split at h
+  · split at h
+    · simp at h
+    · split at h
+      · simp at h
+      · split <;> (try split) <;> (try split) <;> first | rfl | contradiction | simp_all
+  · rfl
+
+/-- The `:` whose key, or itself with no key, is not right of the top level leaves no slot marked there. -/
+lemma scanValue_unmarks {s s' : ScannerState} (hok : scanValue s = .ok s') (hs : Sound s) (hm : Mono s)
+    (hnf : s.inFlow = false)
+    (hcol : (scanValueClearKey s).simpleKey.possible = false → (s.col : Int) ≤ s.currentIndent)
+    (hkey : (scanValueClearKey s).simpleKey.possible = true →
+      ((scanValueClearKey s).simpleKey.pos.col : Int) ≤ s.currentIndent)
+    (j : Nat) (e : IndentEntry) (h : Marked s' j e) : e.column ≠ s.currentIndent := by
+  intro hek
+  have h0 : Marked s j e := scanValue_marksLe hok j e h
+  obtain ⟨hsz, hie, l, hpl⟩ := h0
+  have hfl : s.flowLevel = 0 := (inFlow_false_iff s).1 hnf
+  have hreg := hs.reg hfl
+  have hle := marked_le_innermost hs.slots hm j l hpl
+  rw [indentColumns_getElem?, hie] at hle
+  simp only [Option.map_some, Option.getD_some] at hle
+  obtain ⟨c0, hc0, hc0n⟩ := hs.slots.2 j l hpl
+  rw [indentColumns_getElem?, hie] at hc0
+  simp only [Option.map_some, Option.some.injEq] at hc0
+  have hinn : ∃ l', s.innermostPendingKey = (some l', s.currentIndent) := by
+    rcases hp : s.innermostPendingKey with ⟨a, c⟩
+    rw [hp] at hle
+    cases a with
+    | none =>
+      have := innermost_none_snd _ _ (by rw [← innermostPendingKey_eq, hp])
+      rw [← innermostPendingKey_eq, hp] at this
+      simp only at this hle
+      omega
+    | some l' =>
+      obtain ⟨i, hi, -, hci⟩ := innermost_some_mem _ _ l' c (by rw [← innermostPendingKey_eq]; exact hp)
+      rw [indentColumns_getElem?] at hci
+      have hi' : i < s.indents.size := by omega
+      rw [Array.getElem?_eq_getElem hi'] at hci
+      simp only [Option.map_some, Option.getD_some] at hci
+      have := hm.le_currentIndent _ (Array.getElem_mem hi')
+      simp only at hle
+      exact ⟨l', by rw [show c = s.currentIndent by omega]⟩
+  obtain ⟨l', hinn⟩ := hinn
+  rw [hinn] at hreg
+  obtain ⟨hekl, hekc⟩ := Prod.mk.inj hreg
+  obtain ⟨hck1, hck2, -, hck4, hck5, -⟩ := scanValueClearKey_core s
+  have hsv : scanValueKeySurvives s (scanValueClearKey s) = false := by
+    unfold scanValueKeySurvives
+    rw [hck4, hck5, hekl, hekc]
+    by_cases hp : (scanValueClearKey s).simpleKey.possible = true
+    · have := hkey hp
+      simp [hnf, hp]; omega
+    · have := hcol (by simpa using hp)
+      simp [hnf, hp]; omega
+  unfold scanValue at hok
+  simp only [bind, Except.bind] at hok
+  split at hok <;> try contradiction
+  split at hok <;> try contradiction
+  split at hok <;> try contradiction
+  simp only [Except.ok.injEq] at hok; subst hok
+  obtain ⟨-, hie', l'', hpl'⟩ := h
+  change (ite _ _ _ : Array (Option Nat) × Option Nat × Int).1[j]? = _ at hpl'
+  rw [ite_eq_right (by simp [hnf]), hsv] at hpl'
+  simp only [Bool.false_eq_true, ↓reduceIte, PendingKeys.close] at hpl'
+  have h2 := (closeAt_marked _ _ _ _ _ hpl').2
+  rw [indentColumns_getElem?] at h2
+  change (ScannerState.advance _).indents[j]? = _ at hie'
+  rw [hie'] at h2
+  exact h2 (by simp [hck5, hekc, hek])
+
 end L4YAML.Proofs.PendingKeySound
 
 end Blanket
