@@ -56472,6 +56472,71 @@ def sites (rows : List String) : Nat × Nat × Nat × Nat := rows.foldl (fun t i
 def s2 : Nat × Nat × Nat × Nat := sites ((List.range 5).flatMap (cat words))
 def s3 : Nat × Nat × Nat × Nat := sites tails
 end P905
+/-! ### `duplicateYamlDirective` (10) on `scan`'s path, before the proof of `scans.10` (item 907)
+
+One site: `scanYamlDirective`'s first check, behind `scanDirective`'s name loop, at a `%` in column 0.  At the refused
+state the proof reads five facts, each a column of `site`: a directive may stand, a `%YAML` was read, one is pending at
+the state in front of the preprocess, the line is a `%YAML` on the grammar's side (`yamlHead`), and the reading's twin
+with the flag up refuses the text.  A member refused with 10 is a discrepancy; membership is the mirror's search. -/
+namespace P907
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open P899 (cat refusal)
+open P905 (member text pending yamlHead)
+def site (i : String) : Option (Bool × Bool × Bool × Bool × Bool) :=
+  match (P868.states i).getLast? with
+  | none => none
+  | some s => match scanNextToken_preprocess s with
+    | .ok (some (p, c)) => match scanDirective p with
+      | .error e => if c == '%' && p.col == 0 && e.ctorIdx == 10 then
+          some (p.allowDirectives, p.seenYamlDirective, s.directivesPresent && s.seenYamlDirective, yamlHead (text p),
+            !pending ((text s).length + 1) true ⟨text s, s.col⟩) else none
+      | .ok _ => none
+    | _ => none
+/-- the scanner's name is `YAML` exactly at a `yamlHead`, at every `%` in column 0 a walk lands on -/
+def nameIff (i : String) : Nat × Nat := (P868.states i).foldl (fun t s => match scanNextToken_preprocess s with
+  | .ok (some (p, '%')) => if p.col != 0 then t else
+      let n := (collectDirectiveNameLoop p.advance "" (p.inputEnd - p.advance.offset)).1
+      (t.1 + 1, t.2 + ((n == "YAML") != yamlHead (text p)).toNat)
+  | _ => t) (0, 0)
+/-- `%YAML` twice and three times; a `%TAG`, a reserved directive, a comment, a blank line between; versions 1.1, 1.2,
+1.3; a mark, CRLF, CR, no final newline; a second `%YAML` with no version; behind a `...`; in a later document -/
+def dups : List String := [
+  "%YAML 1.2\n%YAML 1.2\n---", "%YAML 1.2\n%YAML 1.2\n%YAML 1.2\n---", "%YAML 1.2\n%TAG ! p\n%YAML 1.2\n---", "%YAML 1.2\n%FOO bar\n%YAML 1.2\n---",
+  "%YAML 1.2\n#c\n%YAML 1.2\n---", "%YAML 1.2\n\n%YAML 1.2\n---", "%YAML 1.2 #c\n \t\n#d\n%YAML 1.2\n---", "%YAML 1.1\n%YAML 1.2\n---",
+  "%YAML 1.2\n%YAML 1.3\n---", "%YAML 1.3\n%YAML 1.1\n--- a", "%YAML 1.1\n%YAML 1.1\n--- a\n...\n", "\uFEFF%YAML 1.2\n%YAML 1.2\n---",
+  "%YAML 1.2\r\n%YAML 1.2\r\n---\r\n", "%YAML 1.2\r%YAML 1.2\r---", "%YAML 1.2\n%YAML 1.2", "%YAML 1.2\n%YAML", "%YAML 1.2\n%YAML\n---",
+  "%YAML 1.2\n%YAML x\n---", "%YAML 1.2\n%YAML 1.2 x\n---", "%YAML 1.2\n%YAML\t1.2\n---", "%FOO\n%YAML 1.2\n%BAR\n%YAML 1.2\n---",
+  "%TAG ! p\n%YAML 1.2\n%TAG !e! q\n%FOO\n#c\n\n%YAML 1.2\n--- a", "a\n...\n%YAML 1.2\n%YAML 1.2\n---", "...\n%YAML 1.2\n%YAML 1.2\n---",
+  "--- a\n...\n%YAML 1.2\n%TAG ! p\n%YAML 1.1\n--- b", "%YAML 1.2\n---\na\n...\n%YAML 1.2\n%YAML 1.2\n---", "%YAML 1.2\n--- a\n... #c\n%YAML 1.3\n%YAML 1.3\n",
+  "%YAML 1.2\n%YAML 1.2\n...", "%YAML 1.2\n%YAML 1.2\na", "%YAML 1.2\n%YAMLX\n%YAML 1.2\n---", "%YAML 1.2\n%YAML\r\n"]
+/-- once; a later document's own `%YAML`; behind `--- a` with no `...` (text, or refused with 12); `%YAMLX`, `%YAM`,
+`%yaml`; indented; in a comment; in a block scalar; with no document -/
+def near : List String := [
+  "", "%YAML 1.2\n---", "%YAML 1.1\n---", "%YAML 1.3\n--- a", "%YAML 1.2", "\uFEFF%YAML 1.2\n---", "%YAML 1.2\r\n---\r\n", "%YAML 1.2\r---",
+  "%YAML 1.2\n---\na\n...\n%YAML 1.2\n---\nb", "%YAML 1.2\n--- a\n...\n%YAML 1.1\n--- b\n...\n%YAML 1.3\n---", "...\n%YAML 1.2\n---\n...\n%YAML 1.2\n---",
+  "--- a\n%YAML 1.2\n--- b", "%YAML 1.2\n--- a\n%YAML 1.2\n--- b", "%YAML 1.2\n---\n%YAML 1.2\n---", "%YAML 1.2\n--- a\n%YAML 1.2\n%YAML 1.2\n",
+  "%YAML 1.2\n%YAMLX 1.2\n---", "%YAMLX 1\n%YAML 1.2\n---", "%YAML 1.2\n%YAM 1.2\n---", "%YAML 1.2\n%yaml 1.2\n---", "%yaml 1.2\n%YAML 1.2\n---",
+  "%YAM\n%YAMLX\n%yaml\n%YAML1.2\n%YAML 1.2\n---", "%YAML 1.2\n %YAML 1.2\n---", "%YAML 1.2\n#%YAML 1.2\n---", "%YAML 1.2 #%YAML 1.2\n---",
+  "%YAML 1.2\n--- |\n%YAML 1.2\n%YAML 1.2\n", "%YAML 1.2\n%TAG ! p\n%FOO\n---", "%YAML 1.2\n%YAML#c\n---", "%YAML 1.2\n%YAML:\n---"]
+/-- each row is refused with 10 at the site with its five facts, and has no trace by the mirror -/
+def d1 : Bool := dups.all fun i => refusal i == some 10 && site i == some (true, true, true, true, true) && !member i.toList
+/-- the neighbours: the refusal's constructor (99 for none) and the mirror's answer -/
+def n1 : List (Nat × Bool) := near.map fun i => ((refusal i).getD 99, member i.toList)
+/-- over rows: those refused with 10, those of them at the site with the five facts, those of them with a trace; then
+the `%` landings in column 0 and those where the scanner's name and `yamlHead` differ -/
+def tally (rows : List String) : Nat × Nat × Nat × Nat × Nat := rows.foldl (fun t i =>
+  let n := nameIff i
+  let t := (t.1, t.2.1, t.2.2.1, t.2.2.2.1 + n.1, t.2.2.2.2 + n.2)
+  if refusal i != some 10 then t else
+    (t.1 + 1, t.2.1 + (site i == some (true, true, true, true, true)).toNat, t.2.2.1 + (member i.toList).toNat, t.2.2.2.1, t.2.2.2.2)) (0, 0, 0, 0, 0)
+def words : List String := ["%YAML 1.2\n", "%YAML 1.1", "%YAML", "%YAMLX\n", "%yaml 1.2\n", "%TAG ! p\n", "%FOO\n", "---", "...", "a", " ", "#c", "\n", "\r\n", "\uFEFF"]
+def fronts : List String := ["%YAML 1.2\n", "%YAML 1.3 #c\n\n", "a\n...\n%YAML 1.2\n", "--- a\n%YAML 1.2\n", "%YAML 1.2\n---\n...\n%YAML 1.1\n", "\uFEFF%YAML 1.2\r\n", "%YAM\n%YAML 1.2\r"]
+/-- every concatenation of ≤ 4 of 15 words -/
+def s2 : Nat × Nat × Nat × Nat × Nat := tally ((List.range 5).flatMap (cat words))
+/-- behind a `%YAML` line at the start, behind a `...`, behind `--- a`, in a later document, behind a mark: ≤ 3 of 10 words -/
+def s3 : Nat × Nat × Nat × Nat × Nat := tally (fronts.flatMap fun h =>
+  ((List.range 4).flatMap (cat ["%YAML 1.2\n", "%YAML", "%YAMLX 1\n", "%FOO\n", "%TAG ! p\n", "---", "...", "a", "#c\n", "\n"])).map (h ++ ·))
+end P907
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
@@ -56582,6 +56647,10 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P905 S1 inputs that reach each site of `directiveWithoutDocument`, 14 at a `...`, 26 at content, 18 at the end: refused with 13, no trace" P905.s1
   check state "P905 S2 every concatenation of ≤ 4 of 13 words: 9069 refused with 13, at the three sites, none with a trace" (P905.s2 == (332, 4520, 4217, 0))
   check state "P905 S3 the rows of R5: 1651 refused with 13, none with a trace" (P905.s3 == (133, 575, 943, 0))
+  check state "P907 D1 31 inputs that reach `scanYamlDirective`'s first check: refused with 10 at a `%YAML` in column 0, a directive allowed, one read and pending, the reading's twin refused, no trace" (P907.dups.length == 31 && P907.d1)
+  check state "P907 N1 28 neighbours (one `%YAML`, a later document's own, behind `--- a` with no `...`, `%YAMLX`, `%YAM`, `%yaml`, indented, in a comment, in a block scalar): none refused with 10; one 12, two 13, 25 members" (P907.n1 == [(99, true), (99, true), (99, true), (99, true), (13, false), (99, true), (99, true), (99, true), (99, true), (99, true), (99, true), (99, true), (99, true), (12, false), (99, true), (99, true), (99, true), (99, true), (99, true), (99, true), (99, true), (13, false), (99, true), (99, true), (99, true), (99, true), (99, true), (99, true)])
+  check state "P907 S2 every concatenation of ≤ 4 of 15 words: each of the 1636 refusals with 10 at the site with its five facts, none with a trace; the scanner's name is `YAML` exactly at a `%YAML` head, at 52535 landings" (P907.s2 == (1636, 1636, 0, 52535, 0))
+  check state "P907 S3 behind a `%YAML` line, a `...`, `--- a`, a later document, a mark, every concatenation of ≤ 3 of 10 words: the same, 1488 refusals, 14898 landings" (P907.s3 == (1488, 1488, 0, 14898, 0))
   check state "P877 G1 each of the four arms fires and leaves the replayed stack, depths 0 to 3" P877.g1
   check state "P877 G2 the arms off the scan: a close at level 0 and a mismatched close keep the replay" P877.g2
   check state "P877 G3 the bare step is false off the scan: a saved key whose second slot is the `[` loses the open at `:`; `FlowInv` refuses that state" P877.g3
