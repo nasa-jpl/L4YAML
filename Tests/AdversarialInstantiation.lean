@@ -16,6 +16,7 @@ public import Tests.Guards.Proofs.OwedHere
 public import Tests.Guards.Proofs.OwedFlowOpen
 public import L4YAML.Proofs.Scanner.IndentReplay
 public import L4YAML.Proofs.Scanner.CursorReplay
+public import L4YAML.Proofs.Scanner.StepFacts
 public import L4YAML.Proofs.Scanner.AnchorReplay
 public import L4YAML.Proofs.Scanner.DirectiveReplay
 public import Tests.Guards.Proofs.ParseStops
@@ -43,6 +44,7 @@ public meta import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 public meta import L4YAML.Proofs.Serialization.RefLex
 public meta import L4YAML.Proofs.Scanner.AnchorReplay
 public meta import L4YAML.Proofs.Scanner.CursorReplay
+public meta import L4YAML.Proofs.Scanner.StepFacts
 public import L4YAML.Proofs.Serialization.RefLex
 public import L4YAML.Proofs.Serialization.SerializationWellFormed
 public import L4YAML.Proofs.Serialization.TokenEvents
@@ -58165,6 +58167,162 @@ open P897 in -- the bare step is false off the scan: `inputEnd` past the input, 
 open P897 in -- `inputEnd` short of the input: the step keeps the cursor exact, the invariant is not there
 #guard [("ab", 1), ("a: b", 9)].all fun (i, e) => let s := { raw i with inputEnd := e }
   exact i s && !inv s && match scanNextToken s with | .ok (some t) => exact i t | _ => false
+/-! ## P906: three facts of a scanner step outside flow (item 906)
+
+`L4YAML/Proofs/Scanner/StepFacts.lean`: `Behind`, `AtIndent`, `ColonAtIndent`, `LevelsPre`, the levels behind a content
+token, `KeySaved`; and `cursor_alias`'s premises (item 898) read against them.  Committed before any proof. -/
+namespace P906
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Tests.Guards.OwedStatement L4YAML.Proofs.StepFacts
+open L4YAML.Proofs.Serialization.TraceOf (skipSep)
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (levelsOf scanSeed adOf)
+open L4YAML.Proofs.IndentStackCover (FrameLevel)
+/-- the states of the scan prefix, the seed first; a refused scan's up to the refusal -/
+def walk (i : String) : List ScannerState := Id.run do
+  let mut sc := scanSeed i
+  let mut acc := [sc]
+  for _ in [0:(i.utf8ByteSize + 1) * 4] do
+    match scanNextToken sc with
+    | .ok (some s') => acc := s' :: acc; sc := s'
+    | _ => return acc.reverse
+  return acc.reverse
+/-- the content arm's result, when the step from the preprocessed `p` takes it -/
+def content (p : ScannerState) (c : Char) : Option ScannerState :=
+  match scanNextToken_dispatchStructural p c, scanNextToken_dispatchFlowIndicators (adOf p) c,
+      scanNextToken_dispatchBlockIndicators (adOf p) c, scanNextToken_dispatchContent (adOf p) c with
+  | .ok none, .ok none, .ok none, .ok t => some t
+  | _, _, _, _ => none
+/-- the six statements at the step from `s`, each where it applies: `Behind`, `AtIndent`, `ColonAtIndent` behind the step,
+`LevelsPre`, the levels kept by a content token, `KeySaved` behind an alias outside flow where a key is allowed -/
+def step (s : ScannerState) : List (Option Bool) :=
+  match scanNextToken s, scanNextToken_preprocess s with
+  | .ok (some s'), .ok (some (p, c)) =>
+    [some (decide (Behind s')), some (decide (AtIndent s')), some (decide (ColonAtIndent s')), some (decide (LevelsPre s p)),
+     (content p c).map (fun t => levelsOf t == levelsOf (adOf p)),
+     if c == '*' && p.flowLevel == 0 && p.simpleKeyAllowed then (content p c).map (fun t => decide (KeySaved p t)) else none]
+  | _, _ => []
+/-- per statement: (steps it applies at, steps it fails at) -/
+def tally (ss : List ScannerState) : List (Nat × Nat) :=
+  (List.range 6).map fun k => let r := ss.filterMap fun s => (step s)[k]?.join
+    (r.length, (r.filter (!·)).length)
+def clean (t : List (Nat × Nat)) : Bool := t.all (·.2 == 0)
+/-- each indicator first, middle, last; nested and compact forms; empty values; `?` and `:` on separate lines; flow in block
+and block-looking text in flow; dedents by one, by several, to column 0, to a marker; a byte order mark; `\r\n`; tabs behind
+indicators; multi-byte characters; properties in front of an implicit key; an alias as key and as value; directives, a
+reserved one last; refused scans -/
+def rows : List String := ["- a", "- a\n- b\n- c", "? a", "? a\n: b", "? a\n: b\n? c\n: d", "a: b", "a: b\nc: d\ne: f", "- - a", "- ? a",
+  "? - a", "- a: b", "- - - a", "a:\n  b:\n    c: d", "a:", "- ", "?", "? \n:", "a:\n", "?\n:\n", "- \n- ", "? a\n:\n", "a:\n  [b, c]",
+  "- {a: b}", "a: [b,\n c]", "[a: b, - c]", "[? a, b]", "{? a : b}", "[- a]", "a:\n  b:\n    c: d\n  e: f", "a:\n  b:\n    c: d\ne: f",
+  "a:\n  b:\n    c: d\n---\ne", "- - - a\n- b", "- - a\n  - b\n- c", "a:\n  - b\n...\n", "a:\n  b:\n    c\n...", "\uFEFF- a", "\uFEFFa: b",
+  "\uFEFF? a\n: b", "\uFEFF--- a", "\uFEFF[a]", "\uFEFF%FOO x\n---\na", "- a\r\n- b\r\n", "a: b\r\nc: d", "? a\r\n: b", "-\ta", "- \ta", "?\ta",
+  "a:\tb", "- -\ta", "é: b", "- é", "é:\n  - ü", "  é: - a", "\"é\": b", "ü ? é : b", "&x a: b", "!t a: b", "&x !t a: b", "- &x a: b",
+  "&x a:\n  b", "&x\na: b", "&x a: *x", "- &x a\n- *x", "&x a: b\n*x : c", "? &x a\n: *x", "- &x a\n- *x : b", "&x a:\n  b:\n*x : c",
+  "&x a:\n- b\n*x : c", "- !!str a: b", "- &a !!str a: b", "- a\n- b: c\n- d", "%FOO x\n---\na", "%FOO x\n%BAR y\n--- a",
+  "%YAML 1.2\n---\n- a", "a\n...\n%FOO x\n---\nb", "%FOO x", "%FOO x\n", "--- - a", "---\n- a\n...\n---\n? b", "--- ? a", "---\na: b\n--- c",
+  "a: b\n...", "&x 'a' *x : b", "a: 'b\n c'\nd: e", "    - 'a\nb'\t- c", "? a\n  b : c", "? a\n  : b", "? 'a'\n  : b", "? [a]\n  : b",
+  "a:\n  ? b\n  : c\nd: e", "? a: b\n: c", "? - a\n: - b", "- ? a\n  : b", "[a]: b", "{a: b}: c", "a: |\n  b\nc: d", "- |\n  a\n- b",
+  "- >\n a\n\n- b", "[a,\n b]: c", "- [a]\n- {b: c}", "a: [b]\n- c", "a:\n- b\n- c\nd: e", "a:\n- b\nc: d"]
+def cat (al : List String) : Nat → List String
+  | 0 => [""]
+  | n + 1 => (cat al n).flatMap fun w => al.map (w ++ ·)
+def wordsA : List String := ["- ", "? ", ": ", "a", "\n", " "]
+def wordsB : List String := ["- ", "? ", ": ", "a", "\n", "  ", "[", "]", ",", "&a ", "*a", "---\n", "'c'", "\t", "%F x\n", "...\n"]
+def wordsC : List String := ["- ", "? ", ": ", "a", "\n", "  ", "*a", "'c\nd'", "\t"]
+/-- every concatenation of ≤ 3 words of `wordsC` behind four anchored fronts -/
+def behindAnchor : List String := ((List.range 4).flatMap (cat wordsC)).flatMap fun w =>
+  ["&a b: c\n" ++ w, "- &a b\n- " ++ w, "? &a b\n" ++ w, "    - &a b\n" ++ w]
+/-- hand-built states off a reachable one -/
+def perturb (s : ScannerState) : List ScannerState := [
+  { s with col := s.col + 3 }, { s with col := 0 }, { s with line := s.line + 1 }, { s with inputEnd := s.inputEnd + 2 },
+  { s with needIndentCheck := false }, { s with needIndentCheck := true }, { s with simpleKeyAllowed := true },
+  { s with simpleKeyAllowed := false }, { s with indents := s.indents.push ⟨7, false⟩, pendingKeys := s.pendingKeys.push none },
+  { s with indents := #[], pendingKeys := #[] }, { s with flowLevel := 1 }, { s with tokens := #[] },
+  { s with simpleKey := { possible := true, tokenIndex := 0, pos := ⟨0, s.line, 0⟩ } },
+  { s with explicitKeyLine := some s.line, explicitKeyCol := 0 }, { s with offset := s.offset + 1 }]
+/-- per perturbation, the failures of the six statements at the bare step -/
+def bare : List (List Nat) := (List.range 15).map fun k =>
+  (tally ((rows.flatMap walk).filterMap fun s => (perturb s)[k]?)).map (·.2)
+/-- the floor the unwinding leaves: with no indentation check pending, the top level's column is not right of the cursor -/
+def floor (s : ScannerState) : Bool := (s.needIndentCheck || decide (s.currentIndent ≤ (s.col : Int))) &&
+  (!s.simpleKey.possible || s.simpleKey.pos.line < s.line || (s.simpleKey.pos.line == s.line && s.simpleKey.pos.col ≤ s.col))
+/-- **`cursor_alias`'s two column premises** (`hv`, `hi`), as it states them, at every state outside flow with no property
+in front: (states behind `:` of an implicit key, `hv` fails, states behind `-`, `?` or a `?` entry's `:`, `hi` fails) -/
+def cols (rs : List String) : Nat × Nat × Nat × Nat := Id.run do
+  let mut nv := 0; let mut fv := 0; let mut ni := 0; let mut fi := 0
+  for i in rs do
+    for s in walk i do
+      if s.flowLevel == 0 && (propsOf s).isEmpty then
+        let w := topWidth s
+        if parkOf s == .value && !explicitKey i s w then
+          nv := nv + 1
+          if !(w + 1 ≤ (surf i s).col) then fv := fv + 1
+        if parkOf s == .blockEntry || parkOf s == .key || (parkOf s == .value && explicitKey i s w) then
+          ni := ni + 1
+          if (surf i s).col != w + 1 then fi := fi + 1
+  return (nv, fv, ni, fi)
+/-- **`cursor_alias`'s premises on the levels and the saved key**, at the alias steps outside flow with no property in
+front.  `n` steps.  `col`: the preprocessed column is not the column the separations end at.  `cut`: the levels behind are
+not the levels in front cut at that column (the scanner's fact).  `hT`: a mapping level stands at the alias's column 0 (so
+`hT`'s premise holds of it) and the levels behind are not that level and those below it.  `hN`: the park has a production,
+the alias is followed by `:` on its line (so `Land` holds by its key reading, read by hand) and the levels are not kept.
+`hK`: the alias is followed by `:` on its line and no simple key is saved at its column on the line. -/
+def alias (rs : List String) : List Nat := Id.run do
+  let mut n := 0; let mut col := 0; let mut cut := 0; let mut hT := 0; let mut hN := 0; let mut hK := 0
+  for i in rs do
+    for s in walk i do
+      match scanNextToken s, scanNextToken_preprocess s with
+      | .ok (some s'), .ok (some (p, c)) =>
+        let q := skipSep (surf i s)
+        if c == '*' && s.flowLevel == 0 && (propsOf s).isEmpty then
+          n := n + 1
+          if p.col != q.col then col := col + 1
+          let ls := levelsOf s; let ls' := levelsOf s'
+          if ls' != cutLevels q.col ls then cut := cut + 1
+          let below := ls.dropWhile fun (l : FrameLevel) => l.isSeq || l.width != 0
+          if q.col == 0 && !below.isEmpty && ls' != below then hT := hT + 1
+          let keyText := ((surf i s').chars.dropWhile fun ch => ch == ' ' || ch == '\t').head? == some ':'
+          if keyText && parkOf s != .finished && parkOf s != .other && ls' != ls then hN := hN + 1
+          if keyText && !(keyOk s' && s'.simpleKey.pos.col == q.col) then hK := hK + 1
+      | _, _ => pure ()
+  return [n, col, cut, hT, hN, hK]
+/-- a reserved directive's step leaves a placeholder last -/
+def placeholderLast (i : String) : Bool := (walk i).any fun s => s.tokens.back?.any (·.val == .placeholder)
+end P906
+open P906 in -- the six statements at every step of 103 inputs (557 states), refused scans up to the refusal: none fails
+#guard tally (rows.flatMap walk) == [(454, 0), (454, 0), (454, 0), (454, 0), (224, 0), (7, 0)] &&
+  (rows.length, (rows.flatMap walk).length) == (103, 557)
+open P906 in -- every concatenation of ≤ 4 words of six, of ≤ 3 of sixteen, and of ≤ 3 of nine behind four anchored fronts
+#guard tally (((List.range 5).flatMap (cat wordsA)).flatMap walk) ==
+    [(2724, 0), (2724, 0), (2724, 0), (2724, 0), (738, 0), (0, 0)] &&
+  tally (((List.range 4).flatMap (cat wordsB)).flatMap walk) == [(4537, 0), (4537, 0), (4537, 0), (4537, 0), (1524, 0), (1, 0)] &&
+  tally (behindAnchor.flatMap walk) == [(13204, 0), (13204, 0), (13204, 0), (13204, 0), (8071, 0), (175, 0)]
+open P906 in -- item 874's two inputs and item 868's third
+#guard tally (P885.named.flatMap walk) == [(20, 0), (20, 0), (20, 0), (20, 0), (14, 0), (0, 0)]
+open P906 in -- the reserved directive's step leaves a placeholder last (`Behind` says nothing there), a `%YAML` one does not;
+-- behind a leading byte order mark the same
+#guard ["%FOO x\n---\na", "\uFEFF%FOO x\n---\na", "%FOO x", "%YAML 1.2\n---\na", "a"].map placeholderLast ==
+  [true, true, true, false, false]
+open P906 in -- **the bare step at hand-built states** (15 perturbations of each of the 557 states, in `perturb`'s order).
+-- `Behind`, the content token's levels and `KeySaved` fail at none.  `AtIndent` and `LevelsPre` fail with the cursor moved
+-- to column 0 and with a level pushed right of it; `ColonAtIndent` fails there, with the tokens emptied and with a stale key
+#guard bare == [[0, 0, 0, 0, 0, 0], [0, 21, 0, 35, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 77, 67, 201, 0, 0], [0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0], [0, 0, 69, 0, 0, 0], [0, 0, 4, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+open P906 in -- **the state-only strengthening**: `ColFloor`'s floor and saved key behind the cursor (`floor`), fields of the
+-- state alone.  On the hand-built states that have it `AtIndent` and `LevelsPre` fail at none; `ColonAtIndent` still fails
+-- where the saved key's slot is not the scanner's (75 states): it needs the slot's invariant too
+#guard (List.range 15).map (fun k => (tally (((rows.flatMap walk).filterMap fun s => (perturb s)[k]?).filter floor)).map (·.2)) ==
+  [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0],
+   [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 2, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0],
+   [0, 0, 69, 0, 0, 0], [0, 0, 4, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+open P906 in -- `cursor_alias`'s `hv` and `hi`, as stated, at every state outside flow with no property in front: none fails
+#guard cols rows == (69, 0, 95, 0) &&
+  cols ((List.range 5).flatMap (cat wordsA) ++ (List.range 4).flatMap (cat wordsB) ++ behindAnchor) == (2404, 0, 6038, 0)
+open P906 in -- `cursor_alias`'s `hT`, `hN`, `hK` at the alias steps: the scanner's cut holds at all; `hT` and `hN` fail at one each
+#guard alias rows == [7, 0, 0, 1, 1, 0] && alias behindAnchor == [175, 0, 0, 0, 0, 0]
+open P906 in -- **`hN` REFUTED at a member**: behind `b:` the alias is the outer mapping's next key; the levels are cut, not kept
+#guard alias ["&x a:\n  b:\n*x : c"] == [1, 0, 0, 0, 1, 0] && (parseYaml "&x a:\n  b:\n*x : c").isOk
+open P906 in -- **`hT` REFUTED at a member**: a sequence at its mapping's column has no indentation entry; it stays open at the alias
+#guard alias ["&x a:\n- b\n*x : c"] == [1, 0, 0, 1, 0, 0] && (parseYaml "&x a:\n- b\n*x : c").isOk
 end Tests.AdversarialInstantiation
 
 end Blanket
