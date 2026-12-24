@@ -210,7 +210,7 @@ lemma atIndent_blockEntry {p s' : ScannerState} (hnf : p.inFlow = false) (hfl : 
     | (intro _; rw [h1, h2]; done)
 
 open L4YAML.Proofs.DirectiveRuns (vals toks isDirTok)
-open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (step_kind MarkerStep IndicatorStep ContentStep)
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (step_kind MarkerStep IndicatorStep ContentStep ScanBundle)
 
 /-- The last token is no indicator. -/
 def Quiet (s : ScannerState) : Prop := ∀ t ∈ (vals s).getLast?, indicator t = none
@@ -454,5 +454,124 @@ lemma offset_behind_indicator {i : String} {s : ScannerState} (path : ScanPrefix
     (hl : s.tokens.toList = L₀ ++ [v]) (hw : indicator v.val = some wd) :
     s.offset = v.pos.offset + wd ∧ s.line = v.pos.line ∧ s.col = v.pos.col + wd :=
   (behind_of_prefix path).1 v (by rw [Option.mem_def, ← Array.getLast?_toList, hl, List.getLast?_concat]) wd hw
+
+/-! ### (a) The indicator against the top indentation level -/
+
+lemma AtIndent.of_flow {s : ScannerState} (h : s.flowLevel ≠ 0) : AtIndent s := fun h0 => absurd h0 h
+
+lemma AtIndent.of_last {s : ScannerState} (h : ∀ t ∈ (vals s).getLast?, blockInd t = false) : AtIndent s := by
+  intro _ v hv hb
+  rw [h v.val (by rw [← back_vals, Option.mem_def.mp hv]; rfl)] at hb; cases hb
+
+lemma AtIndent.of_quiet {s : ScannerState} (h : Quiet s) : AtIndent s :=
+  .of_last fun t ht => by have := h t ht; cases t <;> simp_all [indicator, blockInd]
+
+lemma AtIndent.of_vals {s : ScannerState} {l : List YamlToken} {t : YamlToken} (h : vals s = l ++ [t])
+    (hb : blockInd t = false) : AtIndent s :=
+  .of_last fun u hu => by rw [h, List.getLast?_concat] at hu; cases hu; exact hb
+
+open L4YAML.Proofs.ScannerCorrectness L4YAML.Proofs.ScannerLoopInvariant L4YAML.Proofs.ScannerContracts in
+lemma atIndent_key {p s' : ScannerState} (hnf : p.inFlow = false) (hfl : p.currentIndent ≤ (p.col : Int))
+    (h : scanKey p = .ok s') : AtIndent s' := by
+  obtain ⟨h1, h2⟩ := pushMappingIndent_top hfl
+  unfold scanKey at h
+  simp only [hnf, bind, Except.bind] at h
+  repeat (any_goals (split at h))
+  all_goals (try contradiction)
+  all_goals (simp only [Except.ok.injEq] at h; subst h)
+  all_goals
+    refine atIndent_emit (m := pushMappingIndent p p.col) (t := .key) ?_ ?_ rfl ?_ ?_
+  all_goals first
+    | (dsimp only; rw [advance_preserves_tokens]; done)
+    | (dsimp only; rw [advance_indents, emit_indents]; done)
+    | (rw [h1, h2]; exact Int.le_refl _)
+    | (intro _; rw [h1, h2]; done)
+
+open L4YAML.Proofs.ScannerCorrectness L4YAML.Proofs.ScannerLoopInvariant L4YAML.Proofs.ScannerContracts in
+lemma atIndent_value {p s' : ScannerState} (hcf : L4YAML.Proofs.ColFloor.ColFloor p)
+    (hfl : p.currentIndent ≤ (p.col : Int)) (h : scanValue p = .ok s') : AtIndent s' := by
+  obtain ⟨hkl, hkc, -, -, hkf, hksk⟩ := L4YAML.Proofs.ColFloor.scanValueClearKey_fields p
+  obtain ⟨-, hpc, -, -, -⟩ := L4YAML.Proofs.ColFloor.scanValuePrepare_fields (scanValueClearKey p)
+  have hkind := (L4YAML.Proofs.PendingKeySound.scanValueClearKey_core p).1
+  unfold scanValue at h
+  simp only [bind, Except.bind] at h
+  obtain ⟨u, hval⟩ : ∃ u, scanValueValidate (scanValueClearKey p) = .ok u := by
+    cases hx : scanValueValidate (scanValueClearKey p) with
+    | error e => rw [hx] at h; simp at h
+    | ok u => exact ⟨u, rfl⟩
+  have hkey : (scanValueClearKey p).inFlow = false → (scanValueClearKey p).simpleKey.possible = true →
+      ((scanValueClearKey p).simpleKey.pos.col : Int) ≤ (scanValueClearKey p).col := by
+    intro hnf' hp
+    have hline := L4YAML.Proofs.ColFloor.scanValueValidate_key_line hval hnf' hp
+    rcases hksk with heq | hcl
+    · rw [heq] at hp hline ⊢
+      rw [hkl] at hline
+      have hb := hcf.key hp
+      unfold L4YAML.Proofs.ColFloor.Behind at hb
+      rw [hkc]; omega
+    · rw [hcl] at hp; cases hp
+  have hpfl := L4YAML.Proofs.ColFloor.scanValuePrepare_floor hkey
+    (by rw [L4YAML.Proofs.PreprocessIndentStable.currentIndent_of_indents_eq hkind, hkc]; exact hfl)
+  repeat (any_goals (split at h))
+  all_goals (try contradiction)
+  all_goals (simp only [Except.ok.injEq] at h; subst h)
+  all_goals
+    refine atIndent_emit (m := scanValuePrepare (scanValueClearKey p)) (t := .value) ?_ ?_ rfl ?_ (fun hne => absurd rfl hne)
+  all_goals first
+    | (dsimp only; rw [advance_preserves_tokens]; done)
+    | (dsimp only; rw [advance_indents, emit_indents]; done)
+    | (rw [hpc]; exact hpfl)
+
+open L4YAML.Proofs.DirectiveRuns L4YAML.Proofs.StreamAccum in
+/-- **One step**: a last block indicator outside flow stands against the top indentation level. -/
+lemma atIndent_step {s s' : ScannerState} (hS : ScanBundle s) (hD : Dir s) (h : scanNextToken s = .ok (some s')) :
+    AtIndent s' := by
+  obtain ⟨p, c, hpre, hk⟩ := step_kind h
+  have hcf := L4YAML.Proofs.ColFloor.preprocess_colfloor hpre hS.cf hS.base
+  have hfloor : p.inFlow = false → p.currentIndent ≤ (p.col : Int) :=
+    L4YAML.Proofs.ColFloor.preprocessFloor hS.cf hS.base p c hpre
+  rcases hk with ⟨-, -, -, hd⟩ | (⟨hat, rfl⟩ | ⟨hat, he⟩) | ⟨-, hf⟩ | ⟨-, -, hb⟩ | ⟨-, -, -, -, hc⟩
+  · exact .of_quiet (quiet_directive hD hpre hd).1
+  · exact .of_vals (scanDocumentStart_fields p).1 rfl
+  · exact .of_vals (scanDocumentEnd_fields p s' he).1 rfl
+  · rcases flow_elim hf with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, hx⟩
+    · exact .of_vals (scanFlowSequenceStart_vals _) rfl
+    · exact .of_vals (scanFlowSequenceEnd_vals _) rfl
+    · exact .of_vals (scanFlowMappingStart_vals _) rfl
+    · exact .of_vals (scanFlowMappingEnd_vals _) rfl
+    · exact .of_vals (L4YAML.Proofs.BlockBalance.scanFlowEntry_vals _ _ hx) rfl
+  · obtain ⟨a, b, he⟩ : ∃ a b, adOf p = { p with allowDirectives := a, documentEverStarted := b } := by
+      unfold adOf; split
+      · exact ⟨_, _, rfl⟩
+      · exact ⟨_, _, rfl⟩
+    replace hb : scanNextToken_dispatchBlockIndicators (adOf p) c = .ok (some s') := hb
+    rw [he] at hb
+    by_cases hfl : p.flowLevel = 0
+    · have hnf : p.inFlow = false := by simp [ScannerState.inFlow, hfl]
+      rcases L4YAML.Proofs.PropsAdjacent.dispatchBlock_elim hb with ⟨-, hx⟩ | ⟨-, hx⟩ | ⟨-, hx⟩
+      · exact atIndent_blockEntry (p := { p with allowDirectives := a, documentEverStarted := b }) hnf (hfloor hnf) hx
+      · exact atIndent_key (p := { p with allowDirectives := a, documentEverStarted := b }) hnf (hfloor hnf) hx
+      · exact atIndent_value (p := { p with allowDirectives := a, documentEverStarted := b })
+          ⟨hcf.floor, hcf.key, hcf.stack⟩ (hfloor hnf) hx
+    · refine .of_flow fun h0 => hfl ?_
+      rcases L4YAML.Proofs.PropsAdjacent.dispatchBlock_elim hb with ⟨-, hx⟩ | ⟨-, hx⟩ | ⟨-, hx⟩
+      · exact (L4YAML.Proofs.ScannerCorrectness.scanBlockEntry_preserves_flowLevel _ _ hx).symm.trans h0
+      · exact (L4YAML.Proofs.ScannerCorrectness.scanKey_preserves_flowLevel _ _ hx).symm.trans h0
+      · exact (L4YAML.Proofs.ScannerCorrectness.scanValue_preserves_flowLevel _ _ hx).symm.trans h0
+  · refine .of_quiet ?_
+    by_cases ha : c = '&'
+    · subst ha; obtain ⟨n, hn⟩ := dispatchContent_anchor_tokens hc
+      exact quiet_of_push hn rfl
+    by_cases hb : c = '!'
+    · subst hb; obtain ⟨a, b, hn⟩ := dispatchContent_tag_tokens hc
+      exact quiet_of_push hn rfl
+    obtain ⟨t, ht, hn⟩ := dispatchContent_tokens_push hc ha hb
+    exact quiet_of_push hn (by cases t <;> simp_all [YamlToken.isNodeBody, indicator])
+
+/-- **(a) A last block indicator against the top indentation level, at every state of a scan.** -/
+lemma atIndent_of_prefix {i : String} {s : ScannerState} (path : ScanPrefix i s) : AtIndent s := by
+  cases path with
+  | seed => exact .of_quiet (seed_quiet i).1
+  | step q h => exact atIndent_step (L4YAML.Proofs.IndentReplay.scanBundle_of_prefix q) (behind_of_prefix q).2 h
 end L4YAML.Proofs.StepFacts
 end Blanket
