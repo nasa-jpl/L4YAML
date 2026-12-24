@@ -19,6 +19,9 @@ four fields against the 18 arms of `scanNextToken` that return a state: `Leaf f 
 arm.  A leaf is a `Prop`, stated and not proved; `owedStepFree_of_open` proves the step from the leaves
 `payment` leaves open, so the count of leaves and of paid leaves is read off this build
 (`expectedLeaves`).  No `sorry`: an open leaf is a hypothesis of the split, never a declaration.
+
+Item 888 restated `Owed` at the two places it was refuted; `cursor_fails_behind_wrong_key` shows the
+restated cursor still false at a non-member's state.
 -/
 
 @[expose] public section
@@ -267,38 +270,7 @@ def armOf (s : ScannerState) : Option Arm :=
             else if c == '\'' then .singleQuoted else .plain)
   | _, _ => none
 
-/-! ## REFUTED: the cursor field behind the directive arm -/
-
-/-- Outside flow, with no property in front of the cursor, a park that is none of `parkOf`'s named
-ones has the head `Nope`: no cursor relation. -/
-lemma not_cursor_of_other {i : String} {s : ScannerState} (hf : s.flowLevel = 0)
-    (hp : propsOf s = []) (hk : parkOf s = .other) : ¬ Cursor i s := by
-  rintro ⟨fin, ev, h, -⟩
-  cases h with
-  | mk s₁ s₂ s₃ e₁ e₂ h₁ h₂ =>
-    simp [Head, hf, BlockHead, hp, hk, Node, Nope] at h₁
-
-def dirIn : String := "%YAML 1.2\n---\na"
-def dirState : ScannerState := match scanNextToken (scanSeed dirIn) with
-  | .ok (some s) => s
-  | _ => scanSeed dirIn
-
-lemma dir_prefix : ScanPrefix dirIn dirState := by
-  unfold dirState
-  split
-  · exact .step .seed ‹_›
-  · exact .seed
-
-/-- **The cursor leaf of the directive arm is refuted, and the premise-free step with it, for a member
-with a directive.**  Behind `%YAML 1.2` the tokens end in the directive, not in a placeholder, so
-`parkOf` reads `.other`.  That the input has a trace and that the seed has `Owed` are the sweep's
-readings (`scansweep --owed-prop-at`), not proved here. -/
-lemma owed_fails_behind_directive : ScanPrefix dirIn dirState ∧ armOf (scanSeed dirIn) = some .directive ∧
-    ¬ Owed dirIn dirState :=
-  ⟨dir_prefix, by native_decide,
-    fun h => not_cursor_of_other (by native_decide) (by native_decide) (by native_decide) h.here⟩
-
-/-! ## REFUTED: the cursor field behind `? node` in a flow sequence (item 888) -/
+/-! ## The repaired cursor field still discriminates (item 888) -/
 
 /-- No separation starts at a `:` off column 0. -/
 lemma sep_at_colon {n : Nat} {c : YamlContext} {a b : SurfPos} (hc : a.chars.head? = some ':')
@@ -335,11 +307,11 @@ lemma not_flowTail_at_colon {n : Nat} {c : YamlContext} {a b : SurfPos} {e : Lis
   · rename_i h; cases h.1; simp at hc
   · rename_i h; cases h; rename_i h _; cases h.1; simp at hc
 
-/-- Behind a finished node of a flow sequence with no simple key saved, no cursor relation reads on
+/-- Behind a finished node of a flow sequence with no `?` open and no simple key saved, no cursor relation reads on
 from a `:` off column 0: the entry's `:` asks for the saved key, and the tail starts at `,` or `]`. -/
 lemma not_flowInner_at_colon {n : Nat} {c : YamlContext} {i : String} {s : ScannerState}
     {a b : SurfPos} {e : List Event} (hr : ((realToks s).head?.map (·.val)).any finished = true)
-    (hk : keyOk s = false) (hc : a.chars.head? = some ':') (h0 : a.col ≠ 0) :
+    (hx : flowExplicitOpen i s = false) (hk : keyOk s = false) (hc : a.chars.head? = some ':') (h0 : a.col ≠ 0) :
     ¬ FlowInner n c i s [true] a b e := by
   intro h
   obtain ⟨v, hr, hv⟩ : ∃ v, (realToks s).head?.map (·.val) = some v ∧ finished v = true := by
@@ -349,7 +321,7 @@ lemma not_flowInner_at_colon {n : Nat} {c : YamlContext} {i : String} {s : Scann
   have hE : (FlowEntry n c i s true).1 = OptT (Guard (keyOk s = true) (TSeq (Lift (RSeq (GOpt SSeparateInLine) (GLit ':')))
       (OptT (TSeq (if jsonLast i s then OSep n c else Lift (SSeparate n c)) (TFlowNode n c))))) ∧
       (FlowEntry n c i s true).2 = Nope := by
-    cases v <;> simp [finished] at hv <;> simp [FlowEntry, hr, finished]
+    cases v <;> simp [finished] at hv <;> simp [FlowEntry, hr, finished, hx]
   cases h; rename_i h _
   cases h
   · rename_i h; cases h; rename_i h h'
@@ -359,17 +331,20 @@ lemma not_flowInner_at_colon {n : Nat} {c : YamlContext} {i : String} {s : Scann
     · rename_i h; have := h.1; simp [hk] at this
   · rename_i h; rw [hE.2] at h; exact h
 
-/-- In a flow sequence, behind a finished node with no simple key saved and a `:` next off column 0:
+/-- In a flow sequence, behind a finished node with no `?` open, no simple key saved and a `:` next off column 0:
 no cursor relation. -/
 lemma not_cursor_behind_flow_key {i : String} {s : ScannerState} (hf : s.flowLevel ≠ 0)
     (hst : s.flowStack.toList.reverse = [true]) (hr : ((realToks s).head?.map (·.val)).any finished = true)
-    (hk : keyOk s = false) (hc : (surf i s).chars.head? = some ':')
+    (hx : flowExplicitOpen i s = false) (hk : keyOk s = false) (hc : (surf i s).chars.head? = some ':')
     (h0 : (surf i s).col ≠ 0) : ¬ Cursor i s := by
   rintro ⟨fin, ev, h, -⟩
   cases h; rename_i h _
   simp only [Head, hf, ↓reduceIte, FlowHead, hst] at h
-  cases h <;> (rename_i h; cases h; rename_i h _; exact not_flowInner_at_colon hr hk hc h0 h)
+  cases h <;> (rename_i h; cases h; rename_i h _; exact not_flowInner_at_colon hr hx hk hc h0 h)
 
+/-- A non-member: an implicit key of a flow sequence on two lines. -/
+def wrongIn : String := "[\"a\n b\": c]"
+/-- A member with `? node` in a flow sequence. -/
 def flowIn : String := "[? a: b]"
 /-- The state `k` steps on, or the last one reached. -/
 def stepN : Nat → ScannerState → ScannerState
@@ -384,29 +359,28 @@ lemma stepN_prefix {i : String} : ∀ (k : Nat) {s : ScannerState}, ScanPrefix i
     split
     · exact stepN_prefix k (.step h ‹_›)
     · exact h
-def flowState : ScannerState := stepN 3 (scanSeed flowIn)
+/-- **The repaired cursor field is false at a non-member's state.**  Behind the two-line `"a⏎ b"` of
+`["a⏎ b": c]` no key is saved on the cursor's line and no `?` is open: no cursor relation, as before
+the repair.  At the same place behind `[? a` (`flowIn`) the `?` is open, which is all that differs. -/
+lemma cursor_fails_behind_wrong_key : ScanPrefix wrongIn (stepN 2 (scanSeed wrongIn)) ∧
+    ¬ Cursor wrongIn (stepN 2 (scanSeed wrongIn)) ∧
+    flowExplicitOpen flowIn (stepN 3 (scanSeed flowIn)) = true :=
+  ⟨stepN_prefix 2 .seed, not_cursor_behind_flow_key (by native_decide) (by native_decide) (by native_decide)
+    (by native_decide) (by native_decide) (by native_decide) (by native_decide), by native_decide⟩
 
-/-- **The cursor leaf of the plain arm is refuted for a member with `? node` in a flow sequence.**
-Behind `[? a` no simple key is saved (item 871), and `FlowEntry` asks for one at the `:`.  That the
-input has a trace and that the state before has `Owed` are the sweep's readings. -/
-lemma owed_fails_behind_flow_key : ScanPrefix flowIn flowState ∧
-    armOf (stepN 2 (scanSeed flowIn)) = some .plain ∧ ¬ Owed flowIn flowState :=
-  ⟨stepN_prefix 3 .seed, by native_decide, fun h => not_cursor_behind_flow_key (by native_decide) (by native_decide)
-    (by native_decide) (by native_decide) (by native_decide) (by native_decide) h.here⟩
 /-! ## The count, off this build -/
 
 def paidAt (f : Field) : Nat := (Arm.all.filter fun a => payment f a != .open).length
 
 def paidBy (a : Arm) : Nat := (Field.all.filter fun f => payment f a != .open).length
 
-/-- The leaves refuted as stated, each with its lemma: `owed_fails_behind_directive`.  A refuted leaf is
-not paid; it stays a hypothesis of `owedStepFree_of_open`, which is then no route to the step. -/
-def refuted : List (Field × Arm) := [(.here, .directive), (.here, .plain)]
+/-- The leaves refuted as stated, each with its lemma.  None since item 888 restated `parkOf` behind a
+directive and `FlowEntry` behind a flow `?` (item 885 held one, item 888 proved a second before the repair). -/
+def refuted : List (Field × Arm) := []
 
-/-- Cursor leaves the sweep's twin reads false and no lemma refutes: behind `? node` in a flow sequence
-with the `:` next (`[? a: b]`), by the arm that ends the node (`scansweep --owed-arms-at`).  Counted open. -/
-def twinFalse : List (Field × Arm) :=
-  [(.here, .seqEnd), (.here, .mapEnd), (.here, .alias), (.here, .doubleQuoted), (.here, .singleQuoted)]
+/-- Cursor leaves the sweep's twin reads false and no lemma refutes (`scansweep --owed-arms-at`).  None
+on the sweeps of item 888.  Counted open. -/
+def twinFalse : List (Field × Arm) := []
 
 def short (f : Std.Format) : String := ((toString f).splitOn ".").getLastD ""
 
@@ -421,9 +395,9 @@ def leafCount : String :=
 
 /-- The count: `leaf_of_paid` proves every leaf `payment` marks paid, and `owedStepFree_of_open` takes
 the rest as hypotheses, so a leaf moves from open to paid here only with its proof.  The premise-free
-step is false as it stands: one of the 28 unpaid leaves is refuted. -/
+step is neither proved nor refuted: no unpaid leaf is refuted or read false by the sweeps. -/
 def expectedLeaves : String :=
-  "leaves=72 paid=44 refuted=2 open=26 (twin-false=5) | indents=18/18 flow=18/18 here=0/18 start=8/18 | docStart=3/4 docEnd=3/4 " ++
+  "leaves=72 paid=44 refuted=0 open=28 (twin-false=0) | indents=18/18 flow=18/18 here=0/18 start=8/18 | docStart=3/4 docEnd=3/4 " ++
   "directive=2/4 seqStart=3/4 seqEnd=2/4 mapStart=3/4 mapEnd=2/4 flowEntry=3/4 blockEntry=3/4 key=3/4 " ++
   "value=3/4 anchor=2/4 alias=2/4 tag=2/4 blockScalar=2/4 doubleQuoted=2/4 singleQuoted=2/4 plain=2/4"
 
