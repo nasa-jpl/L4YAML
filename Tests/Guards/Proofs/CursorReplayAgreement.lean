@@ -197,4 +197,20 @@ lemma rewind_cursor_of_prefix {i : String} {s s₀ t : ScannerState} (h : rewind
     (path : ScanPrefix i t) (ho : t.offset = s₀.offset) : (s₀.line, s₀.col) = (t.line, t.col) := by
   rw [rewind_cursorOf h, ← ho, cursorOf_of_prefix path]
 
+/-- info: 'L4YAML.Tests.Guards.CursorReplayAgreement.cursorOf_of_prefix' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms cursorOf_of_prefix
+
+/-- info: 'L4YAML.Tests.Guards.CursorReplayAgreement.rewind_cursor_of_prefix' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms rewind_cursor_of_prefix
+
+/-- info: 'L4YAML.Proofs.CursorReplay.cursor_of_prefix' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms L4YAML.Proofs.CursorReplay.cursor_of_prefix
+
 end L4YAML.Tests.Guards.CursorReplayAgreement

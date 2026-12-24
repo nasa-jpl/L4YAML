@@ -100,8 +100,9 @@ lemma CursorInv.adv {s : ScannerState} (h : CursorInv s) : CursorInv s.advance :
 /-! ### The step: every cursor-moving function keeps the invariant -/
 
 local macro "CI(" x:term ")" : term => `(Cur ($x).input ($x).inputEnd ($x).offset ($x).col)
-syntax "cur" : tactic
-syntax "cur_fwd" : tactic
+local syntax "cur" : tactic
+local syntax "cur_fwd" : tactic
+local syntax "cur_at " num : tactic
 macro_rules | `(tactic| cur_fwd) => `(tactic| skip)
 /-- A function's branches, each closed by the lemmas so far. -/
 local macro "cur_fn " f:ident : tactic =>
@@ -146,10 +147,6 @@ lemma skipSpaces_cur (h : CI(s)) : CI((skipSpaces s)) := skipSpacesLoop_cur _ h
 lemma skipToEndOfLineLoop_cur (fuel : Nat) (h : CI(s)) : CI((skipToEndOfLineLoop s fuel)) := by
   induction fuel generalizing s <;> cur_loop skipToEndOfLineLoop
 lemma skipToEndOfLine_cur (h : CI(s)) : CI((skipToEndOfLine s)) := skipToEndOfLineLoop_cur _ h
-lemma skipDocEndWhitespace_cur (fuel : Nat) (h : CI(s)) : CI((skipDocEndWhitespace s fuel)) := by
-  induction fuel generalizing s <;> cur_loop skipDocEndWhitespace
-lemma skipTrailingSpaces_cur (fuel : Nat) (h : CI(s)) : CI((skipTrailingSpaces s fuel)) := by
-  induction fuel generalizing s <;> cur_loop skipTrailingSpaces
 lemma collectCommentTextLoop_cur (text : String) (fuel : Nat) (h : CI(s)) :
     CI((collectCommentTextLoop s text fuel).2) := by
   induction fuel generalizing s text <;> cur_loop collectCommentTextLoop
@@ -187,34 +184,34 @@ macro_rules | `(tactic| cur) => `(tactic| solve_by_elim (maxDepth := 20) (transp
   emit_cur, emitAt_cur, ite_cur, closeStaleAt_cur, readPendingKey_cur, advanceNLoop_cur, advanceN_cur,
   pushSequenceIndent_cur, pushMappingIndent_cur, saveSimpleKey_cur, closeStaleExplicitKey_cur,
   unwindIndentsLoop_cur, unwindIndents_cur, skipWhitespaceLoop_cur, skipWhitespace_cur, skipSpacesLoop_cur,
-  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur, skipDocEndWhitespace_cur, skipTrailingSpaces_cur,
+  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur,
   collectCommentTextLoop_cur, consumeNewline_cur])
 
 lemma skipToContentComment_cur (h : CI(s)) : CI((skipToContentComment s)) := by
   cur_fn skipToContentComment
 lemma skipToContentWs_cur (hok : skipToContentWs s = .ok s') (h : CI(s)) : CI(s') := by
   cur_ok skipToContentWs hok
-local macro "cur_fwd1" : tactic => `(tactic| (skip; try have := skipToContentWs_cur ‹_›))
-macro_rules | `(tactic| cur_fwd) => `(tactic| cur_fwd1)
+macro_rules | `(tactic| cur_at 1) => `(tactic| (skip; try have := skipToContentWs_cur ‹_›))
+macro_rules | `(tactic| cur_fwd) => `(tactic| cur_at 1)
 macro_rules | `(tactic| cur) => `(tactic| solve_by_elim (maxDepth := 20) (transparency := .reducible) only [*, CursorInv.adv,
   emit_cur, emitAt_cur, ite_cur, closeStaleAt_cur, readPendingKey_cur, advanceNLoop_cur, advanceN_cur,
   pushSequenceIndent_cur, pushMappingIndent_cur, saveSimpleKey_cur, closeStaleExplicitKey_cur,
   unwindIndentsLoop_cur, unwindIndents_cur, skipWhitespaceLoop_cur, skipWhitespace_cur, skipSpacesLoop_cur,
-  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur, skipDocEndWhitespace_cur, skipTrailingSpaces_cur,
+  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur,
   collectCommentTextLoop_cur, consumeNewline_cur, skipToContentComment_cur])
 lemma skipToContentLoop_cur (fuel : Nat) (hok : skipToContentLoop s fuel = .ok s') (h : CI(s)) :
     CI(s') := by
   induction fuel generalizing s <;> cur_ok skipToContentLoop hok
 lemma skipToContent_cur (hok : skipToContent s = .ok s') (h : CI(s)) : CI(s') :=
   skipToContentLoop_cur _ hok h
-local macro "cur_fwd2" : tactic => `(tactic| (cur_fwd1; try have := skipToContentLoop_cur ‹_›))
-local macro "cur_fwd3" : tactic => `(tactic| (cur_fwd2; try have := skipToContent_cur ‹_›))
-macro_rules | `(tactic| cur_fwd) => `(tactic| cur_fwd3)
+macro_rules | `(tactic| cur_at 2) => `(tactic| (cur_at 1; try have := skipToContentLoop_cur ‹_›))
+macro_rules | `(tactic| cur_at 3) => `(tactic| (cur_at 2; try have := skipToContent_cur ‹_›))
+macro_rules | `(tactic| cur_fwd) => `(tactic| cur_at 3)
 macro_rules | `(tactic| cur) => `(tactic| solve_by_elim (maxDepth := 20) (transparency := .reducible) only [*, CursorInv.adv,
   emit_cur, emitAt_cur, ite_cur, closeStaleAt_cur, readPendingKey_cur, advanceNLoop_cur, advanceN_cur,
   pushSequenceIndent_cur, pushMappingIndent_cur, saveSimpleKey_cur, closeStaleExplicitKey_cur,
   unwindIndentsLoop_cur, unwindIndents_cur, skipWhitespaceLoop_cur, skipWhitespace_cur, skipSpacesLoop_cur,
-  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur, skipDocEndWhitespace_cur, skipTrailingSpaces_cur,
+  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur,
   collectCommentTextLoop_cur, consumeNewline_cur, skipToContentComment_cur])
 lemma collectDirectiveNameLoop_cur (name : String) (fuel : Nat) (h : CI(s)) :
     CI((collectDirectiveNameLoop s name fuel).2) := by
@@ -262,13 +259,13 @@ lemma scanBlockScalarSkipComment_cur (h : CI(s)) : CI((scanBlockScalarSkipCommen
 lemma scanBlockScalarConsumeNewline_cur (hok : scanBlockScalarConsumeNewline s = .ok s') (h : CI(s)) :
     CI(s') := by
   cur_ok scanBlockScalarConsumeNewline hok
-local macro "cur_fwd4" : tactic => `(tactic| (cur_fwd3; try have := scanBlockScalarConsumeNewline_cur ‹_›))
-macro_rules | `(tactic| cur_fwd) => `(tactic| cur_fwd4)
+macro_rules | `(tactic| cur_at 4) => `(tactic| (cur_at 3; try have := scanBlockScalarConsumeNewline_cur ‹_›))
+macro_rules | `(tactic| cur_fwd) => `(tactic| cur_at 4)
 macro_rules | `(tactic| cur) => `(tactic| solve_by_elim (maxDepth := 20) (transparency := .reducible) only [*, CursorInv.adv,
   emit_cur, emitAt_cur, ite_cur, closeStaleAt_cur, readPendingKey_cur, advanceNLoop_cur, advanceN_cur,
   pushSequenceIndent_cur, pushMappingIndent_cur, saveSimpleKey_cur, closeStaleExplicitKey_cur,
   unwindIndentsLoop_cur, unwindIndents_cur, skipWhitespaceLoop_cur, skipWhitespace_cur, skipSpacesLoop_cur,
-  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur, skipDocEndWhitespace_cur, skipTrailingSpaces_cur,
+  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur,
   collectCommentTextLoop_cur, consumeNewline_cur, skipToContentComment_cur, collectDirectiveNameLoop_cur,
   collectAnchorNameLoop_cur, collectVersionMajorLoop_cur, collectVersionMinorLoop_cur,
   collectTagHandleDirectiveLoop_cur, collectTagPrefixLoop_cur, collectVerbatimTagLoop_cur,
@@ -278,13 +275,13 @@ lemma parseHexEscape_cur {n : Nat} {ch : Char} (hok : parseHexEscape s n = .ok (
     CI(s') := by
   cur_ok parseHexEscape hok
 
-local macro "cur_fwd5" : tactic => `(tactic| (cur_fwd4; try have := parseHexEscape_cur ‹_›))
-macro_rules | `(tactic| cur_fwd) => `(tactic| cur_fwd5)
+macro_rules | `(tactic| cur_at 5) => `(tactic| (cur_at 4; try have := parseHexEscape_cur ‹_›))
+macro_rules | `(tactic| cur_fwd) => `(tactic| cur_at 5)
 macro_rules | `(tactic| cur) => `(tactic| solve_by_elim (maxDepth := 20) (transparency := .reducible) only [*, CursorInv.adv,
   emit_cur, emitAt_cur, ite_cur, closeStaleAt_cur, readPendingKey_cur, advanceNLoop_cur, advanceN_cur,
   pushSequenceIndent_cur, pushMappingIndent_cur, saveSimpleKey_cur, closeStaleExplicitKey_cur,
   unwindIndentsLoop_cur, unwindIndents_cur, skipWhitespaceLoop_cur, skipWhitespace_cur, skipSpacesLoop_cur,
-  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur, skipDocEndWhitespace_cur, skipTrailingSpaces_cur,
+  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur,
   collectCommentTextLoop_cur, consumeNewline_cur, skipToContentComment_cur, collectDirectiveNameLoop_cur,
   collectAnchorNameLoop_cur, collectVersionMajorLoop_cur, collectVersionMinorLoop_cur,
   collectTagHandleDirectiveLoop_cur, collectTagPrefixLoop_cur, collectVerbatimTagLoop_cur,
@@ -296,13 +293,13 @@ lemma processEscape_cur {ch : Char} (hok : processEscape s = .ok (ch, s')) (h : 
 lemma foldQuotedNewlinesLoop_cur (emptyCount fuel : Nat) (h : CI(s)) :
     CI((foldQuotedNewlinesLoop s emptyCount fuel).1) := by
   induction fuel generalizing s emptyCount <;> cur_loop foldQuotedNewlinesLoop
-local macro "cur_fwd6" : tactic => `(tactic| (cur_fwd5; try have := processEscape_cur ‹_›))
-macro_rules | `(tactic| cur_fwd) => `(tactic| cur_fwd6)
+macro_rules | `(tactic| cur_at 6) => `(tactic| (cur_at 5; try have := processEscape_cur ‹_›))
+macro_rules | `(tactic| cur_fwd) => `(tactic| cur_at 6)
 macro_rules | `(tactic| cur) => `(tactic| solve_by_elim (maxDepth := 20) (transparency := .reducible) only [*, CursorInv.adv,
   emit_cur, emitAt_cur, ite_cur, closeStaleAt_cur, readPendingKey_cur, advanceNLoop_cur, advanceN_cur,
   pushSequenceIndent_cur, pushMappingIndent_cur, saveSimpleKey_cur, closeStaleExplicitKey_cur,
   unwindIndentsLoop_cur, unwindIndents_cur, skipWhitespaceLoop_cur, skipWhitespace_cur, skipSpacesLoop_cur,
-  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur, skipDocEndWhitespace_cur, skipTrailingSpaces_cur,
+  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur,
   collectCommentTextLoop_cur, consumeNewline_cur, skipToContentComment_cur, collectDirectiveNameLoop_cur,
   collectAnchorNameLoop_cur, collectVersionMajorLoop_cur, collectVersionMinorLoop_cur,
   collectTagHandleDirectiveLoop_cur, collectTagPrefixLoop_cur, collectVerbatimTagLoop_cur,
@@ -322,16 +319,16 @@ lemma scanTagDirective_cur {s_ws : ScannerState} {startPos : YamlPos}
     (hok : scanTagDirective s s_ws startPos = .ok s') (h : CI(s_ws)) : CI(s') := by
   cur_ok scanTagDirective hok
 
-local macro "cur_fwd7" : tactic => `(tactic| (cur_fwd6; try have := foldQuotedNewlines_cur ‹_›))
-local macro "cur_fwd8" : tactic => `(tactic| (cur_fwd7; try have := scanDocumentEnd_cur ‹_›))
-local macro "cur_fwd9" : tactic => `(tactic| (cur_fwd8; try have := scanYamlDirective_cur ‹_›))
-local macro "cur_fwd10" : tactic => `(tactic| (cur_fwd9; try have := scanTagDirective_cur ‹_›))
-macro_rules | `(tactic| cur_fwd) => `(tactic| cur_fwd10)
+macro_rules | `(tactic| cur_at 7) => `(tactic| (cur_at 6; try have := foldQuotedNewlines_cur ‹_›))
+macro_rules | `(tactic| cur_at 8) => `(tactic| (cur_at 7; try have := scanDocumentEnd_cur ‹_›))
+macro_rules | `(tactic| cur_at 9) => `(tactic| (cur_at 8; try have := scanYamlDirective_cur ‹_›))
+macro_rules | `(tactic| cur_at 10) => `(tactic| (cur_at 9; try have := scanTagDirective_cur ‹_›))
+macro_rules | `(tactic| cur_fwd) => `(tactic| cur_at 10)
 macro_rules | `(tactic| cur) => `(tactic| solve_by_elim (maxDepth := 20) (transparency := .reducible) only [*, CursorInv.adv,
   emit_cur, emitAt_cur, ite_cur, closeStaleAt_cur, readPendingKey_cur, advanceNLoop_cur, advanceN_cur,
   pushSequenceIndent_cur, pushMappingIndent_cur, saveSimpleKey_cur, closeStaleExplicitKey_cur,
   unwindIndentsLoop_cur, unwindIndents_cur, skipWhitespaceLoop_cur, skipWhitespace_cur, skipSpacesLoop_cur,
-  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur, skipDocEndWhitespace_cur, skipTrailingSpaces_cur,
+  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur,
   collectCommentTextLoop_cur, consumeNewline_cur, skipToContentComment_cur, collectDirectiveNameLoop_cur,
   collectAnchorNameLoop_cur, collectVersionMajorLoop_cur, collectVersionMinorLoop_cur,
   collectTagHandleDirectiveLoop_cur, collectTagPrefixLoop_cur, collectVerbatimTagLoop_cur,
@@ -351,15 +348,15 @@ lemma scanSecondaryTag_cur (startPos : YamlPos) (h : CI(s)) : CI((scanSecondaryT
 lemma scanNamedTag_cur (startPos : YamlPos) (inputEnd : Nat) (h : CI(s)) :
     CI((scanNamedTag s startPos inputEnd)) := by
   cur_fn scanNamedTag
-local macro "cur_fwd11" : tactic => `(tactic| (cur_fwd10; try have := scanDirective_cur ‹_›))
-local macro "cur_fwd12" : tactic => `(tactic| (cur_fwd11; try have := scanAnchorOrAlias_cur ‹_›))
-local macro "cur_fwd13" : tactic => `(tactic| (cur_fwd12; try have := scanVerbatimTag_cur ‹_›))
-macro_rules | `(tactic| cur_fwd) => `(tactic| cur_fwd13)
+macro_rules | `(tactic| cur_at 11) => `(tactic| (cur_at 10; try have := scanDirective_cur ‹_›))
+macro_rules | `(tactic| cur_at 12) => `(tactic| (cur_at 11; try have := scanAnchorOrAlias_cur ‹_›))
+macro_rules | `(tactic| cur_at 13) => `(tactic| (cur_at 12; try have := scanVerbatimTag_cur ‹_›))
+macro_rules | `(tactic| cur_fwd) => `(tactic| cur_at 13)
 macro_rules | `(tactic| cur) => `(tactic| solve_by_elim (maxDepth := 20) (transparency := .reducible) only [*, CursorInv.adv,
   emit_cur, emitAt_cur, ite_cur, closeStaleAt_cur, readPendingKey_cur, advanceNLoop_cur, advanceN_cur,
   pushSequenceIndent_cur, pushMappingIndent_cur, saveSimpleKey_cur, closeStaleExplicitKey_cur,
   unwindIndentsLoop_cur, unwindIndents_cur, skipWhitespaceLoop_cur, skipWhitespace_cur, skipSpacesLoop_cur,
-  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur, skipDocEndWhitespace_cur, skipTrailingSpaces_cur,
+  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur,
   collectCommentTextLoop_cur, consumeNewline_cur, skipToContentComment_cur, collectDirectiveNameLoop_cur,
   collectAnchorNameLoop_cur, collectVersionMajorLoop_cur, collectVersionMinorLoop_cur,
   collectTagHandleDirectiveLoop_cur, collectTagPrefixLoop_cur, collectVerbatimTagLoop_cur,
@@ -370,13 +367,13 @@ lemma scanTag_cur (hok : scanTag s = .ok s') (h : CI(s)) : CI(s') := by cur_ok s
 lemma collectBlockScalarLoop_cur (rawContent : String) (fuel contentIndent inputEnd : Nat) (h : CI(s)) :
     CI((collectBlockScalarLoop s rawContent fuel contentIndent inputEnd).2) := by
   induction fuel generalizing s rawContent <;> cur_loop collectBlockScalarLoop
-local macro "cur_fwd14" : tactic => `(tactic| (cur_fwd13; try have := scanTag_cur ‹_›))
-macro_rules | `(tactic| cur_fwd) => `(tactic| cur_fwd14)
+macro_rules | `(tactic| cur_at 14) => `(tactic| (cur_at 13; try have := scanTag_cur ‹_›))
+macro_rules | `(tactic| cur_fwd) => `(tactic| cur_at 14)
 macro_rules | `(tactic| cur) => `(tactic| solve_by_elim (maxDepth := 20) (transparency := .reducible) only [*, CursorInv.adv,
   emit_cur, emitAt_cur, ite_cur, closeStaleAt_cur, readPendingKey_cur, advanceNLoop_cur, advanceN_cur,
   pushSequenceIndent_cur, pushMappingIndent_cur, saveSimpleKey_cur, closeStaleExplicitKey_cur,
   unwindIndentsLoop_cur, unwindIndents_cur, skipWhitespaceLoop_cur, skipWhitespace_cur, skipSpacesLoop_cur,
-  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur, skipDocEndWhitespace_cur, skipTrailingSpaces_cur,
+  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur,
   collectCommentTextLoop_cur, consumeNewline_cur, skipToContentComment_cur, collectDirectiveNameLoop_cur,
   collectAnchorNameLoop_cur, collectVersionMajorLoop_cur, collectVersionMinorLoop_cur,
   collectTagHandleDirectiveLoop_cur, collectTagPrefixLoop_cur, collectVerbatimTagLoop_cur,
@@ -389,13 +386,13 @@ lemma scanBlockScalarBody_cur {s_orig s_nl : ScannerState} {chomp : ChompStyle} 
     (hok : scanBlockScalarBody s_orig s_nl chomp explicitOffset isLiteral startPos = .ok s')
     (h : CI(s_nl)) : CI(s') := by
   cur_ok scanBlockScalarBody hok
-local macro "cur_fwd15" : tactic => `(tactic| (cur_fwd14; try have := scanBlockScalarBody_cur ‹_›))
-macro_rules | `(tactic| cur_fwd) => `(tactic| cur_fwd15)
+macro_rules | `(tactic| cur_at 15) => `(tactic| (cur_at 14; try have := scanBlockScalarBody_cur ‹_›))
+macro_rules | `(tactic| cur_fwd) => `(tactic| cur_at 15)
 macro_rules | `(tactic| cur) => `(tactic| solve_by_elim (maxDepth := 20) (transparency := .reducible) only [*, CursorInv.adv,
   emit_cur, emitAt_cur, ite_cur, closeStaleAt_cur, readPendingKey_cur, advanceNLoop_cur, advanceN_cur,
   pushSequenceIndent_cur, pushMappingIndent_cur, saveSimpleKey_cur, closeStaleExplicitKey_cur,
   unwindIndentsLoop_cur, unwindIndents_cur, skipWhitespaceLoop_cur, skipWhitespace_cur, skipSpacesLoop_cur,
-  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur, skipDocEndWhitespace_cur, skipTrailingSpaces_cur,
+  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur,
   collectCommentTextLoop_cur, consumeNewline_cur, skipToContentComment_cur, collectDirectiveNameLoop_cur,
   collectAnchorNameLoop_cur, collectVersionMajorLoop_cur, collectVersionMinorLoop_cur,
   collectTagHandleDirectiveLoop_cur, collectTagPrefixLoop_cur, collectVerbatimTagLoop_cur,
@@ -415,15 +412,15 @@ lemma collectSingleQuotedLoop_cur {content r : String} {fuel : Nat} {startPos : 
     (hok : collectSingleQuotedLoop s content fuel startPos inFlow currentIndent inputEnd = .ok (r, s'))
     (h : CI(s)) : CI(s') := by
   induction fuel generalizing s content <;> cur_ok collectSingleQuotedLoop hok
-local macro "cur_fwd16" : tactic => `(tactic| (cur_fwd15; try have := scanBlockScalar_cur ‹_›))
-local macro "cur_fwd17" : tactic => `(tactic| (cur_fwd16; try have := collectDoubleQuotedLoop_cur ‹_›))
-local macro "cur_fwd18" : tactic => `(tactic| (cur_fwd17; try have := collectSingleQuotedLoop_cur ‹_›))
-macro_rules | `(tactic| cur_fwd) => `(tactic| cur_fwd18)
+macro_rules | `(tactic| cur_at 16) => `(tactic| (cur_at 15; try have := scanBlockScalar_cur ‹_›))
+macro_rules | `(tactic| cur_at 17) => `(tactic| (cur_at 16; try have := collectDoubleQuotedLoop_cur ‹_›))
+macro_rules | `(tactic| cur_at 18) => `(tactic| (cur_at 17; try have := collectSingleQuotedLoop_cur ‹_›))
+macro_rules | `(tactic| cur_fwd) => `(tactic| cur_at 18)
 macro_rules | `(tactic| cur) => `(tactic| solve_by_elim (maxDepth := 20) (transparency := .reducible) only [*, CursorInv.adv,
   emit_cur, emitAt_cur, ite_cur, closeStaleAt_cur, readPendingKey_cur, advanceNLoop_cur, advanceN_cur,
   pushSequenceIndent_cur, pushMappingIndent_cur, saveSimpleKey_cur, closeStaleExplicitKey_cur,
   unwindIndentsLoop_cur, unwindIndents_cur, skipWhitespaceLoop_cur, skipWhitespace_cur, skipSpacesLoop_cur,
-  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur, skipDocEndWhitespace_cur, skipTrailingSpaces_cur,
+  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur,
   collectCommentTextLoop_cur, consumeNewline_cur, skipToContentComment_cur, collectDirectiveNameLoop_cur,
   collectAnchorNameLoop_cur, collectVersionMajorLoop_cur, collectVersionMinorLoop_cur,
   collectTagHandleDirectiveLoop_cur, collectTagPrefixLoop_cur, collectVerbatimTagLoop_cur,
@@ -443,16 +440,16 @@ lemma terminates_cur {c : Char} {content spaces : String} {inFlow : Bool} {r : P
     (hok : collectPlainScalar_terminates? c s content spaces inFlow = some r) (h : CI(s)) :
     CI(r.state) := by
   rw [L4YAML.Proofs.ScannerBound.terminates?_state_eq _ _ _ _ _ _ hok]; exact h
-local macro "cur_fwd19" : tactic => `(tactic| (cur_fwd18; try have := scanDoubleQuoted_cur ‹_›))
-local macro "cur_fwd20" : tactic => `(tactic| (cur_fwd19; try have := scanSingleQuoted_cur ‹_›))
-local macro "cur_fwd21" : tactic => `(tactic| (cur_fwd20; try have := handleBlockLineBreak_cur ‹_›))
-local macro "cur_fwd22" : tactic => `(tactic| (cur_fwd21; try have := terminates_cur ‹_›))
-macro_rules | `(tactic| cur_fwd) => `(tactic| cur_fwd22)
+macro_rules | `(tactic| cur_at 19) => `(tactic| (cur_at 18; try have := scanDoubleQuoted_cur ‹_›))
+macro_rules | `(tactic| cur_at 20) => `(tactic| (cur_at 19; try have := scanSingleQuoted_cur ‹_›))
+macro_rules | `(tactic| cur_at 21) => `(tactic| (cur_at 20; try have := handleBlockLineBreak_cur ‹_›))
+macro_rules | `(tactic| cur_at 22) => `(tactic| (cur_at 21; try have := terminates_cur ‹_›))
+macro_rules | `(tactic| cur_fwd) => `(tactic| cur_at 22)
 macro_rules | `(tactic| cur) => `(tactic| solve_by_elim (maxDepth := 20) (transparency := .reducible) only [*, CursorInv.adv,
   emit_cur, emitAt_cur, ite_cur, closeStaleAt_cur, readPendingKey_cur, advanceNLoop_cur, advanceN_cur,
   pushSequenceIndent_cur, pushMappingIndent_cur, saveSimpleKey_cur, closeStaleExplicitKey_cur,
   unwindIndentsLoop_cur, unwindIndents_cur, skipWhitespaceLoop_cur, skipWhitespace_cur, skipSpacesLoop_cur,
-  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur, skipDocEndWhitespace_cur, skipTrailingSpaces_cur,
+  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur,
   collectCommentTextLoop_cur, consumeNewline_cur, skipToContentComment_cur, collectDirectiveNameLoop_cur,
   collectAnchorNameLoop_cur, collectVersionMajorLoop_cur, collectVersionMinorLoop_cur,
   collectTagHandleDirectiveLoop_cur, collectTagPrefixLoop_cur, collectVerbatimTagLoop_cur,
@@ -465,13 +462,13 @@ lemma collectPlainScalarLoop_cur {content spaces : String} {fuel : Nat} {inFlow 
     (hok : collectPlainScalarLoop s content spaces fuel inFlow contentIndent inputEnd = .ok r)
     (h : CI(s)) : CI(r.state) := by
   induction fuel generalizing s content spaces r <;> cur_ok collectPlainScalarLoop hok
-local macro "cur_fwd23" : tactic => `(tactic| (cur_fwd22; try have := collectPlainScalarLoop_cur ‹_›))
-macro_rules | `(tactic| cur_fwd) => `(tactic| cur_fwd23)
+macro_rules | `(tactic| cur_at 23) => `(tactic| (cur_at 22; try have := collectPlainScalarLoop_cur ‹_›))
+macro_rules | `(tactic| cur_fwd) => `(tactic| cur_at 23)
 macro_rules | `(tactic| cur) => `(tactic| solve_by_elim (maxDepth := 20) (transparency := .reducible) only [*, CursorInv.adv,
   emit_cur, emitAt_cur, ite_cur, closeStaleAt_cur, readPendingKey_cur, advanceNLoop_cur, advanceN_cur,
   pushSequenceIndent_cur, pushMappingIndent_cur, saveSimpleKey_cur, closeStaleExplicitKey_cur,
   unwindIndentsLoop_cur, unwindIndents_cur, skipWhitespaceLoop_cur, skipWhitespace_cur, skipSpacesLoop_cur,
-  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur, skipDocEndWhitespace_cur, skipTrailingSpaces_cur,
+  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur,
   collectCommentTextLoop_cur, consumeNewline_cur, skipToContentComment_cur, collectDirectiveNameLoop_cur,
   collectAnchorNameLoop_cur, collectVersionMajorLoop_cur, collectVersionMinorLoop_cur,
   collectTagHandleDirectiveLoop_cur, collectTagPrefixLoop_cur, collectVerbatimTagLoop_cur,
@@ -496,16 +493,16 @@ lemma scanBlockEntry_cur (hok : scanBlockEntry s = .ok s') (h : CI(s)) : CI(s') 
 lemma scanKey_cur (hok : scanKey s = .ok s') (h : CI(s)) : CI(s') := by cur_ok scanKey hok
 lemma scanValueClearKey_cur (h : CI(s)) : CI((scanValueClearKey s)) := by cur_fn scanValueClearKey
 lemma scanValuePrepare_cur (h : CI(s)) : CI((scanValuePrepare s)) := by cur_fn scanValuePrepare
-local macro "cur_fwd24" : tactic => `(tactic| (cur_fwd23; try have := scanPlainScalar_cur ‹_›))
-local macro "cur_fwd25" : tactic => `(tactic| (cur_fwd24; try have := scanFlowEntry_cur ‹_›))
-local macro "cur_fwd26" : tactic => `(tactic| (cur_fwd25; try have := scanBlockEntry_cur ‹_›))
-local macro "cur_fwd27" : tactic => `(tactic| (cur_fwd26; try have := scanKey_cur ‹_›))
-macro_rules | `(tactic| cur_fwd) => `(tactic| cur_fwd27)
+macro_rules | `(tactic| cur_at 24) => `(tactic| (cur_at 23; try have := scanPlainScalar_cur ‹_›))
+macro_rules | `(tactic| cur_at 25) => `(tactic| (cur_at 24; try have := scanFlowEntry_cur ‹_›))
+macro_rules | `(tactic| cur_at 26) => `(tactic| (cur_at 25; try have := scanBlockEntry_cur ‹_›))
+macro_rules | `(tactic| cur_at 27) => `(tactic| (cur_at 26; try have := scanKey_cur ‹_›))
+macro_rules | `(tactic| cur_fwd) => `(tactic| cur_at 27)
 macro_rules | `(tactic| cur) => `(tactic| solve_by_elim (maxDepth := 20) (transparency := .reducible) only [*, CursorInv.adv,
   emit_cur, emitAt_cur, ite_cur, closeStaleAt_cur, readPendingKey_cur, advanceNLoop_cur, advanceN_cur,
   pushSequenceIndent_cur, pushMappingIndent_cur, saveSimpleKey_cur, closeStaleExplicitKey_cur,
   unwindIndentsLoop_cur, unwindIndents_cur, skipWhitespaceLoop_cur, skipWhitespace_cur, skipSpacesLoop_cur,
-  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur, skipDocEndWhitespace_cur, skipTrailingSpaces_cur,
+  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur,
   collectCommentTextLoop_cur, consumeNewline_cur, skipToContentComment_cur, collectDirectiveNameLoop_cur,
   collectAnchorNameLoop_cur, collectVersionMajorLoop_cur, collectVersionMinorLoop_cur,
   collectTagHandleDirectiveLoop_cur, collectTagPrefixLoop_cur, collectVerbatimTagLoop_cur,
@@ -515,13 +512,13 @@ macro_rules | `(tactic| cur) => `(tactic| solve_by_elim (maxDepth := 20) (transp
   collectBlockScalarLoop_cur, scanFlowSequenceStart_cur, scanFlowMappingStart_cur, scanFlowSequenceEnd_cur,
   scanFlowMappingEnd_cur, scanValueClearKey_cur, scanValuePrepare_cur])
 lemma scanValue_cur (hok : scanValue s = .ok s') (h : CI(s)) : CI(s') := by cur_ok scanValue hok
-local macro "cur_fwd28" : tactic => `(tactic| (cur_fwd27; try have := scanValue_cur ‹_›))
-macro_rules | `(tactic| cur_fwd) => `(tactic| cur_fwd28)
+macro_rules | `(tactic| cur_at 28) => `(tactic| (cur_at 27; try have := scanValue_cur ‹_›))
+macro_rules | `(tactic| cur_fwd) => `(tactic| cur_at 28)
 macro_rules | `(tactic| cur) => `(tactic| solve_by_elim (maxDepth := 20) (transparency := .reducible) only [*, CursorInv.adv,
   emit_cur, emitAt_cur, ite_cur, closeStaleAt_cur, readPendingKey_cur, advanceNLoop_cur, advanceN_cur,
   pushSequenceIndent_cur, pushMappingIndent_cur, saveSimpleKey_cur, closeStaleExplicitKey_cur,
   unwindIndentsLoop_cur, unwindIndents_cur, skipWhitespaceLoop_cur, skipWhitespace_cur, skipSpacesLoop_cur,
-  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur, skipDocEndWhitespace_cur, skipTrailingSpaces_cur,
+  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur,
   collectCommentTextLoop_cur, consumeNewline_cur, skipToContentComment_cur, collectDirectiveNameLoop_cur,
   collectAnchorNameLoop_cur, collectVersionMajorLoop_cur, collectVersionMinorLoop_cur,
   collectTagHandleDirectiveLoop_cur, collectTagPrefixLoop_cur, collectVerbatimTagLoop_cur,
@@ -545,17 +542,17 @@ lemma dispatchContent_cur {c : Char} (hok : scanNextToken_dispatchContent s c = 
 lemma preprocess_cur {c : Char} (hok : scanNextToken_preprocess s = .ok (some (s', c)))
     (h : CI(s)) : CI(s') := by
   cur_ok scanNextToken_preprocess hok
-local macro "cur_fwd29" : tactic => `(tactic| (cur_fwd28; try have := dispatchFlowIndicators_cur ‹_›))
-local macro "cur_fwd30" : tactic => `(tactic| (cur_fwd29; try have := dispatchBlockIndicators_cur ‹_›))
-local macro "cur_fwd31" : tactic => `(tactic| (cur_fwd30; try have := dispatchStructural_cur ‹_›))
-local macro "cur_fwd32" : tactic => `(tactic| (cur_fwd31; try have := dispatchContent_cur ‹_›))
-local macro "cur_fwd33" : tactic => `(tactic| (cur_fwd32; try have := preprocess_cur ‹_›))
-macro_rules | `(tactic| cur_fwd) => `(tactic| cur_fwd33)
+macro_rules | `(tactic| cur_at 29) => `(tactic| (cur_at 28; try have := dispatchFlowIndicators_cur ‹_›))
+macro_rules | `(tactic| cur_at 30) => `(tactic| (cur_at 29; try have := dispatchBlockIndicators_cur ‹_›))
+macro_rules | `(tactic| cur_at 31) => `(tactic| (cur_at 30; try have := dispatchStructural_cur ‹_›))
+macro_rules | `(tactic| cur_at 32) => `(tactic| (cur_at 31; try have := dispatchContent_cur ‹_›))
+macro_rules | `(tactic| cur_at 33) => `(tactic| (cur_at 32; try have := preprocess_cur ‹_›))
+macro_rules | `(tactic| cur_fwd) => `(tactic| cur_at 33)
 macro_rules | `(tactic| cur) => `(tactic| solve_by_elim (maxDepth := 20) (transparency := .reducible) only [*, CursorInv.adv,
   emit_cur, emitAt_cur, ite_cur, closeStaleAt_cur, readPendingKey_cur, advanceNLoop_cur, advanceN_cur,
   pushSequenceIndent_cur, pushMappingIndent_cur, saveSimpleKey_cur, closeStaleExplicitKey_cur,
   unwindIndentsLoop_cur, unwindIndents_cur, skipWhitespaceLoop_cur, skipWhitespace_cur, skipSpacesLoop_cur,
-  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur, skipDocEndWhitespace_cur, skipTrailingSpaces_cur,
+  skipSpaces_cur, skipToEndOfLineLoop_cur, skipToEndOfLine_cur,
   collectCommentTextLoop_cur, consumeNewline_cur, skipToContentComment_cur, collectDirectiveNameLoop_cur,
   collectAnchorNameLoop_cur, collectVersionMajorLoop_cur, collectVersionMinorLoop_cur,
   collectTagHandleDirectiveLoop_cur, collectTagPrefixLoop_cur, collectVerbatimTagLoop_cur,

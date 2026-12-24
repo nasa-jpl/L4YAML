@@ -41,6 +41,7 @@ public meta import L4YAML.Proofs.Serialization.TokenEvents
 public meta import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 public meta import L4YAML.Proofs.Serialization.RefLex
 public meta import L4YAML.Proofs.Scanner.AnchorReplay
+public meta import L4YAML.Proofs.Scanner.CursorReplay
 public import L4YAML.Proofs.Serialization.RefLex
 public import L4YAML.Proofs.Serialization.SerializationWellFormed
 public import L4YAML.Proofs.Serialization.TokenEvents
