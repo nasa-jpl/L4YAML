@@ -13,7 +13,8 @@ public import Tests.Guards.Proofs.OwedHereAlias
 
 * `Armed`, a state-only fact along `ScanPrefix` (the bare step is false: a state at a `*` with no simple key
   allowed is preprocessed to one): outside flow a simple key is allowed, or a directive is pending, or a
-  property is the last token, or the cursor is off a line start behind a finished node's token;
+  property is the last token, or the cursor is off a line start behind a finished node's token.  The directive
+  disjunct stands in for a lemma the tree lacks; on the rows (`P910` D) it never holds alone;
 * `alias_allowed`: with the cursor relation in front, a simple key is allowed at the preprocessed state;
 * `alias_step`: the step's own facts (`hf'`, `hp'`, `hpk'`, `ha`, `hE`);
 * `cursor_alias_block`: the assembly, on the single premise `ColonAtIndent s`, which is swept and not proved.
