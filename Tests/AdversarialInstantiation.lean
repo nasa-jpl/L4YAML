@@ -37745,6 +37745,17 @@ lemma propDup_of {sc p : ScannerState} {c : Char} (h : propDupB sc p c = true) :
     simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at h2
     exact ⟨k, hk, h2⟩
   · cases h2
+/-- `RealPrev`, decided on the preprocessed state (item 912). -/
+def realPrevB (p : ScannerState) : Bool :=
+  match prevRealIdx? p.tokens p.tokens.size with
+  | some i => !p.tokens[i]!.val.isNodeProperty
+  | none => false
+lemma realPrev_of {p : ScannerState} (h : realPrevB p = true) : RealPrev p := by
+  unfold realPrevB at h
+  split at h
+  · rename_i i hi
+    exact ⟨i, hi, by simpa using h⟩
+  · cases h
 def contentClearB (sc p : ScannerState) (c : Char) : Bool :=
   if decide (p.currentIndent < (p.col : Int)) then
     -- item 769: a body behind a property run that starts at an open level's column
@@ -37758,7 +37769,8 @@ def contentClearB (sc p : ScannerState) (c : Char) : Bool :=
   else
     -- item 769: a property behind a real token parks as the scanner's dangling node
     -- item 911: so a property behind a property of an earlier line
-    !sc.allowDirectives && (realLastB sc || crossedPropB p) &&
+    -- item 912: the real token read behind the preprocess, so behind a dedent's `blockEnd`
+    !sc.allowDirectives && (realPrevB p || crossedPropB p) &&
       p.indents.any fun e => e.column == (p.col : Int)
 lemma contentClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
     (hp : scanNextToken_preprocess sc = .ok (some (p, c))) (h : contentClearB sc p c = true) :
@@ -37821,7 +37833,7 @@ lemma contentClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
     · exact hr hl
     · rw [hd] at hd'; cases hd'
     · rcases hn with hn | hn
-      · exact hn' (realLast_of hn)
+      · exact hn' (realPrev_of hn)
       · exact hx' (crossedProp_of hn)
     · rw [ha] at ha'; cases ha'
 
@@ -40394,7 +40406,7 @@ example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.Side
 #guard openSideStopsBehind "a: b\n" 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
   [("colonRest | STOP behind no node", 1, 0, "a: b\n?\n :"), ("contentRest | STOP", 0, 12, "a: b\n&a !")]
 #guard openSideStopsBehind "- - " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
-  [("contentRest | STOP", 0, 81, "- - !\na")]
+  []  -- item 912: `contentRest`'s 81 behind a dedent (`- - !⏎a`) left
 #guard openSideStopsBehind "--- " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] == []
 -- the stops behind that `:` were in inputs the parser accepts (item 896: none left); off it the same lines clear
 #guard ["?\n: a: b", "? a\n: [b]: c", "?\n: ! a: b", "a:\n  ?\n  : [a]: b", "- ?\n  : [a]: b"].all fun r =>
@@ -40412,12 +40424,12 @@ example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.Side
   ([("indicatorRest | STOP", 18, 0, 0, "?\n: !\n-")], 13805, 13805)
 -- … under a `-`, three lines down a mapping, and on a `?`'s own key (the families item 867 did not read)
 #guard openSideParksBehind "- ?\n  : " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
-  ([("contentRest | STOP", 0, 81, 0, "- ?\n  : !\na")], 13805, 13805)
+  ([], 13805, 13805)  -- item 912: `contentRest`'s 81 behind a dedent left
 #guard openSideParksBehind "a:\n  ?\n  : " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
-  ([("contentRest | STOP", 4, 77, 0, "a:\n  ?\n  : !\na:")], 13805, 13805)
+  ([], 13805, 13805)  -- item 912: `contentRest`'s 4 + 77 behind a dedent left
 #guard openSideParksBehind "? ?\n  : " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
-  ([("colonRest | STOP behind no node", 98, 157, 250, "? ?\n  : - :"),
-    ("contentRest | STOP", 4, 77, 0, "? ?\n  : !\na:")], 13563, 13813)
+  ([("colonRest | STOP behind no node", 98, 157, 250, "? ?\n  : - :")],
+    13563, 13813)  -- item 912: `contentRest`'s 4 + 77 behind a dedent left
 -- … off that park (the `:`'s content on a later line; a flow key's `:`) no row is on it
 #guard openSideParksBehind "? a\n:\n  " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
   ([("indicatorRest | STOP", 18, 0, 0, "? a\n:\n  !\n-")], 0, 0)
@@ -57149,6 +57161,7 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P915 I `KeySlot` by its text at 2232844 states and at the 1967852 behind a preprocessing: none fails; without the second disjunct it fails (16878 of the grid's)" (P915.slots P915.small == [186, 87, 70, 0, 4, 156, 0, 0] && P915.slots P915.explicit == [3035, 1660, 150, 0, 85, 2795, 0, 0] && P915.slots P915.grid == [478269, 244603, 157642, 0, 16878, 444440, 0, 0] && P915.slots P915.aliased == [155377, 92239, 26888, 0, 5544, 146628, 0, 0] && P915.slots P915.deep == [13029, 6630, 3951, 0, 1048, 12120, 0, 0] && P915.slots P915.broken == [431748, 217108, 142848, 0, 16412, 396484, 0, 0] && P915.slots (P915.cat P915.wordsA 6) == [369698, 63847, 119670, 0, 0, 317979, 0, 0] && P915.slots (P915.cat P915.wordsB 5) == [401410, 63121, 136514, 0, 0, 345402, 0, 0] && P915.slots (P915.cat P915.wordsC 4) == [380092, 107692, 28347, 0, 22865, 301848, 0, 0])
   check state "P915 J the step from hand-built states: seven perturbations of the states of 4000 of the grid's inputs and of 4000 of the aliases'; where `KeySlot` holds the step keeps it; a bad stacked slot comes back bad; `ColonAtIndent` fails behind `KeySlot` only with a level opened right of the saved key (1767, 4737)" (P915.bareSlot (P915.grid.take 4000) == [[13925, 916, 0, 0], [13925, 916, 0, 0], [13801, 1972, 0, 0], [12614, 12482, 0, 0], [12614, 12482, 0, 0], [19580, 11946, 0, 0], [0, 0, 0, 1767]] && P915.bareSlot (P915.aliased.take 4000) == [[26208, 4341, 0, 0], [26208, 4341, 0, 0], [15253, 1463, 0, 0], [9042, 8888, 0, 0], [9042, 8888, 0, 0], [23807, 8767, 0, 0], [0, 0, 0, 4737]])
   check state "P915 K content right behind the `:` of a `?` entry (`&`, `*`, `!`, block scalar, `\"`, `'`, plain): a key starts there in every arm but the block scalar's (0 of 50)" (P915.arms P915.explicit == [(50, 20, 0), (15, 5, 0), (25, 15, 0), (50, 0, 0), (25, 15, 0), (25, 15, 0), (75, 15, 320)] && (P915.tally P915.explicit).getD 4 1 == 0)
+  check state "P915 L the state behind `ab` of `ab: c` with a level opened at column 1, right of the saved key: `KeySlot` holds there, and `ColonAtIndent` fails behind the `:` (as scanned it holds); `LiveKeyTop` excludes the state" (((P915.walk "ab: c" 1).1.getLast?.map fun s => [s, (P915.worse s)[6]!].map fun b => (b.simpleKey.pos.col, b.currentIndent, decide (P915.KeySlot b), match L4YAML.Scanner.scanNextToken b with | .ok (some t) => some (decide (L4YAML.Proofs.StepFacts.ColonAtIndent t)) | _ => none)) == some [(0, -1, true, some true), (0, 1, true, some false)])
   check state "P877 G1 each of the four arms fires and leaves the replayed stack, depths 0 to 3" P877.g1
   check state "P877 G2 the arms off the scan: a close at level 0 and a mismatched close keep the replay" P877.g2
   check state "P877 G3 the bare step is false off the scan: a saved key whose second slot is the `[` loses the open at `:`; `FlowInv` refuses that state" P877.g3

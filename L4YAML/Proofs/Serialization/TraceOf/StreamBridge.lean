@@ -5242,12 +5242,19 @@ lemma RealLast.prev {sc : ScannerState} (h : RealLast sc) :
       s_prep.tokens[i]!.val.isNodeProperty = true ∧ s_prep.tokens[i]!.pos.line < s_prep.line) ∧
     runLineCrossPos? s_prep.tokens = none
 
+/-- The preprocessed array's last real token is no property (item 912): `RealLast` read behind the
+preprocess, so behind the `blockEnd` of a dedent too (`a:⏎  b: !⏎c: d`). -/
+@[expose] def RealPrev (s_prep : ScannerState) : Prop :=
+  ∃ i, prevRealIdx? s_prep.tokens s_prep.tokens.size = some i ∧
+    s_prep.tokens[i]!.val.isNodeProperty = false
+
 /-- **What the frames' state does not give a content step at or left of the top level** (item 705):
-directives still allowed (the seed, behind `...`), no finished node behind it and no property on an
-earlier line (item 751), or no open level at the landing's column.  A property behind a property of
+directives still allowed (the seed, behind `...`), no real token that is no property behind it
+after the preprocess (item 912) and no property on an earlier line (item 751), or no open level at
+the landing's column.  A property behind a property of
 an earlier line is the fold's since item 911 (`stayProp_of_crossed`). -/
 @[expose] def ContentStayResidue (sc s_prep : ScannerState) (_c : Char) : Prop :=
-  sc.allowDirectives = true ∨ (¬ RealLast sc ∧ ¬ CrossedProp s_prep) ∨
+  sc.allowDirectives = true ∨ (¬ RealPrev s_prep ∧ ¬ CrossedProp s_prep) ∨
     (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) = false
 
 /-- A body behind a property run that starts at an open level's column (item 769; `a: b⏎&x c`'s
@@ -5503,10 +5510,10 @@ lemma contentStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} 
     TFrames0At sp_start sc s' ∨ ContentStayResidue sc s_prep c := by
   by_cases h_dir : sc.allowDirectives = true
   · exact .inr (.inl h_dir)
-  by_cases h_last : ¬ RealLast sc ∧ ¬ CrossedProp s_prep
+  by_cases h_last : ¬ RealPrev s_prep ∧ ¬ CrossedProp s_prep
   · exact .inr (.inr (.inl h_last))
-  replace h_last : RealLast sc ∨ CrossedProp s_prep := by
-    by_cases h : RealLast sc
+  replace h_last : RealPrev s_prep ∨ CrossedProp s_prep := by
+    by_cases h : RealPrev s_prep
     · exact .inl h
     · exact .inr (Classical.byContradiction fun hc => h_last ⟨h, hc⟩)
   by_cases h_op : (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) = false
@@ -5517,7 +5524,7 @@ lemma contentStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} 
   by_cases h_p : c = '&' ∨ c = '!'
   · rcases h_last with h_rl | ⟨h_x, h_cross⟩
     · have h_fin := finishedLast_of_stayProp h_dispatch h_p h_fl'
-        (by rw [h_tok]; exact preprocess_realPrev h_rl.prev h_pre)
+        (by rw [h_tok]; exact h_rl)
         (by rw [h_ind, h_col]; exact h_op) h_nic h_pk
       exact ⟨h_fin.elim (fun h => absurd h (not_nodeLast_of_prop h_dispatch h_p)) (·.2.1), h_fin⟩
     · exact stayProp_of_crossed h_dispatch h_p h_fl' (by rw [h_tok, h_line]; exact h_x)
@@ -5527,7 +5534,7 @@ lemma contentStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} 
   refine ⟨?_, .inl (nodeLast_of_content h_dispatch h_amp h_bang)⟩
   rcases h_last with h_last | ⟨h_x, h_cross⟩
   · rw [danglingPark_of_dispatch_body h_dispatch h_amp h_bang h_fl'
-      (by rw [h_tok]; exact preprocess_realPrev h_last.prev h_pre)
+      (by rw [h_tok]; exact h_last)
       (by rw [h_ind, h_col]; exact h_op)]
     nofun
   · exact danglingPark_of_dispatch_crossed h_dispatch h_amp h_bang h_fl'
@@ -15378,7 +15385,7 @@ lemma sideContentNode (input : String) : SideContentNode input := by
     rw [Option.some.inj h_s] at h_col'
     have h_neg : (-1 : Int) = (s_prep.col : Int) := h_col'
     omega
-  · exact h_nr h_rl
+  · exact h_nr (preprocess_realPrev h_rl.prev h_pre)
   · rw [h_lv] at h_no; cases h_no
 
 /-- A stack holding the sentinel alone has no level at a column. -/
