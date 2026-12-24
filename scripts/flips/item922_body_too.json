@@ -1,0 +1,93 @@
+{
+ "item": 922,
+ "tag": "BODY-TOO",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/922-flip2.log",
+ "msgWidth": 100,
+ "rounds": 12,
+ "files": [
+  {
+   "file": "L4YAML/Scanner/TokenQueries.lean",
+   "patches": [
+    {
+     "name": "PLAIN",
+     "old": [
+      "def runLineCrossDanglingPos? (tokens : Array (Positioned YamlToken))",
+      "    (indents : Array IndentEntry) : Option YamlPos :=",
+      "  match runLineCrossPos? tokens with",
+      "  | some q => if indents.any (fun e => e.column == (q.col : Int)) then some q else none",
+      "  | none => none"
+     ],
+     "new": [
+      "def bodyLineCrossPos? (tokens : Array (Positioned YamlToken)) : Option YamlPos :=",
+      "  match prevRealIdx? tokens tokens.size with",
+      "  | none => none",
+      "  | some i =>",
+      "    if tokens[i]!.val.isNodeBody then",
+      "      match prevRealIdx? tokens i with",
+      "      | some p =>",
+      "        if tokens[p]!.val.isNodeProperty && tokens[p]!.pos.line < tokens[i]!.pos.line then",
+      "          some tokens[i]!.pos",
+      "        else none",
+      "      | none => none",
+      "    else none",
+      "",
+      "def runLineCrossDanglingPos? (tokens : Array (Positioned YamlToken))",
+      "    (indents : Array IndentEntry) : Option YamlPos :=",
+      "  match runLineCrossPos? tokens with",
+      "  | some q =>",
+      "    if indents.any (fun e => e.column == (q.col : Int)) then some q",
+      "    else",
+      "      match bodyLineCrossPos? tokens with",
+      "      | some b => if indents.any (fun e => e.column == (b.col : Int)) then some b else none",
+      "      | none => none",
+      "  | none => none"
+     ],
+     "count": 1
+    }
+   ]
+  },
+  {
+   "file": "L4YAML/Scanner/IndexedDispatch.lean",
+   "patches": [
+    {
+     "name": "IX",
+     "old": [
+      "def runLineCrossDanglingPosIx? {input : String} (ts : Indexed.TokenStream input)",
+      "    (indents : Array IndentEntryIx) : Option YamlPos :=",
+      "  match runLineCrossPosIx? ts with",
+      "  | some q => if indents.any (fun e => e.column == (q.col : Int)) then some q else none",
+      "  | none => none"
+     ],
+     "new": [
+      "def bodyLineCrossPosIx? {input : String} (ts : Indexed.TokenStream input) : Option YamlPos :=",
+      "  match prevRealIdxIx? ts ts.tokens.size with",
+      "  | none => none",
+      "  | some i =>",
+      "    if ts.tokens[i]!.token.isNodeBody then",
+      "      match prevRealIdxIx? ts i with",
+      "      | some p =>",
+      "        if ts.tokens[p]!.token.isNodeProperty && ts.tokens[p]!.start.line < ts.tokens[i]!.start.line then",
+      "          some ts.tokens[i]!.start",
+      "        else none",
+      "      | none => none",
+      "    else none",
+      "",
+      "def runLineCrossDanglingPosIx? {input : String} (ts : Indexed.TokenStream input)",
+      "    (indents : Array IndentEntryIx) : Option YamlPos :=",
+      "  match runLineCrossPosIx? ts with",
+      "  | some q =>",
+      "    if indents.any (fun e => e.column == (q.col : Int)) then some q",
+      "    else",
+      "      match bodyLineCrossPosIx? ts with",
+      "      | some b => if indents.any (fun e => e.column == (b.col : Int)) then some b else none",
+      "      | none => none",
+      "  | none => none"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}

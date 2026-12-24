@@ -569,8 +569,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Item 912: `RealPrev` (StreamBridge), read by `ContentStayResidue`: population +1 (def +1), unreached +1, A-campaign +1.
 -- Item 917: `dangling_of_push_onProp` (StreamBridge), called by `contentOwed_of_frames0`: population +1 (thm +1),
 -- unreached +1, A-campaign +1.
+-- Item 919: `Proofs/Scanner/KeySlot.lean`, 33 declarations (thm +24, def +9), every one reached from the test tree
+-- (the `P915`/`P919` rows and `P919.keySlot_of_prefix`): population +33, unreached +33, D-test-only +35, B-roster -2
+-- (`skipToEndOfLine_preserves_simpleKeyAllowed` and its loop lemma, now applied by `Kept.preprocess`).
 def expectedDeadCensus : String :=
-  "population=16846 thm=12414 def=2980 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8442 thm=6254 A-campaign=2716 A-orphan=137 C-api=1244 D-test-only=1421 B-roster=3061 thm=2795 cluster-roots=1449"
+  "population=16879 thm=12438 def=2989 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8475 thm=6278 A-campaign=2716 A-orphan=137 C-api=1244 D-test-only=1456 B-roster=3059 thm=2793 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
