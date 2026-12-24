@@ -54,6 +54,7 @@ public import L4YAML.Proofs.Parser.TokenGrammar
 public import L4YAML.Proofs.Serialization.TokenEvents
 public import Tests.VerifiedResult
 public import Tests.TraceEnum
+public import Tests.TraceEnum.OwedTwin
 
 @[expose] public section Blanket
 
@@ -56688,6 +56689,81 @@ def r1 : Bool := arm [refN] == (1, [0, 0, 0, 0, 0, 0, 0, 1, 0, 0], [0, 0, 0], 0,
 def r2 : Bool := arm [refT] == (1, [0, 0, 0, 0, 0, 0, 0, 0, 1, 0], [0, 0, 0], 0, 0, 0, 0) && (parseYaml refT).isOk
 def r3 : Bool := arm ["&x a: *x"] == (1, [0, 0, 0, 0, 0, 0, 0, 0, 1, 0], [0, 0, 0], 0, 0, 0, 0)
 end P909
+
+/-! ## P910: `Leaf .here .alias` by its own text, in flow and behind a property; the other `here` arms (item 910)
+
+`OwedStepSplit.Leaf .here a` at each step of a scan: its hypotheses (a trace exists, the state is on the scan's path, `Owed`
+holds in front, the step is the arm's) and its conclusion (`Cursor` behind).  `IndentReplay`, `FlowReplay`, `Pending`, the
+step and the arm are decided; `Cursor` is read by the trace enumerator (`P868B.cursorB`), which is not proved against it and
+has no interpreter build, so the rows run in the compiled suite only.
+Committed before any proof. -/
+namespace P910
+open L4YAML L4YAML.Scanner L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedStepSplit
+/-- the alias arm by `Arm.At`'s text: the character is `*` and the content dispatch returns a state with the step's tokens -/
+def aliasAt (s s' : ScannerState) : Bool :=
+  match scanNextToken_preprocess s with
+  | .ok (some (p, c)) => c == '*' && (match scanNextToken_dispatchContent (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.adOf p) c with
+    | .ok t => t.tokens == s'.tokens && t.offset == s'.offset && t.flowLevel == s'.flowLevel | .error _ => false)
+  | _ => false
+/-- the state in front: 0 outside flow with no property, 1 in flow, 2 a property in front, 3 both -/
+def cls (s : ScannerState) : Nat := (if s.flowLevel == 0 then 0 else 1) + (if (propsOf s).isEmpty then 0 else 2)
+/-- per arm, in dispatch order: for each class the steps at which the leaf's hypotheses hold and those of them at which its
+conclusion fails (eight numbers), then the steps of the arm at which `Owed` fails in front (the leaf says nothing) -/
+def hist (rows : List String) : List (List Nat) := Id.run do
+  let mut t : Array (Array Nat) := Array.replicate Arm.all.length (Array.replicate 9 0)
+  for i in rows do
+    if !(Tests.TraceEnum.traces i).isEmpty then
+      for (s, s') in (P855.steps i).1 do
+        if let some k := (armOf s).bind fun a => Arm.all.idxOf? a then
+          if P868B.owedB i s then
+            let c := cls s
+            t := t.modify k fun r => (r.modify (2 * c) (· + 1)).modify (2 * c + 1) (· + (!P868B.cursorB i s').toNat)
+          else t := t.modify k fun r => r.modify 8 (· + 1)
+  return t.toList.map (·.toList)
+def aliasRow (rows : List String) : List Nat := (hist rows).getD 12 []
+/-- the alias steps the arm's own text names, against those `armOf` names -/
+def aliasSteps (rows : List String) : Nat × Nat := Id.run do
+  let mut a := 0; let mut b := 0
+  for i in rows do
+    for (s, s') in (P855.steps i).1 do
+      a := a + (aliasAt s s').toNat; b := b + (armOf s == some Arm.alias).toNat
+  return (a, b)
+/-- (inputs, with a trace, accepted) -/
+def tally (rows : List String) : Nat × Nat × Nat :=
+  (rows.length, (rows.filter fun i => !(Tests.TraceEnum.traces i).isEmpty).length, (rows.filter fun i => (parseYaml i).isOk).length)
+/-- the alias inside `[ ]` and `{ }` (the scanner refuses an alias with no anchor before it, so each stands behind one):
+empty, singleton, nested, a key, a value, an explicit key, unclosed, CRLF, a tab, comments, a property on the same line and
+on the line before -/
+def flowBodies : List String := ["[*x]", "[*x ]", "{*x : b}", "{a: *x}", "{*x}", "[a, *x]", "[*x, *x]", "[[*x]]", "[[[*x]]]", "[{*x : a}]",
+  "{a: [*x]}", "[*x : a]", "[? *x : a]", "{? *x : a}", "[*x: a]", "[*x ] : a", "{*x : a}: b", "[b,\n  *x]", "[*x", "{*x", "{a: *x", "[*x,",
+  "[*x ]]", "[]", "{}", "[ ]", "[*x ]\r\n", "[*x,\r\n  *x]", "{a:\r\n  *x}", "[\t*x]", "[*x\t]", "{*x\t: a}", "[ # c\n  *x]", "[*x # c\n  ]",
+  "{a: # c\n  *x}", "[\n\n  *x\n\n  ]", "[&a *x]", "[&a\n  *x]", "[!t *x]", "[&a !t *x]", "{&a *x : b}", "{&a\n  *x : b}", "{a: &b *x}",
+  "{a: &b\n  *x}", "[a, &b *x]", "[[&a *x]]", "[&a *x", "[&a\r\n  *x]", "[&a\t*x]", "[&a # c\n  *x]"]
+def flow : List String := flowBodies.flatMap (fun b => ["&x a: " ++ b, "- &x a\n- " ++ b, "\uFEFF&x a: " ++ b]) ++
+  ["[&x a, *x]", "[&x a, *x, *x]", "{&x a: *x}", "{&x a: b, *x : c}", "[&x a, [*x]]", "[&x a, {*x : b}]", "[&x a, &b *x]", "{&x a: &b *x}",
+   "{&x a: b, &c *x : d}", "[&x a,\n*x]", "[&x a, *x", "\uFEFF[&x a, *x]", "[&x a, *x]\r\n", "[&x a,\t*x]", "[&x a, # c\n*x]", "[*x]", "{*x : a}"]
+/-- a property in front of the alias outside flow: an anchor, a tag, both, on the same line and on the line before; behind
+`-`, `?`, a key, a marker, at a line's start; as a value and as a key -/
+def propBodies : List String := ["&a *x", "&a\n  *x", "!t *x", "!t\n  *x", "!!str *x", "&a !t *x", "&a\n  !t *x", "&a &b *x", "&a *x : b",
+  "&a\n  *x : b", "!t *x : b", "- &a *x", "- &a\n    *x", "? &a *x", "&a *x *x", "&a *x b", "&a\n\n  *x", "&a # c\n  *x", "&a\n  # c\n  *x",
+  "&a\t*x", "&a *x\r\n", "&a\r\n  *x", "&a *x\n", "&a", "&a *"]
+def prop : List String := propBodies.flatMap (fun b => ["&x a: " ++ b, "- &x a\n- " ++ b, "? &x a\n: " ++ b, "\uFEFF&x a:\n  " ++ b]) ++
+  ["&x a: b\n&c *x : d", "&x a: b\n&c\n*x : d", "&x a: b\n!t *x : d", "&x a: b\n&c *x", "--- &x a\n--- &a *x", "&x a: b\n--- &a *x", "&a *x",
+   "&a\n*x", "&x a\n&b *x", "&x a: b\r\n&c *x : d\r\n", "&x a: b\n# c\n&c *x : d", "&x a: b\n&c\t*x : d", "&x a: b\n? &c *x\n: d"]
+/-- every concatenation of ≤ 3 of ten words with the brackets, bare and behind eight fronts -/
+def cat : Nat → List String
+  | 0 => [""]
+  | n + 1 => (cat n).flatMap fun w => ["[", "]", "{", "}", ",", "&a ", "*a", " ", "\n", ": "].map (w ++ ·)
+def flowSweep : List String := ((List.range 4).flatMap cat).flatMap fun w =>
+  [w, "[" ++ w, "{" ++ w, "&a b: [" ++ w, "&a b: {" ++ w, "[&a b, " ++ w, "{&a b: c, " ++ w, "- &a b\n- " ++ w, "&a b: c\n" ++ w]
+def sweep : List String := flow ++ prop ++ flowSweep ++ P909.sweep
+/-- `hist sweep`, in dispatch order: (block, lost, flow, lost, property, lost, flow and property, lost, `Owed` off in front) -/
+def expected : List (List Nat) := [[576, 0, 0, 0, 2, 0, 0, 0, 0], [5, 0, 0, 0, 0, 0, 0, 0, 0], [2, 0, 0, 0, 0, 0, 0, 0, 0],
+  [252, 0, 19, 0, 2, 0, 0, 0, 0], [0, 0, 226, 0, 0, 0, 26, 0, 0], [215, 0, 10, 0, 2, 0, 0, 0, 0], [0, 0, 180, 0, 0, 0, 26, 0, 0],
+  [0, 0, 151, 0, 0, 0, 6, 0, 0], [2638, 0, 0, 0, 2, 0, 0, 0, 0], [747, 0, 6, 0, 1, 0, 0, 0, 0], [2843, 0, 161, 0, 89, 0, 6, 0, 0],
+  [2855, 0, 193, 0, 2, 0, 0, 0, 0], [218, 0, 135, 0, 4, 0, 0, 0, 0], [2, 0, 0, 0, 5, 0, 0, 0, 0], [2, 0, 0, 0, 0, 0, 0, 0, 0],
+  [1, 0, 0, 0, 0, 0, 0, 0, 0], [280, 0, 0, 0, 36, 0, 0, 0, 0], [2643, 0, 104, 0, 2483, 0, 129, 0, 0]]
+end P910
 open P909 in -- **`hN` as merged is refuted** at the step that scans `*x` (a member; `Land` by its key reading, the levels cut)
 #guard r1
 open P909 in -- **`hT` as merged is refuted** there (a member; the sequence level stays on top of the mapping level), and at a plain
@@ -56823,6 +56899,9 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P909 S 5,660 inputs, 293 alias steps: `hN` fails at 36, `hT` at 145, no other premise, no repaired form, the column bridge at none" (P909.arm P909.sweep == (293, [0, 0, 0, 0, 0, 0, 0, 36, 145, 0], [0, 0, 0], 0, 4, 0, 0))
   check state "P909 B `topWidth` against `currentIndent` and the park against the last token at 33,860 states: none fails; off the stack's shape the first does" (P909.bridges P909.sweep == (33860, [0, 0]) && P909.moved == (260, [221, 0]))
   check state "P909 D no level is open at a state parked at the stream's start, a `---`, a `...` or a directive (≥ 6,308 states)" ((P909.docLevels (P909.sweep ++ P909.docs)).2 == 0 && 6308 ≤ (P909.docLevels (P909.sweep ++ P909.docs)).1)
+  check state "P910 F the alias inside `[ ]` and `{ }`, 167 inputs (99 with a trace, 97 accepted), 115 alias steps: `Leaf .here .alias`'s hypotheses hold at 95, all in flow with no property in front; its conclusion at each" (P910.tally P910.flow == (167, 99, 97) && P910.aliasSteps P910.flow == (115, 115) && P910.aliasRow P910.flow == [0, 0, 95, 0, 0, 0, 0, 0, 0])
+  check state "P910 P a property in front of the alias, 113 inputs (9 with a trace): on the alias's line the scanner refuses before the step; on the line before, the alias a key (`&a⏎  *x : b`), 4 steps: hypotheses and conclusion hold" (P910.tally P910.prop == (113, 9, 9) && P910.aliasSteps P910.prop == (4, 4) && P910.aliasRow P910.prop == [0, 0, 0, 0, 4, 0, 0, 0, 0])
+  check state "P910 H 15,939 inputs (3,553 with a trace), the 18 `here` arms: hypotheses at 218 + 135 + 4 alias steps (block, flow, property), no conclusion fails at any arm, `Owed` in front of every step" (P910.tally P910.sweep == (15939, 3553, 3056) && P910.aliasSteps P910.sweep == (983, 983) && P910.hist P910.sweep == P910.expected)
   check state "P905 S1 inputs that reach each site of `directiveWithoutDocument`, 14 at a `...`, 26 at content, 18 at the end: refused with 13, no trace" P905.s1
   check state "P905 S2 every concatenation of ≤ 4 of 13 words: 9069 refused with 13, at the three sites, none with a trace" (P905.s2 == (332, 4520, 4217, 0))
   check state "P905 S3 the rows of R5: 1651 refused with 13, none with a trace" (P905.s3 == (133, 575, 943, 0))
