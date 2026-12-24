@@ -12,7 +12,8 @@ public import L4YAML.Proofs.Parser.StreamShapeScan
 public import Tests.Guards.Proofs.TagDirectiveRepair
 public import Tests.Guards.Proofs.PositionalStepFacts
 public import Tests.Guards.Proofs.OwedStatement
-public import Tests.Guards.Proofs.OwedStepSplit
+public import Tests.Guards.Proofs.OwedHere
+public import Tests.Guards.Proofs.OwedFlowOpen
 public import L4YAML.Proofs.Scanner.IndentReplay
 public import L4YAML.Proofs.Scanner.CursorReplay
 public import L4YAML.Proofs.Scanner.AnchorReplay
@@ -54014,7 +54015,7 @@ def g1 : Bool := rows.all fun i => (P855.steps i).1.all fun (s, _) => (armOf s).
 /-- every arm is taken; no step leaves a replay -/
 def g2 : Bool := (tally rows).all fun (n, off, _, _) => n > 0 && off == 0
 /-- the eight arms `payment` marks `notPending` never step into a pending state, nor does the directive arm
-(left open: its last token is one of two); every step of the other nine does -/
+(paid by item 894: its last token is one of two); every step of the other nine does -/
 def g3 : Bool := ((tally rows).zip Arm.all).all fun ((n, _, p, _), a) =>
   if payment .start a == .notPending || a == .directive then p == 0 else p == n
 /-- the three named inputs: both replays at every state, and the pending states, each with a start -/
@@ -55550,6 +55551,58 @@ end P879
 #guard P879.tally ((P879.pop 5).map ("? a\n" ++ ·)) == (1555, 610, 369, 121, 0, 18, 226, 63)
 #guard P879.tally ((P879.pop 5).map ("- ? a\n  " ++ ·)) == (1555, 469, 369, 88, 0, 35, 216, 40)
 #guard ((P879.pop 6).filter fun r => !P737.parses r && (P879.colons r).any (·.2.2.1)) == ["?\n:\na"]
+/-! ### Item 886: `EntryLast` admitting the explicit `:` park, priced
+
+Capstone: `parse_iff_grammar` (the `trace` leaf's open sides).  The candidate third disjunct of `EntryLast`
+is read at every block `:` step taken, against the level's pending bit; the walk's stops are pinned as they
+stand, before any widening.  Searches, not proofs. -/
+namespace P886
+/-- the candidate: the last token is a `value` whose `:` did not stamp its line -/
+def cand (s : ScannerState) : Bool :=
+  (match s.tokens.back? with | some t => (match t.val with | .value => true | _ => false) | none => false) &&
+    s.implicitValueLine != some s.line
+/-- per block `:` step taken: (the level's bit up at or left of the level, the candidate behind the step) -/
+def rows (s : String) : List (Bool × Bool) :=
+  (P879.statesOf s).filterMap fun sc =>
+    match scanNextToken_preprocess sc, scanNextToken sc with
+    | .ok (some (p, ':')), .ok (some s') =>
+      if p.flowLevel == 0 then
+        some ((p.col : Int) ≤ p.currentIndent &&
+          L4YAML.Proofs.Serialization.TraceOf.StreamBridge.pendAt p.indents p.pendingKeys p.col, cand s')
+      else none
+    | _, _ => none
+/-- (up ∧ cand, up ∧ ¬cand, ¬up ∧ cand, ¬up ∧ ¬cand) over the accepted strings, then over the refused -/
+def tally (rs : List String) : (Nat × Nat × Nat × Nat) × (Nat × Nat × Nat × Nat) :=
+  rs.foldl (fun a r =>
+    let c := rows r
+    let v : Nat × Nat × Nat × Nat := ((c.filter fun x => x.1 && x.2).length,
+      (c.filter fun x => x.1 && !x.2).length, (c.filter fun x => !x.1 && x.2).length,
+      (c.filter fun x => !x.1 && !x.2).length)
+    let add (x y : Nat × Nat × Nat × Nat) := (x.1 + y.1, x.2.1 + y.2.1, x.2.2.1 + y.2.2.1, x.2.2.2 + y.2.2.2)
+    if P737.parses r then (add a.1 v, a.2) else (a.1, add a.2 v)) ((0, 0, 0, 0), (0, 0, 0, 0))
+/-- the walk's first stops over the accepted strings of a population -/
+def hist (rs : List String) : List (String × Nat) :=
+  let ss := (rs.filter P737.parses).map P287.stop
+  ss.eraseDups.map fun s => (s, (ss.filter (· == s)).length)
+end P886
+-- the candidate is the pending `?`'s `:` and no other, 12441 strings (item 879's three populations): no
+-- step off the diagonal, in accepted and in refused strings
+#guard P886.tally (P879.pop 6) == ((39, 0, 0, 3904), (1, 0, 0, 830))
+#guard P886.tally ((P879.pop 5).map ("? a\n" ++ ·)) == ((103, 0, 0, 312), (18, 0, 0, 179))
+#guard P886.tally ((P879.pop 5).map ("- ? a\n  " ++ ·)) == ((53, 0, 0, 233), (35, 0, 0, 200))
+-- the walk's stops at accepted strings as they stand (11, 20, 16); the item reads them again with
+-- `P165.entryLastB` widened by the candidate (8, 1, 0: only `colon: self-saved behind a separator` left)
+#guard P886.hist (P879.pop 6) == [("clear", 7912), ("colon: self-saved behind a separator", 9),
+  ("indicator ?: right of the top level on a `:` park's or a property's line", 1),
+  ("indicator -: right of the top level on a `:` park's or a property's line", 1)]
+#guard P886.hist ((P879.pop 5).map ("? a\n" ++ ·)) == [("clear", 590),
+  ("indicator ?: right of the top level on a `:` park's or a property's line", 5),
+  ("colon: self-saved behind a separator", 6),
+  ("indicator -: right of the top level on a `:` park's or a property's line", 5), ("content: the key's side", 4)]
+#guard P886.hist ((P879.pop 5).map ("- ? a\n  " ++ ·)) == [("clear", 453),
+  ("indicator ?: right of the top level on a `:` park's or a property's line", 4),
+  ("colon: self-saved behind a separator", 4),
+  ("indicator -: right of the top level on a `:` park's or a property's line", 4), ("content: the key's side", 4)]
 /-! ### Item 887: `scans.34` (`invalidFlowEntry`) priced
 
 Capstone: `parse_iff_grammar` (`scans.34`).  Rows at the three scanner sites that raise 34, and their
@@ -55796,6 +55849,143 @@ def g5 : Bool := (tags.map fun i => (P868.states i).map fun s => parkOf s == .di
   [[false, true, false], [false, true, false], [false, true, false], [false, true, false], [false, true, false],
    [false], [false], [false], [false], [false]]
 end P888
+
+/-! ## P894: the ten open `start` leaves of `OwedStepFree`, the directive one proved (item 894) -/
+namespace P894
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedStepSplit
+/-- each of the ten arms at the first, a middle and the last position of a document, a sequence, a mapping
+and a flow collection, bare and nested; empty collections; two lines -/
+def nodes : List String := ["&a b", "*a", "!t b", "\"b\"", "'b'", "b", "[]", "{}", "[b]", "{b: c}", "[[b]]", "{b: [c, {d: e}]}",
+  "&a !t b", "&a [b]", "!t {}", "&a"]
+def frames : List (String × String) := [("", ""), ("- ", "\n- z"), ("- z\n- ", "\n- z"), ("- z\n- ", ""), ("- - ", ""), ("k: ", "\nz: y"),
+  ("z: y\nk: ", ""), ("k:\n  ", ""), ("k:\n- ", ""), ("? ", "\n: z"), ("? z\n: ", ""), ("", ": z"), ("z: y\n", ": z"),
+  ("[", "]"), ("[z, ", ", y]"), ("[z,\n ", "\n]"), ("{", ": z}"), ("{z: ", "}"), ("[? ", ": z]"), ("[[", "], z]"),
+  ("--- ", "\n--- z"), ("%YAML 1.2\n---\n", "\n...\n"), ("\uFEFF", "")]
+def grid : List String := frames.flatMap fun (a, b) => nodes.map fun n => a ++ n ++ b
+def blocks : List String := ["|\n b", ">\n b", "- |\n b\n- >\n c", "a: |\n b\nc: >\n d\n", "- - |-\n   b", "--- |2\n  b\n...", "? |\n b\n: >\n c", "a: !t |\n b"]
+/-- an alias the scanner accepts has its anchor in front, so it is never the first node -/
+def aliases : List String := ["- &a b\n- *a", "- &a b\n- *a\n- c", "&a k: *a", "- &a b\n- *a : c", "[&a b, *a]", "[&a b, *a, c]",
+  "{&a b: *a}", "- &a b\n- [[*a]]", "&a b: {c: *a}", "? &a b\n: *a", "&a b:\n  *a", "- &a b\n- - *a\n"]
+/-- item 874's three inputs, the directive forms, the flow `?` families of items 887 and 888 -/
+def rows : List String := grid ++ blocks ++ aliases ++ P885.named ++ P885.dirs ++ P888.dirs ++ P888.tags ++ P888.keys ++
+  P887.adjacency ++ P887.secondValue ++ P868.own ++ P855.mine
+def steps : List (String × ScannerState × ScannerState) := rows.flatMap fun i => (P855.steps i).1.map fun st => (i, st)
+def open10 : List Arm := [.directive, .seqEnd, .mapEnd, .anchor, .alias, .tag, .blockScalar, .doubleQuoted, .singleQuoted, .plain]
+/-- the arm of each step, the nine that push a pending node and the two openers -/
+def at' (as : List Arm) : List (String × ScannerState × ScannerState) := steps.filter fun (_, s, _) => (armOf s).any as.contains
+def push : List Arm := [.anchor, .alias, .tag, .blockScalar, .doubleQuoted, .singleQuoted, .plain]
+/-- each of the ten arms is taken -/
+def g1 : Bool := open10.all fun a => !(at' [a]).isEmpty
+/-- the directive arm: no node pending behind it, nor in front of it -/
+def g2 : Bool := (at' [.directive]).all fun (_, s, s') => !decide (Pending s') && !decide (Pending s)
+/-- one start: the tokens, the cursor, the flow stack and the levels agree; behind the stream's start `rewind` stands at
+byte 0, in front of a byte-order mark the scanner has read -/
+def same (s t : ScannerState) : Bool := s.tokens == t.tokens && s.col == t.col && s.flowStack == t.flowStack &&
+  L4YAML.Proofs.Serialization.TraceOf.StreamBridge.levelsOf s == L4YAML.Proofs.Serialization.TraceOf.StreamBridge.levelsOf t &&
+  (s.offset == t.offset || (s.offset == 0 && s.tokens.size == 1))
+/-- the start is the column 0 of a line at or behind the state's cursor, the state's tokens kept -/
+def lineStart (i : String) (s₀ s : ScannerState) : Bool := s₀.tokens == s.tokens && s₀.col == 0 && s.offset ≤ s₀.offset &&
+  (charBefore i s₀.offset).any fun c => c == '\n' || c == '\r'
+/-- the seven arms that push a node or a property: behind a property the start is the state behind's own start; behind an
+indicator, a marker or a flow bracket it is the state behind; behind a finished node, outside flow, a later line's start -/
+def split (i : String) (s s' : ScannerState) : Bool :=
+  match s.tokens.back?, rewind i s' with
+  | some l, some s₀ =>
+    isReal l && (if l.val.isNodeProperty then (rewind i s).any (same s₀)
+    else if (L4YAML.Tests.Guards.PositionalStepFacts.width l.val).isSome || l.val == YamlToken.streamStart then same s₀ s
+    else s.flowLevel == 0 && lineStart i s₀ s)
+  | _, _ => false
+def g3 : Bool := (at' push).all fun (i, s, s') => split i s s'
+/-- a close's start is the start its opener's step had: `Owed` at the close's own state does not speak of it -/
+def g4 : Bool := (at' [.seqEnd, .mapEnd]).all fun (i, _, s') => (rewind i s').any fun s₀ => (P868.states i).any fun u =>
+  (armOf u).any [Arm.seqStart, .mapStart].contains && (same s₀ u || (rewind i u).any (same s₀) || lineStart i s₀ u)
+/-- the exact cursor, with a byte-order mark in front and without: the scanner's line and column are the ones
+recomputed from the input at every state (not proved along `ScanPrefix`) -/
+def exact (i : String) : Bool := (P868.states i).all fun s =>
+  L4YAML.Tests.Guards.PositionalStepFacts.cursorOf i s.offset == (s.line, s.col)
+def g5 : Bool := rows.all fun i => exact i && exact ("\uFEFF" ++ i)
+/-- what `ScannerSurfCorr` gives instead holds of two columns behind the mark -/
+example : L4YAML.Proofs.CouplingBridge.ColAt 0 ['\uFEFF'] ∧ L4YAML.Proofs.CouplingBridge.ColAt 1 ['\uFEFF'] :=
+  ⟨.inr ⟨rfl, by decide, by decide⟩, .inl (by decide)⟩
+end P894
+
+/-! ## P895: the `here` leaves behind a document marker, and `flowExplicitOpen` across a step (item 895); the cursor's twin
+runs in `scansweep --owed-arms` -/
+namespace P895
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedStepSplit
+open L4YAML.Tests.Guards.OwedHere (openAfter)
+open L4YAML.Proofs.Serialization.TraceOf (skipSep)
+/-- the byte offsets of the markers at a line start: `---` or `...` in front of a blank or the end, at the start of the
+input, behind its byte order mark or behind a break -/
+def markers (i : String) : List Nat :=
+  let rec go : List Char → Nat → Bool → List Nat
+    | [], _, _ => []
+    | c :: r, o, st =>
+      let m := (c == '-' || c == '.') && [c, c].isPrefixOf r &&
+        ((r.drop 2).head?.map fun x => x == ' ' || x == '\t' || x == '\n' || x == '\r').getD true
+      (if st && m then [o] else []) ++ go r (o + c.utf8Size) (c == '\n' || c == '\r' || (o == 0 && c == '\uFEFF'))
+  go i.toList 0 true
+/-- the offsets of the tokens `---` and `...` -/
+def markToks (i : String) : List Nat := match scan i with
+  | .ok ts => (ts.toList.filter fun t => t.val == .documentStart || t.val == .documentEnd).map (·.pos.offset)
+  | .error _ => []
+/-- markers at the start, behind a byte order mark, a comment, a directive, a break of each kind, a scalar of each style,
+at the end, in runs; `---` and `...` glued, indented, off the line start, in a comment -/
+def marks : List String := ["", "a", "---", "...", "---\n...", "--- a", "a\n---", "a\n...", "a\n...\n---", "--- a\n--- b\n...",
+  "\uFEFF---", "\uFEFF...", "\uFEFF---\na", "\uFEFF#c\n--- a", "#c\n---", "a\r---", "a\r\n---\r\nb", "%YAML 1.2\n---\n...\na",
+  "%FOO x\n--- a", "---a", "----", "--- ---", "--- ...", "- ---", " ---", " ...", "a ---", "a: ...", "a #\n---", "a # ---\n--- b",
+  "|\n a\n---", "--- |\n---", "--- >\n a\n\n...", "--- '...'", "\"---\"", "- a\n---\n- b", "a:\n---", "---\t", "...\t#c", "--- &a\n---", "---\n---\n---"]
+/-- markers inside a construct that a line start marker cuts: none is a member -/
+def cut : List String := ["\"a\n---\n\"", "'a\n...\n'", "[a,\n---\n]", "{a:\n...\n}", "&a\n... b", "%YAML 1.2\n..."]
+/-- `chain_marker`, `traceOf_marker`: every marker at a line start of a member is read as one -/
+def m1 : Bool := (marks ++ P868.own ++ P855.mine ++ P842.named.map (·.1)).all fun i =>
+  !(scan i).isOk || !(parseYaml i).isOk || markers i == markToks i
+def m2 : Bool := cut.all fun i => markers i != [] && !(parseYaml i).isOk
+def m3 : Bool := (List.range 4).all fun n => (P842.cat n ++ P855.cat2 n).all fun i =>
+  !(scan i).isOk || !(parseYaml i).isOk || markers i == markToks i
+/-- not vacuous: the members among `marks`, and their markers -/
+def m1n : Nat × Nat := let g := marks.filter fun i => (parseYaml i).isOk; (g.length, (g.map fun i => (markers i).length).sum)
+/-- the steps at which an arm leaves `flowExplicitOpen` off `openAfter`, the steps, those that change it -/
+def flowTally (rows : List String) : Nat × Nat × Nat := Id.run do
+  let mut t := (0, 0, 0)
+  for i in rows do
+    for (s, s') in (P855.steps i).1 do
+      match armOf s with
+      | some a =>
+        let b := flowExplicitOpen i s'
+        t := (t.1 + (if b == openAfter i s a then 0 else 1), t.2.1 + 1, t.2.2 + (if b == flowExplicitOpen i s then 0 else 1))
+      | none => t := (t.1 + 1, t.2.1, t.2.2)
+  return t
+def f1 := flowTally P888.keys
+def f2 : Bool := (flowTally (marks ++ cut ++ P888.dirs ++ P888.plainRows ++ P885.rows)).1 == 0
+def f3 : Bool := (List.range 4).all fun n => (flowTally (P842.cat n ++ P855.cat2 n)).1 == 0
+/-- the steps of the arm `,`, and those at which a premise of `cursor_flowEntry`'s transport fails: the separations end at
+the `,`, the last real token is `,`, and the levels, the flow stack, the flow's start and each width's `?` are kept -/
+def commaTally (rows : List String) : Nat × Nat := Id.run do
+  let mut t := (0, 0)
+  for i in rows do
+    for (s, s') in (P855.steps i).1 do
+      if armOf s == some .flowEntry then
+        let q := skipSep (surf i s)
+        let ok := q.chars.head? == some ',' && (surf i s').chars == q.chars.tail && (surf i s').col == q.col + 1 &&
+          (realToks s').head?.map (·.val) == some .flowEntry &&
+          L4YAML.Proofs.Serialization.TraceOf.StreamBridge.levelsOf s' == L4YAML.Proofs.Serialization.TraceOf.StreamBridge.levelsOf s &&
+          s'.flowStack == s.flowStack && flowStart s' == flowStart s &&
+          (List.range 6).all fun w => explicitOpen i s' w == explicitOpen i s w
+        t := (t.1 + 1, t.2 + (if ok then 0 else 1))
+  return t
+/-- `,` behind blanks, a comment, breaks, each kind of entry, nested, under a level and a pending `?` -/
+def commas : List String := ["[a,b]", "[a ,b]", "[a #c\n ,b]", "[a\n\n,b]", "{a: b,c: d}", "{a: ,b}", "[[a],{b: c},d]", "- [a,b]", "? [a,b]\n: c",
+  "a: [b,\n c]", "? a\n: [b, c]", "&x [a, b]", "[&x ,a]", "[*a,b]", "['a','b']", "[? a, ? b : c,]", "{? ,a}", "[a: b,c]", "- ? [a,\n   b]\n", "[a, b]: c"]
+def c1 := commaTally commas
+def c2 : Bool := (List.range 4).all fun n => (commaTally (P842.cat n ++ P855.cat2 n)).2 == 0
+/-- `HereStop`'s eleven constructors, one refused input each and one at the end of a longer walk -/
+def hereOnly : List (Nat × String) := [(1, "@a"), (4, "\"\\q\""), (5, "\"\\xZZ\""), (6, "\"\\UFFFFFFFF\""), (7, "| a"), (15, "... a"), (37, "%TAG\n---"),
+  (40, "|\n \nx"), (44, "&"), (45, "!<>"), (46, "!<a"), (1, "- a\n- @b"), (4, "[a, \"\\q\"]"), (4, "a: \"b\\q\""), (7, "a: |x"), (15, "a\n... b"), (44, "[a, & ]"), (45, "- !<> a")]
+def h1 : Bool := hereOnly.all fun (k, i) => (match scan i with | .error e => e.ctorIdx == k | _ => false) && !(parseYaml i).isOk
+/-- the same characters inside another production: scanned, so the leaf reads the cursor and not the characters -/
+def h2 : Bool := ["'\\q'", "\\q", "#\\q", "a@b", "'@a'", "a | b", "'... a'", "a&", "a!<>", "|\n \\q @a & !<>"].all fun i => (scan i).isOk && (parseYaml i).isOk
+end P895
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
@@ -55854,7 +56044,7 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P868 G5 every concatenation of ≤ 3 words of the two alphabets: the same" P868.g5
   check state "P885 G1 an arm of the split at every step of the three named inputs, item 868's and item 855's" P885.g1
   check state "P885 G2 each of the 18 arms is taken; no step leaves either replay" (P885.g2 && (P885.tally P885.rows).length == 18)
-  check state "P885 G3 the 8 arms paid as not pending never step into a pending state, nor the directive arm (left open); every step of the other 9 does" P885.g3
+  check state "P885 G3 the 8 arms paid as not pending never step into a pending state, nor the directive arm (paid apart); every step of the other 9 does" P885.g3
   check state "P885 G4 a: !⏎! :, a: b⏎&x !t c: d, a: &x⏎&y b: c: both replays at every state; the pending states pinned, each with a start" P885.g4
   check state "P885 G5 the wider corpora: an arm at every step, no replay left, none of the 8 arms into a pending state" P885.g5
   check state "P885 G6 repaired by item 888 (cursor × directive): the park is `.directive` at each state behind a directive of 7 inputs, 8 states, at no other state of them; no state of them or of the three named inputs parks `.other` outside flow with no property" P885.g6
@@ -55863,6 +56053,21 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P888 G3 no state of an input with no flow `?` has `flowExplicitOpen`: item 887's adjacency and second-value rows, the named inputs, items 868's and 855's rows, the directives, a block `?`" P888.g3
   check state "P888 G4 item 887's rows with a `?`: open on one run of states only, closed from the first `:`" P888.g4
   check state "P888 G5 item 889's 10 `%TAG` forms: the park is `.directive` behind each of the 5 that scan, and the 5 refused stop at the seed" P888.g5
+  check state "P894 G1 each of the ten arms with an open `start` leaf is taken: 16 nodes in 23 frames, block scalars, aliases, the inputs of items 874, 887, 888 and 889" P894.g1
+  check state "P894 G2 the directive arm: no node pending in front of it or behind it" P894.g2
+  check state "P894 G3 the 7 arms that push a node or a property: the start is the state behind's start, the state behind or a later line's start" P894.g3
+  check state "P894 G4 the 2 closing brackets: the start is the one the opener's step had" P894.g4
+  check state "P894 G5 the exact cursor at every state, with a byte-order mark in front and without" P894.g5
+  check state "P895 M1 41 marker inputs and items 868's, 855's and 842's: at a member every `---` or `...` at a line start is read as a marker, and no other" P895.m1
+  check state "P895 M2 a line start marker inside a quoted scalar, a flow collection, behind an anchor or a directive: no member" P895.m2
+  check state "P895 M3 every concatenation of ≤ 3 words of the two alphabets: the same as M1" P895.m3
+  check state "P895 F1 `flowExplicitOpen` across each step of item 888's 20 flow `?` inputs: by arm as `openAfter` says" (P895.f1.1 == 0 && P895.f1.2.2 > 0)
+  check state "P895 F2 the marker inputs, the directives, the inputs with no `?`, items 868's and 855's: the same" P895.f2
+  check state "P895 C1 20 inputs with a `,` behind each kind of entry: `cursor_flowEntry`'s transport at each step of the arm" (P895.c1.2 == 0 && P895.c1.1 > 20)
+  check state "P895 C2 every concatenation of ≤ 3 words of the two alphabets: the same" P895.c2
+  check state "P895 H1 `HereStop`'s eleven constructors: refused with it, no member" P895.h1
+  check state "P895 H2 their characters inside another production: scanned and parsed" P895.h2
+  check state "P895 F3 every concatenation of ≤ 3 words of the two alphabets: the same" P895.f3
   check state "P877 G1 each of the four arms fires and leaves the replayed stack, depths 0 to 3" P877.g1
   check state "P877 G2 the arms off the scan: a close at level 0 and a mismatched close keep the replay" P877.g2
   check state "P877 G3 the bare step is false off the scan: a saved key whose second slot is the `[` loses the open at `:`; `FlowInv` refuses that state" P877.g3

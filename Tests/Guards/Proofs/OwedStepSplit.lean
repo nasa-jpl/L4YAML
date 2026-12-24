@@ -8,6 +8,8 @@ public meta import Tests.Guards.Proofs.OwedStatement
 public meta import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 public meta import L4YAML.Scanner.Scanner
 public import Tests.Guards.Proofs.PositionalStepAssembly
+public import Tests.Guards.Proofs.OwedHere
+public import Tests.Guards.Proofs.OwedHereFlow
 public import L4YAML.Proofs.Scanner.FlowReplay
 public import L4YAML.Proofs.Scanner.IndentReplay
 
@@ -22,6 +24,11 @@ arm.  A leaf is a `Prop`, stated and not proved; `owedStepFree_of_open` proves t
 
 Item 888 restated `Owed` at the two places it was refuted; `cursor_fails_behind_wrong_key` shows the
 restated cursor still false at a non-member's state.
+
+Item 894 paid the pending start at a directive.  The other nine open `start` leaves need the scanner's exact
+column: `ScannerSurfCorr` gives `ColAt`, which on the first line behind a byte-order mark holds of two columns,
+while `rewind` recomputes one from the input.  The two at a closing bracket also need the `here` leaves
+(`fromHere`).
 -/
 
 @[expose] public section
@@ -209,6 +216,82 @@ lemma arm_last {a : Arm} {p s' : ScannerState} {c : Char} {v : YamlToken} (ha : 
                  exact L4YAML.Proofs.DirectiveRuns.vals_emit _ _⟩
   · exact ⟨_, L4YAML.Proofs.DirectiveRuns.scanValue_vals _ _ ha.2⟩
 
+/-! ### The pending start at a directive (item 894) -/
+
+/-- The last real token ends no node and is no property. -/
+def LastPlain (s : ScannerState) : Prop := ∃ l v m, vals s = l ++ v :: m ∧
+  (∀ t ∈ m, (t != .placeholder && t != .blockEnd) = false) ∧ (v != .placeholder && v != .blockEnd) = true ∧
+  finished v = false ∧ v.isNodeProperty = false
+
+/-- No node is pending behind it. -/
+lemma LastPlain.not_pending {s : ScannerState} (h : LastPlain s) : ¬ Pending s := by
+  obtain ⟨l, v, m, hv, hm, hr, hf, hp⟩ := h
+  obtain ⟨l', r, ht, -, hr'⟩ := List.map_eq_append_iff.1 hv
+  obtain ⟨t, r, rfl, rfl, rfl⟩ := List.map_eq_cons_iff.1 hr'
+  have h0 : r.reverse.filter isReal = [] := List.filter_eq_nil_iff.2 fun x hx => by
+    simpa [isReal] using hm x.val (List.mem_map_of_mem (List.mem_reverse.1 hx))
+  have h : realToks s = t :: l'.reverse.filter isReal := by simp [realToks, ht, isReal, hr, h0]
+  simp [Pending, target, h, hf, hp]
+
+/-- Preprocessing appends only `.blockEnd`s and placeholders. -/
+lemma LastPlain.preprocess {s p : ScannerState} {c : Char} (hs : LastPlain s)
+    (h : scanNextToken_preprocess s = .ok (some (p, c))) : LastPlain p := by
+  obtain ⟨l, v, m, hv, hm, hr⟩ := hs
+  obtain ⟨E, P, he, hE, hP⟩ := L4YAML.Proofs.PropsAdjacent.preprocess_preExt h
+  refine ⟨l, v, m ++ E ++ P, by simp [he, hv], fun t ht => ?_, hr⟩
+  simp only [List.mem_append] at ht
+  rcases ht with (ht | ht) | ht
+  · exact hm t ht
+  · rw [hE t ht]; rfl
+  · rcases hP with rfl | rfl
+    · cases ht
+    · simp at ht; subst ht; rfl
+
+/-- A pushed last token that ends no node and is no property. -/
+lemma LastPlain.of_last {s : ScannerState} {l : List YamlToken} {v : YamlToken} (hv : vals s = l ++ [v])
+    (hr : (v != .placeholder && v != .blockEnd) = true) (hf : finished v = false) (hp : v.isNodeProperty = false) :
+    LastPlain s := ⟨l, v, [], hv, by simp, hr, hf, hp⟩
+
+/-- A directive leaves the tokens' last real one plain. -/
+lemma LastPlain.directive {p s' : ScannerState} (hp : LastPlain p) (h : scanDirective p = .ok s') : LastPlain s' := by
+  obtain ⟨l, v, m, hv, hm, hr⟩ := hp
+  obtain ⟨hv', -⟩ := L4YAML.Proofs.DirectiveRuns.scanDirective_fields p s' h
+  rcases hv' with h1 | ⟨t, h1, ht⟩
+  · exact ⟨l, v, m, h1.trans hv, hm, hr⟩
+  · have h2 : (t != .placeholder && t != .blockEnd) = true ∧ finished t = false ∧ t.isNodeProperty = false := by
+      cases t <;> first | exact ⟨rfl, rfl, rfl⟩ | cases ht
+    exact .of_last h1 h2.1 h2.2.1 h2.2.2
+
+open L4YAML.Proofs.ScannerAllowDirectives in
+/-- **While directives are allowed no node is pending**: the last real token is the stream's start, a `...` or a
+directive. -/
+lemma lastPlain_of_prefix {i : String} {s : ScannerState} (path : ScanPrefix i s) (had : s.allowDirectives = true) :
+    LastPlain s := by
+  induction path with
+  | seed =>
+    obtain ⟨t, ht, hv, -⟩ := L4YAML.Tests.Guards.PositionalStepProofs.seed_tokens i
+    exact .of_last (l := []) (v := .streamStart) (by simp [vals, toks, ht, hv]) rfl rfl rfl
+  | @step s t _ h ih =>
+    obtain ⟨p, c, hpre, harm⟩ := step_arms h
+    have ha := preprocess_preserves_allowDirectives _ _ _ hpre
+    have h0 : (adOf p).allowDirectives = false := by unfold adOf; split <;> simp_all
+    rcases harm with hs | hf | hb | ⟨-, hc⟩
+    · rcases structural_elim hs with ⟨-, -, h1⟩ | h1 | h1
+      · subst h1; exact absurd had (by simp [scanDocumentStart])
+      · obtain ⟨l, hl⟩ := arm_last (a := .docEnd) (c := c) h1 rfl
+        exact .of_last hl rfl rfl rfl
+      · exact ((ih (ha ▸ scanDirective_allowDirectives h1)).preprocess hpre).directive h1
+    · rw [dispatchFlowIndicators_preserves_allowDirectives hf, h0] at had; cases had
+    · rw [dispatchBlockIndicators_preserves_allowDirectives hb, h0] at had; cases had
+    · rw [dispatchContent_preserves_allowDirectives _ _ _ hc, h0] at had; cases had
+
+open L4YAML.Proofs.ScannerAllowDirectives in
+/-- **The `start` leaf at a directive.** -/
+lemma start_directive : Leaf .start .directive := fun _ _ _ _ _ _ path _ _ hpre ha hpend =>
+  absurd hpend (((lastPlain_of_prefix path
+    (preprocess_preserves_allowDirectives _ _ _ hpre ▸
+      scanDirective_allowDirectives ha)).preprocess hpre).directive ha).not_pending
+
 /-- What pays a leaf. -/
 inductive Payment where
   /-- `owed_indent`: `indentReplay_of_prefix` (item 878). -/
@@ -217,6 +300,12 @@ inductive Payment where
   | flowReplay
   /-- No node is pending behind the arm's last token: `not_pending_of_last` on the arm's token lemma. -/
   | notPending
+  /-- No node is pending while directives are allowed: `start_directive` (item 894). -/
+  | directive
+  /-- `cursor_marker`: a marker at a line start of a member is read as one (item 895). -/
+  | marker
+  /-- `cursor_flowEntry`: no flow node is empty, so the entry in front of a `,` is at its end (item 895). -/
+  | comma
   | «open»
 deriving DecidableEq, Repr
 
@@ -224,20 +313,38 @@ deriving DecidableEq, Repr
 def payment : Field → Arm → Payment
   | .indents, _ => .indentReplay
   | .flow, _ => .flowReplay
+  | .here, .docStart | .here, .docEnd => .marker
+  | .here, .flowEntry => .comma
   | .here, _ => .open
+  | .start, .directive => .directive
   | .start, a => if a.last.isSome then .notPending else .open
+
+/-- The open leaves the item 894 reading finds no proof for from their own premises: behind a closing bracket the
+pending node's start is the state in front of its opener, and no field of `Owed` at the step's state speaks of
+it.  They are to come from the `here` leaves by induction on `ScanPrefix`.  Read, not proved. -/
+def fromHere : List (Field × Arm) := [(.start, .seqEnd), (.start, .mapEnd)]
+#guard fromHere.all fun (f, a) => payment f a == .open
 
 /-- **Every leaf marked paid is proved.** -/
 lemma leaf_of_paid (f : Field) (a : Arm) (hp : payment f a ≠ .open) : Leaf f a := by
-  intro i s s' p c _ path _ h _ ha
+  intro i s s' p c m path hO h hpre ha
   have path' : ScanPrefix i s' := .step path h
   cases f with
   | indents => exact owed_indent path'
   | flow => exact owed_flow path'
-  | here => exact absurd rfl hp
+  | here =>
+    cases a <;> first
+      | exact absurd rfl hp
+      | exact OwedHere.cursor_marker m path h hpre ha.1 (.inl ha.2)
+      | (obtain ⟨hat, hnf⟩ := OwedHere.docEnd_boundary h hpre ha
+         exact OwedHere.cursor_marker m path h hpre hnf (.inr ⟨hat, ha⟩))
+      | exact OwedHere.cursor_flowEntry path hO h hpre ha
   | start =>
     cases hl : a.last with
-    | none => exact absurd (by simp [payment, hl]) hp
+    | none =>
+      by_cases hd : a = .directive
+      · subst hd; exact start_directive i s s' p c m path hO h hpre ha
+      · exact absurd (by cases a <;> first | rfl | exact absurd rfl hd | cases hl) hp
     | some v =>
       obtain ⟨l, hv⟩ := arm_last ha hl
       refine fun hpend => absurd hpend (not_pending_of_last hv ?_ ?_ ?_) <;>
@@ -339,7 +446,7 @@ lemma not_cursor_behind_flow_key {i : String} {s : ScannerState} (hf : s.flowLev
     (h0 : (surf i s).col ≠ 0) : ¬ Cursor i s := by
   rintro ⟨fin, ev, h, -⟩
   cases h; rename_i h _
-  simp only [Head, hf, ↓reduceIte, FlowHead, hst] at h
+  simp only [OwedStatement.Head, hf, ↓reduceIte, FlowHead, hst] at h
   cases h <;> (rename_i h; cases h; rename_i h _; exact not_flowInner_at_colon hr hx hk hc h0 h)
 
 /-- A non-member: an implicit key of a flow sequence on two lines. -/
@@ -395,10 +502,11 @@ def leafCount : String :=
 
 /-- The count: `leaf_of_paid` proves every leaf `payment` marks paid, and `owedStepFree_of_open` takes
 the rest as hypotheses, so a leaf moves from open to paid here only with its proof.  The premise-free
-step is neither proved nor refuted: no unpaid leaf is refuted or read false by the sweeps. -/
+step is neither proved nor refuted: no unpaid leaf is refuted or read false by the sweeps.
+Item 895 moved `here` 0 → 3: the cursor behind `---` and `...` is `cursor_marker`, behind `,` `cursor_flowEntry`. -/
 def expectedLeaves : String :=
-  "leaves=72 paid=44 refuted=0 open=28 (twin-false=0) | indents=18/18 flow=18/18 here=0/18 start=8/18 | docStart=3/4 docEnd=3/4 " ++
-  "directive=2/4 seqStart=3/4 seqEnd=2/4 mapStart=3/4 mapEnd=2/4 flowEntry=3/4 blockEntry=3/4 key=3/4 " ++
+  "leaves=72 paid=48 refuted=0 open=24 (twin-false=0) | indents=18/18 flow=18/18 here=3/18 start=9/18 | docStart=4/4 docEnd=4/4 " ++
+  "directive=3/4 seqStart=3/4 seqEnd=2/4 mapStart=3/4 mapEnd=2/4 flowEntry=4/4 blockEntry=3/4 key=3/4 " ++
   "value=3/4 anchor=2/4 alias=2/4 tag=2/4 blockScalar=2/4 doubleQuoted=2/4 singleQuoted=2/4 plain=2/4"
 
 #guard leafCount == expectedLeaves
