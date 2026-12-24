@@ -1,5 +1,4 @@
 import Tests.Guards.Proofs.QuotedSites
-import Tests.Guards.Proofs.OwedStepSplit
 
 /-!
 # The cursor's reading at a landing, STATED once over an indicator table (item 916)
