@@ -48,9 +48,9 @@ def expectedReach : String := "sides=25 stmtReach=24 payerReach=18 of 19 off=[cl
 -- item 896: `slots_ne_of_not_pendAt` reads the level off `levelsOf` / `frameOf`; population.  Before: 319/361,
 -- 61/132, 61/117, 9/20, 11/37, 13/39, 23/43, 6/17.
 def expectedUse : String :=
-  "IndentStackCover.FrameLevel=320/362 StreamBridge.levelsOf=62/133 \
+  "IndentStackCover.FrameLevel=325/370 StreamBridge.levelsOf=64/139 \
 StreamBridge.TResumeFrames=61/117 StreamBridge.frameTail=9/20 \
-StreamBridge.frameOf=11/38 FrameLevel.isSeq=13/40 FrameLevel.mk=23/43 \
+StreamBridge.frameOf=11/38 FrameLevel.isSeq=13/41 FrameLevel.mk=23/43 \
 TResumeFrames.level=6/17"
 
 run_cmd do

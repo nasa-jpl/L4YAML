@@ -67917,3 +67917,43 @@ Recommended order, one item each: (1) `key`, `aheadRest`, `closeKeyRest` — no 
 **What was not shown.**  No `Owed` leaf is proved: the nine `start` leaves of item 894 now have the exact column as a lemma along `ScanPrefix`, and spending it is theirs.  `rewind_cursor_of_prefix` needs a scan state at `rewind`'s offset; that `rewind`'s offset is the offset of a state of the scan is `Owed`'s to supply and is not proved here.  `ColAt` is left two-valued in `ScannerSurfCorr`: making it the equality is the other fix (seven sites build `line_col`, item 765) and was not taken, the statement being fixed.  `CursorInv` is sufficient, not necessary (the short-`inputEnd` check).
 
 **NEXT — the nine `start` leaves of item 894, on their own branches, spend `cursorOf_of_prefix`.**  Each reads the scanner's column at a `ScanPrefix` state as `(cursorOf input s.offset).2`, which is what `rewind` writes; PRICED per leaf first.  Item 893's NEXT (item 896 and the four dead arms) stands beside it, unchanged.
+
+### Item 899 (2026-12-23)
+
+**`scans.15` PAID off `traceOf_marker`, with no `Owed` and no step leaf: `IffGapCensus` 52 → 53 of 97 paid, `scans` 8 → 9 of 47.**  No library edit: one new test module (`ScanMarker.lean`, 148 lines), `ScanRaised.lean`'s walk given one parameter, a `P899` block, this log.
+
+**The mandate.**  Item 895's NEXT, its second sentence: "Beside it, `scans.15` off `traceOf_marker`, the first `scans` leaf that needs no `Owed`."  The first sentence (the block side, on `alias`) is item 898's, on another branch.
+
+**Pins read first.**  `IffGapCensus.expectedLeaves`: `leaves=97 paid=52 open=45 refuted=0 scans=8/47 shape=44/49 trace=0/1`; `expectedSummary`: `legs=3 paid=0 open=3 traceFields=5`.
+
+**Constructor 15 and its raise sites.**  `ScanError.trailingContentAfterDocEnd` is raised at `Scanner/Document.lean` 376, in `scanDocumentEnd`, and at `Scanner/IndexedDispatch.lean` 1022, in the indexed twin `scanDocumentEndIx`, which `scan` does not call.  `scanDocumentEnd` has one caller, `scanNextToken_dispatchStructural` (`Scanner.lean` 649), under `s.col == 0 && atDocumentEnd s`: a `...` at column 0 followed by a blank, a break or the end.  It raises when `directivesPresent` is false and the first character behind the blanks behind the `...` is neither `#` nor a break.  For a member the leaf asks: every `...` at a line start that the scan reaches has, behind its blanks, a `#`, a break or the end.
+
+**Predictions** (before any Lean of the item was built).  P1 one raise site on `scan`'s path.  P2 no member refused with 15.  P3 neither `Owed` nor the step walk; but "an error with constructor 15 comes from `scanDocumentEnd`" is not in `ScanRaised`, whose walk gets one parameter.  P4 lines: 30 to 60 changed in `ScanRaised.lean`, 120 to 200 in a new module, 60 to 90 in the test file, 40 to 60 here; 280 to 400 in all; item 895's 60 to 120 for the proof REFUTED.  P5 `expectedLeaves` paid 52 → 53, open 45 → 44, `scans` 8/47 → 9/47, no other pin of that file.  P6 2 more jobs; the dead census moves; no closure census.  P7 the payer's axioms: the standard three and the library's per-site `native_decide`.
+
+**Adversarial instances first** (`P899`, its own commit, before the proof's).  R1: 49 inputs that reach the raise (start, middle and end of the input; one and several blanks, tabs; behind a comment, a blank line, `---`, an earlier `...`, a block sequence, a mapping, a scalar; behind a byte order mark; CRLF and CR; behind a directive and `---`), each refused with 15 and with no trace by the grammar's mirror `TraceEnum.traces`.  R2: 33 neighbours (the empty input, the marker alone, at the end, before a break, a blank, a comment; glued `...a`; indented; inside flow; in a quoted scalar; behind a directive alone), none refused with 15.  R3 to R5: every string of length at most 6 over `. a#⏎`, every concatenation of at most 4 of 12 words, items 842's and 855's alphabets and item 895's marker inputs: no input refused with 15 has a trace.  No member refused with 15 was found.  The mirror's empty answer is a search, not a proof; `member_15` below is the proof, for every input.
+
+**What is proved.**
+- `ScanMarker.member_15`: `(∃ ev, TraceOf i ev) → scan i = .error e → e.ctorIdx ≠ 15`.  `IffGapCensus.scansAt_15 : ScansAt 15` follows in one line and uses `ExactSurfaceLanguage` only, not `TraceWellFormed`.
+- The scan's side.  `ScanRaised.Raised` became `RaisedBut true`, and `RaisedBut false` also excludes constructor 15.  The walk (`Ok`, 44 instances) is now over both; `scanDocumentEnd_ok` holds at `true` only, and `scanNextToken_dispatchStructural_ok`, `scanNextToken_ok`, `scanLoop_ok` and the new `scan_ok'` take the answer for the `scanDocumentEnd` call as a hypothesis, at the state behind `scanNextToken_preprocess`, with a predicate `I` the caller keeps along the steps.  `scan_ok` and `raised` are the instance `I := True`.  So an error with constructor 15 is `scanDocumentEnd`'s, at a state behind the preprocessing of a state of the scan.
+- The site.  `member_15` takes `I := ScanPrefix i`.  `corr_of_prefix` and `scanNextToken_preprocess_corr` give the surface position; `atDocumentEnd_chars` and `atDocumentEnd_follower` the `...` and its follower; `ScannerSurfCorr.line_col` the line start; `traceOf_marker` then reads `s-l-comments` behind the `...`.  `stops_comment`: `s-b-comment` starts with blanks and then a `#`, a break or the end.  `skip_peek`: `skipDocEndWhitespace` with fuel for the rest of the input peeks the first character behind the blanks.  `docEnd_ok` joins them: `scanDocumentEnd` does not raise 15.
+- `ScanPrefix` is used for `corr_of_prefix` and `input_of_prefix` only.  No `Owed`, `Cursor`, `HereStop` or `OwedStepSplit` leaf: none is in the constant closure of `member_15` (11,205 constants read; the only names from `OwedHere` are the marker's own lemmas).
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | one site on `scan`'s path | one | HELD |
+| P2 | 0 members refused with 15 | 0 | HELD |
+| P3 | no `Owed`, no step walk; the walk gets a parameter | so | HELD |
+| P4 | 280 to 400 lines; 60 to 120 for the proof refuted | 301 in Lean (66 test, 148 module, 77 walk, 10 census and pin), this entry beside | HELD; the walk took 77, not 30 to 60 |
+| P5 | 52 → 53, 45 → 44, 8/47 → 9/47 | so | HELD |
+| P6 | 2 more jobs, the dead census moves | 2911 → 2913; the dead census did not move, `ExplicitRoutePrice.expectedUse` did | REFUTED on the pin |
+| P7 | the three and `native_decide` | the three alone | HELD, with less |
+
+P6 taught that `traceOf_marker` and the lemmas under it were already reached from a test root (item 895's `cursor_marker`), and that a census that counts uses in its own import closure moves when a census above it imports more.
+
+**What is not shown.**  The indexed twin's site (`scanDocumentEndIx`) is not on `scan`'s path and nothing is proved about it.  The converse (an input refused with 15 is a non-member) is what the leaf says; that a non-member with trailing content is refused with 15 and not with another constructor is not claimed.  `P899`'s non-membership is the mirror's, which is not proved against `TraceOf`.  No other open `scans` leaf is paid: `scan_ok'` gives the same handle to any constructor with one raise site, but each needs its own reading of the grammar at that site.
+
+**Gates.**  On base `21e02e8d` (item 895), before items 894 and 897 were merged.  `lake build` exit 0, 2913 jobs, 130 lines with `warning`, as on the base.  Pins moved: `IffGapCensus.expectedLeaves` (paid 52 → 53, open 45 → 44, `scans` 8/47 → 9/47), cause the leaf; `ExplicitRoutePrice.expectedUse` (`FrameLevel` 319/361 → 324/369, `levelsOf` 61/132 → 63/138, `FrameLevel.isSeq` 13/39 → 13/40), cause `IffGapCensus` now imports `OwedHere`, whose declarations that census then counts: a population pin, no proof moved.  `check-closure-log`: gaps 896, 897 and 898 declared beside 894.  Axioms: `member_15`, `scansAt_15`, `docEnd_ok`, `skip_peek`, `stops_comment`, `scan_ok'`, `raised`: `propext`, `Classical.choice`, `Quot.sound`; no `sorryAx`.
+
+**NEXT — item 900.**  The other leaves item 889 leaves to `here` alone, tried the same way before any is given to `Owed`: for each of 1, 4, 5, 6, 7, 37, 40, 44, 45 and 46, count the raise sites on `scan`'s path and say whether the grammar's reading at the site needs the walk; `scan_ok'` takes a second parameter for each one that does not.  Price before proving; item 898 keeps the block side.
