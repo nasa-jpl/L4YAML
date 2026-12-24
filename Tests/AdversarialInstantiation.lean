@@ -56994,6 +56994,103 @@ def quoteReading (rows : List String) : Nat × Nat := rows.foldl (fun t i =>
         else if c == '\'' then (t.1 + 1, t.2 + (Tests.TraceEnum.sSingleQuoted 0 .flowOut q).isEmpty.toNat) else t
       | _ => t) t) (0, 0)
 end P913
+/-! ## P916: the first-character reading over the indicator table, by its text, before any proof (item 916)
+
+`FirstCharReading.FirstRead table`: `(∃ ev, TraceOf i ev) → ScanPrefix i s → Owed i s → scanNextToken_preprocess s = .ok
+(some (p, c)) → ScannerSurfCorr p q → ∀ r ∈ table, r.guard p c → r.reads p q`, the ten rows `"`, `'`, `&`, `!`, `*`, `|`, `>`,
+`[`, `{` and plain.  Membership is the grammar's mirror (`Tests.TraceEnum.traces`), `ScanPrefix` the walk's states, `Owed`
+its Bool twin (`P868B.owedB`, not proved against `Owed` or `Cursor`), `q` the text from `p`'s offset at `p`'s column, a
+reading the mirror's production at some indentation ≤ the column + 1 in some context: searches, no proofs. -/
+namespace P916
+open L4YAML L4YAML.Scanner Tests.TraceEnum
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (adOf)
+def ctxs : List YamlContext := [.blockOut, .blockIn, .flowOut, .flowIn, .blockKey, .flowKey]
+/-- the row whose guard holds at the preprocessed state, by the table's order -/
+def rowOf (p : ScannerState) (c : Char) : Option Nat :=
+  match ['"', '\'', '&', '!', '*', '|', '>', '[', '{'].idxOf? c with
+  | some j => some j
+  | none => match scanNextToken_dispatchStructural p c, scanNextToken_dispatchFlowIndicators (adOf p) c,
+        scanNextToken_dispatchBlockIndicators (adOf p) c with
+    | .ok none, .ok none, .ok none => some 9
+    | _, _, _ => none
+/-- row `j`'s reading at the landing -/
+def reads (j : Nat) (p : ScannerState) : Bool :=
+  let q : L4YAML.Surface.SurfPos := ⟨P905.text p, p.col⟩
+  let nk (f : Nat → YamlContext → Bool) := (List.range (p.col + 2)).any fun n => ctxs.any (f n)
+  match j with
+  | 0 => nk fun n k => !(sDoubleQuoted n k q).isEmpty
+  | 1 => nk fun n k => !(sSingleQuoted n k q).isEmpty
+  | 2 => !(sAnchorProperty q).isEmpty
+  | 3 => !(sTagProperty q).isEmpty
+  | 4 => !(sAliasNode q).isEmpty
+  | 5 => !p.inFlow && (List.range (p.col + 2)).any fun n => !(sBlockScalar '|' n q).isEmpty
+  | 6 => !p.inFlow && (List.range (p.col + 2)).any fun n => !(sBlockScalar '>' n q).isEmpty
+  | 7 => nk fun n k => !(tFlowSequence n k q).isEmpty
+  | 8 => nk fun n k => !(tFlowMapping n k q).isEmpty
+  | _ => nk fun n k => (k == .flowIn || k == .flowKey) == p.inFlow && !(sPlain n k q).isEmpty
+/-- per row: landings at members' states where the twin holds, by class (block, flow, a property in front, both); the
+statement's failures there; landings and failed readings off the statement's premises -/
+structure Cell where
+  cls : List Nat := [0, 0, 0, 0]
+  bad : Nat := 0
+  off : Nat := 0
+  offBad : Nat := 0
+deriving Repr, BEq
+structure Tally where
+  inputs : Nat := 0
+  members : Nat := 0
+  states : Nat := 0
+  owed : Nat := 0
+  cells : List Cell := List.replicate 10 {}
+  /-- the first failure of the statement: the member, the state's offset, the row -/
+  hole : Option (String × Nat × Nat) := none
+deriving Repr, BEq
+def step (t : Tally) (i : String) : Tally := Id.run do
+  let m := P905.member i.toList
+  let mut t := { t with inputs := t.inputs + 1, members := t.members + m.toNat }
+  for s in P868.states i do
+    let o := P868B.owedB i s
+    t := { t with states := t.states + 1, owed := t.owed + o.toNat }
+    match scanNextToken_preprocess s with
+    | .ok (some (p, c)) => match rowOf p c with
+      | none => pure ()
+      | some j =>
+        let ok := reads j p
+        let cl := (if p.inFlow then 1 else 0) + (if (L4YAML.Tests.Guards.OwedStatement.propsOf p).isEmpty then 0 else 2)
+        t := { t with
+          cells := (t.cells.zip (List.range 10)).map fun (x, n) => if n != j then x else
+            if m && o then { x with cls := (x.cls.zip (List.range 4)).map fun (a, r) => if r == cl then a + 1 else a,
+                                    bad := x.bad + (!ok).toNat }
+            else { x with off := x.off + 1, offBad := x.offBad + (!ok).toNat }
+          hole := if m && o && !ok && t.hole.isNone then some (i, s.offset, j) else t.hole }
+    | _ => pure ()
+  return t
+def tally (rows : List String) : Tally := rows.foldl step {}
+/-- what each row lands on: read by the grammar, then refused or not read there -/
+def nodes : List String := ["\"\"", "\"a\\n b\"", "\"a\n b\"", "'it''s'", "''", "&a", "&a x", "&a\nx", "!", "!t x", "!!str x", "!<u:v> x", "!e!t x",
+  "!t\nx", "&a !t x", "*a", "|\n a\n", "|2-\n  a", ">+\n a\n\n b\n", "|", ">", "[]", "[a]", "[a, [b], {c: d}]", "[\n a,\n]", "{}", "{a: b}",
+  "{a, b: [c]}", "{\n a: b\n}", "a", "a b", "a\n b", "-a", ":a", "?a", "a#b", "é", "1",
+  "\"\\q\"", "\"a", "'a", "&", "& a", "!<u", "!e!", "*", "* a", "|x", ">\n\ta", "[", "[a", "[a,,]", "{", "{a: b", "]", "}", "@a", "`a", "%a", ","]
+/-- around a node: the stream's and a document's start, block and flow, key and value, a property in front on the same line
+and on the line before, a mark, both breaks, a tab, a comment, one and two deep, empty and singleton collections beside it -/
+def frames : List (String × String) := P913.frames ++ [("[\r\n\t", "\r\n]"), ("!t\n", ""), ("- &a\n  ", ""), ("k: &a\n  ", ""), ("[!t\n ", "]"),
+  ("{k: &a ", "}"), ("[", ": v]")]
+def named : List String := frames.flatMap fun (a, b) => nodes.map fun x => a ++ x ++ b
+/-- the node at 0, 1 and 2 characters from the end of the input, and two nodes on a line -/
+def fuel : List String := ["", "\"", "\"\"", "\"a", "'", "''", "'a", "&", "&a", "&a ", "!", "! ", "!a", "*", "*a", "*a ", "|", "|\n", "|-", ">", ">\n",
+  ">+", "[", "[]", "[a", "{", "{}", "{a", "a", "ab", "a ", "- &", "- *", "k: |", "k: [", "[&", "[*a", "{!", "&a *b", "!a !b", "[] []", "{} {}", "*a *b"]
+def words : List String := ["&a", "!t", "*a", "|", ">", "[", "]", "{", "}", "\"", "'", "a", " ", "\n", ": ", ", ", "- "]
+def starts : List String := ["", "- ", "k: ", "[", "{", "&a ", "!t\n"]
+/-- inputs, members, states, states where the twin holds; per row the landings behind the twin by class; the failures off
+the premises per row -/
+def shape (t : Tally) : (Nat × Nat × Nat × Nat) × List (List Nat) × List Nat :=
+  ((t.inputs, t.members, t.states, t.owed), t.cells.map (·.cls), t.cells.map (·.offBad))
+/-- the statement on a population: no row fails at a member's state where the twin holds -/
+def holds (t : Tally) : Bool := t.hole.isNone && t.cells.all (·.bad == 0)
+def tA : Tally := tally named
+def tF : Tally := tally fuel
+def tS : Tally := tally (P913.sweep starts words 3)
+end P916
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
@@ -57135,6 +57232,9 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P913 S every concatenation of ≤ 3 of 10 words (both quotes, a backslash, a hex head, a control character, a continuation line) behind 6 starts: 6666 inputs, 2103 members, 18317 states; 1588 raises at 7 sites, none at a member's state, none where the twin holds; 112 `here` steps, none lost" (P913.clean P913.tS && P913.shape P913.tS == ((6666, 2103, 18317, 6539, 1840, 54), [18, 12, 0, 65, 575, 662, 125, 131], [41, 0, 13, 0, 44, 0, 14, 0]))
   check state "P913 T every concatenation of ≤ 3 of 11 words (both quotes, two escapes, flow and block indicators, a comment) behind 6 starts: 8784 inputs, 2517 members, 22476 states; 1674 raises at 3 sites, none at a member's state, none where the twin holds; 98 `here` steps, none lost" (P913.clean P913.tT && P913.shape P913.tT == ((8784, 2517, 22476, 7053, 2044, 162), [138, 0, 0, 0, 701, 835, 0, 0], [34, 1, 12, 0, 37, 1, 13, 0]))
   check state "P913 Q `QuoteReading` by its text (the premise `site_4` takes beside `Owed`, open): at the 2838, 18, 112 and 98 landings on a quote of members' states where the twin holds, the mirror reads a quoted scalar from the landing; none fails" ((P913.quoteReading P913.named, P913.quoteReading P913.fuel, P913.quoteReading (P913.sweep P913.starts P913.words 3), P913.quoteReading (P913.sweep P913.starts P913.words2 3)) == ((2838, 0), (18, 0), (112, 0), (98, 0)))
+  check state "P916 F `FirstRead table` by its text, the node at 0, 1 and 2 characters from the end of the input and two nodes on a line: 43 inputs, 22 members, 85 states, the twin at 45; no row fails at a member's state where the twin holds; landings per row 1, 1, 2, 3, 2, 4, 3, 1, 1, 4" (P916.holds P916.tF && P916.shape P916.tF == ((43, 22, 85, 45), [[1, 0, 0, 0], [1, 0, 0, 0], [2, 0, 0, 0], [3, 0, 0, 0], [2, 0, 0, 0], [4, 0, 0, 0], [3, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0], [4, 0, 0, 0]], [2, 2, 3, 0, 2, 0, 0, 5, 3, 0]))
+  check state "P916 A 60 nodes (38 the grammar reads, 22 refused or misplaced) in 69 frames (item 913's 62 and 7: a property on the line before in block and flow, CRLF and a tab inside flow): 4140 inputs, 2279 members, 18995 states, the twin at 12543; no row fails at a member's state where the twin holds; per row the landings in block, in flow, behind a property, both: no `*` behind a property, no `|` or `>` in flow; off the premises the reading fails at every row but `!` (a lone `!` is a tag)" (P916.holds P916.tA && P916.shape P916.tA == ((4140, 2279, 18995, 12543), [[86, 52, 32, 12], [64, 36, 22, 8], [369, 133, 11, 7], [338, 175, 101, 32], [32, 12, 0, 0], [78, 0, 31, 0], [66, 0, 27, 0], [558, 265, 69, 16], [404, 166, 39, 16], [1118, 1337, 381, 210]], [134, 67, 121, 0, 121, 141, 74, 597, 359, 182]))
+  check state "P916 S every concatenation of ≤ 3 of 17 words (each indicator, both closes, a scalar, a space, a break, `: `, `, `, `- `) behind 7 starts: 36540 inputs, 4773 members, 92528 states, the twin at 14693; no row fails at a member's state where the twin holds" (P916.holds P916.tS && P916.shape P916.tS == ((36540, 4773, 92528, 14693), [[68, 2, 44, 0], [68, 2, 44, 0], [1300, 50, 174, 0], [1277, 44, 113, 0], [545, 50, 3, 0], [134, 0, 102, 0], [134, 0, 102, 0], [159, 2, 26, 0], [159, 2, 26, 0], [1855, 50, 702, 0]], [2812, 2810, 0, 0, 0, 2788, 2788, 7664, 7664, 1128]))
   check state "P877 G1 each of the four arms fires and leaves the replayed stack, depths 0 to 3" P877.g1
   check state "P877 G2 the arms off the scan: a close at level 0 and a mismatched close keep the replay" P877.g2
   check state "P877 G3 the bare step is false off the scan: a saved key whose second slot is the `[` loses the open at `:`; `FlowInv` refuses that state" P877.g3

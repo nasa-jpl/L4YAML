@@ -8,6 +8,7 @@ import Tests.Guards.Proofs.DirectiveWithoutDocument
 import Tests.Guards.Proofs.DuplicateYamlDirective
 import Tests.Guards.Proofs.DirectiveLine
 import Tests.Guards.Proofs.QuotedSites
+import Tests.Guards.Proofs.FirstCharReading
 import Tests.Guards.Proofs.ParseRaised
 import Tests.Guards.Proofs.DuplicateAnchorUnraised
 import Tests.Guards.Proofs.DuplicateTagDirectiveRefused
