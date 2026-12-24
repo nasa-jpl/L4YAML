@@ -37754,12 +37754,26 @@ lemma realPrev_of {p : ScannerState} (h : realPrevB p = true) : RealPrev p := by
   · rename_i i hi
     exact ⟨i, hi, by simpa using h⟩
   · cases h
+/-- `PropOpen` (item 917's exclusion), decided. -/
+def openPropB (p : ScannerState) : Bool :=
+  (match prevRealIdx? p.tokens p.tokens.size with
+    | some k => p.tokens[k]!.val.isNodeProperty
+    | none => false) && !p.simpleKeyAllowed && (danglingNodePos? p).isSome
+lemma openProp_of {p : ScannerState} (h : openPropB p = true) : PropOpen p := by
+  simp only [openPropB, Bool.and_eq_true, Bool.not_eq_true'] at h
+  refine ⟨?_, h.1.2, fun hn => by rw [hn] at h; exact absurd h.2 (by decide)⟩
+  have h1 := h.1.1
+  split at h1
+  · rename_i k hk; exact ⟨k, hk, h1⟩
+  · cases h1
 def contentClearB (sc p : ScannerState) (c : Char) : Bool :=
   if decide (p.currentIndent < (p.col : Int)) then
     -- item 769: a body behind a property run that starts at an open level's column
     -- item 837: a property behind a property of its own kind
     !(p.col == 0 && atDocumentBoundary p) &&
+    -- item 917: a node behind a property the scanner reads as dangling
     ((stayRunB p && c != '&' && c != '!' && !sc.allowDirectives) || propDupB sc p c ||
+    (openPropB p && !sc.allowDirectives) ||
     ((sc.offset == 0 || !P269.finLastB sc) &&
       ((c != '&' && c != '!' && c != '*') || !P281.propLastB sc || propMoreB sc c) &&
       -- item 857: off the park's line start an under-run's tab is §6.1's
@@ -37780,12 +37794,13 @@ lemma contentClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
       Bool.not_eq_true', decide_eq_true_eq] at h hr
     obtain ⟨hnb, h⟩ := h
     have hm := floor_of_right hp (L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (fun h0 => by simpa [h0] using hnb)) hr
-    rintro (⟨-, hres, hsb, hpd⟩ | ⟨hl, -⟩)
+    rintro (⟨-, hres, hsb, hpd, hpo⟩ | ⟨hl, -⟩)
     rotate_left
     · omega
-    rcases h with (⟨⟨⟨hs1, hs2⟩, hs3⟩, hs4⟩ | hd) | h
+    rcases h with ((⟨⟨⟨hs1, hs2⟩, hs3⟩, hs4⟩ | hd) | ho) | h
     · exact hsb ⟨stayRun_of hs1, hs2, hs3, hs4⟩
     · exact hpd (propDup_of hd)
+    · exact hpo ⟨openProp_of ho.1, ho.2⟩
     obtain ⟨⟨hf, h1⟩, ht⟩ := h
     rcases hres with ⟨_, _, _, _, _, h_off, h_last⟩ | hu | ⟨hc, ⟨t, ht', hv⟩, hm'⟩
     · rcases hf with hf | hf
@@ -39338,8 +39353,9 @@ def rows : List String := [
 -- item 854: `&a⏎*a` no longer scans (the scanner refuses the alias behind the property); its stop is the same
 #guard (rows.take 14).all (fun r => (scan r).toOption.isSome) && (rows.take 14).all P287.clearB &&
   -- item 837: the repeated kind is `PropDup`'s, so its stop moves to the body behind it
-  (rows.drop 14).map P287.stop == ["content: property or alias", "content: behind a finished node",
-    "content: behind a finished node", "content: property or alias"] &&
+  -- item 917: that body is the scanner's dangling node behind the property, and clears
+  (rows.drop 14).map P287.stop == ["content: property or alias", "clear", "clear",
+    "content: property or alias"] &&
   ["&a &b x", "!t !u x", "&a !t &b x", "&a *b", "&a\n*a"].all fun r => !(scan r).toOption.isSome
 /-- **`&a⏎!t b`**: its events are a trace, no premise (a two-property run across a break). -/
 lemma traceTwoProps (tokens : Array (Positioned YamlToken)) (h : scan "&a\n!t b" = .ok tokens) :
@@ -40269,8 +40285,8 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
 -- item 838: the key's side reads the second property as a key across a line start: these clear
 #guard ["!\n! :", "a: !\n  ! :", "- !\n  ! :", "&a\n!t :", "!\n  ! :"].all fun r =>
   P737.parses r && (stopsAll r).isEmpty
-#guard ["&a\n&b c: d", "!\n! a: b"].all fun r =>
-  P737.parses r && stopsAll r == ["content: behind a finished node"]
+-- item 917: the body behind the second property is the scanner's dangling node, and clears
+#guard ["&a\n&b c: d", "!\n! a: b"].all fun r => P737.parses r && (stopsAll r).isEmpty
 -- item 839: the second property of a key's run on one line extends the key's state: these clear
 #guard ["! &a a:", "&a ! a:", "! &a a: b", "&x !t a: b", "- ! &a b: c", "&a  !t a: b", "? &a !t b",
   "&a !t [c]: d", "&a !t\nb: c"].all fun r => P737.parses r && (stopsAll r).isEmpty
@@ -40393,7 +40409,7 @@ example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.Side
     ("?\n :\n", true, true, ["colonRest | STOP behind no node"]),
     ("?\n  :", true, true, ["colonRest | STOP behind no node"]),
     ("?\n\n :", true, true, ["colonRest | STOP behind no node"]),
-    ("\n?\n :", true, true, ["colonRest | STOP behind no node"]), ("!\n! a", false, false, ["contentRest | STOP"])]
+    ("\n?\n :", true, true, ["colonRest | STOP behind no node"])]  -- item 917: `!⏎! a` left `contentRest`
 -- … behind a prefix, strings up to 4 characters more: behind the `:` of a `?` of an earlier line all six stop,
 -- five of them at accepted inputs (`?⏎: a:`, `?⏎: []:`, `?⏎: ! a:`); behind `--- ` none.  Item 896: the explicit
 -- `:` is an entry park, and behind it the two rows of `a: ` are left
@@ -40402,7 +40418,7 @@ example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.Side
 #guard openSideStopsBehind "a: " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
   [("indicatorRest | STOP", 18, 0, "a: !\n-")]  -- item 911: `contentRest`'s 31 of `!⏎!` left
 #guard openSideStopsBehind "a: b\n" 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
-  [("colonRest | STOP behind no node", 1, 0, "a: b\n?\n :"), ("contentRest | STOP", 0, 12, "a: b\n&a !")]
+  [("colonRest | STOP behind no node", 1, 0, "a: b\n?\n :")]  -- item 917: `contentRest`'s 12 of `a: b⏎&a !` left
 #guard openSideStopsBehind "- - " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
   []  -- item 912: `contentRest`'s 81 behind a dedent (`- - !⏎a`) left
 #guard openSideStopsBehind "--- " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] == []
@@ -40464,10 +40480,9 @@ example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.Side
 -- … the walk passes where the scanner refuses (§9.2's dangling node) …
 #guard ["a: b\n&x\nc: d", "a: b\n&x c", "a: b\n&x", ":\n&a", ": a\n!", "a: b\n&x *y : d"].all fun r =>
   !(scan r).toOption.isSome && (stopsAll r).isEmpty
--- … and still stopping, accepted: the second property, the flow key, the body behind a property behind
--- a property on an earlier line (item 911: the property's own step clears, the stop is its body's)
-#guard [("a: b\n&x !t c: d", "content: behind a finished node"),
-  ("a: &x\n&y b: c", "content: behind a finished node")].all fun (r, l) => P737.parses r && P287.stop r == l
+-- … item 917: the second property and the body behind a property behind a property on an earlier line
+-- are the scanner's dangling node behind the run, and clear
+#guard ["a: b\n&x !t c: d", "a: &x\n&y b: c"].all fun r => P737.parses r && P287.clearB r
 -- item 771: the finished park's guard is the scanner's two checks (`ParkClear`).  Where §8.1's floor
 -- reads `some` behind a base close (`underIndentedFlowValuePos?`), the one step the scanner takes
 -- is the `:` on the close's line; every other continuation is refused

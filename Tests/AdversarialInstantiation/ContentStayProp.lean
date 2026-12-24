@@ -72,4 +72,35 @@ def hist (rs : List String) : List ((Nat × String × String × String × Bool) 
   [[("!", "cross", "start", true)], [("!", "excess", "start", true)], [("!", "excess", "excess", true)],
    [("\"", "cross", "cross", true)], [("|", "excess", "excess", true)]]
 
+/-- `StayProp`, decided on the state before the preprocess. -/
+def stayPropB (s : ScannerState) : Bool :=
+  P281.propLastB s && (danglingNodePos? s).isSome && !s.needIndentCheck && !s.simpleKeyAllowed
+
+/-- The steps of `rows` where `PropOpen` holds of the landing and item 914's flip text
+(`StayProp sc ∧ c ≠ '*'`) does not. -/
+def wider (r : String) : Nat := Id.run do
+  let mut s := StreamBridge.scanSeed r
+  let mut out := 0
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      let p := P205.prepS s
+      match scanNextToken_preprocess s with
+      | .ok (some (_, c)) =>
+        if s.flowLevel == 0 && t.flowLevel == 0 && P287.contentArmB s c && P287.propOpenB p &&
+            decide (p.currentIndent < (p.col : Int)) && !s.allowDirectives && !(stayPropB s && c != '*') then
+          out := out + 1
+      | _ => pure ()
+      s := t
+    | _ => fuel := 0
+  return out
+
+-- over the 101,185 strings no such step: on a scan's path the two forms were not told apart (behind a
+-- break the landing's `simpleKeyAllowed` is up, and an alias behind the run is refused before its step)
+#guard (pop 3 ++ P914.pop2 3 ++ P914.pop 3).all fun r => wider r == 0
+#guard ["a: b\n&x\n  c", "a: b\n&x *y", "a: b\n&x\n  *y", "a: !\n&x\n  !t c", "- a: b\n  &x\n   c: d"].all
+  fun r => wider r == 0
+
 end Tests.AdversarialInstantiation.P917
