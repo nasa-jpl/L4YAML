@@ -9,6 +9,7 @@ public meta import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 public meta import L4YAML.Scanner.Scanner
 public import Tests.Guards.Proofs.PositionalStepAssembly
 public import Tests.Guards.Proofs.OwedHere
+public import Tests.Guards.Proofs.OwedHereFlow
 public import L4YAML.Proofs.Scanner.FlowReplay
 public import L4YAML.Proofs.Scanner.IndentReplay
 
@@ -220,6 +221,8 @@ inductive Payment where
   | notPending
   /-- `cursor_marker`: a marker at a line start of a member is read as one (item 895). -/
   | marker
+  /-- `cursor_flowEntry`: no flow node is empty, so the entry in front of a `,` is at its end (item 895). -/
+  | comma
   | «open»
 deriving DecidableEq, Repr
 
@@ -228,12 +231,13 @@ def payment : Field → Arm → Payment
   | .indents, _ => .indentReplay
   | .flow, _ => .flowReplay
   | .here, .docStart | .here, .docEnd => .marker
+  | .here, .flowEntry => .comma
   | .here, _ => .open
   | .start, a => if a.last.isSome then .notPending else .open
 
 /-- **Every leaf marked paid is proved.** -/
 lemma leaf_of_paid (f : Field) (a : Arm) (hp : payment f a ≠ .open) : Leaf f a := by
-  intro i s s' p c m path _ h hpre ha
+  intro i s s' p c m path hO h hpre ha
   have path' : ScanPrefix i s' := .step path h
   cases f with
   | indents => exact owed_indent path'
@@ -244,6 +248,7 @@ lemma leaf_of_paid (f : Field) (a : Arm) (hp : payment f a ≠ .open) : Leaf f a
       | exact OwedHere.cursor_marker m path h hpre ha.1 (.inl ha.2)
       | (obtain ⟨hat, hnf⟩ := OwedHere.docEnd_boundary h hpre ha
          exact OwedHere.cursor_marker m path h hpre hnf (.inr ⟨hat, ha⟩))
+      | exact OwedHere.cursor_flowEntry path hO h hpre ha
   | start =>
     cases hl : a.last with
     | none => exact absurd (by simp [payment, hl]) hp
@@ -405,10 +410,10 @@ def leafCount : String :=
 /-- The count: `leaf_of_paid` proves every leaf `payment` marks paid, and `owedStepFree_of_open` takes
 the rest as hypotheses, so a leaf moves from open to paid here only with its proof.  The premise-free
 step is neither proved nor refuted: no unpaid leaf is refuted or read false by the sweeps.
-Item 895 moved `here` 0 → 2: the cursor behind `---` and `...` is `cursor_marker`. -/
+Item 895 moved `here` 0 → 3: the cursor behind `---` and `...` is `cursor_marker`, behind `,` `cursor_flowEntry`. -/
 def expectedLeaves : String :=
-  "leaves=72 paid=46 refuted=0 open=26 (twin-false=0) | indents=18/18 flow=18/18 here=2/18 start=8/18 | docStart=4/4 docEnd=4/4 " ++
-  "directive=2/4 seqStart=3/4 seqEnd=2/4 mapStart=3/4 mapEnd=2/4 flowEntry=3/4 blockEntry=3/4 key=3/4 " ++
+  "leaves=72 paid=47 refuted=0 open=25 (twin-false=0) | indents=18/18 flow=18/18 here=3/18 start=8/18 | docStart=4/4 docEnd=4/4 " ++
+  "directive=2/4 seqStart=3/4 seqEnd=2/4 mapStart=3/4 mapEnd=2/4 flowEntry=4/4 blockEntry=3/4 key=3/4 " ++
   "value=3/4 anchor=2/4 alias=2/4 tag=2/4 blockScalar=2/4 doubleQuoted=2/4 singleQuoted=2/4 plain=2/4"
 
 #guard leafCount == expectedLeaves
