@@ -226,6 +226,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.ContentRest,
     `Tests.AdversarialInstantiation.PropAcrossLine,
     `Tests.AdversarialInstantiation.ContentDedent,
+    `Tests.AdversarialInstantiation.KeySlot,
     `Tests.AdversarialInstantiation.ContentRestPrice]
 
 @[default_target]
