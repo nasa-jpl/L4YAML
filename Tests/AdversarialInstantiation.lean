@@ -16,6 +16,7 @@ public import Tests.Guards.Proofs.OwedHere
 public import Tests.Guards.Proofs.OwedFlowOpen
 public import L4YAML.Proofs.Scanner.IndentReplay
 public import L4YAML.Proofs.Scanner.AnchorReplay
+public import L4YAML.Proofs.Scanner.DirectiveReplay
 public import Tests.Guards.Proofs.ParseStops
 public import L4YAML.Proofs.Serialization.TokenEvents
 public import L4YAML.Proofs.Production.StreamAccum
@@ -54323,6 +54324,119 @@ def cat : Nat → List String
 def g6 : Bool := (List.range 4).all fun n => clean (tally (P842.cat n)) && clean (tally (P855.cat2 n)) && clean (tally (P859.cat n))
 def g7 : Bool := (List.range 5).all fun n => clean (tally (cat n))
 end P878
+/-! ## P891: the three directive flags against a replay of the tokens (item 891) -/
+namespace P891
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Proofs.DirectiveReplay
+open L4YAML.Proofs.DirectiveRuns (vals dirRun)
+open L4YAML.Tests.Guards.PositionalStepFacts (PT)
+open P855 (sc pt)
+def st (ts : List PT) (seen allow : Bool) : ScannerState :=
+  { sc "" ts 0 0 0 [] with seenYamlDirective := seen, allowDirectives := allow }
+def S0 : PT := pt .streamStart 0 0 0
+def ph : PT := pt .placeholder 0 0 0
+def yd : PT := pt (.versionDirective 1 2) 0 0 0
+def td : PT := pt (.tagDirective "!" "a") 0 0 0
+def ds : PT := pt .documentStart 0 0 0
+def de : PT := pt .documentEnd 0 0 0
+def a : PT := pt (.scalar "a" .plain) 0 0 0
+/-- each replay is refuted on a hand-built state and held on its neighbour: the seed, a `%YAML`, a `%TAG`,
+`---`, `...`, content, placeholder slots, and a slot overwritten behind content -/
+def g1 : Bool :=
+  decide (SeenReplay (st [S0] false true)) && !decide (SeenReplay (st [S0] true true)) &&
+  decide (AllowReplay (st [S0] false true)) && !decide (AllowReplay (st [S0] false false)) &&
+  !decide (AllowReplay (st [] false true)) && decide (AllowReplay (st [] false false)) &&
+  decide (SeenReplay (st [S0, yd] true true)) && !decide (SeenReplay (st [S0, yd] false true)) &&
+  decide (AllowReplay (st [S0, yd] true true)) && !decide (AllowReplay (st [S0, yd] true false)) &&
+  decide (SeenReplay (st [S0, td] false true)) && !decide (SeenReplay (st [S0, td] true true)) &&
+  decide (AllowReplay (st [S0, td] false true)) &&
+  decide (SeenReplay (st [S0, yd, ds] false false)) && !decide (SeenReplay (st [S0, yd, ds] true false)) &&
+  decide (AllowReplay (st [S0, yd, ds] false false)) && !decide (AllowReplay (st [S0, yd, ds] false true)) &&
+  decide (SeenReplay (st [S0, yd, de] true true)) && !decide (SeenReplay (st [S0, yd, de] false true)) &&
+  decide (AllowReplay (st [S0, ds, a, de] false true)) && !decide (AllowReplay (st [S0, ds, a, de] false false)) &&
+  decide (AllowReplay (st [S0, ph, ph] false true)) && !decide (AllowReplay (st [S0, ph, ph] false false)) &&
+  decide (AllowReplay (st [S0, ph, ph, a] false false)) && !decide (AllowReplay (st [S0, ph, ph, a] false true)) &&
+  decide (AllowReplay (st [S0, pt .blockMappingStart 0 0 0, pt .key 0 0 0, a, pt .value 0 0 0] false false)) &&
+  decide (AllowReplay (st [S0, ds, a, de, ph, ph, yd] true true)) &&
+  decide (AllowReplay (st [S0, ds, a, de, ph, ph, yd, ds] false false))
+/-- the seed and every later state of the scan's walk -/
+def states (i : String) : List ScannerState := P868.states i
+/-- `DpReplay` on hand-built states, and its bare one-step statement REFUTED at one no scan reaches: a
+directive may stand, no directive is pending and no key may start, so the preprocess pushes no slot in
+front of the reserved `%FOO`, which emits no token: the tokens stay and the flag rises.  With a key
+allowed (`Inv.arm`) the slots are pushed and the step holds. -/
+def g2 : Bool :=
+  let dp (ts : List PT) (b : Bool) : ScannerState := { st ts false true with directivesPresent := b }
+  let hb (allowed : Bool) : ScannerState := { sc "%FOO\n" [S0] 0 0 0 [] with allowDirectives := true, simpleKeyAllowed := allowed }
+  let step (s : ScannerState) : Bool := match scanNextToken s with
+    | .ok (some t) => decide (DpReplay s) && t.directivesPresent && decide (DpReplay t)
+    | _ => false
+  decide (DpReplay (dp [S0] false)) && !decide (DpReplay (dp [S0] true)) &&
+  decide (DpReplay (dp [S0, ph, ph] true)) && !decide (DpReplay (dp [S0, ph, ph] false)) &&
+  decide (DpReplay (dp [S0, ph, ph, a] false)) && decide (DpReplay (dp [S0, yd] true)) && decide (DpReplay (dp [S0, td] true)) &&
+  decide (DpReplay (dp [S0, yd, ds] false)) && decide (DpReplay (dp [S0, ds, a, de] false)) &&
+  decide (DpReplay (dp [S0, ds, a, de, ph, ph] true)) && decide (DpReplay (dp [S0, yd, pt .blockEnd 0 0 0] true)) &&
+  !step (hb false) && step (hb true) &&
+  (match states "%FOO\n" with
+   | [s0, s1] => vals s0 == [.streamStart] && vals s1 == [.streamStart, .placeholder, .placeholder] && s1.directivesPresent
+   | _ => false)
+/-- the fact the fold carries besides the replays (`Inv.arm`), on scanner-state fields only -/
+def armOk (s : ScannerState) : Bool :=
+  !s.allowDirectives || (!s.inFlow && (s.directivesPresent || s.simpleKeyAllowed))
+/-- (states, off `SeenReplay`, off `AllowReplay`, off `DpReplay` or `Inv.arm`,
+states whose flag is up on a slot alone: no open directive run in the tokens) -/
+def tally (rows : List String) : Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut offS := 0; let mut offA := 0; let mut offD := 0; let mut mute := 0
+  for i in rows do
+    for s in states i do
+      n := n + 1
+      if !decide (SeenReplay s) then offS := offS + 1
+      if !decide (AllowReplay s) then offA := offA + 1
+      if !decide (DpReplay s) || !armOk s then offD := offD + 1
+      if s.directivesPresent && dirRun false (vals s) != some true then mute := mute + 1
+  return (n, offS, offA, offD, mute)
+def clean (t : Nat × Nat × Nat × Nat × Nat) : Bool := t.2.1 == 0 && t.2.2.1 == 0 && t.2.2.2.1 == 0
+/-- no directive, one `%YAML`, two, `%TAG`, a reserved directive, a directive after content, after `...`,
+after `---`, several documents, empty input, comment lines, item 889's two forms, BOM, CRLF -/
+def own : List String := ["", "a", "a: b", "- a", "# c", "# c\n# d\n", "# c\na", "\n\n", " ", "---", "---\n", "--- a", "...", "...\n",
+  "%YAML 1.2\n---\na", "%YAML 1.2\n---\n", "%YAML 1.2\n", "%YAML 1.2", "%YAML 1.2\n%YAML 1.2\n---\n", "%YAML 1.2\n%YAML 1.1\n---\na",
+  "%YAML 1.2\na", "%YAML 1.2\n...\n", "%YAML 1.2\n# c\n---\na", "%YAML 1.2 # c\n---\na", "%YAML 1.3\n---\na", "%YAML 2.0\n---\n",
+  "%TAG ! !a\n---\n!b c", "%TAG !e! tag:e,2000:\n---\n!e!x a", "%TAG ! !a\n%TAG !! !b\n---\na", "%TAG ! !a\n%TAG ! !b\n---\na",
+  "%TAG ! !a\n%YAML 1.2\n---\na", "%YAML 1.2\n%TAG ! !a\n---\na", "%TAG ! !a\n", "%TAG ! !a\na", "%TAG ! !a\n...\n",
+  "%FOO\n", "%FOO bar baz\n---\na", "%FOO\n%YAML 1.2\n---\n", "%FOO\na", "%FOO\n...\n", "%FOO\n%FOO\n---\n- a",
+  "a\n%YAML 1.2\n---\nb", "a\n%TAG ! !a\n---\nb", "a\n%FOO\n", "a: b\n%YAML 1.2\n", "- a\n%YAML 1.2\n---\n", "[a]\n%YAML 1.2\n---\n",
+  "a\n...\n%YAML 1.2\n---\nb", "a\n...\n%TAG ! !a\n---\nb", "a\n...\n%FOO\n---\nb", "a\n...\n%YAML 1.2\n%YAML 1.2\n---\nb",
+  "a\n...\n%YAML 1.2\nb", "a\n...\n...\n%YAML 1.2\n---\n", "...\n%YAML 1.2\n---\n", "a\n...\n# c\n%YAML 1.2\n---\nb", "a\n...\nb\n%YAML 1.2\n",
+  "---\n%YAML 1.2\n", "--- a\n%YAML 1.2\n---\n", "---\n%TAG ! !a\n", "---\n%FOO\n", "--- %YAML 1.2", "---\n# c\n%YAML 1.2\n---\n",
+  "%YAML 1.2\n---\n%YAML 1.2\n---\n", "%YAML 1.2\n---\na\n...\n%YAML 1.2\n---\nb", "%YAML 1.2\n---\na\n---\nb\n...\n%YAML 1.2\n---\nc",
+  "%YAML 1.2\n---\n...\n%YAML 1.2\n---\n...\n%YAML 1.2\n---\n", "a\n---\nb\n---\nc\n...\n", "---\n---\n---\n", "...\n...\n...\n",
+  "%YAML 1.2\n---\na\n...\n%TAG ! !a\n---\n!b c\n...\n%FOO\n---\nd", "--- a\n... \n--- b\n...\n%YAML 1.2\n--- c",
+  "%TAG ! #%\n---", "%TAG ! # a\n---", "%TAG ! !a # c\n---\n", "%TAG ! #\n---", "%TAG !\n---", "%TAG\n---", "%YAML\n---", "%YAML 1.2 a\n---", "%",
+  "\uFEFF%YAML 1.2\n---\na", "\uFEFF# c\n%TAG ! !a\n---\na", "%YAML 1.2\r\n---\r\na\r\n...\r\n%YAML 1.2\r\n---\r\n", " %YAML 1.2\n---\n",
+  "a: %YAML 1.2", "- %YAML 1.2", "[%YAML 1.2]", "a:\n  b\n...\n%YAML 1.2\n---\n- c\n- d: e\n...\n%TAG ! !a\n--- !x\n? f\n: g",
+  "%YAML 1.2\n--- |\n a\n...\n%YAML 1.2\n--- \"b\"\n", "&x a\n...\n%YAML 1.2\n---\n*x", "%YAML 1.2\n---\n[a,\n...\n", "a\n... b", "a\n...\n \n%YAML 1.2\n---\n"]
+def g3 := tally own
+/-- the states the statement must not lose: `allowDirectives` up behind a placeholder slot (a transparent
+slot is needed), behind a directive, behind `...`; `seenYamlDirective` up behind `...`'s own refusal -/
+def need : Bool :=
+  (own.any fun i => (states i).any fun s => s.allowDirectives && (s.tokens.back?.map (·.val)) == some .placeholder) &&
+  (own.any fun i => (states i).any fun s => s.allowDirectives && s.seenYamlDirective &&
+      (s.tokens.toList.any fun t => t.val == .documentEnd)) &&
+  (own.any fun i => (states i).any fun s => !s.allowDirectives && !s.seenYamlDirective &&
+      (s.tokens.toList.any fun t => t.val matches .versionDirective ..)) &&
+  (own.any fun i => (states i).any fun s => !s.allowDirectives &&
+      (s.tokens.toList.any fun t => t.val == .blockMappingStart) && (s.tokens.toList.any fun t => t.val == .documentEnd))
+/-- fuel 0, 1, 2: the seed and the first two states -/
+def g4 : Bool := (own ++ P855.mine).all fun i => ((states i).take 3).all fun s =>
+  decide (SeenReplay s) && decide (AllowReplay s) && decide (DpReplay s) && armOk s
+def g5 : Bool := [tally P855.mine, tally P855.more, tally P855.verbatim, tally P859.rows, tally (P842.named.map (·.1)),
+  tally P264.parserProbes, tally P260.probes, tally P260.corpus, tally P878.own, tally P868.own].all clean
+/-- an alphabet of the directive arms -/
+def cat : Nat → List String
+  | 0 => [""]
+  | n + 1 => (cat n).flatMap fun w => ["a", "\n", "%YAML 1.2\n", "%TAG ! !a\n", "%FOO\n", "---\n", "...\n", "# c\n", ": ", "- ", "[", "]"].map (w ++ ·)
+def g6 : Bool := (List.range 5).all fun n => clean (tally (cat n))
+def g7 : Bool := (List.range 4).all fun n => clean (tally (P842.cat n)) && clean (tally (P855.cat2 n)) && clean (tally (P859.cat n))
+end P891
 
 /-! ### P861 — item 861: the parser half of `shape.32`, before the lemma
 
@@ -55850,6 +55964,14 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P878 G5 items 855's and 859's inputs, the probes and the corpus: the same as G2" P878.g5
   check state "P878 G6 every concatenation of ≤ 3 words of the three earlier alphabets: the same" P878.g6
   check state "P878 G7 every concatenation of ≤ 4 words of the arms' alphabet: the same" P878.g7
+  check state "P891 G1 hand-built states: each replay refuted and held on its neighbour (seed, `%YAML`, `%TAG`, `---`, `...`, content, slots)" P891.g1
+  check state "P891 G2 `DpReplay` on hand-built states; its bare step REFUTED where no key may start (`%FOO⏎`, no slot pushed), held with `Inv.arm`; a scan pushes the slots" P891.g2
+  check state "P891 G3 the own inputs: no state off the three replays or off `Inv.arm`" (P891.clean P891.g3)
+  check state "P891 G4 the own inputs meet the states the statement must not lose (a slot behind an open prolog, `...` behind a `%YAML`, a slot written behind `...`)" P891.need
+  check state "P891 G5 fuel 0, 1, 2: the seed and the first two states of the own inputs and item 855's" P891.g4
+  check state "P891 G6 items 855's, 859's, 868's and 878's inputs, the probes and the corpus: the same as G3" P891.g5
+  check state "P891 G7 every concatenation of ≤ 4 words of the directive alphabet: the same" P891.g6
+  check state "P891 G8 every concatenation of ≤ 3 words of the three earlier alphabets: the same" P891.g7
   check state "P859 G1 30 inputs with scalars over several lines (plain, quoted, `|`/`>`, CRLF): 63 tokens appended behind preprocessing, none off the preprocessed line, 30 steps move the line" P859.g1
   check state "P859 G2 item 855's inputs, the probes and the corpus: no appended token off the preprocessed line" P859.g2
   check state "P859 G3 every concatenation of ≤ 4 of 12 words with the multi-line scalar openers: the same" P859.g3
