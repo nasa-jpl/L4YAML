@@ -446,6 +446,11 @@ def roster : List Target := [
     serves := "7.7's `trace` leaf: the fields of `TraceSides` with no payer in `sidePayers` (`framesColonGap_of_sides` closes the list)",
     moves := "pay a side for every input and name the lemma in `sidePayers`; a split that pays one part of a side leaves this where it was (items 803 to 829: `paid` 3 → 13, `open` 8 throughout), so only the last part of a side moves it; item 830 prices the 8; item 831 paid `keyStay` whole (`sideKeyStay`), 8 → 7",
     basis := "item 830" },
+  -- The step cases of `Owed`: a lemma toward the open `scans` leaves, not leaves of `IffGap`, so a component (item 894).
+  { census := "OwedStepSplit", pin := "expectedLeaves", field := "open", goal := .zero, move := .shrinkOnly, component := true,
+    serves := "7.7's `scans` leaves: the cases of `OwedStepFree` (4 fields of `Owed` × 18 scanner arms, 72 in all) with no proof (`owedStepFree_of_open` closes the list)",
+    moves := "prove a leaf at every scan prefix and name its payment in `payment`; item 888 left 28 open, item 895 paid three `here` leaves and item 894 the pending start at a directive, 28 → 24; the 15 `here` leaves left are the walk's, the 9 `start` leaves wait for the exact column (item 897)",
+    basis := "items 885 / 888 / 894" },
   -- Conclusions.
   { census := "ConclusionObligationCensus", pin := "expectedLedgerTally", field := "res", goal := .zero, move := .shrinkOnly,
     serves := "`Or.inr trivial` written in the ledger lemmas' conclusions", moves := "narrow each conclusion to its residue (item 228: price the relay damage first; `res` 123 → 58 was the lane's own direction)", basis := "items 227 / 228" },

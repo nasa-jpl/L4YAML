@@ -2464,6 +2464,41 @@ lemma scanValue_line {s s' : ScannerState} (hpk : s.peek? = some ':')
     (c := ':') (by rw [emit_peek, hppk, hkpk]; exact hpk) (by decide)
   exact ((hsl.trans hadv.1).trans hpl).trans hkl
 
+open L4YAML.Proofs.PendingKeySound in
+/-- **The stamp** (item 896): a block `:` that is no pending `?`'s value records its line
+(`implicitValueLine`); a flow `:` is outside the statement. -/
+lemma scanValue_stamps {s s' : ScannerState} (hpk : s.peek? = some ':')
+    (hok : scanValue s = .ok s') (hs : Sound s) (hnf : s.inFlow = false)
+    (h : (scanValueClearKey s).simpleKey.possible = false → ∀ (i l : Nat),
+      s.pendingKeys[i]? = some (some l) → s.indentColumns[i]?.getD (-1) ≠ (s.col : Int)) :
+    s'.implicitValueLine = some s'.line := by
+  rw [scanValue_line hpk hok]
+  obtain ⟨-, -, -, hck4, hck5, -⟩ := scanValueClearKey_core s
+  have hx : (s.inFlow || ((scanValueClearKey s).explicitKeyLine.isSome &&
+      !(scanValueClearKey s).simpleKey.possible &&
+      (s.inFlow || (s.col : Int) == (scanValueClearKey s).explicitKeyCol))) = false := by
+    rw [hnf, hck4, hck5]
+    cases hp : (scanValueClearKey s).simpleKey.possible with
+    | true => simp
+    | false =>
+      cases hl : s.explicitKeyLine with
+      | none => simp
+      | some l =>
+        have hreg := hs.reg ((inFlow_false_iff s).1 hnf)
+        rw [hl, innermostPendingKey_eq] at hreg
+        obtain ⟨i, -, hi, hc⟩ := innermost_some_mem _ _ l _ hreg.symm
+        have := h hp i l hi
+        rw [hc] at this
+        simpa using fun h' => this h'.symm
+  unfold scanValue at hok
+  simp only [bind, Except.bind] at hok
+  split at hok <;> try contradiction
+  split at hok <;> try contradiction
+  split at hok <;> try contradiction
+  simp only [Except.ok.injEq] at hok; subst hok
+  change (if _ then _ else some s.line) = some s.line
+  simp [hx]
+
 /-! ### The plain walk's column-0 exit is off its entry line -/
 
 lemma collectPlainScalarLoop_sameline_eq (fuel : Nat) :
