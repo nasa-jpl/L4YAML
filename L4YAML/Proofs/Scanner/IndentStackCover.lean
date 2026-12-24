@@ -60,16 +60,18 @@ open L4YAML.Proofs.IndentStackMono
 structure FrameLevel where
   width : Nat
   isSeq : Bool
+  /-- A `?` of this mapping level awaits its `:` (the scanner's `pendingKeys` slot; item 879). -/
+  pend : Bool := false
 deriving DecidableEq, Repr
 
 /-- The scanner's entry, as a frame. -/
-def FrameLevel.ofEntry (e : IndentEntry) : FrameLevel := ⟨e.column.toNat, e.isSequence⟩
+def FrameLevel.ofEntry (e : IndentEntry) : FrameLevel := { width := e.column.toNat, isSeq := e.isSequence }
 
 /-- A mapping level of width `k`. -/
-abbrev FrameLevel.map (k : Nat) : FrameLevel := ⟨k, false⟩
+abbrev FrameLevel.map (k : Nat) : FrameLevel := { width := k, isSeq := false }
 
 /-- A sequence level of width `k`. -/
-abbrev FrameLevel.seq (k : Nat) : FrameLevel := ⟨k, true⟩
+abbrev FrameLevel.seq (k : Nat) : FrameLevel := { width := k, isSeq := true }
 
 @[simp] lemma FrameLevel.width_map (k : Nat) : (FrameLevel.map k).width = k := rfl
 @[simp] lemma FrameLevel.width_seq (k : Nat) : (FrameLevel.seq k).width = k := rfl

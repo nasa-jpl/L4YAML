@@ -297,6 +297,8 @@ def FlowKeyResult (start : SurfPos) (p sc : ScannerState) (ks : List FrameLevel)
       q.currentIndent < (q.col : Int) → (∀ l, q.explicitKeyLine = some l → l = q.line) →
       ((levelsOf sc = ks ∧ q.currentIndent < (p.col : Int)) ∨
        (levelsOf sc = FrameLevel.map p.col :: ks ∧ (p.col : Int) = q.currentIndent)) →
+      -- item 879: the frames stand over the marked levels; the caller rides the pending bits
+      Unpend (FrameLevel.map q.simpleKey.pos.col :: ks) (pendLevels next) →
       (q.simpleKeyAllowed = true ∧ q.simpleKey.pos = q.currentPos) ∨
       (TKeyFramesOn false ks start sc ∧ TFrames0At start sc next ∧
        (scanNextToken sc = .ok (some next) → TFrames0 start next) ∧
@@ -363,7 +365,7 @@ lemma flowKey_of_steps {ks : List FrameLevel} {start : SurfPos}
   obtain ⟨input, slot⟩ := (flowKeyBase_step last pos inv.1 inv.2).2 close
   have eq := (levelsOf_flow_step last pos (walkKept_of_flow_step (bundle_inside inv) last pos)).trans levels
   refine ⟨⟨sameLine closed input slot, ?_⟩, eq, slot⟩
-  intro q v hp hc right explicit place
+  intro q v hp hc right explicit place ride
   obtain ⟨_, _, -, -, nz⟩ := flow_boundary last (by rw [close]; omega)
   have nf : q.inFlow = false := by
     unfold ScannerState.inFlow
@@ -381,7 +383,7 @@ lemma flowKey_of_steps {ks : List FrameLevel} {start : SurfPos}
     suffices frames : TFrames0At start (s (n+2)) v from
       .inr ⟨key, frames, fun ok => frames.back (docFree_back corr ok hp (hc.not_boundary hp)),
         saved, col, openLine, keyLine, lt⟩
-    apply (keyColon_of_keyFramesOn key close bundle.akpi hp hc keyLine (Nat.ne_of_lt lt) ?_).resolve_right
+    apply (keyColon_of_keyFramesOn (L := ks) key close bundle.akpi hp hc keyLine (Nat.ne_of_lt lt) ?_ ride).resolve_right
     · exact fun h => (Nat.ne_of_lt lt) (landing_saved h hp nf (fun hz => absurd hz (nz close)))
     rcases place with ⟨push, gt⟩ | ⟨keep, atcol⟩
     · rw [← push]
