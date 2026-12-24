@@ -4,7 +4,7 @@ import L4YAML.Proofs.Parser.StreamShapeScan
 import Tests.Guards.Proofs.ScanRaised
 import Tests.Guards.Proofs.ScanSitesUnraised
 import Tests.Guards.Proofs.ScanMarker
-import Tests.Guards.Proofs.DirectiveWithoutDocument
+import Tests.Guards.Proofs.DirectiveLine
 import Tests.Guards.Proofs.ParseRaised
 import Tests.Guards.Proofs.DuplicateAnchorUnraised
 import Tests.Guards.Proofs.DuplicateTagDirectiveRefused
@@ -206,6 +206,9 @@ lemma scansAt_15 : ScansAt 15 := fun _ _ hs he hm => ScanMarker.member_15 hm.1 h
 /-- `scans.13` paid (item 905): behind a directive a member's text holds a further directive or its `---`
 (`DirectiveWithoutDocument.member_13`, off `PrologReading.reading_of_prefix`). -/
 lemma scansAt_13 : ScansAt 13 := fun _ _ hs he hm => DirectiveWithoutDocument.member_13 hm.1 hs he
+/-- Item 908: the handle run of a `%TAG` line the grammar reads is the scanner's and has one of `[89]`'s three shapes
+(`DirectiveLine.member_37`, off `DirectiveLine.line_at`). -/
+lemma scansAt_37 : ScansAt 37 := fun _ _ hs he hm => DirectiveLine.member_37 hm.1 hs he
 
 /-- Item 825: a constructor `parseStream` does not return has no case, so its `shape` leaf holds. -/
 lemma shapeAt_of_unraised {k : Nat} (hk : ∀ e : ScanError, ParseRaised.Raised e → e.ctorIdx ≠ k) :
@@ -357,7 +360,7 @@ example : ShapeAtBare 0 ∧ ShapeAt 0 :=
 def leafPayers : List (String × Name) :=
   [("scans.8", ``scansAt_8), ("scans.11", ``scansAt_11), ("scans.13", ``scansAt_13), ("scans.15", ``scansAt_15),
    ("scans.27", ``scansAt_27), ("scans.28", ``scansAt_28),
-   ("scans.29", ``scansAt_29), ("scans.31", ``scansAt_31), ("scans.39", ``scansAt_39), ("scans.43", ``scansAt_43),
+   ("scans.29", ``scansAt_29), ("scans.31", ``scansAt_31), ("scans.37", ``scansAt_37), ("scans.39", ``scansAt_39), ("scans.43", ``scansAt_43),
    ("shape.props", ``shapeProps), ("shape.blocks", ``shapeBlocks),
    ("shape.0", ``shapeAt_0), ("shape.1", ``shapeAt_1), ("shape.2", ``shapeAt_2), ("shape.3", ``shapeAt_3),
    ("shape.4", ``shapeAt_4), ("shape.5", ``shapeAt_5), ("shape.6", ``shapeAt_6), ("shape.7", ``shapeAt_7),
@@ -378,7 +381,7 @@ def leafPayers : List (String × Name) :=
 def leafRefuters : List (String × Name) := []
 
 def expectedLeaves : String :=
-  "leaves=97 paid=54 open=43 refuted=0 scans=10/47 shape=44/49 trace=0/1"
+  "leaves=97 paid=55 open=42 refuted=0 scans=11/47 shape=44/49 trace=0/1"
 
 open Meta in
 run_cmd do

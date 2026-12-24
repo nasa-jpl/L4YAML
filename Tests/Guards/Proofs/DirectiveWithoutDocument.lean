@@ -173,10 +173,10 @@ lemma directive_ne_13 {p : ScannerState} {e : ScanError} (h : scanDirective p = 
     | (cases h; done) | (cases h; cases h13; done)
     | (rename_i hr; cases h; (repeat' split at hr) <;> first | (cases hr; done) | (cases hr; cases h13))
 
-/-- **A string of the language is not refused with `directiveWithoutDocument`** (`scans.13`). -/
-lemma member_13 {i : String} {e : ScanError} (m : ∃ ev, TraceOf i ev) (h : scan i = .error e) : e.ctorIdx ≠ 13 := by
-  intro h13
-  have hw : ¬ Away e := by cases e <;> first | cases h13; done | exact id
+/-- **At a string of the language a site is a directive's line, or a `...` with no directive pending.** -/
+lemma site_line {i : String} {e : ScanError} (m : ∃ ev, TraceOf i ev) (hs : Site i e) :
+    (∃ s p, ScanPrefix i s ∧ scanNextToken_preprocess s = .ok (some (p, '%')) ∧ p.col = 0 ∧ scanDirective p = .error e) ∨
+      ∃ p, p.directivesPresent = false ∧ scanDocumentEnd p = .error e := by
   -- the landing of a state with a directive pending is a `%` at column 0 or a `---` marker
   have land : ∀ {s p : ScannerState} {c : Char}, ScanPrefix i s → scanNextToken_preprocess s = .ok (some (p, c)) →
       s.directivesPresent = true → ∃ r, ScannerSurfCorr p ⟨c :: r, 0⟩ ∧
@@ -195,14 +195,17 @@ lemma member_13 {i : String} {e : ScanError} (m : ∃ ev, TraceOf i ev) (h : sca
   have keep : ∀ {s p : ScannerState} {c : Char}, scanNextToken_preprocess s = .ok (some (p, c)) →
       p.directivesPresent = true → s.directivesPresent = true := fun hpre hd =>
     (L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ hpre).symm.trans hd
-  cases site_of_error h hw with
-  | directive s p _ _ _ hr => exact directive_ne_13 hr h13
+  cases hs with
+  | directive s p path hpre h0 hr => exact .inl ⟨s, p, path, hpre, h0, hr⟩
   | docEnd s p c path hpre hat hr =>
-    obtain ⟨r, hq, hc⟩ := land path hpre (keep hpre (docEnd_pending hr h13))
-    obtain ⟨rest, hch, -⟩ := atDocumentEnd_chars p _ hq hat
-    rcases hc with rfl | ⟨r', hc, -⟩
-    · cases hch
-    · rw [hc] at hch; cases hch
+    cases hd : p.directivesPresent with
+    | false => exact .inr ⟨p, hd, hr⟩
+    | true =>
+      obtain ⟨r, hq, hc⟩ := land path hpre (keep hpre hd)
+      obtain ⟨rest, hch, -⟩ := atDocumentEnd_chars p _ hq hat
+      rcases hc with rfl | ⟨r', hc, -⟩
+      · cases hch
+      · rw [hc] at hch; cases hch
   | content s p c path hpre hst hd =>
     obtain ⟨r, hq, hc⟩ := land path hpre (keep hpre hd)
     have h0 : p.col = 0 := hq.col_eq.symm
@@ -228,5 +231,13 @@ lemma member_13 {i : String} {e : ScanError} (m : ∃ ev, TraceOf i ev) (h : sca
     obtain ⟨sp, hs⟩ := corr_of_prefix path
     have he := end_skip hs (StreamBridge.preprocess_none_of_scan_none hn)
     rcases pending_head m path hd hs with ⟨r, h⟩ | ⟨r, h, -⟩ <;> rw [h] at he <;> cases he
+
+/-- **A string of the language is not refused with `directiveWithoutDocument`** (`scans.13`). -/
+lemma member_13 {i : String} {e : ScanError} (m : ∃ ev, TraceOf i ev) (h : scan i = .error e) : e.ctorIdx ≠ 13 := by
+  intro h13
+  have hw : ¬ Away e := by cases e <;> first | cases h13; done | exact id
+  rcases site_line m (site_of_error h hw) with ⟨_, _, _, _, _, hr⟩ | ⟨p, hd, hr⟩
+  · exact directive_ne_13 hr h13
+  · rw [docEnd_pending hr h13] at hd; cases hd
 
 end L4YAML.Tests.Guards.DirectiveWithoutDocument
