@@ -15,7 +15,6 @@ public import Tests.Guards.Proofs.OwedStatement
 public import Tests.Guards.Proofs.OwedStepSplit
 public import L4YAML.Proofs.Scanner.IndentReplay
 public import L4YAML.Proofs.Scanner.CursorReplay
-||||||| cea2e64f
 public import L4YAML.Proofs.Scanner.AnchorReplay
 public import Tests.Guards.Proofs.ParseStops
 public import L4YAML.Proofs.Serialization.TokenEvents
