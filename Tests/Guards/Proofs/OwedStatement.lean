@@ -411,4 +411,8 @@ def OwedStep : Prop := ∀ i s s', (∃ ev, TraceOf i ev) → SideContentRest i 
 def OwedStop : Prop := ∀ i s e, ScanPrefix i s → Owed i s → scanNextToken s = .error e →
   ∃ name line col, e = .undefinedAlias name line col
 
+/-- `OwedStop` at one constructor, off the cursor field alone: what a leaf `scans.k` asks behind `OwedSeed` and
+`OwedStepFree` when nothing but `here` refuses it (item 895; stated, not proved). -/
+def HereStop (k : Nat) : Prop := ∀ i s e, ScanPrefix i s → Cursor i s → scanNextToken s = .error e → e.ctorIdx ≠ k
+
 end L4YAML.Tests.Guards.OwedStatement

@@ -549,8 +549,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `allowReplay_of_prefix`, `dpReplay_of_prefix` and their walk), 90 declarations, all unreached by a capstone:
 -- population +90 (thm +75, def +13), unreached +90 (thm +75).  Its consumer is `directive_flags_of_prefix` in
 -- `Tests/Guards/Proofs/DirectiveReplayAxioms.lean`, which reaches all 90: D-test-only +90.  The roster stands.
+-- Item 895 (test tree only): `docEnd_boundary` reaches `scanDocumentEnd_result_dp`, `forbidden_of_boundary` reaches
+-- `isBlank_iff` and with it `isBlank_def` and `isWhiteSpace_iff`: B-roster -4 (thm -4), D-test-only +4, A-orphan -1,
+-- cluster-roots -2.
 def expectedDeadCensus : String :=
-  "population=16669 thm=12267 def=2950 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8265 thm=6107 A-campaign=2708 A-orphan=138 C-api=1244 D-test-only=1254 B-roster=3059 thm=2801 cluster-roots=1443"
+  "population=16669 thm=12267 def=2950 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8265 thm=6107 A-campaign=2708 A-orphan=137 C-api=1244 D-test-only=1258 B-roster=3055 thm=2797 cluster-roots=1441"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
