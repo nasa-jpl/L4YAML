@@ -55661,6 +55661,104 @@ end P896
   ("right, behind -", 0, 0, 0), ("down", 0, 0, 0), ("explicit", 88, 88, 0), ("flow", 0, 0, 0)]
 #guard P896.tally ((P879.pop 5).map ("?\n  a: b\n" ++ ·)) == [("key", 1826, 1826, 1826), ("right", 0, 0, 0),
   ("right, behind -", 0, 0, 0), ("down", 4, 4, 4), ("explicit", 118, 118, 0), ("flow", 0, 0, 0)]
+/-! ### Item 901: the `key` side priced on anchored populations
+
+Capstone: `parse_iff_grammar` (the `trace` leaf's open sides).  The statement read is `SideKey`: behind a
+content step that is `KeyOwed`, the key's state.  The scanner refuses an alias no anchor defines, so a
+population with no anchor takes no alias key; these prefixes define one.  Searches, not proofs. -/
+namespace P901
+/-- prefixes that define the anchor `a`: at a mapping level, in a value, behind `-`, behind an explicit `:`, behind `?` -/
+def prefixes : List String := ["&a a: b\n", "&a a:\n  ", "- &a a\n- ", "&a a: b\n?\n: ", "&a a: b\n? "]
+/-- the anchored block population: every prefix before every string of length < `n` -/
+def pop (n : Nat) : List String :=
+  ((List.range n).flatMap (P739.gen ['a', ':', '-', ' ', '\n', '*', '&', '?'])).flatMap fun r => prefixes.map (· ++ r)
+/-- the anchored flow population -/
+def popF (n : Nat) : List String :=
+  ((List.range n).flatMap (P739.gen ['a', ':', '*', '[', ']', ' ', '\n', '&'])).flatMap fun r => prefixes.map (· ++ r)
+/-- the `key` rows of a scan: (the content's first character, how the row reads) -/
+def keyRows (r : String) : List (Char × String) := Id.run do
+  let mut s := scanSeed r
+  let mut out : List (Char × String) := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      let p := P205.prepS s
+      match scanNextToken_preprocess s with
+      | .ok (some (_, c)) =>
+        if s.flowLevel == 0 && t.flowLevel == 0 && P287.contentArmB s c && !t.simpleKeyAllowed then
+          let unowed := P278.clearB s p t c || P285.compactClearB s p t c || (P278.propB s && P281.propClearB s p t c)
+          out := out ++ [(c,
+            if P287.keyColonB t then (if unowed then "`:` next, not owed" else if P287.keyOkB s p t c then "`:` next, saved" else "STOP")
+            else if unowed then "not owed"
+            else s!"owed, {P757.noColonWhy t}")]
+      | _ => pure ()
+      s := t
+    | _ => fuel := 0
+  return out
+/-- the class of a content's first character -/
+def cls (c : Char) : Char :=
+  if c == '&' || c == '!' then '&' else if c == '*' || c == '|' || c == '>' || c == '"' || c == '\'' then c else 'a'
+/-- rows per (accepted, class, reading), sorted -/
+def hist (rs : List String) : List (Bool × Char × String × Nat) :=
+  let rows := rs.flatMap fun r => let ok := P737.parses r; (keyRows r).map fun (c, a) => (ok, cls c, a)
+  let ks := [true, false].flatMap fun ok => ['a', '&', '*', '|', '>', '"', '\''].flatMap fun c =>
+    ["`:` next, not owed", "`:` next, saved", "STOP", "not owed", "owed, no `:` next", "owed, the key saved at the `:`",
+      "owed, no key possible", "owed, a `?` pending on the key's line", "owed, the `:` refused"].map fun a => (ok, c, a)
+  ks.filterMap fun k => let n := (rows.filter (· == k)).length; if n == 0 then none else some (k.1, k.2.1, k.2.2, n)
+/-- the open sides' stops over a population: (accepted, stop, strings) -/
+def stops (rs : List String) : List ((Bool × String) × Nat) :=
+  rs.foldl (fun m r => let ok := P737.parses r
+    (((P757.openSideArms r).filter fun x => (x.splitOn "STOP").length > 1).eraseDups).foldl (fun m a => let k := (ok, a)
+    match m.find? (·.1 == k) with
+    | some _ => m.map fun x => if x.1 == k then (x.1, x.2 + 1) else x
+    | none => m ++ [(k, 1)]) m) []
+/-- (parses, `key` stops) -/
+def row (r : String) : Bool × Nat := (P737.parses r, ((keyRows r).filter (·.2 == "STOP")).length)
+end P901
+-- (parses, `key` stops): empty, an alias with no anchor, the alias key at each prefix's site, its refused twins
+-- (a second `:`, the name eating the `:`, an undefined name, indented, on a value's line, over a break), flow
+#guard ["", "*a", "*a : b", "&a a: b\n*a : c", "&a a: b\n*a :", "&a a:\n  *a : c", "- &a a\n- *a : c", "&a a: b\n?\n: *a : c",
+  "&a a: b\n? *a : c", "&a a: b\n*a :\n :", "&a a: b\n*a : c : d", "&a a: b\n*a: c", "&a a: b\n*b : c", "&a a: b\n*a",
+  "&a a: b\n *a : c", "&a a: *a : c", "&a a: b\n*a\n: c", "&a a: b\n? *a\n: c", "&a [*a : b]", "&a a: b\n[*a]: c",
+  "&a a: b\n&b *a : c", "&a a: b\n*a : *a", "&a a:\n  &b b: c\n  *a : *b"].map P901.row ==
+  [(true, 0), (false, 0), (false, 0), (true, 1), (true, 1), (true, 1), (true, 1), (true, 1), (true, 1), (true, 1),
+   (false, 1), (false, 0), (false, 0), (false, 0), (false, 0), (false, 0), (false, 0), (true, 0), (true, 0), (true, 0),
+   (false, 0), (true, 1), (true, 1)]
+-- 2 × 23,405 strings (12,540 and 6,401 accepted): the six open sides' stops, all at accepted strings; `key` at
+-- the alias key and nowhere else, `aheadRest`, `closeKeyRest`, `contentRest` nowhere
+#guard (P901.pop 5).length == 23405 && ((P901.pop 5).filter P737.parses).length == 12540 &&
+  ((P901.popF 5).filter P737.parses).length == 6401
+#guard P901.stops (P901.pop 5) ==
+  [((true, "colonRest | STOP behind no node"), 8), ((true, "key | STOP"), 5), ((true, "indicatorRest | STOP"), 18)]
+#guard P901.stops (P901.popF 5) == [((true, "colonRest | STOP behind no node"), 6), ((true, "key | STOP"), 5)]
+-- the `key` rows by reading: a `:` of an inherited key next is not owed, but behind an alias; an owed row has
+-- no such `:` (none next, the key saved at it, or the scanner refuses it: refused strings only)
+#guard P901.hist (P901.pop 5) ==
+  [(true, 'a', "`:` next, not owed", 11671), (true, 'a', "not owed", 9712), (true, 'a', "owed, no `:` next", 6860),
+   (true, 'a', "owed, the key saved at the `:`", 176), (true, '&', "`:` next, not owed", 30),
+   (true, '&', "not owed", 14406), (true, '&', "owed, no `:` next", 30), (true, '*', "STOP", 5),
+   (true, '*', "owed, no `:` next", 66), (true, '*', "owed, the key saved at the `:`", 3),
+   (false, 'a', "`:` next, not owed", 9115), (false, 'a', "not owed", 5546), (false, 'a', "owed, no `:` next", 6952),
+   (false, 'a', "owed, the key saved at the `:`", 539), (false, 'a', "owed, the `:` refused", 152),
+   (false, '&', "not owed", 11825), (false, '&', "owed, no `:` next", 90), (false, '*', "owed, no `:` next", 71),
+   (false, '*', "owed, the key saved at the `:`", 2)]
+-- quoted scalars, block scalars and a tab: no row behind `|` or `>` (the key's flag is up behind a block scalar)
+#guard P901.hist ((List.range 6).flatMap (P739.gen ['a', ':', ' ', '\n', '|', '>', '"', '\'', '\t'])) ==
+  [(true, 'a', "`:` next, not owed", 2352), (true, 'a', "not owed", 10624), (true, 'a', "owed, no `:` next", 2650),
+   (true, 'a', "owed, the key saved at the `:`", 2), (true, '"', "`:` next, not owed", 155),
+   (true, '"', "not owed", 920), (true, '"', "owed, no `:` next", 489), (true, '\'', "`:` next, not owed", 156),
+   (true, '\'', "not owed", 940), (true, '\'', "owed, no `:` next", 492), (false, 'a', "`:` next, not owed", 524),
+   (false, 'a', "not owed", 533), (false, 'a', "owed, no `:` next", 10),
+   (false, 'a', "owed, the key saved at the `:`", 5), (false, 'a', "owed, the `:` refused", 240),
+   (false, '"', "`:` next, not owed", 11), (false, '"', "not owed", 287), (false, '"', "owed, no `:` next", 10),
+   (false, '"', "owed, the key saved at the `:`", 2), (false, '"', "owed, the `:` refused", 55),
+   (false, '\'', "`:` next, not owed", 11), (false, '\'', "not owed", 287), (false, '\'', "owed, no `:` next", 10),
+   (false, '\'', "owed, the key saved at the `:`", 2), (false, '\'', "owed, the `:` refused", 55)]
+-- the indicator's stop behind a property on its own line needs no `?`: a plain value's line reads it
+#guard ["a:\n  !\n-", "a:\n  &a\n-"].all fun r =>
+  P737.parses r && (P757.openSideArms r).any (· == "indicatorRest | STOP")
 /-! ### Item 887: `scans.34` (`invalidFlowEntry`) priced
 
 Capstone: `parse_iff_grammar` (`scans.34`).  Rows at the three scanner sites that raise 34, and their
