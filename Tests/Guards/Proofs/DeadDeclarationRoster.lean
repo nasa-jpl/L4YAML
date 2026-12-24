@@ -423,7 +423,6 @@ L4YAML.Proofs.Indexed.ScannerCorrectness.scanIx_positions_ordered thm
 L4YAML.Proofs.Indexed.EmitterScannability.EmitScans.scanNextTokenIx_preprocess_simpleKey_pointwise_inv thm
 L4YAML.Proofs.RegisterWitness.unwindIndents_witness thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanFlowMappingEndIx_explicitKeyLine thm
-L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_definedAnchors thm
 L4YAML.Proofs.EmitterScannability.scanLoop_step thm
 L4YAML.Proofs.CloseStaleExplicitKeyIx.closeStaleExplicitKeyIx_indents thm
 L4YAML.Proofs.ScannerEmitBridge.emitList_stripAnnotationsList thm
