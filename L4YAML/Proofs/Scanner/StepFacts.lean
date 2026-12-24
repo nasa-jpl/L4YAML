@@ -573,5 +573,123 @@ lemma atIndent_of_prefix {i : String} {s : ScannerState} (path : ScanPrefix i s)
   cases path with
   | seed => exact .of_quiet (seed_quiet i).1
   | step q h => exact atIndent_step (L4YAML.Proofs.IndentReplay.scanBundle_of_prefix q) (behind_of_prefix q).2 h
+
+/-! ### (b) The levels across a step -/
+
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+
+/-- The top entry's levels, with their width. -/
+lemma levelsOf_pop_width {s t : ScannerState} (hsz : 1 < s.indents.size) (ht : t.indents = s.indents.pop)
+    (hw : ∀ k, sameIndentSequenceOpen t.tokens k = sameIndentSequenceOpen s.tokens k) :
+    ∃ ks₁, levelsOf s = ks₁ ++ levelsOf t ∧ ∀ l ∈ ks₁, (l.width : Int) = s.currentIndent.toNat := by
+  have hsz' : 1 < s.indents.toList.length := by simpa using hsz
+  have hf : frameOf t.tokens = frameOf s.tokens := by funext e; unfold frameOf; rw [hw]
+  have hci : ∀ e, s.indents.toList.getLast? = some e → s.currentIndent = e.column := fun e he => by
+    unfold ScannerState.currentIndent; rw [← Array.getLast?_toList, he]
+  unfold levelsOf
+  rw [ht, Array.toList_pop, hf]
+  generalize s.indents.toList = l at hsz' hci
+  match l, hsz' with
+  | a :: l', hsz' =>
+    have hne : l' ≠ [] := by rintro rfl; simp at hsz'
+    rw [List.dropLast_cons_of_ne_nil hne]
+    refine ⟨frameOf s.tokens (l'.getLast hne), ?_, fun x hx => ?_⟩
+    · have h1 : (a :: l').drop 1 = l'.dropLast ++ [l'.getLast hne] := by simp [List.dropLast_concat_getLast]
+      rw [h1]; simp
+    · rw [hci (l'.getLast hne) (by cases l' with | nil => exact absurd rfl hne | cons b m => simp [List.getLast?_eq_some_getLast])]
+      rcases frameOf_cases s.tokens (l'.getLast hne) with h | h <;> rw [h] at hx <;> simp at hx <;>
+        rcases hx with rfl | rfl <;> rfl
+
+/-- An unwind to column `k` pops the levels wider than `k`, and the scanner's walk reads the same. -/
+lemma levelsOf_unwindLoop_cut (k : Nat) : ∀ (fuel : Nat) (s : ScannerState),
+    (∃ ks₁, levelsOf s = ks₁ ++ levelsOf (unwindIndentsLoop s k fuel) ∧ ∀ l ∈ ks₁, k < l.width) ∧
+      ∀ j, sameIndentSequenceOpen (unwindIndentsLoop s k fuel).tokens j = sameIndentSequenceOpen s.tokens j := by
+  intro fuel
+  induction fuel with
+  | zero => intro s; exact ⟨⟨[], by simp [unwindIndentsLoop], nofun⟩, fun _ => by simp [unwindIndentsLoop]⟩
+  | succ fuel ih =>
+    intro s
+    unfold unwindIndentsLoop
+    split
+    · rename_i hguard
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hguard
+      have step : ∀ t : ScannerState, t.indents = s.indents.pop →
+          (∀ j, sameIndentSequenceOpen t.tokens j = sameIndentSequenceOpen s.tokens j) →
+          (∃ ks₁, levelsOf s = ks₁ ++ levelsOf (unwindIndentsLoop t k fuel) ∧ ∀ l ∈ ks₁, k < l.width) ∧
+            ∀ j, sameIndentSequenceOpen (unwindIndentsLoop t k fuel).tokens j =
+              sameIndentSequenceOpen s.tokens j := fun t ht hw => by
+        obtain ⟨e, he, hwd⟩ := levelsOf_pop_width hguard.2 ht hw
+        obtain ⟨⟨ks₁, h, hk⟩, hw'⟩ := ih t
+        refine ⟨⟨e ++ ks₁, he.trans (by rw [List.append_assoc, ← h]), fun l hl => ?_⟩, fun j => (hw' j).trans (hw j)⟩
+        rcases List.mem_append.1 hl with hl | hl
+        · have := hwd l hl; omega
+        · exact hk l hl
+      exact step _ (by
+        show (s.emit .blockEnd).indents.pop = _
+        rw [L4YAML.Proofs.PreprocessIndentStable.emit_indents]) (fun j => by
+        show sameIndentSequenceOpen (s.emit .blockEnd).tokens j = _
+        simp only [ScannerState.emit]
+        rw [walk_push]; simp)
+    · exact ⟨⟨[], by simp, nofun⟩, fun _ => rfl⟩
+
+lemma cutLevels_append {k : Nat} {a b : List FrameLevel} (ha : ∀ l ∈ a, k < l.width) (hb : ∀ l ∈ b, l.width ≤ k) :
+    cutLevels k (a ++ b) = b := by
+  unfold cutLevels
+  induction a with
+  | nil =>
+    cases b with
+    | nil => rfl
+    | cons x b => simp [Nat.not_lt.2 (hb x (by simp))]
+  | cons x a ih =>
+    simp only [List.cons_append, List.dropWhile_cons, ha x (by simp), decide_true, ↓reduceIte]
+    exact ih fun l hl => ha l (by simp [hl])
+
+/-- **(b) The levels across preprocessing**, from the floor and the indentation stack's shape. -/
+lemma levelsPre_step {s p : ScannerState} {c : Char} (hS : ScanBundle s)
+    (hpre : scanNextToken_preprocess s = .ok (some (p, c))) : LevelsPre s p := by
+  unfold LevelsPre
+  have hwalk : ∀ k, sameIndentSequenceOpen p.tokens k = sameIndentSequenceOpen s.tokens k := fun k =>
+    L4YAML.Proofs.StreamAccum.ValueTail.preprocess_walk hpre
+  split
+  · rename_i hfl
+    have hnf : p.inFlow = false := by
+      simp [ScannerState.inFlow, L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel s p c hpre, hfl]
+    have hle : ∀ l ∈ levelsOf p, l.width ≤ p.col := fun l hl => by
+      have h1 := levelsOf_width_le (L4YAML.Proofs.IndentStackBase.preprocess_base hpre hS.base)
+        (L4YAML.Proofs.IndentStackMono.preprocess_mono hpre hS.mono) hl
+      have h2 := L4YAML.Proofs.ColFloor.preprocessFloor hS.cf hS.base p c hpre hnf
+      omega
+    obtain ⟨u, w, hsk, hsave, hcases⟩ := L4YAML.Proofs.EntryBoundaryLayout.preprocess_save_elim hpre
+    have hwi : w.indents = s.indents := L4YAML.Proofs.PreprocessIndentStable.skipToContent_preserves_indents s w hsk
+    have hwt : w.tokens = s.tokens := L4YAML.Proofs.ScannerCorrectness.skipToContent_preserves_tokens _ _ hsk
+    have h2 : levelsOf s = levelsOf w := (levelsOf_congr hwi fun k => by rw [hwt]).symm
+    have hpu : p.indents = u.indents := by
+      rw [hsave, L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_indents,
+        L4YAML.Proofs.PreprocessIndentStable.saveSimpleKey_preserves_indents]
+    have hpc : p.col = u.col := by
+      rw [hsave, L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_col,
+        L4YAML.Proofs.PreprocessIndentStable.saveSimpleKey_col]
+    obtain ⟨⟨ks₁, hks, hgt⟩, hwu⟩ : (∃ ks₁, levelsOf w = ks₁ ++ levelsOf u ∧ ∀ l ∈ ks₁, p.col < l.width) ∧
+        ∀ k, sameIndentSequenceOpen u.tokens k = sameIndentSequenceOpen w.tokens k := by
+      rcases hcases with rfl | rfl
+      · exact ⟨⟨[], rfl, nofun⟩, fun _ => rfl⟩
+      · have hc : p.col = w.col := hpc.trans (L4YAML.Proofs.ColFloor.unwindIndents_col w _)
+        rw [hc]; exact levelsOf_unwindLoop_cut w.col _ w
+    have h1 : levelsOf p = levelsOf u := levelsOf_congr hpu fun k => by rw [hwalk k, hwu k, hwt]
+    rw [h2, hks, ← h1]
+    exact (cutLevels_append hgt hle).symm
+  · rename_i hfl
+    exact levelsOf_congr (L4YAML.Proofs.FlowIndentStable.preprocess_indents_of_inFlow
+      (by simp [ScannerState.inFlow]; omega) hpre) hwalk
+
+/-- **(b) The levels across a content step**: cut to the levels no wider than the token's column outside
+flow, kept inside. -/
+lemma levels_content_of_prefix {i : String} {s p s' : ScannerState} {c : Char} (path : ScanPrefix i s)
+    (hpre : scanNextToken_preprocess s = .ok (some (p, c)))
+    (hc : scanNextToken_dispatchContent (adOf p) c = .ok s') :
+    levelsOf s' = if s.flowLevel = 0 then cutLevels p.col (levelsOf s) else levelsOf s :=
+  (levelsOf_dispatchContent hc).trans
+    ((levelsOf_congr (by unfold adOf; split <;> rfl) fun _ => by unfold adOf; split <;> rfl).trans
+      (levelsPre_step (L4YAML.Proofs.IndentReplay.scanBundle_of_prefix path) hpre))
 end L4YAML.Proofs.StepFacts
 end Blanket
