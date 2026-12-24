@@ -947,7 +947,8 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
 -- dump of both builds): 474 `….match_N.congr_eq_K`, 55 `eq_def`, 3 matcher `eq_N`.  The four selections held.
 -- item 879: theorems 7627 → 7645 — the lemmas added to `Proofs/Scanner/PendingKeySound.lean` (17 hand-written,
 -- the pending marks across each scanner step); which the other one is was not read off a dump.
-def expectedNoopTally : String := "theorems=7645 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+-- item 890: theorems 7645 → 7649 — the four lemmas added to `StructureProduction.lean`.
+def expectedNoopTally : String := "theorems=7649 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
 -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
 -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
 -- grew and the predicate gained its tools.  What is new in kind: `AG` carries
