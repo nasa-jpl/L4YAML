@@ -8,14 +8,17 @@ public import L4YAML.Proofs.Scanner.DirectiveReplay
 public import L4YAML.Proofs.Coupling.ScannerCoupling
 
 /-!
-# Three bridges between the cursor's reading of a state and the scanner's (item 909)
+# Four bridges between the cursor's reading of a state and the scanner's (item 909)
 
-Item 906 left three readings swept and not proved.  Along `ScanPrefix`:
+Item 906 left three readings swept and not proved; the restated `cursor_alias` needs a fourth.  Along
+`ScanPrefix`:
 
 * `topWidth_eq`: the top level's width is `currentIndent`;
 * `park_last`: a state with no property in front that is parked behind `:`, `-` or `?` has that token last;
 * `surf_preprocess`: the state a step preprocesses to at a `*` stands where the separations in front of the
-  cursor end, so `alias_levels` and `alias_key_saved` speak of `(skipSep (surf i s)).col`.
+  cursor end, so `alias_levels` and `alias_key_saved` speak of `(skipSep (surf i s)).col`;
+* `doc_levels`: no level is open at a state with no property in front that is parked at the stream's start,
+  a `---`, a `...` or a directive (`cursor_alias`'s `hD`), off `levels_at_doc` on the token array.
 -/
 
 @[expose] public section
@@ -28,7 +31,7 @@ open L4YAML.Tests.Guards.PositionalStepFacts (PT)
 open L4YAML.Proofs StepFacts
 open L4YAML.Proofs.IndentStackCover (FrameLevel)
 open L4YAML.Proofs.DirectiveReplay (allowRun allowStep dpRun dpStep)
-open L4YAML.Proofs.DirectiveRuns (vals toks)
+open L4YAML.Proofs.DirectiveRuns (vals toks isDirTok)
 open L4YAML.Proofs.CouplingBridge
 open L4YAML.Proofs.ScannerCoupling
 open L4YAML.Proofs.Serialization.TraceOf
@@ -241,4 +244,125 @@ lemma surf_preprocess {i : String} {s p : ScannerState} (path : ScanPrefix i s)
   · rw [hn] at hpk; cases hpk
   · rw [hh] at hpk; cases hpk
 
+/-- The last token that is no placeholder and no directive is the stream's start or a document marker. -/
+def docTop (L : List YamlToken) : Bool :=
+  match (L.reverse.dropWhile fun t => t == .placeholder || isDirTok (some t)).head? with
+  | some .streamStart | some .documentStart | some .documentEnd => true
+  | _ => false
+
+lemma docTop_snoc (L : List YamlToken) (t : YamlToken) : docTop (L ++ [t]) =
+    if (t == .placeholder || isDirTok (some t)) = true then docTop L
+    else (t == .streamStart || t == .documentStart || t == .documentEnd) := by
+  unfold docTop
+  rw [List.reverse_append, List.reverse_singleton, List.singleton_append, List.dropWhile_cons]
+  by_cases hc : (t == .placeholder || isDirTok (some t)) = true
+  · simp [hc]
+  · simp only [hc]; cases t <;> rfl
+
+lemma docTop_last {L : List YamlToken} {t : YamlToken} (h : docTop (L ++ [t]) = true)
+    (ht : (t == .placeholder || isDirTok (some t) || t == .streamStart || t == .documentStart ||
+      t == .documentEnd) = false) : False := by
+  rw [docTop_snoc] at h; cases t <;> simp_all [isDirTok]
+
+lemma docTop_app {L E : List YamlToken} (hE : ∀ t ∈ E, t = .blockEnd) (h : docTop (L ++ E) = true) : E = [] := by
+  rcases List.eq_nil_or_concat E with rfl | ⟨E', e, rfl⟩
+  · rfl
+  · obtain rfl := hE e (by simp)
+    rw [List.concat_eq_append, ← List.append_assoc] at h; exact (docTop_last h rfl).elim
+
+/-- **The fourth bridge, on the stack**: no level is open where the last token that is no placeholder and no
+directive is the stream's start or a document marker. -/
+lemma levels_at_doc {i : String} {s : ScannerState} (path : ScanPrefix i s) (h : docTop (vals s) = true) :
+    levelsOf s = [] := by
+  induction path with
+  | seed =>
+    rw [L4YAML.Proofs.Serialization.TraceOf.StreamBridge.levelsOf_eq_nil_iff]
+    unfold L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scanSeed; split <;> simp [L4YAML.Proofs.DirectiveRuns.consumeBOM_indents, ScannerState.mk']
+  | @step s t q hs ih =>
+    have hB := L4YAML.Proofs.IndentReplay.scanBundle_of_prefix q
+    obtain ⟨p, c, hpre, hk⟩ := L4YAML.Proofs.Serialization.TraceOf.StreamBridge.step_kind hs
+    have last : ∀ {l : List YamlToken} {v : YamlToken}, vals t = l ++ [v] → (v == .placeholder ||
+        isDirTok (some v) || v == .streamStart || v == .documentStart || v == .documentEnd) = false → False :=
+      fun hl hv => docTop_last (hl ▸ h) hv
+    rcases hk with ⟨-, -, -, hd⟩ | hm | ⟨-, hf⟩ | ⟨-, -, hb⟩ | ⟨-, -, -, -, hc⟩
+    · have hp : docTop (vals p) = true := by
+        rcases (L4YAML.Proofs.DirectiveRuns.scanDirective_fields p t hd).1 with h1 | ⟨d, h1, hd'⟩
+        · rwa [h1] at h
+        · rw [h1, docTop_snoc] at h; cases d <;> simp_all [isDirTok]
+      obtain ⟨E, P, he, hE, hP⟩ := L4YAML.Proofs.PropsAdjacent.preprocess_preExt hpre
+      have hs' : docTop (vals s ++ E) = true := by
+        rcases hP with rfl | rfl
+        · simpa [he] using hp
+        · rw [he, show vals s ++ E ++ [YamlToken.placeholder, .placeholder] =
+            (vals s ++ E ++ [.placeholder]) ++ [.placeholder] by simp, docTop_snoc, docTop_snoc] at hp
+          simpa using hp
+      obtain rfl := docTop_app hE hs'
+      have h0 := L4YAML.Proofs.Serialization.TraceOf.StreamBridge.levelsOf_eq_nil_iff.1 (ih (by simpa using hs'))
+      rw [L4YAML.Proofs.Serialization.TraceOf.StreamBridge.levelsOf_eq_nil_iff,
+        L4YAML.Proofs.IndentStackBase.scanDirective_preserves_indents hd,
+        L4YAML.Proofs.StreamAccum.preprocess_indents_of_size_le_one (by
+          have := congrArg List.length h0; simp at this; omega) hpre]
+      exact h0
+    · exact L4YAML.Proofs.Serialization.TraceOf.StreamBridge.levelsOf_marker hm
+        (L4YAML.Proofs.IndentStackBase.preprocess_base hpre hB.base)
+        (L4YAML.Proofs.IndentStackMono.preprocess_mono hpre hB.mono)
+    · exfalso
+      rcases OwedStepSplit.flow_elim hf with h1 | h1 | h1 | h1 | h1
+      · obtain ⟨l, hl⟩ := arm_last (a := .seqStart) (c := c) h1 rfl; exact last hl rfl
+      · exact last (h1 ▸ L4YAML.Proofs.DirectiveRuns.scanFlowSequenceEnd_vals _) rfl
+      · obtain ⟨l, hl⟩ := arm_last (a := .mapStart) (c := c) h1 rfl; exact last hl rfl
+      · exact last (h1 ▸ L4YAML.Proofs.DirectiveRuns.scanFlowMappingEnd_vals _) rfl
+      · obtain ⟨l, hl⟩ := arm_last (a := .flowEntry) (c := c) h1 rfl; exact last hl rfl
+    · exfalso
+      rcases L4YAML.Proofs.PropsAdjacent.dispatchBlock_elim hb with h1 | h1 | h1
+      · obtain ⟨l, hl⟩ := arm_last (a := .blockEntry) h1 rfl; exact last hl rfl
+      · obtain ⟨l, hl⟩ := arm_last (a := .key) h1 rfl; exact last hl rfl
+      · obtain ⟨l, hl⟩ := arm_last (a := .value) h1 rfl; exact last hl rfl
+    · exfalso
+      obtain ⟨v, hv, hn⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tokens_push_node hc
+      exact last (v := v) (by rw [vals, hn, toks, Array.toList_push, List.map_append, List.map_singleton])
+        (by cases v <;> simp_all [YamlToken.isNodeBody, YamlToken.isNodeProperty, isDirTok])
+
+lemma head_real (L : List PT) : ((L.filter (·.val != .placeholder)).dropWhile (isDirective ·.val)).head? =
+    (L.dropWhile fun t => t.val == .placeholder || isDirective t.val).head? := by
+  induction L with
+  | nil => rfl
+  | cons x L ih =>
+    by_cases h1 : x.val = .placeholder
+    · simp [h1, ih]
+    · by_cases h2 : isDirective x.val = true
+      · simpa [h1, h2] using ih
+      · simp [h1, h2]
+
+/-- **The fourth bridge**: no level is open at a state with no property in front that is parked at the stream's
+start, a `---`, a `...` or a directive. -/
+lemma doc_levels {i : String} {s : ScannerState} (path : ScanPrefix i s) (hp : (propsOf s).isEmpty = true)
+    (hk : parkOf s = .streamStart ∨ parkOf s = .documentStart ∨ parkOf s = .documentEnd ∨ parkOf s = .directive) :
+    levelsOf s = [] := by
+  refine levels_at_doc path ?_
+  have hd : ∀ t : YamlToken, isDirTok (some t) = isDirective t := fun t => by cases t <;> rfl
+  have hb : (s.tokens.toList.reverse.dropWhile fun t => t.val.isNodeProperty) = s.tokens.toList.reverse := by
+    rcases hl : s.tokens.toList.reverse with _ | ⟨x, r⟩
+    · rfl
+    · by_cases hx : x.val.isNodeProperty = true
+      · simp [propsOf, hl, hx] at hp
+      · simp [hx]
+  have key : docTop (vals s) = match ((s.tokens.toList.reverse.dropWhile fun t => t.val == .placeholder || isDirective t.val).head?.map (·.val)) with
+      | some .streamStart | some .documentStart | some .documentEnd => true
+      | _ => false := by
+    simp only [docTop, vals, toks, ← List.map_reverse, List.dropWhile_map, List.head?_map, hd]; rfl
+  rw [key, ← head_real]
+  unfold parkOf at hk
+  simp only [hp, Bool.not_true, Bool.and_false, Bool.or_false, hb] at hk
+  generalize s.tokens.toList.reverse.filter (fun x => x.val != YamlToken.placeholder) = R at hk ⊢
+  rcases R with _ | ⟨x, R'⟩
+  · simp at hk
+  · by_cases hx : isDirective x.val = true
+    · simp only [List.head?_cons, Option.map_some, Option.getD_some, hx, ↓reduceIte] at hk
+      generalize (((x :: R').dropWhile fun x => isDirective x.val).head?.map fun x => x.val) = X at hk ⊢
+      rcases X with _ | v
+      · simp at hk
+      · cases v <;> simp_all <;> (try (split at hk <;> simp_all)) <;> (try (split at hk <;> simp_all))
+    · simp only [List.dropWhile_cons, hx, List.head?_cons, Option.map_some, Option.getD_some] at hk ⊢
+      cases hv : x.val <;> simp_all <;> (try (split at hk <;> simp_all)) <;> (try (split at hk <;> simp_all))
 end L4YAML.Tests.Guards.OwedStepFacts
