@@ -68675,6 +68675,40 @@ Row A raises every site: 222, 302, 180, 48 (constructors 4, 5, 6, 3), 235 and 21
 
 **NEXT — the first-character inversion, PRICED once in general form** before any further site: for a landing of the preprocess on an indicator (a quote, `&`, `!`, `*`, `|`, `>`, `[`, `{`) or on a plain scalar's first character, what `Owed.here`'s `Head`, `Tails` and `Rest` read from the landing, by park and by flow depth; rows for the statement over that indicator table, the lemmas on the tree it can stand on (`flowNode_head`, `key_head`, `content_head`, `chain_head`), a line count per park.  `QuoteReading` is its instance at the two quotes.  Report before proof.
 
+### Item 914 (2026-12-24)
+
+**What is left of `SideContentRest` PRICED, no proof: every stop left is one class, a content step right of the level behind a property the scanner reads as dangling (`OpenFinished` by `StayProp`; `a: b⏎&x !t c: d`, `a: !⏎&x a: b`), at accepted and refused inputs.  Excluding it from `ContentOwed` breaks one declaration and leaves no stop in 43,329 strings.  Tests only; `TraceSidesCensus` 25 / 19 / 6 unmoved.**
+
+**The mandate.**  Item 912's NEXT, quoted: "what is left of `SideContentRest`, PRICED only.  Its residue right of the level, item 874's second family (`a: b⏎&x !t c: d`) and any other stop: accepted stops against refusals by class on populations with `&`, `!`, `*` together, dedents and tabs; what the fold has at each; a flip; the lines to a premise-free payer `sideContentRest`.  Report before proof."
+
+**Predictions.**  One, item 912's own: right of the level the residue stands and item 874's second family is an accepted stop.  No count was predicted before the instrument ran.
+
+**The populations** (rows `P914`, `Tests/AdversarialInstantiation/ContentRestPrice.lean`; searches).  `pop 3`, 21,109 strings: the alphabet `a : & ! * space ⏎ ⇥ - ?` up to length 3 behind 19 prefixes (dedents, tabs, `a: b⏎&x `, `a: b⏎&x !t `, `- a: !`).  `pop2 3`, 22,220 strings: the same alphabet behind 20 prefixes around a property at an open level's column (`a: b⏎&x `, `a: !⏎&x `, `a: &y⏎&x `, `a:⏎  b: c⏎  &x `, `a: b⏎&x⇥`, `--- a: b⏎&x `).
+
+**The reading.**  A stop is a content step at depth 0 behind no node that `P287.contentClearB` does not clear, classed by the conjunct of the decider that fails.  Every stop is right of the level and fails `finished` (some `run-full` beside it); none at or left of the level, at a boundary, behind a tab, at an alias.
+
+| population | class | parsed | scan refused |
+|---|---|---|---|
+| `pop 3` | `right: finished` | 88 (`a: b⏎&x !t :`) | 1,155 (`a: b⏎&x !t `) |
+| `pop2 3` | `right: finished` | 214 | 3,574 |
+| `pop2 3` | `right: finished run-full` | 4 (`a: !⏎&x ! :`) | 260 (`a: !⏎&x !`) |
+
+By content in `pop2 3`: a `!` behind `&x` at the level's column (106 parsed, 2,589 refused), a `&` behind `!t` (273 refused), a body behind a run that dangles by `runLineCrossDanglingPos?` or `crossedPropsExcessPos?` and not by its start column (108 parsed, `a: !⏎&x a:`, `a: &y⏎&x a:`; 712 refused), a `!` behind such a run (4 parsed, 260 refused).  `StayBody` reads the start arm only, which is why `a: b⏎&x a:` clears and `a: !⏎&x a:` stops.  Item 874's second family is the whole residue with these two twins.
+
+**The fact by its own text.**  At every content step right of the level with `PropLast sc` and `danglingNodePos? sc ≠ none` (12,709 steps of both populations) `danglingNodePos? s' ≠ none`.  The arm that gives the node, before and behind: start to start 11,625 (body, `!`, `&`), cross to cross and excess to excess at a body (820), cross to start and excess to start at a `!` (264).
+
+**What the fold has.**  `content_of_frames0` returns `OpenFinished` there, the frames with `FinishedLast sc` by `StayProp`; `contentPark_of_dangling` is the construction that spends it with a dangling node behind the step, as `StayBody` and `PropDup` do.  What is missing is that node: for a property pushed behind a dangling run, and for a body pushed behind a run that dangles by the cross or the excess arm (`danglingPark_of_dispatch_stayRun` is the start arm's).
+
+**The flip** (`lake exe scripts-flip scripts/flips/item914_content_rest.json`, revision 88764ed3, source hash restored, the library rebuilt exit 0): `ContentOwed`'s right disjunct gains `¬ (StayProp sc ∧ c ≠ '*' ∧ sc.allowDirectives = false)`.  errors=1, decls=1: `contentOwed_of_frames0`, the arm to supply.  One build of `L4YAML`; the guard modules behind it unmeasured.  Under the flipped text, decided test-side (`P914.left`), no stop is left in the 43,329 strings.
+
+**The price.**  (a) The producer: the dangling node behind a push behind `StayProp`, three arms, and the arm of `contentOwed_of_frames0`; 90–160 library lines, an estimate and no build; the restart of the run at a `!` (cross or excess to start) is unread in the scanner.  (b) A premise-free `sideContentRest`: behind (a) what `ContentOwed` keeps at `¬ NodeLast sc` is refusals, priced by no flip: R1, `StayProp` with an alias or the directive flag up; R2, `OpenUnderRun`; R3, a property behind a run that does not dangle (alias, third property, `PropUnderRun`); R4, at or left of the level (flag up, `¬ RealPrev ∧ ¬ CrossedProp`, no level at the column).  350–700 library lines at low confidence; a skeleton build prices it.
+
+**What is not shown.**  Length 3 behind fixed prefixes; no flow context, no `|` or `>`, no quoted scalar, no CR.  "No stop is left" is of the decider on these strings.
+
+**Gates.**  On the base `3f2c2432` (item 915), merged; the row `(914, …)` of `declaredGaps` dropped.  `lake build` exit 0, 2961 jobs (2958 on the base: the new module), 116 lines beginning `warning`.  Pins moved: none; the library is untouched (the flip restored its file, hash checked).  `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..915, 13 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard`, `check-scripts-lean`, `check-hygiene`, `run-all-tests`, `check-build-closure`, `dead-census -- --check` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347/358.  25 / 19 / 6 unmoved.
+
+**NEXT — item 917: the producer.**  `ContentOwed`'s right disjunct narrowed as in the flip, the dangling node behind `StayProp` proved for a body and a property push, rows by each lemma's own text first (the restart at a `!` among them), the rows widened to flow-adjacent, quoted and `|`/`>` bodies behind the run; no side's text, 25 / 19 / 6 unmoved, stop at 300 library lines.  Then item 918: a skeleton build of `sideContentRest` pricing R1–R4.  915 and 916 are the scanner lane's.
+
 ### Item 915 (2026-12-24)
 
 **`ColonAtIndent` along `ScanPrefix`, PRICED: the missing invariant is stated (`KeySlot`) and tested, about 390 lines (band 290 to 535, an estimate); five of the six other content `here` arms need it, the block scalar's does not.  Nothing proved, nothing paid, no pin moved, no `leafPayers` entry.**  `ColonAtIndent` holds at 2,233,034 scan states and `KeySlot` at 2,232,844, no failure.  No library edit, no statement changed: one new test module (`Tests/AdversarialInstantiation/KeySlot.lean`), the `P915` rows, this log.
@@ -68904,3 +68938,61 @@ Of the 17,727, none is measured as remaining work: the two measured rates (145 a
 **Gates.**  On the base `3f2c2432` (item 915), merged; gap 914 is the base's declaration, none added.  `lake build` exit 0, 2960 jobs (2958 on the base: the new module), 116 lines beginning `warning`, none in `FirstCharReading.lean`.  Pins moved: none (`census-dashboard -- --diff`: directed 0, population 0); `IffGapCensus.expectedLeaves` stays 57 of 97 paid and `OwedStepSplit.expectedLeaves` 48 paid / 24 open, read off this build.  `IffGapCensus.lean` gains one import line so that the build reaches `FirstCharReading`; the module imports `QuotedSites` alone (a first build with `OwedStepSplit` imported moved `ExplicitRoutePrice.expectedUse`, a population count of names; the import was not needed and is gone).  `adversarialinstantiation` 65942 / 65942 (65936 on the base, the six `P916` rows; 65919 / 65919 on the first rows commit, on `1e96571e`, with three); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358; `run-all-tests` exit 0; `check-theorem-keyword`, `check-import-closure` (306 library modules), `check-build-closure` (1163 tracked files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (892 entries, 14 gaps), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene`, `dead-census -- --check` green.  Axioms of `FirstRead`, `table`, `TagExtent` and `extents` (`#print axioms`): `propext`, `Classical.choice`, `Quot.sound`; the module holds definitions and one `example`, no lemma.  Each of the 24 lemma names of the price's table resolved by `#check` on `09d2c23d`; the four of item 913's NEXT were found by search and not re-checked.  Added lines: 89 in the module, 1 import, 100 of rows counted and 32 of directed, extent and item 910 rows not counted, under the stop line of 500; this entry apart.
 
 **NEXT — the inversion's shared block walk, PROVED for the six content rows** (`dq`, `sq`, `alias`, `seq`, `map`, `plain`) outside flow with no property in front, in the factored form: the assembly from `Owed.here` to `Land` or `TailKey` at the landing over `park_land`, `tails_land` and `rest_land` (60 lines predicted), then the five readers (150), so that 145 a site and 30 a reader get a second reading before the flow walk and the two families `CP` excludes are spent.  Beside it, PRICED with rows: the landings off the table (`-`, `?`, `]`, `}`, `,`, `%`, a marker, the end of input), stated over the same `Row`.
+
+### Item 917 (2026-12-24)
+
+**The content step behind a dangling property PAID in the fold (`dangling_of_push_onProp`): `ContentOwed`'s right disjunct loses the landing behind `PropOpen` with the directive flag down; `a: b⏎&x !t c: d` and `a: !⏎&x a:` clear.  A producer: no side paid, 25 / 19 / 6 unmoved.**
+
+**The mandate.**  Item 914's NEXT: "item 917: the producer.  `ContentOwed`'s right disjunct narrowed as in the flip, the dangling node behind `StayProp` proved for a body and a property push, rows by each lemma's own text first (the restart at a `!` among them), the rows widened to flow-adjacent, quoted and `|`/`>` bodies behind the run; no side's text, 25 / 19 / 6 unmoved, stop at 300 library lines."  The log's last NEXT is item 915's, the scanner lane's; this item does not answer it.
+
+**One deviation from the flip's text.**  Item 914's flip excluded `StayProp sc ∧ c ≠ '*' ∧ sc.allowDirectives = false`.  The exclusion written is `PropOpen s_prep ∧ sc.allowDirectives = false`: `PropOpen` (item 810) is the existing definition over the preprocessed state, it is what the producer's proof reads, and it asks less (no `needIndentCheck`, no `c ≠ '*'`), so `ContentOwed` is narrower than under the flip's text.  `PropOpen` is moved above `ContentOwed`, its text unchanged.  The difference is measured, not assumed equal: see row W.
+
+**Predictions**, written before the rows ran.  P1 the lemma's text holds at every step of the populations.  P2 the arm of `danglingNodePos?` behind the step is the landing's arm except at a pushed `!` or `&`, where the run restarts and the start column gives it.  P3 no step of the class is at an alias.  P4 the library cost is inside item 914's 90–160.  P5 every stop pin that moves is a stop of this class clearing.
+
+**The rows, by the lemma's own text** (`P917`, module `Tests/AdversarialInstantiation/ContentStayProp.lean`, committed before the proof).  Population: 16 prefixes (the run behind a block entry, a flow collection `a: [b]⏎&x `, a quoted scalar, a `|` body, a flow key `[a]: b⏎&x `, a sequence, a `?`) times every string of length ≤ 3 over `a : & ! * ␠ ⏎ " ' | > [ ] { ,`, 57,856 strings, with item 914's two populations beside it.  A row is a content step at depth 0, right of the level, whose landing satisfies `PropOpen`; it records the content's kind, the arm of `danglingNodePos?` at the landing, the arm behind the step, and the directive flag.
+
+| row | reading |
+|---|---|
+| A | every step, all three populations: the arm behind the step is not `none`, the flag is down |
+| B | steps in `pop 3`: 674 at parsed strings, 16,824 at refused ones |
+| C | no step at an alias |
+| D | the restart: `a: !⏎&x !t :` cross → start; `a: &y⏎&x ! :` excess → start; `a: &y⏎  &x ! :` excess → excess; `a: !⏎&x "":` cross → cross; `a: &y⏎&x \|` excess → excess |
+| W | steps where `PropOpen s_prep` holds and the flip's `StayProp sc ∧ c ≠ '*'` does not: 0 in the three populations and in five targeted strings (`a: b⏎&x *y`, `a: b⏎&x⏎  c` among them) |
+
+Row W says the wider form is **not exercised** by these strings: the two forms select the same steps here, and nothing is shown about a state outside them.
+
+**The proof.**  `dangling_of_push_onProp`: behind a push of a node body or a property onto a state whose last real token is a property and whose `danglingNodePos?` is not `none`, with the indentation stack unchanged and both states out of flow, `danglingNodePos?` is not `none`.  Over scanner-state fields only (`tokens`, `indents`, `inFlow`).  The landing's node is one of three arms: a level at the run's start column, `crossedPropsExcessPos?`, `runLineCrossDanglingPos?`.  The crossing rides either push (`runLineCrossPos?_push_body_onProp`, `_push_prop_onProp`); the run's start is read by `trailingNodeRun?_push_body_onProp` / `_push_prop_onProp`; a third property is the block's excess (`crossedPropsExcessPos?_push_prop_three`, `_push_prop_mono`).  `contentOwed_of_frames0` gains the arm: at `PropOpen s_prep` with the flag down it returns `contentPark_of_dangling` on the lemma, as `StayBody` and `PropDup` do.
+
+**Statements.**  Changed: `ContentOwed` (one conjunct in the right disjunct; its docstring says so).  Unchanged, by `git diff` against the base: `SideContentRest`, `sideContentNode`, every other side, `TraceSidesCensus` (25 / 19 / 6).  `SideContentRest` is stated over `ContentOwed`, so it asks less than before and is still open.
+
+**Stop pins that moved**, each a stop of this class clearing:
+
+| pin | before | after |
+|---|---|---|
+| `P874` (`ContentRest.lean`), `a: b⏎&x !t c: d` | owed 1 | 0; the sweep behind its prefixes all zero |
+| `P874.not_sides_propRun` | proved from the stop | removed: its premise is false now |
+| `FoldStep`, `!⏎! a` | `content: behind a finished node` | no stop |
+| `P723`, `P737` (`&a⏎&b c: d`, `!⏎! a: b`), `openSideStopsBehind "a: b⏎"` | content stop | clear |
+| `P914` (`ContentRestPrice.lean`) | right-of-level stops in 43,329 strings | none left |
+
+`P287.contentClearB` gains the conjunct and `contentClear_sound` proves it; `FrameSource`'s `BlockProducer` instance supplies the new refutation.  `a: !⏎! :`, `a:⏎  b: !⏎c: d` stay clear (items 911, 912).
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| P1 | HELD | row A |
+| P2 | HELD | row D; the excess arm also survives a pushed `!` when the run is right of every level |
+| P3 | HELD | row C |
+| P4 | HELD | 125 lines added, 10 removed in `StreamBridge.lean` by `git diff --numstat`, 7 of each being `PropOpen` moved |
+| P5 | HELD | the table above |
+
+**What is not shown.**  `SideContentRest`: what `ContentOwed` keeps at `¬ NodeLast sc` is item 914's R1–R4, unproved and unpriced by a build.  The rows are a search over length 3 behind fixed prefixes; no CR.  Row W's zero is of these strings.
+
+**Gates.**  On the base `98a62342` (item 914), merged.  `lake build` exit 0, 2964 jobs (2961 on the base: the new module), 118 lines beginning `warning` (116 on the base), none in the lines this item adds.  One pin moved besides the stop pins above: `DeadDeclarationCensus.expectedDeadCensus`, population +1 (thm +1), unreached +1, A-campaign +1, cause `dangling_of_push_onProp`, unreached from a capstone as the fold is.  `check-theorem-keyword` (27 sites), `check-import-closure` (306 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..917, 14 gaps declared), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22030 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests`, `check-build-closure` (1164 tracked files), `dead-census -- --check` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms of `dangling_of_push_onProp`: `propext`, `Classical.choice`, `Quot.sound`; `contentOwed_of_frames0`: those and per-call-site `native_decide` axioms.  25 / 19 / 6 unmoved.
+
+**Declared gaps.**  916, reserved for another branch.
+
+**Not said above, added at review.**  The row "`P914`: none left" speaks of stops right of the level only.  This item's own population holds a class of stops AT OR LEFT of the level that the entry did not report: `P914.hist (P917.pop 3)` reads `left: no-real-prev` at 41 steps of accepted inputs and 24 of refused ones (`a: &x⏎  !t⏎b: c` — content behind a property run that crossed a line, then a dedent; `ContentStayResidue`'s `¬ RealPrev s_prep ∧ ¬ CrossedProp s_prep`).  Neither definition moved in this item, so the class is not caused by it; item 912's "no stop at or left of the level" was a miss of its population.  Not pinned here; item 918 states and pins it.  `SideContentRest` is therefore still false-shaped at accepted inputs after this item.
+
+**NEXT — item 918: a skeleton build of `sideContentRest`**, pricing R1–R4: errors by class, and what `sideOpenRest`'s machinery (`park_kind_of_prefix`, `slotGate_of_prefix`) carries to each; a report, no refusal class proved.
