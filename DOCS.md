@@ -66924,6 +66924,78 @@ lemma indentReplay_of_prefix {input : String} {s : ScannerState} (path : ScanPre
 
 **NEXT —** the consumers, each its own item: (1) `shape.30`'s S3 and S1 (item 862) read `indentReplay_of_prefix`; S3 also wants item 877's flow replay.  (2) `Owed` (item 868) takes `indentReplay_of_prefix` for its `indents` field and `OwedSeed` from `indentReplay_seed`.  (3) `shape.36` part B needs the entry phase of each open level, stated as a replay over the same `act`-style fold and proved with `Clean` and `replayL_set`; state and instance-test it first.  (4) When item 877 lands, the two modules' census pins are summed on the base.
 
+### Item 879 (2026-12-23)
+
+**The mapping level's frame with a `?` pending, and the explicit `:` park, PAID as a producer; no side paid; 25 / 19 / 6 unmoved.  `FrameLevel` carries the scanner's `pendingKeys` slot (`pend`), `frameTail` has the explicit value's disjunct for such a level, and the `:` that closes a `?` at its mapping level's column parks through `TPendingNodeF.pendingKey` with a `TBlockIndented n .blockOut` continuation (`explicit_colon_step`, `TResumeFrames.explicitValueNext`), so the fold builds `TBlockMapEntry.explicit` at `? a⏎: - c` and `?⏎: a: b`.  The six open sides still stop there: their residues recognise a `-` / `?` park only (item 886).**
+
+**The mandate.**  Item 882's NEXT: "item 879 (the explicit value's continuation on `TResumeFrames.level`, item 875's design (a), the owner's choice)".  Followed.  Three decisions reached this item by relay from the coordinating session, as the owner's or under his delegation: frame-definition changes count as restatements of the paid sides (B); caused increases of `ParkBill` and `RepairChoice` are allowed (C, not used: neither moved); the item lands as a producer with the residue narrowing priced apart (decided when the route was built and no side moved).
+
+**The stop line**, stated before the proof: 1400 added library lines; a state of an accepted scan with `pendingKeys` up on a level where the grammar has no explicit value at the `:`; `pendingKeys.size = indents.size` unavailable along `ScanPrefix`; a side whose text must change.  None reached: 1122 lines added (`IndentStackCover.lean` +5 −3, `PendingKeySound.lean` +262, `StreamBridge.lean` +855 −159; `git diff --numstat` against the base), 278 left.  It read 1266 before five unused lemmas were deleted (Gates).
+
+**Predictions** (the stop line's and the first report's, before the proof).  P1: no side's text changes.  P2: the bit is up at the `:` of every accepted explicit value read and down at an implicit key's `:`.  P3: the route pays at least one open side.  P4: `ParkBill` or `RepairChoice` may grow.  P5: the size equality is consumed through `pendingKeys_size_of_prefix`.
+
+**What was built.**
+
+- `FrameLevel.pend : Bool := false` (`IndentStackCover.lean`); `FrameLevel.pending k`.  `pendAt`, `markPend`, `pendLevels sc`: `levelsOf sc` with the bit read off `sc.pendingKeys` at each mapping level.  No ghost index: the bit is a projection of the scanner state (Rule 8).
+- `frameTail`: for a pending mapping level, the compact map tail or an `ExplicitValue` followed by it.  `TResumeFrames.mapPend`, `mapOpenPend`, `explicitValueNext` (consumes the pending frame, leaves the ordinary one).
+- `explicit_colon_step`: `colon_step`'s twin at the level's column, through `GLit ':'`, `BlockExplicitValueAt` (from `blockExplicitValueAt_of_dispatch`) and `TBlockIndented n .blockOut`.  `colonStay_of_landing` branches on `pendAt`: up, the explicit route; down, the old `colon_step` / `mapNext` / empty-key route.
+- `PendingKeySound.lean` (already on the base, not a new module as this item's first report said; +262 lines, 17 lemmas, `Marked` / `MarksLe`): the pending marks of a step are among those of the state before it, per scanner arm.
+
+**Decision B: what is restated.**  In text: `FrameLevel`, `frameTail`, `TKeyFrames0` and `FlowFramesInv` (they read `pendLevels`).  Through `FrameLevel` only: `TResumeFrames.level`, `TKeyStay0`, `FlowKeyOn`.  `ScanBundle` and its field `sound` were on the base and are unchanged.  No side's statement changed in text (`TraceSidesCensus.expectedSides` unmoved); the 19 paid sides are reproved under the restated frames: `directive`, `contentNode`, `indicatorNode`, `colonNodeBreak`, `colonKeySide`, `colonExplicit`, `colonLine`, `colonNoKey`, `keyStay`, `aheadValue`, `aheadSeq`, `flowOpenProp`, `flowOpenNode`, `flowOpenReal`, `flowOpenRest`, `closeLine`, `closeKeyValue`, `closeKeySeq`, `closeAhead`.  Open, unmoved: `contentRest`, `indicatorRest`, `colonRest`, `key`, `aheadRest`, `closeKeyRest`.
+
+**The `Sound` premise.**  Five lemmas take `PendingKeySound.Sound` of the state: `colonStay_of_landing`, `colonStay_of_finished`, `colonStay_of_frames0`, `keyColon_of_keyStay0`, `keyColon_of_colonKey`.  None is a side.  Its producer is `ScanBundle.sound`, held at the seed and kept by `ScanBundle.step`, so the fold supplies it at every state of a scan; no paid side gained a premise it does not discharge.
+
+**The weakened test-side clause** (`Tests/Guards/Proofs/FlowKeyLanding.lean`, `FlowKeyResult`'s `:` clause).  Old: `((levelsOf sc = ks ∧ q.currentIndent < (p.col : Int)) ∨ (levelsOf sc = FrameLevel.map p.col :: ks ∧ (p.col : Int) = q.currentIndent)) → …`.  New: the same disjunction, then `Unpend (FrameLevel.map q.simpleKey.pos.col :: ks) (pendLevels next) → …`.  Weaker: the clause now concludes only for a caller that shows the frames behind the `:` are the stated list up to pending bits; before, the library gave that from `levelsOf` alone, which it no longer does once the frames carry the bit.  Its one consumer is `flowKey_of_steps` in the same file, which passes the ride to `keyColon_of_keyFramesOn`.  A test-tree statement; nothing in the library reads it.
+
+**The reading** (`Tests/AdversarialInstantiation.lean`, `P879`; instances before the proof).  Per string: parsed, then per block `:` step (line, column, bit, step taken).
+
+| input | parses | `:` steps |
+|---|---|---|
+| `? a⏎: - c` | yes | bit up |
+| `?⏎: a: b` | yes | bit up |
+| `? - a⏎  - b⏎: - c` | yes | bit up |
+| `a:⏎  b:⏎    ? c⏎    : - d` | yes | bit up at column 4 |
+| `a: b⏎: - c` | no | bit down, step taken |
+| `? a⏎: b⏎: - c` | no | first up, second down (cleared), both taken |
+| `- ? a⏎  : - c` | yes | bit up at column 2 |
+
+Corrected against this item's first report: the two refused strings are refused by the parser; the scanner takes their `:` steps.  The walk's first stop at the seven (`P287.stop`, pinned) is unchanged by this item: "indicator -: right of the top level on a `:` park's or a property's line" at six, "content: the key's side" at `?⏎: a: b`.  The producer exists and the residues do not yet admit it.
+
+The sweep (a search, not a proof; alphabet `? : - ␠ ⏎ a`): 12441 strings in three populations.
+
+| population | strings | accepted | `:` readings | bit up | up and step refused | up in a refused string | bit down, step taken | of them accepted |
+|---|---|---|---|---|---|---|---|---|
+| up to 5 characters | 9331 | 7923 | 295 | 40 | 0 | 1 | 214 | 98 |
+| `? a⏎` + up to 4 | 1555 | 610 | 369 | 121 | 0 | 18 | 226 | 63 |
+| `- ? a⏎  ` + up to 4 | 1555 | 469 | 369 | 88 | 0 | 35 | 216 | 40 |
+
+The one string of the first population refused with the bit up is `?⏎:⏎a`.  The second stop condition is about accepted scans; no accepted string read has the bit up where the `:` step is refused.  Not read: flow context, tabs, properties, longer strings.
+
+**Predictions, scored.**
+
+| | prediction | reading | |
+|---|---|---|---|
+| P1 | no side's text changes | none did | HELD |
+| P2 | bit up at accepted explicit values, down at an implicit key's `:` | the seven and the sweep | HELD as a search |
+| P3 | the route pays an open side | none: the six residues name `-` / `?` parks only | REFUTED; the frame was the first half of the price, as item 870's correction said of the park |
+| P4 | `ParkBill` or `RepairChoice` may grow | neither moved | not needed |
+| P5 | the equality comes through `pendingKeys_size_of_prefix` | it comes through `ScanBundle.sound.slots.1`; the two prefix lemmas have no caller and stay on the roster with the exit reworded | REFUTED |
+
+**Gates.**  `lake build` exit 0, 2894 jobs, over the base through item 889; 111 lines of the log open with `warning` (a grep count).  Pins, all population, none directed (`census-dashboard -- --diff`: directed 0, population 12):
+
+| pin | old → new | cause |
+|---|---|---|
+| `ExplicitRoutePrice.expectedUse` | `FrameLevel` 276/327 → 319/361, `levelsOf` 67/129 → 61/132, `TResumeFrames` 48/103 → 61/117, `frameTail` 8/14 → 9/20, `frameOf` 11/35 → 11/37, `FrameLevel.isSeq` 2/16 → 13/39, `FrameLevel.mk` 14/25 → 23/43, `TResumeFrames.level` 6/12 → 6/17 | the `pend` field and the lemmas over `pendLevels` name the frame's pieces |
+| `ProducerDerivation.expectedCensus` | `corrHyp` 819 → 820 | `explicit_colon_step` |
+| `NarrowingWorthCensus.expectedNoopTally` | `theorems` 7627 → 7645 | the added lemmas the tally counts; 17 are `PendingKeySound.lean`'s, the other one was not read off a dump |
+| `DispatchPrice.expectedSteps` | `stepHolders` 2577 → 2591, `dispHolders` 544 → 545 | the pending-mark step lemmas; `explicit_colon_step` holds the dispatch |
+| `DispatchPrice` per function, `ParkGapWidth` ladder | `dispatchBlockIndicators` 180 → 181, `preprocess` 432 → 440 | the same lemmas (the two pins read one population; the dashboard's diff lists neither) |
+| `DeadDeclarationCensus.expectedDeadCensus` | population 16378 → 16450, unreached 7978 → 8050, A-campaign 2656 → 2708, D-test-only 1018 → 1038 | the new declarations; no capstone reaches the trace lane yet |
+
+`ParkBill`, `RepairChoice`, `TraceSidesCensus` and the closure censuses did not move (no module added).  The dead census first listed five lemmas of `PendingKeySound.lean` as entering the roster (`unwindIndentsLoop_pendingKeys`, `unwindIndentsLoop_marked`, `closeStaleExplicitKey_pendingKeys_of_right`, `preprocess_marked`, `preprocess_pendingKeys_of_right`): written on the way to `MarksLe` and used by nothing; deleted, the roster is unmoved at 3060.  `scanBundle_of_prefix` and `pendingKeys_size_of_prefix` stay on it, their exit reworded where it is stated.  `Scripts/Docs/ClosureLog.lean` drops 879 from the declared gaps.  `run-all-tests` exit 0 with `adversarialinstantiation` 65829 / 65829; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` (0 sorries, 0 unvalidated axioms), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `check-build-closure` (1136 files, 0 known unbuilt), `dead-census -- --check` pass.  Axioms: `explicit_colon_step`, the five `Sound`-premise lemmas, `TResumeFrames.explicitValueNext`, `TResumeFrames.mapPend` and `PendingKeySound.scanValue_unmarks` depend on the standard three and call-site `native_decide` axioms only (`#print axioms` in a scratch file).
+
+**NEXT —** item 886: the residue narrowing (`IndicatorOpenResidue`, `ColonOpenResidue`, `KeyResidue` / `CompactGuard`, `EntryLast` admitting the explicit `:` park) PRICED by a flip and a build first, no proof: which paid sides break, which of the six open sides it would unblock, lines.  Item 873 stays open.
+
 ### Item 882 (2026-12-23)
 
 **The build's closure GATED (`lake run check-build-closure`, `Scripts/Lean/BuildClosure.lean`, `Scripts/Main/CheckBuildClosure.lean`): every tracked `.lean` file is built by a default target, or by a named non-default target, or stands on a shrink-only list of files that nothing builds, empty here; a root of a `lean_lib` that no default target reaches fails.  The five tracked files that nothing built are deleted (the owner's decision).  No library edit, no proof.**
