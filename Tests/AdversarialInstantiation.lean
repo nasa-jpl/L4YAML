@@ -55340,6 +55340,25 @@ def differ : List String := ["[[]#", "{: a\n:}", "{: []\n:?", "{: a\n:}]", "{: a
 example : differ.map (fun i => (verdict i, verdictIx i)) = [("s34", "s1"), ("s34", "p27"), ("s34", "s1"), ("s34", "s16"), ("s34", "s17"), ("s34", "s24"), ("s34", "s33"), ("s34", "s34"), ("s34", "s34"), ("s34", "s35")] := by
   native_decide
 end P887
+/-! ### Item 890: `%TAG`'s white run and prefix run made maximal in `SLDirective.tag`
+
+Capstone: `parse_iff_grammar` (`scans.9`, `scans.38`).  The statement repaired is the grammar's rule; the
+scanner is not edited, so these readings of both pipelines are the same before and after the edit (pinned at
+this item's first commit, before it).  Membership of each row, before and after, is in the item. -/
+namespace P890
+open P884
+/-- item 889's refused members and their CRLF twin; the empty prefix; two whites then `#`; `#` inside and
+behind a prefix; a tab as the white; CRLF and end-of-input ends; a full prefix; the neighbours -/
+def rows : List String := ["%TAG ! #%\n---", "%TAG ! # a\n---", "%TAG ! #%\r\n---", "%TAG !\n---", "%TAG ! \n---",
+  "%TAG !  #c\n---", "%TAG ! a#b\n---", "%TAG ! a #c\n---", "%TAG !\t#c\n---", "%TAG !\ta\n---", "%TAG ! a\t#c\n---",
+  "%TAG ! #c\r\n---", "%TAG ! #c", "%TAG ! #%", "%TAG ! a", "%TAG !", "%TAG !e! tag:e,2000:\n---", "%TAG ! #%41\n---",
+  "%TAG ! %\n---", "%TAG ! a b\n---", "%TAG ! #c #d\n---", "%TAG !#c\n---", "%TAG !!#\n---"]
+example : rows.map (fun i => (verdict i, verdictIx i)) = [("s38", "s38"), ("s9", "s9"), ("s38", "s38"), ("ok", "ok"),
+    ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"),
+    ("s13", "s13"), ("s38", "s38"), ("s13", "s13"), ("s13", "s13"), ("ok", "ok"), ("ok", "ok"), ("s38", "s38"),
+    ("s9", "s9"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok")] := by
+  native_decide
+end P890
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
