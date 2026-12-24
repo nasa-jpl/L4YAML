@@ -56472,6 +56472,77 @@ def sites (rows : List String) : Nat × Nat × Nat × Nat := rows.foldl (fun t i
 def s2 : Nat × Nat × Nat × Nat := sites ((List.range 5).flatMap (cat words))
 def s3 : Nat × Nat × Nat × Nat := sites tails
 end P905
+/-! ## P908: the directive line at a member, before the proofs of `scans.37`, `scans.9` and the `%TAG` site of 38 (item 908)
+
+At a state of a walk whose preprocess lands on a `%` at column 0 with a directive allowed, `scanDirective` reads one line.
+The membership side is the grammar's mirror (`Tests.TraceEnum.traces`), a search and no proof. -/
+namespace P908
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates
+open P899 (refusal)
+open P905 (member text)
+/-- the states where a directive line is read in the prolog, each with the constructor `scanDirective` refuses it with -/
+def lines (i : String) : List (ScannerState × Option Nat) :=
+  (P868.states i).filterMap fun s => match scanNextToken_preprocess s with
+    | .ok (some (p, '%')) => if p.col == 0 && p.allowDirectives then
+        some (p, match scanDirective p with | .error e => some e.ctorIdx | .ok _ => none) else none
+    | _ => none
+/-- the input is refused with `k`, by `scanDirective` at its last line -/
+def raisedAt (i : String) (k : Nat) : Bool :=
+  refusal i == some k && ((lines i).getLast?.map (·.2)) == some (some k)
+def over (al : List Char) : Nat → List String
+  | 0 => [""]
+  | n + 1 => over al n ++ ((over al n).filter (·.length == n)).flatMap fun s => al.map s.push
+def blank (c : Char) : Bool := c == ' ' || c == '\t'
+def hchar (c : Char) : Bool := isWordCharBool c || c == '!'
+/-- `TagHandleRun`'s three shapes, on the run -/
+def shaped (run : List Char) : Bool :=
+  run == ['!'] || run == ['!', '!'] ||
+    match run with
+    | '!' :: r => r.length ≥ 2 && r.getLast? == some '!' && r.dropLast.all isWordCharBool
+    | _ => false
+/-- at a `%TAG` line: the handle run read off the text, and whether the scanner's loop collects it -/
+def handle (p : ScannerState) : Option (List Char × Bool) :=
+  match text p with
+  | '%' :: 'T' :: 'A' :: 'G' :: r =>
+    if (r.head?.map fun c => decide (isNsChar c)).getD false then none else
+      let run := (r.dropWhile blank).takeWhile hchar
+      let a := p.advance
+      let ws := skipWhitespace (collectDirectiveNameLoop a "" (p.inputEnd - a.offset)).2
+      some (run, (collectTagHandleDirectiveLoop ws "" (p.inputEnd - ws.offset)).1.toList == run)
+  | _ => none
+/-- the handles of the mandate, with the one that is none (a prefix where the handle stands) -/
+def handles : List (String × Bool) := [("!", true), ("!!", true), ("!a!", true), ("!a-b!", true), ("!0!", true), ("!a", false),
+  ("a!", false), ("!!!", false), ("", false), ("a", false), ("!a!b!", false), ("!a!!", false), ("!a.b!", false)]
+/-- around a `%TAG` line: both blanks, a mark, both breaks, no final break, a second document, a `%YAML` and a reserved
+directive beside it, a comment and item 890's forms behind the prefix, no prefix -/
+def frames : List (String × String) := [("%TAG ", " p\n---"), ("%TAG\t", "\tp\n---"), ("%TAG  \t", " \t p\n--- a\n"), ("\uFEFF%TAG ", " p\n---"),
+  ("%TAG ", " p\r\n---\r\n"), ("%TAG ", " p\r---"), ("a\n...\n%TAG ", " p\n--- b"), ("--- a\n... #c\n%TAG ", " tag:yaml.org,2002:\n--- b\n..."),
+  ("%YAML 1.2\n%TAG ", " p\n---"), ("%FOO\n%TAG ", " p\n%YAML 1.2\n---"), ("%TAG ", " p #c\n---"), ("%TAG ", " #c\n---"), ("%TAG ", " p#c\n---"),
+  ("%TAG ", "\n---"), ("%TAG ", " \n---"), ("#c\n\n%TAG ", " !x\n--- !a!b c"), ("%TAG ! p\n%TAG ", " q\n---")]
+/-- a shaped handle's line is a member's and is not refused; any other is refused with 37 at the line and is no member -/
+def h1 : Bool := frames.all fun (a, b) => handles.all fun (h, ok) =>
+  let i := a ++ h ++ b
+  shaped h.toList == ok && isTagHandleShaped h == ok &&
+    if ok then member i.toList && refusal i == none else raisedAt i 37 && !member i.toList
+/-- no document behind the line: a shaped handle is refused with 13, any other with 37 first -/
+def h2 : Bool := handles.all fun (h, ok) => ["%TAG " ++ h ++ " p", "%TAG " ++ h ++ " p\n", "%TAG " ++ h, "a\n...\n%TAG " ++ h ++ " p\n#c"].all fun i =>
+  !member i.toList && if ok then refusal i == some 13 else raisedAt i 37
+/-- over rows: `%TAG` lines read, those whose handle run the scanner collects and judges as `shaped` does, members among
+the rows, and their lines refused with 37 -/
+def tally (rows : List String) : Nat × Nat × Nat × Nat := rows.foldl (fun t i =>
+  let ls := lines i
+  let hs := ls.filterMap fun (p, _) => handle p
+  let m := member i.toList
+  (t.1 + hs.length, t.2.1 + (hs.filter fun (run, same) => same && isTagHandleShaped (String.ofList run) == shaped run).length,
+    t.2.2.1 + m.toNat, t.2.2.2 + if m then (ls.filter (·.2 == some 37)).length else 0)) (0, 0, 0, 0)
+def rows1 : List String := frames.flatMap fun (a, b) => handles.map fun (h, _) => a ++ h ++ b
+/-- every line `%TAG`, a blank and ≤ 4 of `! a - # %` and both blanks, in front of four ends and behind four starts -/
+def sweep : List String := ["", "\uFEFF", "a\n...\n", "%YAML 1.2\n"].flatMap fun f =>
+  (over ['!', 'a', '-', ' ', '\t', '#', '%'] 4).flatMap fun t => ["\n---", " p\n---", "\n--- a\n...", ""].map fun e => f ++ "%TAG " ++ t ++ e
+/-- over rows: refused with 37, those of them raised at a directive line, and those with a trace -/
+def refused37 (rows : List String) : Nat × Nat × Nat := rows.foldl (fun t i =>
+  if refusal i != some 37 then t else (t.1 + 1, t.2.1 + (raisedAt i 37).toNat, t.2.2 + (member i.toList).toNat)) (0, 0, 0)
+end P908
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
@@ -56582,6 +56653,11 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P905 S1 inputs that reach each site of `directiveWithoutDocument`, 14 at a `...`, 26 at content, 18 at the end: refused with 13, no trace" P905.s1
   check state "P905 S2 every concatenation of ≤ 4 of 13 words: 9069 refused with 13, at the three sites, none with a trace" (P905.s2 == (332, 4520, 4217, 0))
   check state "P905 S3 the rows of R5: 1651 refused with 13, none with a trace" (P905.s3 == (133, 575, 943, 0))
+  check state "P908 H1 14 handles in 17 frames (both blanks, a mark, both breaks, a second document, a comment behind the prefix, no prefix): a shaped one is a member's and scans; any other is refused with 37 at the line and has no trace" P908.h1
+  check state "P908 H2 no document behind the line: a shaped handle is refused with 13, any other with 37 first, none a member" P908.h2
+  check state "P908 H3 the 238 rows of H1 and item 905's 62 members: at every `%TAG` line the scanner collects the handle run read off the text and judges it as `TagHandleRun`'s three shapes do; no line of a member is refused with 37" (P908.tally P908.rows1 == (234, 234, 85, 0) && P908.tally P905.members == (13, 13, 62, 0))
+  check state "P908 H4 44816 lines `%TAG`, a blank and ≤ 4 of `! a - # %` and both blanks, behind four starts, in front of four ends: the same on 2272 members" (P908.tally P908.sweep == (44816, 44816, 2272, 0))
+  check state "P908 H5 38608 of them refused with 37, 136 of H1's rows and item 905's: each at a directive line of the prolog, none with a trace" (P908.refused37 P908.sweep == (38608, 38608, 0) && P908.refused37 (P908.rows1 ++ P905.members ++ P905.strangers) == (136, 136, 0))
   check state "P877 G1 each of the four arms fires and leaves the replayed stack, depths 0 to 3" P877.g1
   check state "P877 G2 the arms off the scan: a close at level 0 and a mismatched close keep the replay" P877.g2
   check state "P877 G3 the bare step is false off the scan: a saved key whose second slot is the `[` loses the open at `:`; `FlowInv` refuses that state" P877.g3
