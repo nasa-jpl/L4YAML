@@ -57168,6 +57168,115 @@ example : ¬ BlockQuestionAt ⟨['-', ' ', '*', 'x'], 1⟩ := by decide
 
 end BlockQuestionAliasRegression
 
+
+/-! ## Item 893: the eight raise sites no sweep of item 889 reached
+
+Directed inputs and boundaries per site, before the lemmas of `Tests/Guards/Proofs/ScanSitesUnraised.lean`:
+the site's guard read at the state the scanner is in there, on every state of the scan's walk (refused
+scans included). -/
+namespace P893
+/-- the states of `scan`'s loop from its seed, the refused one last -/
+def walk (i : String) : List ScannerState := Id.run do
+  let s0 := (ScannerState.mk' i).emit .streamStart
+  let mut s := match s0.peek? with | some '\uFEFF' => s0.consumeBOM | _ => s0
+  let mut acc := [s]
+  for _ in [0 : 4 * (i.utf8ByteSize + 1)] do
+    match scanNextToken s with
+    | .ok (some s') => s := s'; acc := s' :: acc
+    | _ => return acc.reverse
+  return acc.reverse
+def strs (al : List Char) : Nat → List (List Char)
+  | 0 => [[]]
+  | n + 1 => (strs al n).flatMap fun s => al.map (· :: s)
+def upTo (al : List Char) (n : Nat) : List String :=
+  (List.range (n + 1)).flatMap fun k => (strs al k).map String.ofList
+def same (a b : Except ScanError (String × ScannerState)) : Bool :=
+  match a, b with
+  | .ok x, .ok y => x.1 == y.1 && x.2.offset == y.2.offset
+  | .error x, .error y => toString (repr x) == toString (repr y)
+  | _, _ => false
+/-- the quoted loop behind the opening quote at `p`, with `d` more fuel than the scanner gives (`d = 1`) -/
+def quoted (p : ScannerState) (dq : Bool) (d : Nat) : Except ScanError (String × ScannerState) :=
+  let a := p.advance; let f := p.inputEnd - a.offset + d
+  if dq then collectDoubleQuotedLoop a "" f p.currentPos p.inFlow p.currentIndent p.inputEnd
+  else collectSingleQuotedLoop a "" f p.currentPos p.inFlow p.currentIndent p.inputEnd
+/-- sites 1 and 2: at every quote the walk dispatches, the loop's result with `d` and with `d + 7` -/
+def fuelStable (d : Nat) (i : String) : Bool :=
+  (walk i).all fun s =>
+    match scanNextToken_preprocess s with
+    | .ok (some (p, c)) =>
+      if c == '"' || c == '\'' then same (quoted p (c == '"') d) (quoted p (c == '"') (d + 7)) else true
+    | _ => true
+def isEsc : Except ScanError (Char × ScannerState) → Bool
+  | .error (.unterminatedEscape _) => true
+  | _ => false
+/-- site 4: the glued `#` behind the prefix run from `s` -/
+def glued (s : ScannerState) (fuel : Nat) : Bool :=
+  let t := (collectTagPrefixLoop s "" fuel).2
+  (skipWhitespace t).peek? == some '#' && (skipWhitespace t).col == t.col
+def at_ (i : String) (n : Nat) : ScannerState := (List.range n).foldl (fun s _ => s.advance) (ScannerState.mk' i)
+/-- sites 5 and 6 at the `:` steps of the walk: (the tab check's last arm raises, the sequence-indent arm raises) -/
+def colon (i : String) : Bool × Bool :=
+  (walk i).foldl (fun (a : Bool × Bool) s =>
+    match scanNextToken_preprocess s with
+    | .ok (some (p, ':')) =>
+      let k := scanValueClearKey p
+      let v := match scanValueValidate k with | .ok _ => true | .error _ => false
+      let t := match scanValueIndentTabCheck k with | .ok _ => true | .error _ => false
+      (a.1 || (v && !t && !k.inFlow && !k.tabInLineIndent && !k.simpleKey.possible),
+       a.2 || (!v && !k.simpleKey.possible && !k.inFlow && k.explicitKeyLine.isSome &&
+          k.explicitKeyLine != some k.line && (k.col : Int) == k.currentIndent && atSequenceIndent k))
+    | _ => a) (false, false)
+/-- sites 7 and 8: the last state of the walk ends the input with a flow level open, with a directive pending -/
+def eof (i : String) : Bool × Bool :=
+  match (walk i).getLast? with
+  | some s => (match scanNextToken s with
+      | .ok none => (decide (s.flowLevel > 0), s.flowLevel == 0 && s.directivesPresent)
+      | _ => (false, false))
+  | none => (false, false)
+def err {α : Type} (r : Except ScanError α) : String :=
+  match r with | .ok _ => "ok" | .error e => ((toString (repr e)).replace "L4YAML.ScanError." "")
+end P893
+
+open P893 in -- sites 1, 2: the scanner's fuel is stable on every string of ≤ 4 over the alphabet and on the directed ones
+#guard (upTo ['"', '\'', '\\', '\n', ' ', 'a', '\t'] 4 ++ ["\"", "'", "\"\"", "''", "\"a", "'a", "\"\\", "'''", "\"\\\n", "\"a\n\n b\"",
+  "'a\n\n b'", "\"\\x41\"", "\"\\\n\n a\"", "- \"a\n  b\"", "[\"a\n\"]"]).all (fuelStable 1)
+open P893 in -- fuel 0, 1, 2 at the state behind the quote of `"ab"`: the arm is in the loop at an arbitrary fuel
+#guard [0, 1, 2, 3].map (fun f => err (collectDoubleQuotedLoop (at_ "\"ab\"" 1) "" f ⟨0, 0, 0⟩ false (-1) 4)) ==
+    ["unterminatedScalar (L4YAML.ScalarStyle.doubleQuoted) 0", "unterminatedScalar (L4YAML.ScalarStyle.doubleQuoted) 0",
+     "unterminatedScalar (L4YAML.ScalarStyle.doubleQuoted) 0", "ok"]
+  && [0, 1, 2, 3].map (fun f => err (collectSingleQuotedLoop (at_ "'ab'" 1) "" f ⟨0, 0, 0⟩ false (-1) 4)) ==
+    ["unterminatedScalar (L4YAML.ScalarStyle.singleQuoted) 0", "unterminatedScalar (L4YAML.ScalarStyle.singleQuoted) 0",
+     "unterminatedScalar (L4YAML.ScalarStyle.singleQuoted) 0", "ok"]
+open P893 in -- site 3: `processEscape` raises `unterminatedEscape` at the end of input and behind no character
+#guard isEsc (processEscape (ScannerState.mk' "")) && isEsc (processEscape (at_ "x" 1))
+  && ("0abt\tnvfre \"/\\N_LPxuUzq\n4".toList.all fun c => !isEsc (processEscape (ScannerState.mk' (String.singleton c))))
+  && ["x", "x4", "u", "u00", "U", "U0000000"].all fun i => !isEsc (processEscape (ScannerState.mk' i))
+open P893 in -- site 3 on scans: a `\` at the end of input is refused by the loop's own arm, with the same constructor
+#guard ["\"\\", "\"a\\", "- \"\\", "\"\\x", "\"\\\n"].map (fun i => err (scan i)) ==
+  ["unterminatedEscape 0", "unterminatedEscape 0", "unterminatedEscape 0", "invalidHexEscape 2 0 0",
+   "unterminatedScalar (L4YAML.ScalarStyle.doubleQuoted) 0"]
+open P893 in -- site 4: no glued `#` behind the prefix run with the scanner's fuel, at every offset; fuel short, there is one
+#guard ["%TAG ! #", "%TAG ! a#", "%TAG ! a #", "%TAG ! #%zz\n---", "%TAG ! \t#", "#", "##", "a#b", "", " #", "\t#", "a\n#"].all (fun i =>
+    (List.range (i.length + 1)).all fun n => !glued (at_ i n) ((at_ i n).inputEnd - (at_ i n).offset))
+  && glued (at_ "%TAG ! #" 7) 0 && glued (at_ "a#" 0) 1 && !glued (at_ "a#" 0) 2
+open P893 in -- site 5: the tab check's last arm, on every string of ≤ 5 over two alphabets and on the directed ones: no state
+#guard (upTo ['?', ':', '-', '\t', ' ', '\n', 'a'] 5 ++ upTo ['"', '[', ']', '\t', ':', 'a', '\n'] 5 ++
+  ["?\t: a", "? a\n\t: b", "a\t: b", "? a\t: b", "-\t: a", "? -\t: a", "a: b\t: c", "? a\n  b\t: c", "- ? [a,\n]\t: c",
+   "- ? 'a\n'\t: c", "[\n]\t: a", "? [a]\t: b", "k:\n  ? [a,\n ]\t: c", "*a\t: b", "!a\t: b", "--- a\t: b"]).all fun i => !(colon i).1
+open P893 in -- site 6: REACHED.  A keyless `:` on the `?`'s sequence column; dedented or deeper, it is not there
+#guard ["? - a\n  : c", "? -\n  :", "- ? - a\n    : c", "? - a\n: c", "? - a\n   : c", "? a\n: c", "? - a\n  - b\n  : c"].map
+    (fun i => ((colon i).2, err (scan i))) ==
+  [(true, "trailingContent 1 2"), (true, "trailingContent 1 2"), (true, "trailingContent 1 4"), (false, "ok"),
+   (false, "invalidBareDocument 1 3"), (false, "ok"), (true, "trailingContent 2 2")]
+open P893 in -- sites 7, 8: REACHED by `scanWithComments`, whose loop is `scanLoopFull`; `scan` refuses the same inputs in `scanLoop`
+#guard ["[", "{a", "- [", "%YAML 1.2", "%TAG ! a\n", "", "a"].map (fun i => (eof i, err (scanWithComments i), err (scan i))) ==
+  [((true, false), "unterminatedFlowCollection '[' 0", "unterminatedFlowCollection '[' 0"),
+   ((true, false), "unterminatedFlowCollection '[' 0", "unterminatedFlowCollection '[' 0"),
+   ((true, false), "unterminatedFlowCollection '[' 0", "unterminatedFlowCollection '[' 0"),
+   ((false, true), "directiveWithoutDocument 0", "directiveWithoutDocument 0"),
+   ((false, true), "directiveWithoutDocument 0", "directiveWithoutDocument 0"),
+   ((false, false), "ok", "ok"), ((false, false), "ok", "ok")]
 end Tests.AdversarialInstantiation
 
 end Blanket

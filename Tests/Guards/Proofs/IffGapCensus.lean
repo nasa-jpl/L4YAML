@@ -2,6 +2,7 @@ import Lean
 import L4YAML.Proofs.Serialization.TraceOf.Converse
 import L4YAML.Proofs.Parser.StreamShapeScan
 import Tests.Guards.Proofs.ScanRaised
+import Tests.Guards.Proofs.ScanSitesUnraised
 import Tests.Guards.Proofs.ParseRaised
 import Tests.Guards.Proofs.DuplicateAnchorUnraised
 import Tests.Guards.Proofs.DuplicateTagDirectiveRefused
