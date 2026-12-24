@@ -56601,6 +56601,50 @@ def sweep9 : List String := ["", "\uFEFF", "a\n...\n", "%FOO\n"].flatMap fun f =
 def refused (k : Nat) (rows : List String) : Nat × Nat × Nat := rows.foldl (fun t i =>
   if refusal i != some k then t else (t.1 + 1, t.2.1 + (raisedAt i k).toNat, t.2.2 + (member i.toList).toNat)) (0, 0, 0)
 end P908
+/-! ### The prefix of `%TAG` and its escapes, before the proof of the `%TAG` site of 38 -/
+namespace P908
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates
+open P899 (refusal)
+open P905 (member text)
+/-- at a `%TAG` line: the prefix run read off the text, and whether the scanner's loop collects it -/
+def tagPrefix (p : ScannerState) : Option (List Char × Bool) :=
+  match text p with
+  | '%' :: 'T' :: 'A' :: 'G' :: r =>
+    if (r.head?.map fun c => decide (isNsChar c)).getD false then none else
+      let run := (((r.dropWhile blank).dropWhile hchar).dropWhile blank).takeWhile isUriCharBool
+      let a := p.advance
+      let ws := skipWhitespace (collectDirectiveNameLoop a "" (p.inputEnd - a.offset)).2
+      let w2 := skipWhitespace (collectTagHandleDirectiveLoop ws "" (p.inputEnd - ws.offset)).2
+      some (run, (collectTagPrefixLoop w2 "" (p.inputEnd - w2.offset)).1.toList == run)
+  | _ => none
+/-- prefixes of the mandate and their neighbours; `true` where every `%` opens two hex digits -/
+def escapes : List (String × Bool) := [("!x", true), ("tag:yaml.org,2002:", true), ("p%41", true), ("%41", true), ("p%aF", true), ("p%41%42", true),
+  ("!x%2f", true), ("tag:yaml.org,2002:%21", true), ("p%41 #%zz", true), ("p%414", true), ("p%4", false), ("p%zz", false), ("p%", false), ("%", false),
+  ("%4", false), ("p%4g", false), ("p%G1", false), ("p%%41", false), ("p%41%", false), ("!x%zz", false), ("tag:yaml.org,2002:%", false),
+  ("p%4 #c", false), ("p%zz x", false), ("p%4\t", false), ("%é", false)]
+/-- a prefix with its escapes whole is a member's line and scans; any other is refused with 38 at the line, no member -/
+def e1 : Bool := tframes.all fun (a, b) => escapes.all fun (v, ok) =>
+  let i := a ++ v ++ b
+  uriEscapesOk (v.toList.takeWhile isUriCharBool) == ok &&
+    if ok then member i.toList && refusal i == none else raisedAt i 38 && !member i.toList
+/-- no document behind the line: escapes whole, refused with 13; any other with 38 first -/
+def e2 : Bool := ["%TAG ! ", "a\n...\n%TAG !a!\t", "\uFEFF%TAG !! "].all fun a => escapes.all fun (v, ok) =>
+  !member (a ++ v).toList && if ok then refusal (a ++ v) == some 13 else raisedAt (a ++ v) 38
+/-- over rows: `%TAG` lines not refused with 37; those whose prefix run the scanner collects and refuses with 38 exactly
+when `uriEscapesOk` fails on it; members; their lines refused with 38 -/
+def escaped (rows : List String) : Nat × Nat × Nat × Nat := rows.foldl (fun t i =>
+  let ls := (lines i).filterMap fun (p, k) => if k == some 37 then none else (tagPrefix p).map (·, k)
+  let m := member i.toList
+  (t.1 + ls.length, t.2.1 + (ls.filter fun ((run, same), k) => same && uriEscapesOk run != (k == some 38)).length, t.2.2.1 + m.toNat,
+    t.2.2.2 + if m then ((lines i).filter (·.2 == some 38)).length else 0)) (0, 0, 0, 0)
+def rows3 : List String := tframes.flatMap fun (a, b) => escapes.map fun (v, _) => a ++ v ++ b
+/-- `%TAG ! ` and ≤ 4 of `p % 4 z #` and both blanks; four starts, three ends -/
+def sweep38 : List String := ["", "\uFEFF", "a\n...\n", "%FOO\n"].flatMap fun f => ["\n---", "\n--- a\n...", ""].flatMap fun e =>
+  (over ['p', '%', '4', 'z', ' ', '\t', '#'] 4).map fun t => f ++ "%TAG ! " ++ t ++ e
+/-- the other site of 38, a tag at a node: refused with 38 and not at a directive line (the leaf stays open on it) -/
+def e5 : Bool := ["!a%zz b", "--- !<%zz> a", "%TAG ! p\n--- !x%4 a", "!%", "- !!a%4z b", "%TAG !a! p%41\n--- !a!b% c"].all fun i =>
+  refusal i == some 38 && !raisedAt i 38 && !member i.toList
+end P908
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
@@ -56721,6 +56765,10 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P908 T3 the 358 rows of T1, H1's and item 905's: a `%YAML` or `%TAG` line is refused with 9 exactly when its text, cut as `SLDirective` cuts it, is no directive; no line of a member is refused with 9" (P908.tails P908.rows2 == (438, 438, 150, 0) && P908.tails (P908.rows1 ++ P905.members) == (145, 145, 147, 0))
   check state "P908 T4 37320 lines, `%YAML` and ≤ 4 of `1 . # x` and both blanks, `%TAG ! ` and ≤ 4 of `p # é !` and both blanks, behind four starts, in front of three ends: the same on 13352 members" (P908.tails P908.sweep9 == (24888, 24888, 13352, 0))
   check state "P908 T5 17292 of them refused with 9, 209 of the rows above: each at a directive line of the prolog, none with a trace" (P908.refused 9 P908.sweep9 == (17292, 17292, 0) && P908.refused 9 (P908.rows1 ++ P908.rows2 ++ P905.members ++ P905.strangers) == (209, 209, 0))
+  check state "P908 E1 25 prefixes in 8 frames (local, global, `%41`, `%4`, `%zz`, a `%` at the end, a comment behind): escapes whole, a member's line that scans; any other is refused with 38 at the line and has no trace" P908.e1
+  check state "P908 E2 no document behind the line: escapes whole, refused with 13; any other with 38 first, none a member" P908.e2
+  IO.println s!"P908 E readings: {P908.escaped P908.rows3} {P908.escaped (P908.rows1 ++ P908.rows2 ++ P905.members)} {P908.escaped P908.sweep38} {P908.refused 38 P908.sweep38} {P908.refused 38 (P908.rows1 ++ P908.rows2 ++ P908.rows3 ++ P905.members ++ P905.strangers)}"
+  check state "P908 E5 the other site of 38, a tag at a node, six inputs: refused with 38, not at a directive line, no member" P908.e5
   check state "P877 G1 each of the four arms fires and leaves the replayed stack, depths 0 to 3" P877.g1
   check state "P877 G2 the arms off the scan: a close at level 0 and a mismatched close keep the replay" P877.g2
   check state "P877 G3 the bare step is false off the scan: a saved key whose second slot is the `[` loses the open at `:`; `FlowInv` refuses that state" P877.g3
