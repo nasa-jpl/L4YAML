@@ -171,6 +171,9 @@ lemma pending_step {s p s' : ScannerState} {sp q sq : SurfPos} (hr : Reading s s
 
 /-! ## The seed, a `...`, and the induction -/
 
+lemma seed_down (i : String) : (scanSeed i).directivesPresent = false := by
+  unfold scanSeed; split <;> simp [ScannerState.consumeBOM, ScannerState.advance, ScannerState.emit, ScannerState.mk'] <;> (repeat' split) <;> rfl
+
 lemma seed_fresh {i : String} {sp : SurfPos} (m : ∃ ev, TraceOf i ev) (hs : ScannerSurfCorr (scanSeed i) sp) :
     Fresh sp := by
   obtain ⟨ev, col, h⟩ := m
@@ -205,17 +208,25 @@ lemma seed_fresh {i : String} {sp : SurfPos} (m : ∃ ev, TraceOf i ev) (hs : Sc
     | comments _ _ hg => exact gstar_slComment_skip hg
     | bom rest _ _ hg => exact absurd (L4YAML.Proofs.Acceptance.peek_of_corr h0).1 hpk
 
-/-- The structural step that leaves `allowDirectives` up is a `...` or a directive at column 0. -/
-lemma structural_up {p s' : ScannerState} {c : Char} (h : scanNextToken_dispatchStructural p c = .ok (some s'))
-    (ha : s'.allowDirectives = true) :
-    (atDocumentEnd p = true ∧ scanDocumentEnd p = .ok s') ∨ (c = '%' ∧ scanDirective p = .ok s') := by
-  unfold scanNextToken_dispatchStructural at h
-  simp only [bind, Except.bind, pure, Except.pure] at h
-  repeat' split at h
-  all_goals first | (cases h; done) | simp only [Except.ok.injEq, Option.some.injEq] at h; subst h
-  · rw [(L4YAML.Proofs.DirectiveRuns.scanDocumentStart_fields p).2.2.1] at ha; cases ha
-  · exact .inl ⟨by simp_all, ‹_›⟩
-  · exact .inr ⟨by simp_all, ‹_›⟩
+/-- A step that leaves `allowDirectives` up is a `...` or a directive. -/
+lemma step_up {s t : ScannerState} (h : scanNextToken s = .ok (some t)) (ha : t.allowDirectives = true) :
+    ∃ p c, scanNextToken_preprocess s = .ok (some (p, c)) ∧
+      ((atDocumentEnd p = true ∧ scanDocumentEnd p = .ok t) ∨ (c = '%' ∧ scanDirective p = .ok t)) := by
+  obtain ⟨p, c, hpre, harm⟩ := L4YAML.Tests.Guards.PositionalStepProofs.step_arms h
+  refine ⟨p, c, hpre, ?_⟩
+  have hlow : (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.adOf p).allowDirectives = false := by
+    unfold L4YAML.Proofs.Serialization.TraceOf.StreamBridge.adOf; split <;> simp_all
+  rcases harm with h | hf | hb | ⟨-, hc⟩
+  · unfold scanNextToken_dispatchStructural at h
+    simp only [bind, Except.bind, pure, Except.pure] at h
+    repeat' split at h
+    all_goals first | (cases h; done) | simp only [Except.ok.injEq, Option.some.injEq] at h; subst h
+    · rw [(L4YAML.Proofs.DirectiveRuns.scanDocumentStart_fields p).2.2.1] at ha; cases ha
+    · exact .inl ⟨by simp_all, ‹_›⟩
+    · exact .inr ⟨by simp_all, ‹_›⟩
+  · rw [L4YAML.Proofs.ScannerAllowDirectives.dispatchFlowIndicators_preserves_allowDirectives hf, hlow] at ha; cases ha
+  · rw [L4YAML.Proofs.ScannerAllowDirectives.dispatchBlockIndicators_preserves_allowDirectives hb, hlow] at ha; cases ha
+  · rw [L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ hc, hlow] at ha; cases ha
 
 /-- **The prolog's reading**: at every state of a scan of a string of the language where a directive may
 stand, the derivation read from the cursor. -/
@@ -223,50 +234,42 @@ lemma reading_of_prefix {i : String} {s : ScannerState} (m : ∃ ev, TraceOf i e
     (ha : s.allowDirectives = true) {sp : SurfPos} (hs : ScannerSurfCorr s sp) : Reading s sp := by
   induction path generalizing sp with
   | seed =>
-    have hd : (scanSeed i).directivesPresent = false := by
-      unfold scanSeed; split <;> simp [ScannerState.consumeBOM, ScannerState.advance, ScannerState.emit, ScannerState.mk'] <;> (repeat' split) <;> rfl
-    exact ⟨fun hd => ⟨seen_down .seed hd, seed_fresh m hs⟩, fun h => by rw [hd] at h; cases h⟩
+    exact ⟨fun hd => ⟨seen_down .seed hd, seed_fresh m hs⟩, fun h => by rw [seed_down] at h; cases h⟩
   | @step s t path h ih =>
-    obtain ⟨p, c, hpre, harm⟩ := L4YAML.Tests.Guards.PositionalStepProofs.step_arms h
+    obtain ⟨p, c, hpre, harm⟩ := step_up h ha
     obtain ⟨sp0, h0⟩ := corr_of_prefix path
     obtain ⟨q, hq⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr s sp0 h0 p c hpre
-    have hlow : (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.adOf p).allowDirectives = false := by
-      unfold L4YAML.Proofs.Serialization.TraceOf.StreamBridge.adOf; split <;> simp_all
-    rcases harm with hst | hf | hb | ⟨-, hc⟩
-    · rcases structural_up hst ha with ⟨hat, he⟩ | ⟨rfl, hd⟩
-      · have hdp := L4YAML.Proofs.ScanStrictCoupling.scanDocumentEnd_result_dp he
-        refine ⟨fun hd => ⟨seen_down (path.step h) hd, ?_⟩, fun hd => by rw [hdp] at hd; cases hd⟩
-        have hin : p.input = i :=
-          (L4YAML.Proofs.TabIndentBridge.preprocess_input hpre).trans (L4YAML.Tests.Guards.OwedHere.input_of_prefix path)
-        obtain ⟨rest, hch, hc0⟩ := atDocumentEnd_chars p q hq hat
-        obtain ⟨pre, hpq, -⟩ := hq.input_prefix
-        have hfol : isMarkerFollower rest := by
-          have h3 := L4YAML.Proofs.StreamAccum.atDocumentEnd_follower hat
-          rw [peekAt_of_corr hq 3, hch] at h3
-          cases rest with
-          | nil => trivial
-          | cons c r =>
-            exact (by simpa [isBlankBool, isWhiteSpace_iff, isLineBreak_iff] using h3 : isWhiteSpaceProp c ∨ isLineBreakProp c)
-        obtain ⟨f, hf, hmk⟩ := L4YAML.Tests.Guards.OwedHere.traceOf_marker m (hin ▸ hpq)
-          ((hq.line_col pre hpq).2.2.1 (hq.col_eq ▸ hc0)) (by rw [hch]; exact .documentEnd rest hfol)
-        obtain ⟨sr, hde, hcr⟩ := L4YAML.Proofs.StructureProduction.scanDocumentEnd_prod p q hq rest hch hc0 t he
-        obtain rfl := ScannerSurfCorr_unique hs hcr
-        cases hde with
-        | mk r =>
-          rcases hmk with ⟨_, _, _, _, h, -⟩ | ⟨r', m', _, h, hsl, hch⟩
-          · cases h
-          · simp only [List.cons.injEq, true_and] at h; subst h
-            exact ⟨m', f, _, hf, hch, sslComments_skip hsl⟩
-      · have hp : p.allowDirectives = true := L4YAML.Proofs.ScannerAllowDirectives.scanDirective_allowDirectives hd
-        have hdt := L4YAML.Proofs.ScanStrictCoupling.scanDirective_directivesPresent hd
-        obtain ⟨hsk, r, hr⟩ := landing_skip h0 hpre hq
-        have hq1 : skipSep q = q := pct_dash_stop ⟨_, _, _, hr, .inl rfl⟩
-        have hR := ih ((L4YAML.Proofs.ScannerAllowDirectives.preprocess_preserves_allowDirectives s p _ hpre).symm.trans hp) h0
-        refine ⟨fun hn => absurd (hdt.symm.trans hn) (by decide), fun _ => pending_step hR (hsk.trans hq1)
-          (L4YAML.Proofs.ScanStrictCoupling.preprocess_some_seenYamlDirective hpre) hq
-          (L4YAML.Proofs.StreamAccum.preprocess_some_peek hpre) hd hs⟩
-    · rw [L4YAML.Proofs.ScannerAllowDirectives.dispatchFlowIndicators_preserves_allowDirectives hf, hlow] at ha; cases ha
-    · rw [L4YAML.Proofs.ScannerAllowDirectives.dispatchBlockIndicators_preserves_allowDirectives hb, hlow] at ha; cases ha
-    · rw [L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ hc, hlow] at ha; cases ha
+    rcases harm with ⟨hat, he⟩ | ⟨rfl, hd⟩
+    · have hdp := L4YAML.Proofs.ScanStrictCoupling.scanDocumentEnd_result_dp he
+      refine ⟨fun hd => ⟨seen_down (path.step h) hd, ?_⟩, fun hd => by rw [hdp] at hd; cases hd⟩
+      have hin : p.input = i :=
+        (L4YAML.Proofs.TabIndentBridge.preprocess_input hpre).trans (L4YAML.Tests.Guards.OwedHere.input_of_prefix path)
+      obtain ⟨rest, hch, hc0⟩ := atDocumentEnd_chars p q hq hat
+      obtain ⟨pre, hpq, -⟩ := hq.input_prefix
+      have hfol : isMarkerFollower rest := by
+        have h3 := L4YAML.Proofs.StreamAccum.atDocumentEnd_follower hat
+        rw [peekAt_of_corr hq 3, hch] at h3
+        cases rest with
+        | nil => trivial
+        | cons c r =>
+          exact (by simpa [isBlankBool, isWhiteSpace_iff, isLineBreak_iff] using h3 : isWhiteSpaceProp c ∨ isLineBreakProp c)
+      obtain ⟨f, hf, hmk⟩ := L4YAML.Tests.Guards.OwedHere.traceOf_marker m (hin ▸ hpq)
+        ((hq.line_col pre hpq).2.2.1 (hq.col_eq ▸ hc0)) (by rw [hch]; exact .documentEnd rest hfol)
+      obtain ⟨sr, hde, hcr⟩ := L4YAML.Proofs.StructureProduction.scanDocumentEnd_prod p q hq rest hch hc0 t he
+      obtain rfl := ScannerSurfCorr_unique hs hcr
+      cases hde with
+      | mk r =>
+        rcases hmk with ⟨_, _, _, _, h, -⟩ | ⟨r', m', _, h, hsl, hch⟩
+        · cases h
+        · simp only [List.cons.injEq, true_and] at h; subst h
+          exact ⟨m', f, _, hf, hch, sslComments_skip hsl⟩
+    · have hp : p.allowDirectives = true := L4YAML.Proofs.ScannerAllowDirectives.scanDirective_allowDirectives hd
+      have hdt := L4YAML.Proofs.ScanStrictCoupling.scanDirective_directivesPresent hd
+      obtain ⟨hsk, r, hr⟩ := landing_skip h0 hpre hq
+      have hq1 : skipSep q = q := pct_dash_stop ⟨_, _, _, hr, .inl rfl⟩
+      have hR := ih ((L4YAML.Proofs.ScannerAllowDirectives.preprocess_preserves_allowDirectives s p _ hpre).symm.trans hp) h0
+      refine ⟨fun hn => absurd (hdt.symm.trans hn) (by decide), fun _ => pending_step hR (hsk.trans hq1)
+        (L4YAML.Proofs.ScanStrictCoupling.preprocess_some_seenYamlDirective hpre) hq
+        (L4YAML.Proofs.StreamAccum.preprocess_some_peek hpre) hd hs⟩
 
 end L4YAML.Tests.Guards.PrologReading
