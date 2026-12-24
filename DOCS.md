@@ -68868,3 +68868,51 @@ Row W says the wider form is **not exercised** by these strings: the two forms s
 **Declared gaps.**  916, reserved for another branch.
 
 **NEXT — item 918: a skeleton build of `sideContentRest`**, pricing R1–R4: errors by class, and what `sideOpenRest`'s machinery (`park_kind_of_prefix`, `slotGate_of_prefix`) carries to each; a report, no refusal class proved.
+
+### Item 918 (2026-12-24)
+
+**`SideContentRest` PRICED as a skeleton, no proof: the side is ten classes of step (`P918.sides_of_classes`), and one of them, left of the level behind a property run that crossed a line (`a: &x⏎  !t⏎b: c`), is at accepted inputs: the side is still false there.  One class is read at refused scans only; eight are reached by no row.  Tests only; `TraceSidesCensus` 25 / 19 / 6 unmoved.**
+
+**The mandate.**  Item 917's NEXT, quoted: "item 918: a skeleton build of `sideContentRest`, pricing R1–R4: errors by class, and what `sideOpenRest`'s machinery (`park_kind_of_prefix`, `slotGate_of_prefix`) carries to each; a report, no refusal class proved."
+
+**Predictions**, written before the skeleton ran.  P1 the skeleton leaves the four groups of item 914 as open goals and nothing else.  P2 every stop left in the populations is at a refused scan (item 917's "no stop is left" at accepted inputs).  P3 `sideOpenRest`'s two facts state at the content step unchanged.
+
+**The skeleton** (`Tests/AdversarialInstantiation/ContentRestSkeleton.lean`).  `intro` and `rcases` on `ContentOwed` leave twelve goals; two close free (`OpenFinished` by `NodeLast` against `¬ NodeLast sc`; the run's `col ≤ currentIndent` against the right conjunct).  The ten left are the fields of `P918.Classes`, and `P918.sides_of_classes : Classes input → SideContentRest input` is proved: a reduction, no class proved.
+
+| group | class (`Classes` field) | steps in the populations |
+|---|---|---|
+| R1 | `stayProp`: `StayProp sc`, right of the level, behind none of the three producers | none |
+| R2 | `underRun`: `OpenUnderRun` | none |
+| R3 | `alias`: `*` behind a run | none |
+| R3 | `full`: a property or alias behind two properties | refused only: 1,022 (`pop 3`), 135 (`P917.pop 3`) |
+| R3 | `anchor`, `tag`: a second anchor, a second tag | none |
+| R3 | `propUnderRun` | none |
+| R4 | `directives`: the directive flag up | none |
+| R4 | `noRealPrev`: `¬ RealPrev ∧ ¬ CrossedProp` | **accepted: 69 (`pop 3`), 41 (`P917.pop 3`)**; refused 49, 24 |
+| R4 | `noLevel`: no level at the column | none |
+
+"None" is untested, not shown unreachable: no row reaches the class at any state, accepted or refused.
+
+**The accepted class.**  A content step at or left of the level whose last real token is a property of a run that crossed a line, behind a dedent: `a: &x⏎  !t⏎b: c`, `a: &x⏎  !t⏎b`, `- &x⏎  !t⏎b`, `? &x⏎  !t⏎b: c`, `a:⏎  b: &x⏎    !t⏎  c: d`, `a: &x⏎  !t⏎&y b: c`, `a: &x⏎  !t⏎*x : c`, `a: &x⏎  !t⏎"b": c` parse, and each has one stop, `left: no-real-prev` (`P918.crossed`, pinned).  `a: &x !t⏎b: c`, `a: !t⏎b: c`, `a: &x⏎  !t⏎[b]: c`, `a: &x⏎!t b: c` clear.  The cause by the text: `CrossedProp` holds `runLineCrossPos? s_prep.tokens = none`, false behind a run that crossed a line, and `RealPrev` is false behind a property.  Neither definition moved in item 917.
+
+**Corrections.**  Item 912's "no stop at or left of the level in 12,300 strings" and item 914's "every stop left is one class" are of their populations, which hold no run crossing a line before a dedent.  Item 917's population holds the class (41 accepted, 24 refused steps in `P917.pop 3`, pinned here); item 917's entry reads the right of the level only.
+
+**What `sideOpenRest`'s machinery carries.**  `park_kind_of_prefix` and `slotGate_of_prefix` instantiate at the content step's `sc` (both read a scan prefix, no flow level): a typecheck of the hypotheses, no goal closed.  `slotStand_of_underRun` is the candidate for `underRun` (the same `OpenUnderRun`), untried.  Nothing of it reaches R3 (the candidates are the dispatch refusals `propertyRunFull_false_of_anchor_dispatch`, `propertyRunFull_false_of_tag_dispatch`, `propertyRunHasAnchor_false_of_dispatch`, `propertyRunHasTag_false_of_dispatch`) or R4.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| P1 | REFUTED in count | ten goals, not four: R3 is five, R4 three |
+| P2 | REFUTED | `noRealPrev` is at accepted inputs; items 912 and 914's populations lacked the shape |
+| P3 | HELD | as a typecheck only |
+
+**The price.**  No refusal fact pays `noRealPrev`: it needs a producer, as items 911, 912 and 917 were.  No line count is given for the nine other classes: eight have no row, and a class with no row is bought blind.
+
+**What is not shown.**  `pop 3`: 19,998 strings, the alphabet of `P914.al` up to length 3 behind 18 prefixes; runs of two properties at most, depth 1 at most, no flow context behind the run, no CR.
+
+**Gates.**  On item 917's head (`9d59ab89`).  `lake build` exit 0, 2967 jobs (2964 before: the new module), 118 lines beginning `warning` (118 before).  No pin moved; no library file touched.  `check-theorem-keyword` (27 sites), `check-import-closure` (306 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..918, 14 gaps declared), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22030 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests`, `check-build-closure` (1165 tracked files), `dead-census -- --check` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms of `P918.sides_of_classes`: `propext`, `Classical.choice`, `Quot.sound`.  25 / 19 / 6 unmoved.
+
+**Declared gaps.**  916, reserved for another branch.
+
+**NEXT — item 920 (919 is another branch's): the content step left of the level behind a run that crossed a line, PRICED only.**  Rows first on a wider population (runs of 1–3 properties crossing a line at depth 0–2, behind `-`, `?`, `:`, with a body, alias, quoted and flow landing), what the fold has at the step, one flip; report before proof.  No refusal class of `P918.Classes` is bought before a row reaches it or a reason it is unreachable is stated.
