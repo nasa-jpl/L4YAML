@@ -1,0 +1,23 @@
+{
+ "item": 914,
+ "tag": "CONTENT-REST",
+ "rev": "88764ed3",
+ "file": "L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean",
+ "target": "L4YAML",
+ "log": "scratch/914-flip.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "patches": [
+  {
+   "name": "OWED",
+   "old": [
+    "      ¬ StayBody sc s_prep c ∧ ¬ PropDup sc s_prep c) ∨"
+   ],
+   "new": [
+    "      ¬ StayBody sc s_prep c ∧ ¬ PropDup sc s_prep c ∧",
+    "      ¬ (StayProp sc ∧ c ≠ '*' ∧ sc.allowDirectives = false)) ∨"
+   ],
+   "count": 1
+  }
+ ]
+}

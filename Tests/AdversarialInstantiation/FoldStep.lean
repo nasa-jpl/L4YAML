@@ -206,7 +206,8 @@ def stops (r : String) : List String := (P757.stopsAll r).eraseDups
 -- `contentRest`: its stops are in refused scans only, over the strings read.  Item 911: a property
 -- behind a property of an earlier line is the scanner's dangling node, no stop.
 #guard [": !\n!", "- !\n!", "? !\n!"].all fun r => cls r == 2 && (stops r).isEmpty
-#guard cls "!\n! a" == 2 && stops "!\n! a" == ["content: behind a finished node"]
+-- item 917: so is the body behind it
+#guard cls "!\n! a" == 2 && (stops "!\n! a").isEmpty
 -- Fuel 0/1/2 and the empty input: no stop.
 #guard ["", "a", "a: b", "[a]", "- a"].all fun r => cls r == 0 && (stops r).isEmpty
 -- No named refusal of item 828 has a stop before it.

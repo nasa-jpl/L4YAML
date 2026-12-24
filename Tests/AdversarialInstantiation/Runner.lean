@@ -4,6 +4,8 @@ public import Tests.AdversarialInstantiation
 public import Tests.AdversarialInstantiation.ContentRest
 public import Tests.AdversarialInstantiation.PropAcrossLine
 public import Tests.AdversarialInstantiation.ContentDedent
+public import Tests.AdversarialInstantiation.ContentRestPrice
+public import Tests.AdversarialInstantiation.ContentStayProp
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
