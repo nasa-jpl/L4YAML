@@ -17,6 +17,7 @@ public import Tests.Guards.Proofs.OwedFlowOpen
 public import Tests.Guards.Proofs.PrologReading
 public import L4YAML.Proofs.Scanner.IndentReplay
 public import L4YAML.Proofs.Scanner.CursorReplay
+public import L4YAML.Proofs.Scanner.StepFacts
 public import L4YAML.Proofs.Scanner.AnchorReplay
 public import L4YAML.Proofs.Scanner.DirectiveReplay
 public import Tests.Guards.Proofs.ParseStops
@@ -44,6 +45,7 @@ public meta import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 public meta import L4YAML.Proofs.Serialization.RefLex
 public meta import L4YAML.Proofs.Scanner.AnchorReplay
 public meta import L4YAML.Proofs.Scanner.CursorReplay
+public meta import L4YAML.Proofs.Scanner.StepFacts
 public import L4YAML.Proofs.Serialization.RefLex
 public import L4YAML.Proofs.Serialization.SerializationWellFormed
 public import L4YAML.Proofs.Serialization.TokenEvents
@@ -37241,7 +37243,7 @@ lemma prop_iff {sc : ScannerState} : PropLast sc ↔ propB sc = true := by
 where the last token is none). -/
 def clearB (sc s_prep s' : ScannerState) (c : Char) : Bool :=
   -- item 838: a property behind a property is owed only at an open level's column
-  c != '*' && c != '|' && c != '>' && ((c != '&' && c != '!') || !propB sc || !(topB s_prep || seqTopB s_prep)) &&
+  c != '|' && c != '>' && ((c != '&' && c != '!') || !propB sc || !(topB s_prep || seqTopB s_prep)) &&
     s'.line == s_prep.line &&
     (sc.col == 0 || s_prep.col + sc.offset != sc.col + s_prep.offset) && noTabB s_prep &&
     ((topB s_prep || seqTopB s_prep) ||
@@ -37254,7 +37256,7 @@ lemma clear_sound {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
     (h : clearB sc s_prep s' c = true) : ¬ KeyOwed sp sc s_prep s' c := by
   simp only [clearB, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq,
     Bool.not_eq_true', decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h45⟩, hl⟩, hw⟩, ht⟩, hr⟩, hnb⟩ := h
+  obtain ⟨⟨⟨⟨⟨⟨⟨h2, h3⟩, h45⟩, hl⟩, hw⟩, ht⟩, hr⟩, hnb⟩ := h
   have h_np : c = '&' ∨ c = '!' → PropLast sc →
       ¬ ((∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) ∨ SeqTop s_prep) := fun hc hpl hat => by
     rcases h45 with (⟨h4, h5⟩ | hb) | hb
@@ -37268,7 +37270,7 @@ lemma clear_sound {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
         rw [hk] at h1
         simp [FrameLevel.map] at h1
       · rw [seqTop_iff.mp hat] at hb; cases hb.2
-  exact not_keyOwed h_pre (L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (fun h0 => by simpa [h0] using hnb)) ⟨h1, h2, h3⟩ h_np hl (.inl hw) (noTab_sound ht)
+  exact not_keyOwed h_pre (L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (fun h0 => by simpa [h0] using hnb)) ⟨h2, h3⟩ h_np hl (.inl hw) (noTab_sound ht)
     (hr.imp (fun h => h.imp top_of seqTop_iff.mpr)
       fun ⟨⟨hf, hs⟩, hr⟩ => ⟨hf.imp id P269.not_finishedLast_of, hs, hr⟩) (fun _ => hw)
 /-- The key's state behind a clear content step, through the adapter: no residue premise. -/
@@ -37327,7 +37329,7 @@ example {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char} {ks : List L4YAM
     (hT : TFrames0 sp sc) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_back : ∀ e, ForbiddenFree.DocFree s' e → ForbiddenFree.DocFree sc e)
-    (h_c : ContentStep s_prep s' c) (h_plain : c ≠ '*' ∧ c ≠ '|' ∧ c ≠ '>') (h_pr : c ≠ '&' ∧ c ≠ '!')
+    (h_c : ContentStep s_prep s' c) (h_plain : c ≠ '|' ∧ c ≠ '>') (h_pr : c ≠ '&' ∧ c ≠ '!')
     (h_line : s'.line = s_prep.line)
     (h_top : levelsOf s_prep = .map s_prep.col :: ks)
     (h_same : sc.col = 0 ∨ s_prep.col + sc.offset ≠ sc.col + s_prep.offset)
@@ -37490,7 +37492,7 @@ lemma noRunTab_sound {sc s_prep : ScannerState} (h : noRunTabB sc s_prep = true)
   exact hk ht
 /-- `not_keyOwed`'s premises on the park's own line behind a `-` / `?`, decided. -/
 def compactClearB (sc s_prep s' : ScannerState) (c : Char) : Bool :=
-  c != '*' && c != '|' && c != '>' && s'.line == s_prep.line &&
+  c != '|' && c != '>' && s'.line == s_prep.line &&
     !sc.allowDirectives && P165.entryLastB sc && decide (s_prep.line ≤ sc.line) && noRunTabB sc s_prep &&
     !P278.topB s_prep && P278.noTabB s_prep &&
     (sc.offset == 0 || !P269.finLastB sc) && (sc.col != 0 || sc.allowDirectives) &&
@@ -37508,8 +37510,8 @@ lemma compactClear_sound {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
     (h : compactClearB sc s_prep s' c = true) : ¬ KeyOwed sp sc s_prep s' c := by
   simp only [compactClearB, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq,
     Bool.not_eq_true', decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, hl⟩, hd⟩, he⟩, hln⟩, hrt⟩, htop⟩, ht⟩, hf⟩, hs⟩, hr⟩, hst⟩, hnb⟩ := h
-  exact not_keyOwed h_pre (L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (fun h0 => by simpa [h0] using hnb)) ⟨h1, h2, h3⟩ (fun _ ⟨t', h', hp⟩ _ => by
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h2, h3⟩, hl⟩, hd⟩, he⟩, hln⟩, hrt⟩, htop⟩, ht⟩, hf⟩, hs⟩, hr⟩, hst⟩, hnb⟩ := h
+  exact not_keyOwed h_pre (L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (fun h0 => by simpa [h0] using hnb)) ⟨h2, h3⟩ (fun _ ⟨t', h', hp⟩ _ => by
       obtain ⟨t, ht, hv⟩ := P165.entryLast_iff_B.mpr he
       rw [ht] at h'; cases h'
       rcases hv with hv | hv | ⟨hv, -⟩ <;> rw [hv] at hp <;> cases hp) hl
@@ -55718,33 +55720,33 @@ def stops (rs : List String) : List ((Bool × String) × Nat) :=
 /-- (parses, `key` stops) -/
 def row (r : String) : Bool × Nat := (P737.parses r, ((keyRows r).filter (·.2 == "STOP")).length)
 end P901
--- (parses, `key` stops): empty, an alias with no anchor, the alias key at each prefix's site, its refused twins
+-- (parses, `key` stops; item 902: the alias key's producer, no stop left): empty, an alias with no anchor, the alias key at each prefix's site, its refused twins
 -- (a second `:`, the name eating the `:`, an undefined name, indented, on a value's line, over a break), flow
 #guard ["", "*a", "*a : b", "&a a: b\n*a : c", "&a a: b\n*a :", "&a a:\n  *a : c", "- &a a\n- *a : c", "&a a: b\n?\n: *a : c",
   "&a a: b\n? *a : c", "&a a: b\n*a :\n :", "&a a: b\n*a : c : d", "&a a: b\n*a: c", "&a a: b\n*b : c", "&a a: b\n*a",
   "&a a: b\n *a : c", "&a a: *a : c", "&a a: b\n*a\n: c", "&a a: b\n? *a\n: c", "&a [*a : b]", "&a a: b\n[*a]: c",
   "&a a: b\n&b *a : c", "&a a: b\n*a : *a", "&a a:\n  &b b: c\n  *a : *b"].map P901.row ==
-  [(true, 0), (false, 0), (false, 0), (true, 1), (true, 1), (true, 1), (true, 1), (true, 1), (true, 1), (true, 1),
-   (false, 1), (false, 0), (false, 0), (false, 0), (false, 0), (false, 0), (false, 0), (true, 0), (true, 0), (true, 0),
-   (false, 0), (true, 1), (true, 1)]
+  [(true, 0), (false, 0), (false, 0), (true, 0), (true, 0), (true, 0), (true, 0), (true, 0), (true, 0), (true, 0),
+   (false, 0), (false, 0), (false, 0), (false, 0), (false, 0), (false, 0), (false, 0), (true, 0), (true, 0), (true, 0),
+   (false, 0), (true, 0), (true, 0)]
 -- 2 × 23,405 strings (12,540 and 6,401 accepted): the six open sides' stops, all at accepted strings; `key` at
--- the alias key and nowhere else, `aheadRest`, `closeKeyRest`, `contentRest` nowhere
+-- the alias key until item 902's producer and nowhere since, `aheadRest`, `closeKeyRest`, `contentRest` nowhere
 #guard (P901.pop 5).length == 23405 && ((P901.pop 5).filter P737.parses).length == 12540 &&
   ((P901.popF 5).filter P737.parses).length == 6401
 #guard P901.stops (P901.pop 5) ==
-  [((true, "colonRest | STOP behind no node"), 8), ((true, "key | STOP"), 5), ((true, "indicatorRest | STOP"), 18)]
-#guard P901.stops (P901.popF 5) == [((true, "colonRest | STOP behind no node"), 6), ((true, "key | STOP"), 5)]
+  [((true, "colonRest | STOP behind no node"), 8), ((true, "indicatorRest | STOP"), 18)]
+#guard P901.stops (P901.popF 5) == [((true, "colonRest | STOP behind no node"), 6)]
 -- the `key` rows by reading: a `:` of an inherited key next is not owed, but behind an alias; an owed row has
 -- no such `:` (none next, the key saved at it, or the scanner refuses it: refused strings only)
 #guard P901.hist (P901.pop 5) ==
   [(true, 'a', "`:` next, not owed", 11671), (true, 'a', "not owed", 9712), (true, 'a', "owed, no `:` next", 6860),
    (true, 'a', "owed, the key saved at the `:`", 176), (true, '&', "`:` next, not owed", 30),
-   (true, '&', "not owed", 14406), (true, '&', "owed, no `:` next", 30), (true, '*', "STOP", 5),
-   (true, '*', "owed, no `:` next", 66), (true, '*', "owed, the key saved at the `:`", 3),
+   (true, '&', "not owed", 14406), (true, '&', "owed, no `:` next", 30), (true, '*', "`:` next, not owed", 5),
+   (true, '*', "not owed", 64), (true, '*', "owed, no `:` next", 5),
    (false, 'a', "`:` next, not owed", 9115), (false, 'a', "not owed", 5546), (false, 'a', "owed, no `:` next", 6952),
    (false, 'a', "owed, the key saved at the `:`", 539), (false, 'a', "owed, the `:` refused", 152),
-   (false, '&', "not owed", 11825), (false, '&', "owed, no `:` next", 90), (false, '*', "owed, no `:` next", 71),
-   (false, '*', "owed, the key saved at the `:`", 2)]
+   (false, '&', "not owed", 11825), (false, '&', "owed, no `:` next", 90), (false, '*', "not owed", 64),
+   (false, '*', "owed, no `:` next", 9)]
 -- quoted scalars, block scalars and a tab: no row behind `|` or `>` (the key's flag is up behind a block scalar)
 #guard P901.hist ((List.range 6).flatMap (P739.gen ['a', ':', ' ', '\n', '|', '>', '"', '\'', '\t'])) ==
   [(true, 'a', "`:` next, not owed", 2352), (true, 'a', "not owed", 10624), (true, 'a', "owed, no `:` next", 2650),
@@ -56472,6 +56474,71 @@ def sites (rows : List String) : Nat × Nat × Nat × Nat := rows.foldl (fun t i
 def s2 : Nat × Nat × Nat × Nat := sites ((List.range 5).flatMap (cat words))
 def s3 : Nat × Nat × Nat × Nat := sites tails
 end P905
+/-! ### `duplicateYamlDirective` (10) on `scan`'s path, before the proof of `scans.10` (item 907)
+
+One site: `scanYamlDirective`'s first check, behind `scanDirective`'s name loop, at a `%` in column 0.  At the refused
+state the proof reads five facts, each a column of `site`: a directive may stand, a `%YAML` was read, one is pending at
+the state in front of the preprocess, the line is a `%YAML` on the grammar's side (`yamlHead`), and the reading's twin
+with the flag up refuses the text.  A member refused with 10 is a discrepancy; membership is the mirror's search. -/
+namespace P907
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open P899 (cat refusal)
+open P905 (member text pending yamlHead)
+def site (i : String) : Option (Bool × Bool × Bool × Bool × Bool) :=
+  match (P868.states i).getLast? with
+  | none => none
+  | some s => match scanNextToken_preprocess s with
+    | .ok (some (p, c)) => match scanDirective p with
+      | .error e => if c == '%' && p.col == 0 && e.ctorIdx == 10 then
+          some (p.allowDirectives, p.seenYamlDirective, s.directivesPresent && s.seenYamlDirective, yamlHead (text p),
+            !pending ((text s).length + 1) true ⟨text s, s.col⟩) else none
+      | .ok _ => none
+    | _ => none
+/-- the scanner's name is `YAML` exactly at a `yamlHead`, at every `%` in column 0 a walk lands on -/
+def nameIff (i : String) : Nat × Nat := (P868.states i).foldl (fun t s => match scanNextToken_preprocess s with
+  | .ok (some (p, '%')) => if p.col != 0 then t else
+      let n := (collectDirectiveNameLoop p.advance "" (p.inputEnd - p.advance.offset)).1
+      (t.1 + 1, t.2 + ((n == "YAML") != yamlHead (text p)).toNat)
+  | _ => t) (0, 0)
+/-- `%YAML` twice and three times; a `%TAG`, a reserved directive, a comment, a blank line between; versions 1.1, 1.2,
+1.3; a mark, CRLF, CR, no final newline; a second `%YAML` with no version; behind a `...`; in a later document -/
+def dups : List String := [
+  "%YAML 1.2\n%YAML 1.2\n---", "%YAML 1.2\n%YAML 1.2\n%YAML 1.2\n---", "%YAML 1.2\n%TAG ! p\n%YAML 1.2\n---", "%YAML 1.2\n%FOO bar\n%YAML 1.2\n---",
+  "%YAML 1.2\n#c\n%YAML 1.2\n---", "%YAML 1.2\n\n%YAML 1.2\n---", "%YAML 1.2 #c\n \t\n#d\n%YAML 1.2\n---", "%YAML 1.1\n%YAML 1.2\n---",
+  "%YAML 1.2\n%YAML 1.3\n---", "%YAML 1.3\n%YAML 1.1\n--- a", "%YAML 1.1\n%YAML 1.1\n--- a\n...\n", "\uFEFF%YAML 1.2\n%YAML 1.2\n---",
+  "%YAML 1.2\r\n%YAML 1.2\r\n---\r\n", "%YAML 1.2\r%YAML 1.2\r---", "%YAML 1.2\n%YAML 1.2", "%YAML 1.2\n%YAML", "%YAML 1.2\n%YAML\n---",
+  "%YAML 1.2\n%YAML x\n---", "%YAML 1.2\n%YAML 1.2 x\n---", "%YAML 1.2\n%YAML\t1.2\n---", "%FOO\n%YAML 1.2\n%BAR\n%YAML 1.2\n---",
+  "%TAG ! p\n%YAML 1.2\n%TAG !e! q\n%FOO\n#c\n\n%YAML 1.2\n--- a", "a\n...\n%YAML 1.2\n%YAML 1.2\n---", "...\n%YAML 1.2\n%YAML 1.2\n---",
+  "--- a\n...\n%YAML 1.2\n%TAG ! p\n%YAML 1.1\n--- b", "%YAML 1.2\n---\na\n...\n%YAML 1.2\n%YAML 1.2\n---", "%YAML 1.2\n--- a\n... #c\n%YAML 1.3\n%YAML 1.3\n",
+  "%YAML 1.2\n%YAML 1.2\n...", "%YAML 1.2\n%YAML 1.2\na", "%YAML 1.2\n%YAMLX\n%YAML 1.2\n---", "%YAML 1.2\n%YAML\r\n"]
+/-- once; a later document's own `%YAML`; behind `--- a` with no `...` (text, or refused with 12); `%YAMLX`, `%YAM`,
+`%yaml`; indented; in a comment; in a block scalar; with no document -/
+def near : List String := [
+  "", "%YAML 1.2\n---", "%YAML 1.1\n---", "%YAML 1.3\n--- a", "%YAML 1.2", "\uFEFF%YAML 1.2\n---", "%YAML 1.2\r\n---\r\n", "%YAML 1.2\r---",
+  "%YAML 1.2\n---\na\n...\n%YAML 1.2\n---\nb", "%YAML 1.2\n--- a\n...\n%YAML 1.1\n--- b\n...\n%YAML 1.3\n---", "...\n%YAML 1.2\n---\n...\n%YAML 1.2\n---",
+  "--- a\n%YAML 1.2\n--- b", "%YAML 1.2\n--- a\n%YAML 1.2\n--- b", "%YAML 1.2\n---\n%YAML 1.2\n---", "%YAML 1.2\n--- a\n%YAML 1.2\n%YAML 1.2\n",
+  "%YAML 1.2\n%YAMLX 1.2\n---", "%YAMLX 1\n%YAML 1.2\n---", "%YAML 1.2\n%YAM 1.2\n---", "%YAML 1.2\n%yaml 1.2\n---", "%yaml 1.2\n%YAML 1.2\n---",
+  "%YAM\n%YAMLX\n%yaml\n%YAML1.2\n%YAML 1.2\n---", "%YAML 1.2\n %YAML 1.2\n---", "%YAML 1.2\n#%YAML 1.2\n---", "%YAML 1.2 #%YAML 1.2\n---",
+  "%YAML 1.2\n--- |\n%YAML 1.2\n%YAML 1.2\n", "%YAML 1.2\n%TAG ! p\n%FOO\n---", "%YAML 1.2\n%YAML#c\n---", "%YAML 1.2\n%YAML:\n---"]
+/-- each row is refused with 10 at the site with its five facts, and has no trace by the mirror -/
+def d1 : Bool := dups.all fun i => refusal i == some 10 && site i == some (true, true, true, true, true) && !member i.toList
+/-- the neighbours: the refusal's constructor (99 for none) and the mirror's answer -/
+def n1 : List (Nat × Bool) := near.map fun i => ((refusal i).getD 99, member i.toList)
+/-- over rows: those refused with 10, those of them at the site with the five facts, those of them with a trace; then
+the `%` landings in column 0 and those where the scanner's name and `yamlHead` differ -/
+def tally (rows : List String) : Nat × Nat × Nat × Nat × Nat := rows.foldl (fun t i =>
+  let n := nameIff i
+  let t := (t.1, t.2.1, t.2.2.1, t.2.2.2.1 + n.1, t.2.2.2.2 + n.2)
+  if refusal i != some 10 then t else
+    (t.1 + 1, t.2.1 + (site i == some (true, true, true, true, true)).toNat, t.2.2.1 + (member i.toList).toNat, t.2.2.2.1, t.2.2.2.2)) (0, 0, 0, 0, 0)
+def words : List String := ["%YAML 1.2\n", "%YAML 1.1", "%YAML", "%YAMLX\n", "%yaml 1.2\n", "%TAG ! p\n", "%FOO\n", "---", "...", "a", " ", "#c", "\n", "\r\n", "\uFEFF"]
+def fronts : List String := ["%YAML 1.2\n", "%YAML 1.3 #c\n\n", "a\n...\n%YAML 1.2\n", "--- a\n%YAML 1.2\n", "%YAML 1.2\n---\n...\n%YAML 1.1\n", "\uFEFF%YAML 1.2\r\n", "%YAM\n%YAML 1.2\r"]
+/-- every concatenation of ≤ 4 of 15 words -/
+def s2 : Nat × Nat × Nat × Nat × Nat := tally ((List.range 5).flatMap (cat words))
+/-- behind a `%YAML` line at the start, behind a `...`, behind `--- a`, in a later document, behind a mark: ≤ 3 of 10 words -/
+def s3 : Nat × Nat × Nat × Nat × Nat := tally (fronts.flatMap fun h =>
+  ((List.range 4).flatMap (cat ["%YAML 1.2\n", "%YAML", "%YAMLX 1\n", "%FOO\n", "%TAG ! p\n", "---", "...", "a", "#c\n", "\n"])).map (h ++ ·))
+end P907
 /-! ## P908: the directive line at a member, before the proofs of `scans.37`, `scans.9` and the `%TAG` site of 38 (item 908)
 
 At a state of a walk whose preprocess lands on a `%` at column 0 with a directive allowed, `scanDirective` reads one line.
@@ -56755,6 +56822,10 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P905 S1 inputs that reach each site of `directiveWithoutDocument`, 14 at a `...`, 26 at content, 18 at the end: refused with 13, no trace" P905.s1
   check state "P905 S2 every concatenation of ≤ 4 of 13 words: 9069 refused with 13, at the three sites, none with a trace" (P905.s2 == (332, 4520, 4217, 0))
   check state "P905 S3 the rows of R5: 1651 refused with 13, none with a trace" (P905.s3 == (133, 575, 943, 0))
+  check state "P907 D1 31 inputs that reach `scanYamlDirective`'s first check: refused with 10 at a `%YAML` in column 0, a directive allowed, one read and pending, the reading's twin refused, no trace" (P907.dups.length == 31 && P907.d1)
+  check state "P907 N1 28 neighbours (one `%YAML`, a later document's own, behind `--- a` with no `...`, `%YAMLX`, `%YAM`, `%yaml`, indented, in a comment, in a block scalar): none refused with 10; one 12, two 13, 25 members" (P907.n1 == [(99, true), (99, true), (99, true), (99, true), (13, false), (99, true), (99, true), (99, true), (99, true), (99, true), (99, true), (99, true), (99, true), (12, false), (99, true), (99, true), (99, true), (99, true), (99, true), (99, true), (99, true), (13, false), (99, true), (99, true), (99, true), (99, true), (99, true), (99, true)])
+  check state "P907 S2 every concatenation of ≤ 4 of 15 words: each of the 1636 refusals with 10 at the site with its five facts, none with a trace; the scanner's name is `YAML` exactly at a `%YAML` head, at 52535 landings" (P907.s2 == (1636, 1636, 0, 52535, 0))
+  check state "P907 S3 behind a `%YAML` line, a `...`, `--- a`, a later document, a mark, every concatenation of ≤ 3 of 10 words: the same, 1488 refusals, 14898 landings" (P907.s3 == (1488, 1488, 0, 14898, 0))
   check state "P908 H1 14 handles in 17 frames (both blanks, a mark, both breaks, a second document, a comment behind the prefix, no prefix): a shaped one is a member's and scans; any other is refused with 37 at the line and has no trace" P908.h1
   check state "P908 H2 no document behind the line: a shaped handle is refused with 13, any other with 37 first, none a member" P908.h2
   check state "P908 H3 the 238 rows of H1 and item 905's 62 members: at every `%TAG` line the scanner collects the handle run read off the text and judges it as `TagHandleRun`'s three shapes do; no line of a member is refused with 37" (P908.tally P908.rows1 == (234, 234, 85, 0) && P908.tally P905.members == (13, 13, 62, 0))
@@ -56767,7 +56838,8 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P908 T5 17292 of them refused with 9, 209 of the rows above: each at a directive line of the prolog, none with a trace" (P908.refused 9 P908.sweep9 == (17292, 17292, 0) && P908.refused 9 (P908.rows1 ++ P908.rows2 ++ P905.members ++ P905.strangers) == (209, 209, 0))
   check state "P908 E1 25 prefixes in 8 frames (local, global, `%41`, `%4`, `%zz`, a `%` at the end, a comment behind): escapes whole, a member's line that scans; any other is refused with 38 at the line and has no trace" P908.e1
   check state "P908 E2 no document behind the line: escapes whole, refused with 13; any other with 38 first, none a member" P908.e2
-  IO.println s!"P908 E readings: {P908.escaped P908.rows3} {P908.escaped (P908.rows1 ++ P908.rows2 ++ P905.members)} {P908.escaped P908.sweep38} {P908.refused 38 P908.sweep38} {P908.refused 38 (P908.rows1 ++ P908.rows2 ++ P908.rows3 ++ P905.members ++ P905.strangers)}"
+  check state "P908 E3 the 200 rows of E1, T1's, H1's and item 905's: at every `%TAG` line the scanner collects the prefix run read off the text and refuses it with 38 exactly when `uriEscapesOk` fails on it; no line of a member is refused with 38" (P908.escaped P908.rows3 == (225, 225, 80, 0) && P908.escaped (P908.rows1 ++ P908.rows2 ++ P905.members) == (319, 319, 297, 0))
+  check state "P908 E4 33612 lines `%TAG ! ` and ≤ 4 of `p % 4 z #` and both blanks, behind four starts, in front of three ends: the same on 9728 members; 12876 refused with 38, 121 of the rows above, each at a directive line of the prolog, none with a trace" (P908.escaped P908.sweep38 == (33612, 33612, 9728, 0) && P908.refused 38 P908.sweep38 == (12876, 12876, 0) && P908.refused 38 (P908.rows1 ++ P908.rows2 ++ P908.rows3 ++ P905.members ++ P905.strangers) == (121, 121, 0))
   check state "P908 E5 the other site of 38, a tag at a node, six inputs: refused with 38, not at a directive line, no member" P908.e5
   check state "P877 G1 each of the four arms fires and leaves the replayed stack, depths 0 to 3" P877.g1
   check state "P877 G2 the arms off the scan: a close at level 0 and a mismatched close keep the replay" P877.g2
@@ -58743,6 +58815,163 @@ open P897 in -- the bare step is false off the scan: `inputEnd` past the input, 
 open P897 in -- `inputEnd` short of the input: the step keeps the cursor exact, the invariant is not there
 #guard [("ab", 1), ("a: b", 9)].all fun (i, e) => let s := { raw i with inputEnd := e }
   exact i s && !inv s && match scanNextToken s with | .ok (some t) => exact i t | _ => false
+/-! ## P906: three facts of a scanner step outside flow (item 906)
+
+`L4YAML/Proofs/Scanner/StepFacts.lean`: `Behind`, `AtIndent`, `ColonAtIndent`, `LevelsPre`, the levels behind a content
+token, `KeySaved`; and `cursor_alias`'s premises (item 898) read against them.  Committed before any proof. -/
+namespace P906
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Tests.Guards.OwedStatement L4YAML.Proofs.StepFacts
+open L4YAML.Proofs.Serialization.TraceOf (skipSep)
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (levelsOf scanSeed adOf)
+open L4YAML.Proofs.IndentStackCover (FrameLevel)
+/-- the states of the scan prefix, the seed first; a refused scan's up to the refusal -/
+def walk (i : String) : List ScannerState := Id.run do
+  let mut sc := scanSeed i
+  let mut acc := [sc]
+  for _ in [0:(i.utf8ByteSize + 1) * 4] do
+    match scanNextToken sc with
+    | .ok (some s') => acc := s' :: acc; sc := s'
+    | _ => return acc.reverse
+  return acc.reverse
+/-- the content arm's result, when the step from the preprocessed `p` takes it -/
+def content (p : ScannerState) (c : Char) : Option ScannerState :=
+  match scanNextToken_dispatchStructural p c, scanNextToken_dispatchFlowIndicators (adOf p) c,
+      scanNextToken_dispatchBlockIndicators (adOf p) c, scanNextToken_dispatchContent (adOf p) c with
+  | .ok none, .ok none, .ok none, .ok t => some t
+  | _, _, _, _ => none
+/-- the six statements at the step from `s`, each where it applies: `Behind`, `AtIndent`, `ColonAtIndent` behind the step,
+`LevelsPre`, the levels kept by a content token, `KeySaved` behind an alias outside flow where a key is allowed -/
+def step (s : ScannerState) : List (Option Bool) :=
+  match scanNextToken s, scanNextToken_preprocess s with
+  | .ok (some s'), .ok (some (p, c)) =>
+    [some (decide (Behind s')), some (decide (AtIndent s')), some (decide (ColonAtIndent s')), some (decide (LevelsPre s p)),
+     (content p c).map (fun t => levelsOf t == levelsOf (adOf p)),
+     if c == '*' && p.flowLevel == 0 && p.simpleKeyAllowed then (content p c).map (fun t => decide (KeySaved p t)) else none]
+  | _, _ => []
+/-- per statement: (steps it applies at, steps it fails at) -/
+def tally (ss : List ScannerState) : List (Nat × Nat) :=
+  (List.range 6).map fun k => let r := ss.filterMap fun s => (step s)[k]?.join
+    (r.length, (r.filter (!·)).length)
+def clean (t : List (Nat × Nat)) : Bool := t.all (·.2 == 0)
+/-- each indicator first, middle, last; nested and compact forms; empty values; `?` and `:` on separate lines; flow in block
+and block-looking text in flow; dedents by one, by several, to column 0, to a marker; a byte order mark; `\r\n`; tabs behind
+indicators; multi-byte characters; properties in front of an implicit key; an alias as key and as value; directives, a
+reserved one last; refused scans -/
+def rows : List String := ["- a", "- a\n- b\n- c", "? a", "? a\n: b", "? a\n: b\n? c\n: d", "a: b", "a: b\nc: d\ne: f", "- - a", "- ? a",
+  "? - a", "- a: b", "- - - a", "a:\n  b:\n    c: d", "a:", "- ", "?", "? \n:", "a:\n", "?\n:\n", "- \n- ", "? a\n:\n", "a:\n  [b, c]",
+  "- {a: b}", "a: [b,\n c]", "[a: b, - c]", "[? a, b]", "{? a : b}", "[- a]", "a:\n  b:\n    c: d\n  e: f", "a:\n  b:\n    c: d\ne: f",
+  "a:\n  b:\n    c: d\n---\ne", "- - - a\n- b", "- - a\n  - b\n- c", "a:\n  - b\n...\n", "a:\n  b:\n    c\n...", "\uFEFF- a", "\uFEFFa: b",
+  "\uFEFF? a\n: b", "\uFEFF--- a", "\uFEFF[a]", "\uFEFF%FOO x\n---\na", "- a\r\n- b\r\n", "a: b\r\nc: d", "? a\r\n: b", "-\ta", "- \ta", "?\ta",
+  "a:\tb", "- -\ta", "é: b", "- é", "é:\n  - ü", "  é: - a", "\"é\": b", "ü ? é : b", "&x a: b", "!t a: b", "&x !t a: b", "- &x a: b",
+  "&x a:\n  b", "&x\na: b", "&x a: *x", "- &x a\n- *x", "&x a: b\n*x : c", "? &x a\n: *x", "- &x a\n- *x : b", "&x a:\n  b:\n*x : c",
+  "&x a:\n- b\n*x : c", "- !!str a: b", "- &a !!str a: b", "- a\n- b: c\n- d", "%FOO x\n---\na", "%FOO x\n%BAR y\n--- a",
+  "%YAML 1.2\n---\n- a", "a\n...\n%FOO x\n---\nb", "%FOO x", "%FOO x\n", "--- - a", "---\n- a\n...\n---\n? b", "--- ? a", "---\na: b\n--- c",
+  "a: b\n...", "&x 'a' *x : b", "a: 'b\n c'\nd: e", "    - 'a\nb'\t- c", "? a\n  b : c", "? a\n  : b", "? 'a'\n  : b", "? [a]\n  : b",
+  "a:\n  ? b\n  : c\nd: e", "? a: b\n: c", "? - a\n: - b", "- ? a\n  : b", "[a]: b", "{a: b}: c", "a: |\n  b\nc: d", "- |\n  a\n- b",
+  "- >\n a\n\n- b", "[a,\n b]: c", "- [a]\n- {b: c}", "a: [b]\n- c", "a:\n- b\n- c\nd: e", "a:\n- b\nc: d"]
+def cat (al : List String) : Nat → List String
+  | 0 => [""]
+  | n + 1 => (cat al n).flatMap fun w => al.map (w ++ ·)
+def wordsA : List String := ["- ", "? ", ": ", "a", "\n", " "]
+def wordsB : List String := ["- ", "? ", ": ", "a", "\n", "  ", "[", "]", ",", "&a ", "*a", "---\n", "'c'", "\t", "%F x\n", "...\n"]
+def wordsC : List String := ["- ", "? ", ": ", "a", "\n", "  ", "*a", "'c\nd'", "\t"]
+/-- every concatenation of ≤ 3 words of `wordsC` behind four anchored fronts -/
+def behindAnchor : List String := ((List.range 4).flatMap (cat wordsC)).flatMap fun w =>
+  ["&a b: c\n" ++ w, "- &a b\n- " ++ w, "? &a b\n" ++ w, "    - &a b\n" ++ w]
+/-- hand-built states off a reachable one -/
+def perturb (s : ScannerState) : List ScannerState := [
+  { s with col := s.col + 3 }, { s with col := 0 }, { s with line := s.line + 1 }, { s with inputEnd := s.inputEnd + 2 },
+  { s with needIndentCheck := false }, { s with needIndentCheck := true }, { s with simpleKeyAllowed := true },
+  { s with simpleKeyAllowed := false }, { s with indents := s.indents.push ⟨7, false⟩, pendingKeys := s.pendingKeys.push none },
+  { s with indents := #[], pendingKeys := #[] }, { s with flowLevel := 1 }, { s with tokens := #[] },
+  { s with simpleKey := { possible := true, tokenIndex := 0, pos := ⟨0, s.line, 0⟩ } },
+  { s with explicitKeyLine := some s.line, explicitKeyCol := 0 }, { s with offset := s.offset + 1 }]
+/-- per perturbation, the failures of the six statements at the bare step -/
+def bare : List (List Nat) := (List.range 15).map fun k =>
+  (tally ((rows.flatMap walk).filterMap fun s => (perturb s)[k]?)).map (·.2)
+/-- the floor the unwinding leaves: with no indentation check pending, the top level's column is not right of the cursor -/
+def floor (s : ScannerState) : Bool := (s.needIndentCheck || decide (s.currentIndent ≤ (s.col : Int))) &&
+  (!s.simpleKey.possible || s.simpleKey.pos.line < s.line || (s.simpleKey.pos.line == s.line && s.simpleKey.pos.col ≤ s.col))
+/-- **`cursor_alias`'s two column premises** (`hv`, `hi`), as it states them, at every state outside flow with no property
+in front: (states behind `:` of an implicit key, `hv` fails, states behind `-`, `?` or a `?` entry's `:`, `hi` fails) -/
+def cols (rs : List String) : Nat × Nat × Nat × Nat := Id.run do
+  let mut nv := 0; let mut fv := 0; let mut ni := 0; let mut fi := 0
+  for i in rs do
+    for s in walk i do
+      if s.flowLevel == 0 && (propsOf s).isEmpty then
+        let w := topWidth s
+        if parkOf s == .value && !explicitKey i s w then
+          nv := nv + 1
+          if !(w + 1 ≤ (surf i s).col) then fv := fv + 1
+        if parkOf s == .blockEntry || parkOf s == .key || (parkOf s == .value && explicitKey i s w) then
+          ni := ni + 1
+          if (surf i s).col != w + 1 then fi := fi + 1
+  return (nv, fv, ni, fi)
+/-- **`cursor_alias`'s premises on the levels and the saved key**, at the alias steps outside flow with no property in
+front.  `n` steps.  `col`: the preprocessed column is not the column the separations end at.  `cut`: the levels behind are
+not the levels in front cut at that column (the scanner's fact).  `hT`: a mapping level stands at the alias's column 0 (so
+`hT`'s premise holds of it) and the levels behind are not that level and those below it.  `hN`: the park has a production,
+the alias is followed by `:` on its line (so `Land` holds by its key reading, read by hand) and the levels are not kept.
+`hK`: the alias is followed by `:` on its line and no simple key is saved at its column on the line. -/
+def alias (rs : List String) : List Nat := Id.run do
+  let mut n := 0; let mut col := 0; let mut cut := 0; let mut hT := 0; let mut hN := 0; let mut hK := 0
+  for i in rs do
+    for s in walk i do
+      match scanNextToken s, scanNextToken_preprocess s with
+      | .ok (some s'), .ok (some (p, c)) =>
+        let q := skipSep (surf i s)
+        if c == '*' && s.flowLevel == 0 && (propsOf s).isEmpty then
+          n := n + 1
+          if p.col != q.col then col := col + 1
+          let ls := levelsOf s; let ls' := levelsOf s'
+          if ls' != cutLevels q.col ls then cut := cut + 1
+          let below := ls.dropWhile fun (l : FrameLevel) => l.isSeq || l.width != 0
+          if q.col == 0 && !below.isEmpty && ls' != below then hT := hT + 1
+          let keyText := ((surf i s').chars.dropWhile fun ch => ch == ' ' || ch == '\t').head? == some ':'
+          if keyText && parkOf s != .finished && parkOf s != .other && ls' != ls then hN := hN + 1
+          if keyText && !(keyOk s' && s'.simpleKey.pos.col == q.col) then hK := hK + 1
+      | _, _ => pure ()
+  return [n, col, cut, hT, hN, hK]
+/-- a reserved directive's step leaves a placeholder last -/
+def placeholderLast (i : String) : Bool := (walk i).any fun s => s.tokens.back?.any (·.val == .placeholder)
+end P906
+open P906 in -- the six statements at every step of 103 inputs (557 states), refused scans up to the refusal: none fails
+#guard tally (rows.flatMap walk) == [(454, 0), (454, 0), (454, 0), (454, 0), (224, 0), (7, 0)] &&
+  (rows.length, (rows.flatMap walk).length) == (103, 557)
+open P906 in -- every concatenation of ≤ 4 words of six, of ≤ 3 of sixteen, and of ≤ 3 of nine behind four anchored fronts
+#guard tally (((List.range 5).flatMap (cat wordsA)).flatMap walk) ==
+    [(2724, 0), (2724, 0), (2724, 0), (2724, 0), (738, 0), (0, 0)] &&
+  tally (((List.range 4).flatMap (cat wordsB)).flatMap walk) == [(4537, 0), (4537, 0), (4537, 0), (4537, 0), (1524, 0), (1, 0)] &&
+  tally (behindAnchor.flatMap walk) == [(13204, 0), (13204, 0), (13204, 0), (13204, 0), (8071, 0), (175, 0)]
+open P906 in -- item 874's two inputs and item 868's third
+#guard tally (P885.named.flatMap walk) == [(20, 0), (20, 0), (20, 0), (20, 0), (14, 0), (0, 0)]
+open P906 in -- the reserved directive's step leaves a placeholder last (`Behind` says nothing there), a `%YAML` one does not;
+-- behind a leading byte order mark the same
+#guard ["%FOO x\n---\na", "\uFEFF%FOO x\n---\na", "%FOO x", "%YAML 1.2\n---\na", "a"].map placeholderLast ==
+  [true, true, true, false, false]
+open P906 in -- **the bare step at hand-built states** (15 perturbations of each of the 557 states, in `perturb`'s order).
+-- `Behind`, the content token's levels and `KeySaved` fail at none.  `AtIndent` and `LevelsPre` fail with the cursor moved
+-- to column 0 and with a level pushed right of it; `ColonAtIndent` fails there, with the tokens emptied and with a stale key
+#guard bare == [[0, 0, 0, 0, 0, 0], [0, 21, 0, 35, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 77, 67, 201, 0, 0], [0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0], [0, 0, 69, 0, 0, 0], [0, 0, 4, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+open P906 in -- **the state-only strengthening**: `ColFloor`'s floor and saved key behind the cursor (`floor`), fields of the
+-- state alone.  On the hand-built states that have it `AtIndent` and `LevelsPre` fail at none; `ColonAtIndent` still fails
+-- where the saved key's slot is not the scanner's (75 states): it needs the slot's invariant too
+#guard (List.range 15).map (fun k => (tally (((rows.flatMap walk).filterMap fun s => (perturb s)[k]?).filter floor)).map (·.2)) ==
+  [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0],
+   [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 2, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0],
+   [0, 0, 69, 0, 0, 0], [0, 0, 4, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+open P906 in -- `cursor_alias`'s `hv` and `hi`, as stated, at every state outside flow with no property in front: none fails
+#guard cols rows == (69, 0, 95, 0) &&
+  cols ((List.range 5).flatMap (cat wordsA) ++ (List.range 4).flatMap (cat wordsB) ++ behindAnchor) == (2404, 0, 6038, 0)
+open P906 in -- `cursor_alias`'s `hT`, `hN`, `hK` at the alias steps: the scanner's cut holds at all; `hT` and `hN` fail at one each
+#guard alias rows == [7, 0, 0, 1, 1, 0] && alias behindAnchor == [175, 0, 0, 0, 0, 0]
+open P906 in -- **`hN` REFUTED at a member**: behind `b:` the alias is the outer mapping's next key; the levels are cut, not kept
+#guard alias ["&x a:\n  b:\n*x : c"] == [1, 0, 0, 0, 1, 0] && (parseYaml "&x a:\n  b:\n*x : c").isOk
+open P906 in -- **`hT` REFUTED at a member**: a sequence at its mapping's column has no indentation entry; it stays open at the alias
+#guard alias ["&x a:\n- b\n*x : c"] == [1, 0, 0, 1, 0, 0] && (parseYaml "&x a:\n- b\n*x : c").isOk
+
 /-! ## P904: where the directive leaves and `scans.15` are raised (item 904)
 
 A measurement, no lemma: the raise sites of `directiveTrailingContent` (9), `duplicateYamlDirective` (10),
@@ -58823,6 +59052,79 @@ open P904 in -- at every state of the sweep's walks a pending directive stands i
 #guard sweep.all fun i => (P893.walk i).all fun s => !s.directivesPresent || s.allowDirectives
 open P904 in -- 52,650 inputs: the refusals with 9, 10, 12, 13, 15, 37, 38, and none outside its window
 #guard sweep.length == 52650 && tally sweep [9, 10, 12, 13, 15, 37, 38] window == ([14022, 882, 3510, 17896, 585, 1776, 4188], 0)
+
+namespace P902
+/-- the alias steps of a scan, the refused one included: (the dispatch succeeds, the scanner's guard
+`lastTokenIsNodeProperty` at the dispatched state, `PropLast` at the step's source, in flow, the
+characters the step consumed) -/
+def aliasSteps (i : String) : List (Bool × Bool × Bool × Bool × String) :=
+  (P893.walk i).filterMap fun s =>
+    match scanNextToken_preprocess s with
+    | .ok (some (p, '*')) =>
+      let q := P146.ad p
+      match scanNextToken_dispatchContent q '*' with
+      | .ok t => some (true, lastTokenIsNodeProperty q, P278.propB s, s.flowLevel != 0,
+          String.ofList ((i.toList.drop q.offset).take (t.offset - q.offset)))
+      | .error _ => some (false, lastTokenIsNodeProperty q, P278.propB s, s.flowLevel != 0, "")
+    | _ => none
+/-- (parses, the alias steps) -/
+def row (i : String) : Bool × List (Bool × Bool × Bool × Bool × String) := (P737.parses i, aliasSteps i)
+/-- prefixes defining two anchor names: at a level, in a value, in a nested mapping, behind `-`, in a flow key -/
+def prefixes : List String :=
+  ["&a a: &b b\n", "&a a:\n  &b b: c\n  ", "- &a a\n- &b b\n- ", "&a [&b b]: c\n", "&a a: b\n&b c:\n  "]
+def pop (n : Nat) : List String :=
+  (P893.upTo ['*', 'a', 'b', ':', ' ', '\n', '&', '!', '['] n).flatMap fun r => prefixes.map (· ++ r)
+/-- over a population: (strings, accepted, alias steps dispatched, of them with the guard up, with `PropLast`,
+refused alias steps with the guard up) -/
+def tally (is : List String) : Nat × Nat × Nat × Nat × Nat × Nat :=
+  is.foldl (fun a i =>
+    let st := aliasSteps i
+    let ok := st.filter (·.1)
+    (a.1 + 1, a.2.1 + (if P737.parses i then 1 else 0), a.2.2.1 + ok.length,
+      a.2.2.2.1 + (ok.filter (·.2.1)).length, a.2.2.2.2.1 + (ok.filter (·.2.2.1)).length,
+      a.2.2.2.2.2 + (st.filter fun x => !x.1 && x.2.1).length)) (0, 0, 0, 0, 0, 0)
+end P902
+
+-- item 902, before the alias key's producer: (parses, the alias steps: dispatched, the scanner's guard up,
+-- `PropLast` at the source, in flow, what the step consumed).  Empty; an alias with no anchor; the alias key
+-- at a level, with two names, twice, nested
+#guard ["", "*a", "*a : b", "&a a: b\n*a : c", "&a a: &b b\n*b : *a", "&a a: &b b\n*a : c\n*b : d",
+  "&a a:\n  &b b: c\n  *a : *b"].map P902.row ==
+  [(true, []), (false, [(false, false, false, false, "")]), (false, [(false, false, false, false, "")]),
+   (true, [(true, false, false, false, "*a")]),
+   (true, [(true, false, false, false, "*b"), (true, false, false, false, "*a")]),
+   (true, [(true, false, false, false, "*a"), (true, false, false, false, "*b")]),
+   (true, [(true, false, false, false, "*a"), (true, false, false, false, "*b")])]
+-- "an alias dispatched has no property as the last token" is FALSE: behind a property of an earlier line the
+-- alias key is accepted (`&x` and its `!t` twin, in a value's block, on the value's line, behind `?`); the
+-- scanner's guard reads the current line and is down there
+#guard ["&a a: b\nc:\n  &x\n  *a : d", "&a a: b\nc: &x\n  *a : d", "&a a: b\n? &x\n  *a : d",
+  "&a a: b\nc:\n  !t\n  *a : d", "&a a: b\nc: !t\n  *a : d", "&a a: b\n? !t\n  *a : d"].all fun i =>
+  P902.row i == (true, [(true, false, true, false, "*a")])
+-- the refused twins: on the property's line the alias dispatch refuses, the guard up (`&x *a`, `!t *a`, in
+-- flow across a break too); at a level's column the dispatch succeeds and §9.2's dangling check refuses later
+#guard ["&a a: b\n&x *a : c", "&a a: b\n!t *a : c", "&x *a : c", "&a a: b\n[&x *a]", "&a a: b\n[!t\n*a]",
+  "&a a: b\n&x\n*a : c", "&a a: b\n!t\n*a : c"].map P902.row ==
+  [(false, [(false, true, true, false, "")]), (false, [(false, true, true, false, "")]),
+   (false, [(false, true, true, false, "")]), (false, [(false, true, true, true, "")]),
+   (false, [(false, true, true, true, "")]), (false, [(true, false, true, false, "*a")]),
+   (false, [(true, false, true, false, "*a")])]
+-- behind a tag-less property-free park (a value's block, an explicit `:`, `?`, a nested `-`), inside `[ ]`
+-- (a pair's key, the collection a key, the second entry), and what is no key: no `:`, the name eating it,
+-- an undelimited name
+#guard ["&a a: b\nc:\n  *a : d", "&a a: b\n?\n: *a : d", "&a a: b\n? *a\n: c", "&a a: b\n- *a : d", "&a a: b\n- - *a : c",
+  "&a a: b\n[*a : c]", "&a a: b\n[*a]: c", "&a a: b\n[*a, *a : c]", "&a a: b\n*a", "&a a: b\n*a\n", "&a a: b\n*a:",
+  "&a a: b\n*a :", "&a a: b\n*a[b]"].map P902.row ==
+  [(true, [(true, false, false, false, "*a")]), (true, [(true, false, false, false, "*a")]),
+   (true, [(true, false, false, false, "*a")]), (false, []), (false, []),
+   (false, [(true, false, false, true, "*a")]), (true, [(true, false, false, true, "*a")]),
+   (false, [(true, false, false, true, "*a"), (true, false, false, true, "*a")]),
+   (false, [(true, false, false, false, "*a")]), (false, [(true, false, false, false, "*a")]),
+   (false, [(false, false, false, false, "")]), (true, [(true, false, false, false, "*a")]),
+   (false, [(false, false, false, false, "")])]
+-- 36,905 strings behind two anchor names (9,946 accepted): 336 alias steps dispatched, the scanner's guard up
+-- at none, `PropLast` at 2 of them; 132 refused alias steps have the guard up.  A search, not a proof.
+#guard P902.tally (P902.pop 4) == (36905, 9946, 336, 0, 2, 132)
 
 end Tests.AdversarialInstantiation
 

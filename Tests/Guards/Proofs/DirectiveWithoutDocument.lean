@@ -173,46 +173,42 @@ lemma directive_ne_13 {p : ScannerState} {e : ScanError} (h : scanDirective p = 
     | (cases h; done) | (cases h; cases h13; done)
     | (rename_i hr; cases h; (repeat' split at hr) <;> first | (cases hr; done) | (cases hr; cases h13))
 
-/-- **At a string of the language a site is a directive's line, or a `...` with no directive pending.** -/
-lemma site_line {i : String} {e : ScanError} (m : ∃ ev, TraceOf i ev) (hs : Site i e) :
+/-- The landing of a state with a directive pending is a `%` at column 0 or a `---` marker. -/
+lemma landing {i : String} (m : ∃ ev, TraceOf i ev) {s p : ScannerState} {c : Char} (path : ScanPrefix i s)
+    (hpre : scanNextToken_preprocess s = .ok (some (p, c))) (hd : s.directivesPresent = true) :
+    ∃ r, ScannerSurfCorr p ⟨c :: r, 0⟩ ∧ (c = '%' ∨ ∃ r', c :: r = '-' :: '-' :: '-' :: r' ∧ isMarkerFollower r') := by
+  obtain ⟨sp, hs⟩ := corr_of_prefix path
+  obtain ⟨q, hq⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr s sp hs p c hpre
+  obtain ⟨hsk, r, rfl⟩ := landing_skip hs hpre hq
+  obtain ⟨hw, hb, hc⟩ := landing_stop hs (line_end path hd hs) hpre
+  have hst : skipSep (⟨c :: r, p.col⟩ : SurfPos) = ⟨c :: r, p.col⟩ := skipSep_stop
+    ⟨by simpa [isWhiteSpaceBool, isSpaceBool, isTabBool] using hw, by rintro (rfl | rfl) <;> revert hb <;> decide, hc⟩
+  rw [hst] at hsk
+  rcases pending_head m path hd hs with ⟨r', h⟩ | ⟨r', h, hf⟩ <;> rw [hsk] at h <;> injection h with h h0 <;> rw [h0] at hq
+  · exact ⟨r, hq, .inl (List.cons.inj h).1⟩
+  · exact ⟨r, hq, .inr ⟨r', h, hf⟩⟩
+
+lemma keep {s p : ScannerState} {c : Char} (hpre : scanNextToken_preprocess s = .ok (some (p, c)))
+    (hd : p.directivesPresent = true) : s.directivesPresent = true :=
+  (L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ hpre).symm.trans hd
+
+/-- **A string of the language is at none of the two sites with a directive pending**: its refusal on the
+directive path is raised by `scanDirective` at a `%` in column 0, or by `scanDocumentEnd` at a `...`. -/
+lemma member_site {i : String} {e : ScanError} (m : ∃ ev, TraceOf i ev) (st : Site i e) :
     (∃ s p, ScanPrefix i s ∧ scanNextToken_preprocess s = .ok (some (p, '%')) ∧ p.col = 0 ∧ scanDirective p = .error e) ∨
-      ∃ p, p.directivesPresent = false ∧ scanDocumentEnd p = .error e := by
-  -- the landing of a state with a directive pending is a `%` at column 0 or a `---` marker
-  have land : ∀ {s p : ScannerState} {c : Char}, ScanPrefix i s → scanNextToken_preprocess s = .ok (some (p, c)) →
-      s.directivesPresent = true → ∃ r, ScannerSurfCorr p ⟨c :: r, 0⟩ ∧
-        (c = '%' ∨ ∃ r', c :: r = '-' :: '-' :: '-' :: r' ∧ isMarkerFollower r') := by
-    intro s p c path hpre hd
-    obtain ⟨sp, hs⟩ := corr_of_prefix path
-    obtain ⟨q, hq⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr s sp hs p c hpre
-    obtain ⟨hsk, r, rfl⟩ := landing_skip hs hpre hq
-    obtain ⟨hw, hb, hc⟩ := landing_stop hs (line_end path hd hs) hpre
-    have hst : skipSep (⟨c :: r, p.col⟩ : SurfPos) = ⟨c :: r, p.col⟩ := skipSep_stop
-      ⟨by simpa [isWhiteSpaceBool, isSpaceBool, isTabBool] using hw, by rintro (rfl | rfl) <;> revert hb <;> decide, hc⟩
-    rw [hst] at hsk
-    rcases pending_head m path hd hs with ⟨r', h⟩ | ⟨r', h, hf⟩ <;> rw [hsk] at h <;> injection h with h h0 <;> rw [h0] at hq
-    · exact ⟨r, hq, .inl (List.cons.inj h).1⟩
-    · exact ⟨r, hq, .inr ⟨r', h, hf⟩⟩
-  have keep : ∀ {s p : ScannerState} {c : Char}, scanNextToken_preprocess s = .ok (some (p, c)) →
-      p.directivesPresent = true → s.directivesPresent = true := fun hpre hd =>
-    (L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ hpre).symm.trans hd
-  cases hs with
+      ∃ s p c, ScanPrefix i s ∧ scanNextToken_preprocess s = .ok (some (p, c)) ∧ atDocumentEnd p = true ∧
+        scanDocumentEnd p = .error e := by
+  cases st with
   | directive s p path hpre h0 hr => exact .inl ⟨s, p, path, hpre, h0, hr⟩
-  | docEnd s p c path hpre hat hr =>
-    cases hd : p.directivesPresent with
-    | false => exact .inr ⟨p, hd, hr⟩
-    | true =>
-      obtain ⟨r, hq, hc⟩ := land path hpre (keep hpre hd)
-      obtain ⟨rest, hch, -⟩ := atDocumentEnd_chars p _ hq hat
-      rcases hc with rfl | ⟨r', hc, -⟩
-      · cases hch
-      · rw [hc] at hch; cases hch
+  | docEnd s p c path hpre hat hr => exact .inr ⟨s, p, c, path, hpre, hat, hr⟩
   | content s p c path hpre hst hd =>
-    obtain ⟨r, hq, hc⟩ := land path hpre (keep hpre hd)
+    obtain ⟨r, hq, hc⟩ := landing m path hpre (keep hpre hd)
     have h0 : p.col = 0 := hq.col_eq.symm
     have hf : p.inFlow = false := by
       have := ((L4YAML.Proofs.DirectiveReplay.inv_of_prefix path).arm (allow_of_present path (keep hpre hd))).1
       unfold ScannerState.inFlow at this ⊢
       rwa [L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel s p c hpre]
+    exfalso
     unfold scanNextToken_dispatchStructural at hst
     simp only [bind, Except.bind, pure, Except.pure, h0, hf] at hst
     rcases hc with rfl | ⟨r', hc, hfol⟩
@@ -236,8 +232,12 @@ lemma site_line {i : String} {e : ScanError} (m : ∃ ev, TraceOf i ev) (hs : Si
 lemma member_13 {i : String} {e : ScanError} (m : ∃ ev, TraceOf i ev) (h : scan i = .error e) : e.ctorIdx ≠ 13 := by
   intro h13
   have hw : ¬ Away e := by cases e <;> first | cases h13; done | exact id
-  rcases site_line m (site_of_error h hw) with ⟨_, _, _, _, _, hr⟩ | ⟨p, hd, hr⟩
+  rcases member_site m (site_of_error h hw) with ⟨s, p, -, -, -, hr⟩ | ⟨s, p, c, path, hpre, hat, hr⟩
   · exact directive_ne_13 hr h13
-  · rw [docEnd_pending hr h13] at hd; cases hd
+  · obtain ⟨r, hq, hc⟩ := landing m path hpre (keep hpre (docEnd_pending hr h13))
+    obtain ⟨rest, hch, -⟩ := atDocumentEnd_chars p _ hq hat
+    rcases hc with rfl | ⟨r', hc, -⟩
+    · cases hch
+    · rw [hc] at hch; cases hch
 
 end L4YAML.Tests.Guards.DirectiveWithoutDocument

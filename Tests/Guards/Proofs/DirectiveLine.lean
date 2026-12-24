@@ -221,7 +221,7 @@ lemma line_37 {i : String} {s p : ScannerState} {e : ScanError} (m : ∃ ev, Tra
 lemma member_37 {i : String} {e : ScanError} (m : ∃ ev, TraceOf i ev) (h : scan i = .error e) : e.ctorIdx ≠ 37 := by
   intro h37
   have hw : ¬ Away e := by cases e <;> first | cases h37; done | exact id
-  rcases site_line m (site_of_error h hw) with ⟨s, p, path, hpre, -, hr⟩ | ⟨p, -, hr⟩
+  rcases member_site m (site_of_error h hw) with ⟨s, p, path, hpre, -, hr⟩ | ⟨-, p, -, -, -, -, hr⟩
   · exact line_37 m path hpre hr h37
   · rcases docEnd_ctor hr with h' | h' <;> omega
 
@@ -456,7 +456,7 @@ lemma line_9 {i : String} {s p : ScannerState} {e : ScanError} (m : ∃ ev, Trac
 lemma member_9 {i : String} {e : ScanError} (m : ∃ ev, TraceOf i ev) (h : scan i = .error e) : e.ctorIdx ≠ 9 := by
   intro h9
   have hw : ¬ Away e := by cases e <;> first | cases h9; done | exact id
-  rcases site_line m (site_of_error h hw) with ⟨s, p, path, hpre, -, hr⟩ | ⟨p, -, hr⟩
+  rcases member_site m (site_of_error h hw) with ⟨s, p, path, hpre, -, hr⟩ | ⟨-, p, -, -, -, -, hr⟩
   · exact line_9 m path hpre hr h9
   · rcases docEnd_ctor hr with h' | h' <;> omega
 
