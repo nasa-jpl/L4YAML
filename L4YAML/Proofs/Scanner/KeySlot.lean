@@ -23,7 +23,7 @@ Adversarial rows: `P915`, `P919` in `Tests/AdversarialInstantiation.lean`. -/
 namespace L4YAML.Proofs.KeySlot
 
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates L4YAML.Proofs.CouplingBridge L4YAML.Proofs.CursorReplay
-open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (ScanPrefix scanSeed ContentStep)
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (ScanPrefix scanSeed ContentStep MarkerStep)
 open L4YAML.Proofs.ScannerPlainScalarValid (AllKeysPlaceholderInv)
 
 /-! ### The statements -/
@@ -448,6 +448,33 @@ lemma Ready.flow {q s' : ScannerState} {c : Char} (h : Ready q)
   · exact h.arm hb (scanFlowEntry_tokens hx) rfl (by simp) hc
       (fun hk => by rw [scanFlowEntry_clears_simpleKey q s' hx] at hk; cases hk)
       (fun k hk => .inr (scanFlowEntry_preserves_simpleKeyStack q s' hx ▸ hk))
+
+open L4YAML.Proofs.ScannerCorrectness in
+/-- **The marker arm**: `---` and `...` push the unwind's `blockEnd`s and their token at the cursor, and drop
+the saved key. -/
+lemma Ready.marker {p s' : ScannerState} (h : Ready p) (hc : Upto p.currentPos s'.currentPos)
+    (hm : MarkerStep p s') : Kept s' := by
+  have key : ∀ d, s'.tokens.toList = (unwindIndents p (-1)).tokens.toList ++
+      [⟨(unwindIndents p (-1)).currentPos, d, (unwindIndents p (-1)).currentPos⟩] →
+      s'.simpleKey.possible = false → s'.simpleKeyStack = p.simpleKeyStack → Kept s' := fun d ht hk hst => by
+    obtain ⟨ends, he, hall, hcur⟩ := unwind_at (-1) p.indents.size p
+    refine ⟨fun hp => absurd hp (by simp [hk]), fun k hkm hpos => (h.2 k (hst ▸ hkm) hpos).append
+      (m := ends ++ [⟨p.currentPos, d, p.currentPos⟩]) ?_ (fun u hu => ?_) hc⟩
+    · rw [ht, show (unwindIndents p (-1)).tokens.toList = _ from he,
+        show (unwindIndents p (-1)).currentPos = _ from hcur, List.append_assoc]
+    · have : u.pos = p.currentPos := by
+        rcases List.mem_append.1 hu with hu | hu
+        · exact hall u hu
+        · rw [List.mem_singleton.1 hu]
+      rw [this]; exact ⟨.rfl, hc.line⟩
+  rcases hm with ⟨-, rfl⟩ | ⟨-, he⟩
+  · exact key .documentStart (by
+      simp only [scanDocumentStart, advanceN_preserves_tokens, ScannerState.emit, Array.toList_push]; rfl)
+      (L4YAML.Proofs.DirectiveRuns.scanDocumentStart_fields p).2.2.2.1
+      (L4YAML.Proofs.DirectiveRuns.scanDocumentStart_fields p).2.2.2.2
+  · exact key .documentEnd (L4YAML.Proofs.IndentReplay.scanDocumentEnd_tokens p s' he)
+      (L4YAML.Proofs.DirectiveRuns.scanDocumentEnd_fields p s' he).2.2.2.2.1
+      (L4YAML.Proofs.DirectiveRuns.scanDocumentEnd_fields p s' he).2.2.2.2.2
 
 end L4YAML.Proofs.KeySlot
 
