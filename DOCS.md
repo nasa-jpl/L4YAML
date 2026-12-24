@@ -68917,6 +68917,8 @@ Shared across rows: the landing, the block walk, the property walk and the flow 
 | **landings off the table, shared** | | | | `-`, `?`, `]`, `}`, `,`, `%`, a marker, the end of input: 500 (300 to 700), E | **500** E |
 | **total** | | | | | **17,727** |
 
+**Correction (item 923).**  The rows of leaves 14 and 20 price every site at the uniform 145.  Their four double-quoted sites (C315, C340; C317, C343 of `Scalar.lean`) are not at that rate and not behind `QuoteReading` alone: the raise is not lexical, a reading of the scalar does not exclude it, and they need a second walk of the loop carrying the continuation line's column and a second fact each (`QuoteReadingAt` for 20, `NoMarkerInQuote` for 14; item 923, named and OPEN).  Unpriced; the 435 and 580 of those two rows are not estimates of them.
+
 The total rests on two rates each measured once.  Of the 17,727, none is measured as remaining work: the two measured rates (145 a site, one reading; 243 a `here` arm's block part, one reading) are multiplied 71 and 8 times, and everything else is extrapolated.  Item 910 prices the flow part and the property part of the alias arm at 250 and 150; those are the flow walk and the property walk of this item's price, counted once there and not again per arm.  17 leaves have every site at a landing of the table or of an extent row (1, 2, 3, 4, 5, 6, 7, 14, 18, 19, 20, 23, 40, 41, 44, 45, 46); 17 have a site at a landing the table does not hold.
 
 **Item 915's row, re-projected.**  The 390 of the `ColonAtIndent` row is item 915's estimate.  Item 919, in its lane and not on this tree, reports 326 library lines after two arms, the directive arm at 87 because no positioned-token lemma exists for `scanDirective`, and projects about 725; relayed, not read here.  With 725 the total is 18,062.  The table keeps the number that is on the tree.
@@ -69218,3 +69220,103 @@ Under either the verdicts are the same string for string: exactly the accepts ×
 **Declared gaps.**  919, 920, 921, reserved for other branches or unspent.
 
 **NEXT — item 924 (923 is another branch's): the scanner fix F2, on its own branch.**  `bodyLineCrossPos?` and its indexed twin read by `runLineCrossDanglingPos?`; the rows of `P922` flip from the known defect to scanner = mirror (accepts × NOT 0) in the same PR; `suiterunner` and `eventscore` quoted before and after on the fixed tree; every moved pin by cause; stop at 250 library lines net of the scanner's definitions, or if the callers of the two restated lemmas break more than 5 further declarations, or if a side's statement would change.  The producers for `noRealPrev`, `alias` and `full` are priced after it.
+
+### Item 923 (2026-12-24)
+
+**Five double-quoted sites written BEHIND `QuoteReading`, on ONE shared walk of the loop: `site_2` (C294 and the fuel's arm C291), `site_3` (C331), `site_5` (C81), `site_6` (C100), `site_23` (C351).  The shared walk is 358 lines against 220 and 240 predicted (REFUTED, high); the five residues are 14, 14, 62, 68 and 33; with sharing a site costs 110 lines (549 / 5) against 145 unshared and 83 predicted.  Four of the nine sites do NOT fit the walk (C315, C340 of leaf 14; C317, C343 of leaf 20): named, with rows, not proved.  No leaf paid, no `expectedLeaves`, `OwedStepSplit` or `leafPayers` pin moved; `QuoteReading` is the named OPEN premise of every site.**  No library edit, no statement changed: one new test module (`Tests/Guards/Proofs/DoubleQuotedWalk.lean`, 610 lines), a `P923` block in `Tests/AdversarialInstantiation.lean` (153 lines), one import line in `IffGapCensus.lean`; 764 lines against the stop of 900.  Capstone 7.7 (`parse_iff_grammar`), the `scans` leaves.
+
+**The mandate.**  Item 916's NEXT, and the coordinating ruling on it, quoted: "PILOT: GO, new session, item 923. Order: (0) rows by each site lemma's own text first; (1) the shared double-quoted loop walk, then TWO sites, then STOP with shared-walk lines and per-site residue measured vs 220 / 40–80 predicted; (2) on my go the remaining seven. Stop 900 lines total. `QuoteReading` stays a named explicit premise; no leaf paid, no pin moved, headline says "behind `QuoteReading`"; where the walk lives (library vs test tree) follows 913's sites. Report which of the nine sites turn out NOT to fit the shared walk."  Step (2) was then reduced, by ruling after the second stop, to the three remaining fitting sites; the four that do not fit are a later priced item.
+
+**Predictions**, written before any instrument or proof ran.  P1 all nine sites are raised in the rows, the fuel's arm never.  P2 no raise at a member's state.  P3 leaves 2, 3, 5, 6, 23 never raise where the mirror reads a double-quoted scalar from the landing; 14 and 20 do.  P4 at n = `currentIndent` + 1 the two sites of 20 are clean and the two of 14 are not.  P5 the rows are at most 110 lines.  P6 the shared walk is 240 lines (200 to 300), against item 916's 220 (160 to 300).  P7 residues: C294 45, C81 55, C100 40, C331 and C351 at most 30 each.  P8 the five fitting sites and the walk are about 440 lines; 14 and 20 are not provable behind `QuoteReading` alone.  P9 no pin moves; the dead census is unchanged.
+
+**Step (0), the rows, by each site lemma's text** (`P923`).  The statement, per site: `QuoteReading → (∃ ev, TraceOf i ev) → ScanPrefix i s → Owed i s → scanNextToken_preprocess s = .ok (some (p, '"')) → scanNextToken_dispatchContent (adOf p) '"' = .error e → e.ctorIdx ≠ k`.  The sites are told apart by `P923.walk`, the loop's branches replayed over its own callees; the replay agrees with the dispatch's constructor at all 5,868 quote dispatches of the three populations.  `Owed` is the executable twin (`P868B.owedB`, `Tests/TraceEnum/OwedTwin.lean`), NOT proved equal to the relation; membership and the readings are the mirror's searches, not proofs.
+
+| population | inputs | members | states | quote dispatches |
+|---|---|---|---|---|
+| F, item 913's fuel rows | 23 | 9 | 59 | 17 |
+| A, 82 texts (913's 56 and 26 continuation lines) in 62 frames | 5,084 | 2,904 | 19,056 | 4,922 |
+| S, at most 3 of 10 words behind 6 starts | 6,666 | 3,110 | 20,264 | 929 |
+
+Population A, per raise point:
+
+| site | leaf | raises | at a member's state | where the mirror reads (any n ≤ col + 1) | where it reads at n = `currentIndent` + 1 |
+|---|---|---|---|---|---|
+| C291, the fuel's arm | 2 | 0 | 0 | 0 | 0 |
+| C294 | 2 | 237 | 0 | 0 | 0 |
+| C331 | 3 | 48 | 0 | 0 | 0 |
+| C81 | 5 | 302 | 0 | 0 | 0 |
+| C100 | 6 | 180 | 0 | 0 | 0 |
+| C315 | 14 | 122 | 0 | 120 | 74 |
+| C340 | 14 | 184 | 0 | 180 | 111 |
+| C317 | 20 | 81 | 0 | 73 | 0 |
+| C343 | 20 | 237 | 0 | 213 | 0 |
+| C351 | 23 | 175 | 0 | 0 | 0 |
+
+No site's statement is refuted (no raise at a member's state in F, A or S).  The route is what separates them: a reading of the scalar excludes the raise at five sites and not at four.  First witnesses of the four: `"a\⏎--- b"`, `"a⏎--- b"`, `- "a\⏎..."`, `- "a⏎..."`.
+
+**The shared walk** (`DoubleQuotedWalk.lean`, lines 23 to 380, 358 lines).  A `Lex` is a lexical reading of the text behind the opening quote: what it says at the end of the text, at a `\` that ends it, at the character behind a `\`, and at any other character; `Lex.scan` is their conjunction up to the closing quote.  Two structures say what a site owes: `Lex.Reads` (the grammar's characters, escapes and hex runs have the reading) and `Lex.Raises k` (the reading fails wherever the loop raises constructor `k`; `off` says `k` is not the fold's 0, the continuation line's 14 or 20, or the trailing content's 30).  Then, once: `Lex.dq_reads` (a `c-double-quoted` has the reading, through `WsInv`), `loop_walk` (with fuel past the text, `collectDoubleQuotedLoop` raises `k` only where the reading fails), `dispatch_walk`, and `site_walk` (the site, for any `Lex` with its two facts, behind `Owed` and `QuoteReading`).  A site is a `Lex` and its two facts.
+
+| part | lines |
+|---|---|
+| `Lex`, `scan`, `Reads`, `Raises` and their small lemmas | 74 |
+| the grammar's side (`hex_pos` to `dq_reads`) | 64 |
+| the scanner's side (`fold_ctors`, `trailing_ctors`, `chars_nil`, `fold_lt`, `escape_land`, `loop_walk`, `dispatch_walk`, `site_walk`, `escape_ctors`) | 220 |
+| **the shared walk** | **358** |
+
+Indices (Rule 8): `Lex` reads the surface text behind a surface position; the walk carries `ScannerSurfCorr sc sp` (a scanner state against a surface position) and `sp.chars.length < fuel` (the surface position against a projection of the scanner's state, which is what puts the fuel's arm C291 behind every site at no cost per site).  No index over the scan's history.
+
+**Measured against predicted.**
+
+| | measured | item 916 | this item | |
+|---|---|---|---|---|
+| the shared walk | 358 | 220 (160 to 300) | 240 (200 to 300) | both REFUTED, high |
+| `site_2`, C294 (and C291) | 14 | 40 to 80 | 45 | below: the fuel went into the walk |
+| `site_3`, C331 | 14 | 40 to 80 | at most 30 | below |
+| `site_5`, C81 | 62 | 40 | 55 | above |
+| `site_6`, C100 | 68 | 40 | 40 | above: the value of two hex digits is a scalar value, `hexDigit_lt`, 15 lines |
+| `site_23`, C351 | 33 | 40 to 80 | at most 30 | below 916's, above this item's |
+| the five residues | 191 (38 a site) | 40 to 80 a site | 200 | at the low end |
+| the five sites with the walk | 549 | | 440 | REFUTED |
+| **a site, with sharing** | **110** (549 / 5) | **83** (750 / 9) | | against **145** unshared (item 913, one reading) |
+
+The walk is larger than predicted for two reasons, both by reading it: the grammar's side is stated once over `Lex` and not per site (64 lines), and the fuel's arm is discharged in the walk (`fold_lt`, `chars_nil`, 36 lines).  The walk is paid once: a sixth lexical site on it would cost its residue.  The rate of 110 is over five sites of one loop; it is one reading of a shared rate, not a rate for another dispatcher.
+
+`Raises.ch` takes "not a line break" beside "not an `nb-json`" (C351's branch is behind the break test); it is a field of the walk, not a site statement, and no row tested it, so no row was re-run for it.
+
+**The four sites that do not fit** (C315 and C340, `documentMarkerInScalar`; C317 and C343, `underIndentedScalar`).  The grammar reads a double-quoted scalar from the landing and the scanner still raises: `QuoteReading` gives a reading at SOME `n`, the scanner tests the continuation line against `currentIndent` and against a document marker at column 0.  What they would take, NAMED and OPEN, nothing proved or used:
+
+- `QuoteReadingAt`: `QuoteReading` with the double-quoted reading's indentation pinned to `currentIndent + 1`.  `QuoteReadingAt.reading : QuoteReadingAt → QuoteReading` is PROVED (3 lines): the pinned reading is a strengthening, so one premise in `QuoteReading`'s place would serve the five sites above and leaf 20.
+- `NoMarkerInQuote`: no double-quoted reading from a member's landing on `"` has a break in front of a document marker inside it.
+- `Site20 := QuoteReadingAt → SiteUnraised 20` and `Site14 := QuoteReading → NoMarkerInQuote → SiteUnraised 14`: the statements, as `Prop`s.
+
+Rows `P923 N`, each by its text, both sides (behind the twin; the same caveats):
+
+| population | member landings on `"` where the twin holds | pinned reading there | no marker there | landings off the premises | pinned reading missing | a marker inside a reading |
+|---|---|---|---|---|---|---|
+| F | 9 | 9 | 9 | 8 | 7 | 0 |
+| A | 2,828 | 2,828 | 2,828 | 2,094 | 1,626 | 300 |
+| S | 60 | 60 | 60 | 869 | 809 | 0 |
+
+Neither is refuted behind the premises; both fail off them.  The sites behind them: 20 is raised at none of the landings where the pinned reading exists and at 318 (A) and 86 (S) where it does not; 14 is raised at none where the mirror reads and no reading has a marker inside, at 300 where one has.  Of the walk, the four can reuse `fold_ctors`, `trailing_ctors`, `escape_ctors`, `escape_land`, `fold_lt`, `chars_nil` and the opening of `site_walk`; not `loop_walk` or `dispatch_walk`, whose statement sets 14 and 20 aside (`Raises.off`): their raise is not lexical, and they need a second walk that carries the continuation line's column, and for 14 the second fact.  Item 916's table priced them at the uniform rate; corrected there.
+
+**What reads `runLineCrossPos?`.**  `TokenQueries` is not touched.  The five sites, `site_walk`, `QuoteReadingAt`, `NoMarkerInQuote` and `SiteUnraised` quantify over `ScanPrefix`, whose step is `scanNextToken`, and reach it only so; `loop_walk`, `dispatch_walk` and the `Lex` lemmas do not take a `ScanPrefix`.  The rows read it through the scan walk's states (`P868.states`).
+
+**Predictions, scored.**
+
+| | said | result |
+|---|---|---|
+| P1 | nine sites raised, the fuel's arm never | HELD |
+| P2 | no raise at a member's state | HELD |
+| P3 | 2, 3, 5, 6, 23 never where the mirror reads; 14 and 20 do | HELD |
+| P4 | at n = `currentIndent` + 1, 20 clean and 14 not | HELD |
+| P5 | rows at most 110 lines | HELD for step (0) (96); the rows of the two named facts add 57 |
+| P6 | the walk 240 (200 to 300) | REFUTED: 358; the grammar's side and the fuel's arm are in it |
+| P7 | C294 45, C81 55, C100 40, C331 and C351 at most 30 | 14, 62, 68, 14, 33: two below, two above, C351 over by 3 |
+| P8 | five sites and the walk about 440; 14 and 20 not behind `QuoteReading` alone | REFUTED on the number (549); HELD on 14 and 20 |
+| P9 | no pin moves; the dead census unchanged | REFUTED on the dead census: 14 library lemmas leave the roster (below); HELD on every leaf pin |
+
+**What is not shown.**  `QuoteReading`: OPEN, a premise of every site.  `QuoteReadingAt`, `NoMarkerInQuote`, `Site20`, `Site14`: OPEN, no lemma takes one but `QuoteReadingAt.reading`.  The four sites of leaves 14 and 20.  The single-quoted and plain sites of leaves 2, 14 and 20, so no leaf is closed by this item and none is on `leafPayers`.  That the twin agrees with `Owed`.  That the rate of 110 holds off this loop.
+
+**Gates.**  On the base `fb17e160` (item 922), merged.  `lake build` exit 0, 2980 jobs, 118 lines beginning `warning`, none in `DoubleQuotedWalk.lean`.  Pins moved: `DeadDeclarationCensus.expectedDeadCensus` D-test-only 1456 → 1470 and B-roster 3059 → 3045 (thm 2793 → 2779), and 14 names off `DeadDeclarationRoster`: the walk applies `fuel_of_corr`, `flowLinePrefix_length`, `SIndent_length_le`, `collectHexDigitsLoop_accepts` and `parseHexEscape_accepts` of `Acceptance/Quoted.lean`, which with what they apply were reached from nothing.  No other pin: `IffGapCensus.expectedLeaves`, `OwedStepSplit.expectedLeaves` and `leafPayers` are the base's.  `check-theorem-keyword` (27 sites), `check-import-closure` (307 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..923), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene`, `run-all-tests`, `check-build-closure`, `dead-census -- --check` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `adversarialinstantiation` 65,948 rows.  Axioms of the 48 new declarations of `DoubleQuotedWalk.lean` (`#print axioms` each): 37 the standard three, 2 `propext` and `Quot.sound`, 1 `propext`, 8 none; none else.
+
+**NEXT — the reading fact itself, PRICED first in a new item (924 is the trace lane's), not started**: `QuoteReadingAt`, the first instance of item 916's `FirstRead`.  What it needs from `Owed`, `Cursor` and the twin; rows by its text; a skeleton for its open goals; a price against item 916's 1,190; and which of item 916's shared walks (the block walk 140, the property walk 150, the flow walk 250) it needs first.  Then, later and priced on its own, the four sites of leaves 14 and 20 (a second walk carrying the continuation line's column, and `NoMarkerInQuote`).
