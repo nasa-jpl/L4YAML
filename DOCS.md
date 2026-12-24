@@ -67867,7 +67867,7 @@ Every block `:` outside the explicit value is stamped and no explicit one is; th
 
 | open side | stop kinds left at accepted inputs | where |
 |---|---|---|
-| `key` | none read | — |
+| `key` | none read here; corrected by item 901: the alias key stops (`&a a: b⏎*a : c`), which no population of this item could take | an alias key behind a defined anchor |
 | `aheadRest` | none read | — |
 | `closeKeyRest` | none read | — |
 | `colonRest` | `colon: self-saved behind a separator` ("STOP behind no node") | `?⏎ :`, `? ⏎ :`, `?⏎- :`; behind `? ?⏎  : ` 98 strings (`? ?⏎  : - :`) |
@@ -67957,3 +67957,37 @@ P6 taught that `traceOf_marker` and the lemmas under it were already reached fro
 **Gates.**  On base `21e02e8d` (item 895), before items 894 and 897 were merged.  `lake build` exit 0, 2913 jobs, 130 lines with `warning`, as on the base.  Pins moved: `IffGapCensus.expectedLeaves` (paid 52 → 53, open 45 → 44, `scans` 8/47 → 9/47), cause the leaf; `ExplicitRoutePrice.expectedUse` (`FrameLevel` 319/361 → 324/369, `levelsOf` 61/132 → 63/138, `FrameLevel.isSeq` 13/39 → 13/40), cause `IffGapCensus` now imports `OwedHere`, whose declarations that census then counts: a population pin, no proof moved.  `check-closure-log`: gaps 896, 897 and 898 declared beside 894.  Axioms: `member_15`, `scansAt_15`, `docEnd_ok`, `skip_peek`, `stops_comment`, `scan_ok'`, `raised`: `propext`, `Classical.choice`, `Quot.sound`; no `sorryAx`.
 
 **NEXT — item 900.**  The other leaves item 889 leaves to `here` alone, tried the same way before any is given to `Owed`: for each of 1, 4, 5, 6, 7, 37, 40, 44, 45 and 46, count the raise sites on `scan`'s path and say whether the grammar's reading at the site needs the walk; `scan_ok'` takes a second parameter for each one that does not.  Price before proving; item 898 keeps the block side.
+
+### Item 901 (2026-12-23)
+
+**The `key` side PRICED, no proof: it stops at accepted inputs, at an alias key (`&a a: b⏎*a : c`), where the fold has no key producer; item 896's "`key`: none read" was its populations' blind spot.  Tests and this log only; `TraceSidesCensus` 25 / 19 / 6 unmoved.**  The price of `SideKey` as stated is the alias key's producer and five scanner refusals, estimated over the 800-line stop; stopped there, before any proof.
+
+**The mandate.**  Assigned by the coordinator after item 896: "the `key` side of the trace — price it as a side first (predictions, P901 adversarial rows before any proof, Rule 2 in commit order this time), then prove it if the price is under 800 library lines; stop and report at 800 or at any side/statement change."  It follows item 896's recommended order ("`key` first").  It is not item 899's NEXT (item 900, the `here` leaves), which is another branch's.
+
+**Predictions.**  P1 is item 896's reading, the premise of the mandate: no `key` stop at any accepted string.  P2, said when the first stop was reported and before the other sides were re-read on the new populations: `aheadRest` and `closeKeyRest`, read clear on the same populations, have the same blind spot and stop somewhere once an anchor is defined.  P3: under 800 library lines.  No other prediction was written before the first scratch reading; the histogram below is a reading, not a scored prediction.
+
+**The blind spot.**  The scanner refuses an alias whose anchor is not defined (`*a : b` does not scan).  `P879.pop` and the populations of items 867, 870, 886 and 896 are strings of at most 5 or 6 characters over alphabets that cannot both define an anchor and use it as a key, so no alias key was ever taken.  `P901.prefixes` defines the anchor `a` at five sites (a mapping level, a value, behind `-`, behind an explicit `:`, behind `?`); `P901.pop n` and `P901.popF n` put them before every string of length < `n` over `a:- ⏎*&?` and `a:*[] ⏎&`.  Later items should read on them as well.
+
+**The reading** (`P901`, guards; searches, not proofs).
+- Instances, 23 rows: the alias key stops once at each prefix's site and at `&a a: b⏎*a :`, `&a a: b⏎*a :⏎ :`, `&a a: b⏎*a : *a`, and one level down (`&a a:⏎  &b b: c⏎  *a : *b`); no stop at the empty input, at an alias that is no key, at an alias in a flow key or inside `[ ]`, at `? *a⏎: c`.  Refused twins: `&a a: b⏎*a : c : d` stops too (the stop is at the first `:`; the refusal is later), the other nine refused rows stop nowhere (no anchor, twice; the name eating the `:`; another name; an alias that is no key; indented; on a value's line; over a break; behind a property).
+- The six sides over 2 × 23,405 strings (12,540 and 6,401 accepted): `key | STOP` at 5 accepted strings in each population, all the alias key; `colonRest | STOP behind no node` at 8 and 6 (`&a a: b⏎? ⏎ :`, item 896's shape); `indicatorRest | STOP` at 18 (`&a a:⏎  &a⏎-`); `aheadRest`, `closeKeyRest`, `contentRest`: none; no stop at a refused string.
+- `indicatorRest`'s stop needs no `?`: `a:⏎  !⏎-` and `a:⏎  &a⏎-` parse and stop (a property alone on a value's line, then `-` at the mapping's column).  Item 896's table located it "behind `?⏎: `" only.
+- The `key` rows by reading (`P901.hist`, three populations).  Where an inherited key's `:` is next, the row is not owed (`clearB`, `compactClearB` or `PropOwed` refuted), but behind an alias.  Every owed row has no such `:`: none next, the key saved at the `:` itself, or the scanner refuses the `:` — the last in refused strings only (`a⏎a:`, `: a:`, `-⏎a:`, `⇥"":`, `: ! :`).  No row behind `|` or `>`: the key's flag is up behind a block scalar, so `SideKey`'s premise fails.
+
+**Why the alias stops, read in the library.**  `keyAt_of_content` returns `KeyOwed` by its `c = '*'` disjunct at its first case split, before any frames lemma; `keyStay_of_frames0`, `keyStayAt_of_frames0` and `keyOnly_of_frames0` each take `c ≠ '*' ∧ c ≠ '|' ∧ c ≠ '>'`.  At an alias key `SideKey` therefore asks for `TKeyFrames0` or `TKeyStay0` behind an alias with nothing in hand.  The statement is not refuted there; what is missing is a producer, which belongs in the fold (and then `KeyOwed` loses `c = '*'`, a statement change).
+
+**The price** (an estimate, no flip and no build; that is item 902).  (a) The alias key's producer: the three frames lemmas without `c ≠ '*'`, estimated 300 to 600 lines.  (b) Off the alias, `SideKey` needs, for each owed class, that no inherited key's `:` step follows, for every input: a node over a break, then `:`; right of the level under `KeyResidue` (`OpenFinished`, column 0, the white run under `CompactGuard`); at or left of the level with no mapping level there; the landing behind a tab; the flag behind `|` and `>`.  Five lemmas, none found in the library under these premises (a grep, not a build), estimated 60 to 150 lines each.  Both stop conditions are met.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | no `key` stop at accepted strings | 5 of 12,540 and 5 of 6,401 | REFUTED: a population reads only the steps the scanner lets it take; an alias needs its anchor |
+| P2 | `aheadRest`, `closeKeyRest` stop on anchored prefixes | none | REFUTED: the blind spot did not hide a stop of theirs in these two populations; `popF` has `[ ]` and no `{ }` or `,` |
+| P3 | under 800 lines | not measured; estimated over | not scored |
+
+**What is not shown.**  That `SideKey` holds at an alias key, or anywhere: nothing is proved.  That the alias is the only stop: 46,810 strings behind five prefixes, one anchor name, no tag, no flow mapping.  The five refusals are read at refused strings of these populations, not stated or instantiated as lemmas.  Item 896's row was corrected in its table.
+
+**Gates.**  No library edit and no pin moved: the item adds `P901` (five definitions, a population and its guards) to `Tests/AdversarialInstantiation.lean`, one `declaredGaps` row (900, another branch's), and this entry.  `lake build` 2918 jobs, exit 0, 115 warnings (the base's count); `adversarialinstantiation` 65862 / 65862; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358; `run-all-tests` exit 0; `check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard`, `check-scripts-lean`, `check-hygiene`, `dead-census -- --check` green.  Axiom census: no declaration of the library touched; the guards are `#guard`s.  Run on base 39409fda.
+
+**NEXT — item 902: the alias key's producer, PRICED by a flip first.**  Drop `c ≠ '*'` from `keyOnly_of_frames0`, `keyStay_of_frames0` and `keyStayAt_of_frames0` in a flip and read what breaks (which arms of the content route, which paid sides); report before building.  Then the producer, narrowing `KeyOwed` by `c = '*'`, stop at 800 library lines.  The five refusals are numbered when item 902 reports; `aheadRest` and `closeKeyRest` are priced as sides after them, on `P901`'s populations and one with `{ }` and `,`.
