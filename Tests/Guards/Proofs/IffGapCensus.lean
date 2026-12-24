@@ -209,6 +209,9 @@ lemma scansAt_13 : ScansAt 13 := fun _ _ hs he hm => DirectiveWithoutDocument.me
 /-- Item 908: the handle run of a `%TAG` line the grammar reads is the scanner's and has one of `[89]`'s three shapes
 (`DirectiveLine.member_37`, off `DirectiveLine.line_at`). -/
 lemma scansAt_37 : ScansAt 37 := fun _ _ hs he hm => DirectiveLine.member_37 hm.1 hs he
+/-- Item 908: the tail of a `%YAML` or `%TAG` line the grammar reads passes the scanner's check, and its version parts
+are not empty (`DirectiveLine.member_9`). -/
+lemma scansAt_9 : ScansAt 9 := fun _ _ hs he hm => DirectiveLine.member_9 hm.1 hs he
 
 /-- Item 825: a constructor `parseStream` does not return has no case, so its `shape` leaf holds. -/
 lemma shapeAt_of_unraised {k : Nat} (hk : ∀ e : ScanError, ParseRaised.Raised e → e.ctorIdx ≠ k) :
@@ -358,7 +361,7 @@ example : ShapeAtBare 0 ∧ ShapeAt 0 :=
 
 /-- `(leaf, the declaration whose type is the leaf's statement)`. -/
 def leafPayers : List (String × Name) :=
-  [("scans.8", ``scansAt_8), ("scans.11", ``scansAt_11), ("scans.13", ``scansAt_13), ("scans.15", ``scansAt_15),
+  [("scans.8", ``scansAt_8), ("scans.9", ``scansAt_9), ("scans.11", ``scansAt_11), ("scans.13", ``scansAt_13), ("scans.15", ``scansAt_15),
    ("scans.27", ``scansAt_27), ("scans.28", ``scansAt_28),
    ("scans.29", ``scansAt_29), ("scans.31", ``scansAt_31), ("scans.37", ``scansAt_37), ("scans.39", ``scansAt_39), ("scans.43", ``scansAt_43),
    ("shape.props", ``shapeProps), ("shape.blocks", ``shapeBlocks),
@@ -381,7 +384,7 @@ def leafPayers : List (String × Name) :=
 def leafRefuters : List (String × Name) := []
 
 def expectedLeaves : String :=
-  "leaves=97 paid=55 open=42 refuted=0 scans=11/47 shape=44/49 trace=0/1"
+  "leaves=97 paid=56 open=41 refuted=0 scans=12/47 shape=44/49 trace=0/1"
 
 open Meta in
 run_cmd do

@@ -1,4 +1,5 @@
 import Tests.Guards.Proofs.DirectiveWithoutDocument
+import Tests.Guards.Proofs.ScanMarker
 
 /-!
 # The directive line at a string of the language (item 908)
@@ -121,11 +122,15 @@ lemma tag_line {tail : List Char} {col : Nat} {z sw : SurfPos}
     (hw : GStar SSWhite ⟨tail, col + 4⟩ sw) (hnw : GNot SSWhite sw) :
     ∃ s₂ s₃ s₄, GStar (GChar HandleCh) sw s₂ ∧ GNot (GChar HandleCh) s₂ ∧ TagHandleRun sw s₂ ∧ GStar SSWhite s₂ s₃ ∧
       GNot SSWhite s₃ ∧ GStar (GChar isUriCharProp) s₃ s₄ ∧ GNot (GChar isUriCharProp) s₄ ∧
-      UriEscapes s₃.chars s₄.chars ∧ SSLComments s₄ z := by
+      UriEscapes s₃.chars s₄.chars ∧ SSLComments s₄ z ∧ s₄.col ≠ 0 := by
   cases hl with
   | tag _ _ s₁ s₂ s₃ s₄ _ _ hw' hh hhn hrun hw₂ hu hc hesc hnw₃ hnu =>
     obtain rfl := star_unique hw' (handle_bang hrun) hw hnw fun _ _ _ => white_det
-    exact ⟨s₂, s₃, s₄, hh, hhn, hrun, hw₂, hnw₃, hu, hnu, hesc, hc⟩
+    have a1 : s₁.col ≥ col + 4 := L4YAML.Proofs.PreprocessProduction.gstar_sswhite_col_ge _ _ hw
+    have a2 := gstar_gchar_col_le hh
+    have a3 := L4YAML.Proofs.PreprocessProduction.gstar_sswhite_col_ge _ _ hw₂
+    have a4 := gstar_gchar_col_le hu
+    exact ⟨s₂, s₃, s₄, hh, hhn, hrun, hw₂, hnw₃, hu, hnu, hesc, hc, by omega⟩
   | reserved _ _ s₀ _ _ hs hsn _ ht _ _ =>
     have h3 : GStar (GChar isNsChar) ⟨'T' :: 'A' :: 'G' :: tail, col + 1⟩ ⟨tail, col + 4⟩ :=
       L4YAML.Proofs.StructureProduction.gstar_gchar_of_all ['T', 'A', 'G'] tail (col + 1) fun c hc => by
@@ -218,6 +223,241 @@ lemma member_37 {i : String} {e : ScanError} (m : ∃ ev, TraceOf i ev) (h : sca
   have hw : ¬ Away e := by cases e <;> first | cases h37; done | exact id
   rcases site_line m (site_of_error h hw) with ⟨s, p, path, hpre, -, hr⟩ | ⟨p, -, hr⟩
   · exact line_37 m path hpre hr h37
+  · rcases docEnd_ctor hr with h' | h' <;> omega
+
+
+/-! ## The tails of `%YAML` and `%TAG` -/
+
+lemma plus_split {P : Char → Prop} {a b : SurfPos} (h : GPlus (GChar P) a b) :
+    ∃ c pre, a.chars = c :: pre ++ b.chars ∧ (∀ x ∈ c :: pre, P x) ∧ GStar (GChar P) a b ∧
+      b.col = a.col + (c :: pre).length := by
+  cases h
+  rename_i hg hs
+  obtain ⟨pre, hc, hcol, hp⟩ := gstar_gchar_split hs
+  cases hg with
+  | mk c rest col hc' =>
+    exact ⟨c, pre, by simpa using hc, by simpa using ⟨hc', hp⟩, .cons _ _ _ (.mk c rest col hc') hs, by simp at hcol ⊢; omega⟩
+
+lemma digit_ne {c : Char} (h : isNsDecDigit c) : c ≠ '\n' ∧ c ≠ '\r' ∧ c ≠ '.' ∧ c ≠ ' ' ∧ c ≠ '\t' := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> (rintro rfl; revert h; unfold isNsDecDigit; decide)
+
+/-- `s-l-comments` off a line's start begins with a blank, a break or the end. -/
+lemma comments_head {a z : SurfPos} (h : SSLComments a z) (h0 : a.col ≠ 0) :
+    ∀ c, a.chars.head? = some c → c = ' ' ∨ c = '\t' ∨ c = '\n' ∨ c = '\r' := by
+  cases h with
+  | startOfLine => exact (h0 rfl).elim
+  | withComment _ _ _ hsb _ =>
+    intro c hc
+    cases hsb
+    · rename_i hsep _ _
+      cases hsep
+      · rename_i hp; cases hp; rename_i hw _; cases hw <;> (simp at hc; simp [← hc])
+      · exact (h0 rfl).elim
+    · rename_i hb
+      cases hb
+      · rename_i hb; cases hb <;> (simp at hc; simp [← hc])
+      · simp at hc
+
+/-- Behind a maximal run of blanks: the text with its blanks dropped, at the same column with none only. -/
+lemma whites_drop {a v : SurfPos} (hw : GStar SSWhite a v) (hn : GNot SSWhite v) :
+    v.chars = a.chars.dropWhile ScanMarker.blank ∧ (v.col = a.col → v = a) := by
+  induction hw with
+  | nil s =>
+    obtain ⟨cs, col⟩ := s
+    refine ⟨?_, fun _ => rfl⟩
+    cases cs with
+    | nil => rfl
+    | cons c r =>
+      by_cases hb : ScanMarker.blank c = true
+      · rcases (by simpa [ScanMarker.blank] using hb : c = ' ' ∨ c = '\t') with rfl | rfl
+        · exact (hn _ (.space r col)).elim
+        · exact (hn _ (.tab r col)).elim
+      · simp [List.dropWhile, hb]
+  | cons _ _ _ h t ih =>
+    have hge := L4YAML.Proofs.PreprocessProduction.gstar_sswhite_col_ge _ _ t
+    cases h <;> exact ⟨by simpa [List.dropWhile, ScanMarker.blank] using (ih hn).1, fun hc => by simp only at hge hc; omega⟩
+
+/-- The trailing check of a directive passes behind a run the grammar closes with `s-l-comments`. -/
+lemma tail_pass {t : ScannerState} {a z : SurfPos} (hc : ScannerSurfCorr t a) (hl : SSLComments a z) (h0 : a.col ≠ 0) :
+    (skipWhitespace t).peek? = none ∨ (skipWhitespace t).peek? = some '\n' ∨ (skipWhitespace t).peek? = some '\r' ∨
+      ((skipWhitespace t).peek? = some '#' ∧ ((skipWhitespace t).col == t.col) = false) := by
+  obtain ⟨v, hw, hcv⟩ := skipWhitespace_corr t a hc
+  obtain ⟨hd, hcol⟩ := whites_drop hw (gnot_white_of_skipWhitespace hcv)
+  have hst : ScanMarker.Stops a.chars := by
+    cases hl with
+    | startOfLine => exact (h0 rfl).elim
+    | withComment _ _ _ hsb _ => exact ScanMarker.stops_comment hsb
+  rw [peek_eq_head_of_corr hcv, hd]
+  cases hh : (a.chars.dropWhile ScanMarker.blank).head? with
+  | none => exact .inl rfl
+  | some c =>
+    rcases hst c hh with rfl | rfl | rfl
+    · refine .inr (.inr (.inr ⟨rfl, ?_⟩))
+      rw [beq_eq_false_iff_ne, ← hcv.col_eq, ← hc.col_eq]
+      intro he
+      obtain rfl := hcol he
+      rw [← hd] at hh
+      simpa using comments_head hl h0 '#' hh
+    · exact .inr (.inl rfl)
+    · exact .inr (.inr (.inl rfl))
+
+/-- The major loop behind digits and a `.`: the digits, and the state behind the `.`. -/
+lemma major_run : ∀ (ds : List Char) (t : ScannerState) (acc : String) (r : List Char) (col fuel : Nat),
+    (∀ c ∈ ds, isNsDecDigit c) → ScannerSurfCorr t ⟨ds ++ '.' :: r, col⟩ → t.inputEnd - t.offset ≤ fuel →
+    (collectVersionMajorLoop t acc fuel).1.toList = acc.toList ++ ds ∧
+      ScannerSurfCorr (collectVersionMajorLoop t acc fuel).2 ⟨r, col + ds.length + 1⟩
+  | ds, t, acc, r, col, 0, _, hc, hf => by
+    have := peek_eq_head_of_corr hc
+    rw [peek_none_of_fuel_zero hf] at this
+    cases ds <;> cases this
+  | [], t, acc, r, col, fuel + 1, _, hc, _ => by
+    obtain rfl : col = t.col := hc.col_eq
+    have hp : t.peek? = some '.' := peek_eq_head_of_corr hc
+    unfold collectVersionMajorLoop
+    simp only [hp]
+    exact ⟨by simp, advance_non_newline_corr t '.' r hc (corr_nonempty_has_more hc) (by decide) (by decide)⟩
+  | d :: ds, t, acc, r, col, fuel + 1, hd, hc, hf => by
+    obtain rfl : col = t.col := hc.col_eq
+    have hp : t.peek? = some d := peek_eq_head_of_corr hc
+    have hdig := hd d (by simp)
+    have hmore := corr_nonempty_has_more hc
+    have ha := advance_non_newline_corr t d (ds ++ '.' :: r) hc hmore (digit_ne hdig).1 (digit_ne hdig).2.1
+    obtain ⟨h1, h2⟩ := major_run ds t.advance (acc.push d) r _ fuel (fun c hc => hd c (by simp [hc])) ha
+      (by have := L4YAML.Proofs.ScannerProgress.advance_offset_lt t hmore; rw [advance_inputEnd]; omega)
+    have hdd : d.isDigit = true := by
+      simp only [Char.isDigit, Bool.and_eq_true, decide_eq_true_eq]; exact ⟨hdig.1, hdig.2⟩
+    unfold collectVersionMajorLoop
+    rw [hp]
+    split
+    · rename_i h; cases h; exact absurd rfl (digit_ne hdig).2.2.1
+    · rename_i h; cases h
+      simp only [hdd, ↓reduceIte]
+      exact ⟨by rw [h1]; simp, by simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using h2⟩
+    · rename_i h; cases h
+
+/-- A line the scanner names `YAML` is the grammar's `%YAML` line, its version behind the scanner's blanks. -/
+lemma yaml_line {tail : List Char} {col : Nat} {z sw : SurfPos}
+    (hl : SLDirective ⟨'%' :: 'Y' :: 'A' :: 'M' :: 'L' :: tail, col⟩ z) (hn : GNot (GChar isNsChar) ⟨tail, col + 5⟩)
+    (hw : GStar SSWhite ⟨tail, col + 5⟩ sw) (hnw : GNot SSWhite sw) :
+    ∃ s₂ s₃ s₄, GPlus (GChar isNsDecDigit) sw s₂ ∧ GLit '.' s₂ s₃ ∧ GPlus (GChar isNsDecDigit) s₃ s₄ ∧
+      SSLComments s₄ z ∧ s₄.col ≠ 0 := by
+  cases hl with
+  | yaml _ _ s₁ s₂ s₃ s₄ _ _ hw' h1 hdot h2 hc =>
+    have hd : GNot SSWhite s₁ := fun x hx => by
+      obtain ⟨c, _, hch, hds, -, -⟩ := plus_split h1
+      have := digit_ne (hds c (by simp))
+      obtain ⟨cs, cl⟩ := s₁
+      simp only at hch; subst hch
+      cases hx <;> simp_all
+    obtain rfl := star_unique hw' hd hw hnw fun _ _ _ => white_det
+    have a1 : s₁.col ≥ col + 5 := L4YAML.Proofs.PreprocessProduction.gstar_sswhite_col_ge _ _ hw
+    obtain ⟨_, _, -, -, -, a2⟩ := plus_split h1
+    obtain ⟨_, _, -, -, -, a3⟩ := plus_split h2
+    exact ⟨s₂, s₃, s₄, h1, hdot, h2, hc, by cases hdot; simp only at a1 a2 a3; omega⟩
+  | reserved _ _ s₀ _ _ hs hsn hy _ _ _ =>
+    have h3 : GStar (GChar isNsChar) ⟨'Y' :: 'A' :: 'M' :: 'L' :: tail, col + 1⟩ ⟨tail, col + 5⟩ :=
+      L4YAML.Proofs.StructureProduction.gstar_gchar_of_all ['Y', 'A', 'M', 'L'] tail (col + 1) fun c hc => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
+        rcases hc with rfl | rfl | rfl | rfl <;> exact DocBridge.isNsChar_of_bool _ (by decide)
+    obtain rfl := star_unique hs hsn h3 hn fun _ _ _ => char_det
+    exact (hy rfl).elim
+
+/-- Behind the grammar's version and comments `scanYamlDirective` raises no `directiveTrailingContent`. -/
+lemma yaml_tail {p ws : ScannerState} {s₁ s₂ s₃ s₄ z : SurfPos} {pos : YamlPos} {e : ScanError}
+    (hc : ScannerSurfCorr ws s₁) (hend : ws.inputEnd = p.inputEnd) (h1 : GPlus (GChar isNsDecDigit) s₁ s₂)
+    (hdot : GLit '.' s₂ s₃) (h2 : GPlus (GChar isNsDecDigit) s₃ s₄) (hl : SSLComments s₄ z) (h0 : s₄.col ≠ 0)
+    (h : scanYamlDirective p ws pos = .error e) : e.ctorIdx ≠ 9 := by
+  obtain ⟨c, pre, hch, hds, -, hcl⟩ := plus_split h1
+  obtain ⟨cs₁, col₁⟩ := s₁
+  cases hdot with
+  | mk r col =>
+    simp only at hch hcl; subst hch hcl
+    obtain ⟨hM, hcM⟩ := major_run (c :: pre) ws "" r col₁ (p.inputEnd - ws.offset) hds hc (by rw [hend]; exact Nat.le_refl _)
+    obtain ⟨ds', sp₁, hm, hrun, hnd, hcm⟩ := collectVersionMinorLoop_prod _ _ hcM "" (p.inputEnd -
+      (collectVersionMajorLoop ws "" (p.inputEnd - ws.offset)).2.offset) (Nat.le_of_eq (by rw [collectVersionMajorLoop_inputEnd, hend]))
+    obtain ⟨c₂, pre₂, hch₂, hds₂, hs₂, -⟩ := plus_split h2
+    have hne : ds' ≠ [] ∧ sp₁ = s₄ := by
+      rcases hrun with ⟨-, rfl⟩ | ⟨hne, hp⟩
+      · cases hs₂ with
+        | nil => exact absurd (congrArg List.length hch₂) (by simp; omega)
+        | cons _ _ _ hg _ => exact (hnd _ hg).elim
+      · obtain ⟨-, -, -, -, hs', -⟩ := plus_split hp
+        exact ⟨hne, star_unique hs' hnd hs₂ (fun x hx => by
+          cases hx with | mk d _ _ hd => have := digit_ne hd; rcases comments_head hl h0 d rfl with rfl | rfl | rfl | rfl <;> simp_all)
+          fun _ _ _ => char_det⟩
+    obtain ⟨hne, rfl⟩ := hne
+    have e1 : (collectVersionMajorLoop ws "" (p.inputEnd - ws.offset)).1.isEmpty = false := by
+      rw [Bool.eq_false_iff]; intro he; rw [String.isEmpty_iff] at he; rw [he] at hM; simp at hM
+    have e2 : (collectVersionMinorLoop (collectVersionMajorLoop ws "" (p.inputEnd - ws.offset)).2 "" (p.inputEnd -
+        (collectVersionMajorLoop ws "" (p.inputEnd - ws.offset)).2.offset)).1.isEmpty = false := by
+      rw [Bool.eq_false_iff]; intro he; rw [String.isEmpty_iff] at he; rw [he] at hm; exact hne (by simpa using hm.symm)
+    intro h9
+    unfold scanYamlDirective at h
+    simp only [bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at h
+    split at h
+    · cases h; cases h9
+    · rcases tail_pass hcm hl h0 with hp | hp | hp | ⟨hp, hcol⟩
+      · simp [hp, e1, e2] at h
+      · simp [hp, e1, e2, isLineBreakBool, isLineFeedBool] at h
+      · simp [hp, e1, e2, isLineBreakBool, isLineFeedBool, isCarriageReturnBool] at h
+      · simp [hp, hcol, e1, e2] at h
+
+/-- The scanner's cut of a `%TAG` line is the grammar's: the states behind the blanks and behind the prefix. -/
+lemma tag_cut {p ws : ScannerState} {sw s₂ s₃ s₄ : SurfPos} (hc : ScannerSurfCorr ws sw) (hend : ws.inputEnd = p.inputEnd)
+    (hh : GStar (GChar HandleCh) sw s₂) (hn : GNot (GChar HandleCh) s₂) (hw : GStar SSWhite s₂ s₃) (hnw : GNot SSWhite s₃)
+    (hu : GStar (GChar isUriCharProp) s₃ s₄) (hnu : GNot (GChar isUriCharProp) s₄) :
+    ScannerSurfCorr (skipWhitespace (collectTagHandleDirectiveLoop ws "" (p.inputEnd - ws.offset)).2) s₃ ∧
+      ScannerSurfCorr (collectTagPrefixLoop (skipWhitespace (collectTagHandleDirectiveLoop ws "" (p.inputEnd - ws.offset)).2) ""
+        (p.inputEnd - (skipWhitespace (collectTagHandleDirectiveLoop ws "" (p.inputEnd - ws.offset)).2).offset)).2 s₄ := by
+  obtain ⟨-, s', -, -, -, -, hg, hgn, hc₁⟩ :=
+    collectTagHandleDirectiveLoop_chars (p.inputEnd - ws.offset) ws sw "" hc (Nat.le_of_eq (by rw [hend]))
+  obtain rfl := star_unique hg hgn hh hn fun _ _ _ => char_det
+  obtain ⟨x, hx, hc₂⟩ := skipWhitespace_corr _ _ hc₁
+  obtain rfl := star_unique hx (gnot_white_of_skipWhitespace hc₂) hw hnw fun _ _ _ => white_det
+  obtain ⟨y, hy, hc₃⟩ := collectTagPrefixLoop_prod _ _ hc₂ "" (p.inputEnd -
+    (skipWhitespace (collectTagHandleDirectiveLoop ws "" (p.inputEnd - ws.offset)).2).offset)
+  obtain rfl := star_unique hy (gnot_uri_of_collectTagPrefixLoop (by
+    rw [L4YAML.Proofs.ScalarProduction.skipWhitespace_inputEnd', collectTagHandleDirectiveLoop_inputEnd, hend]; exact Nat.le_refl _) hc₃)
+    hu hnu fun _ _ _ => char_det
+  exact ⟨hc₂, hc₃⟩
+
+/-- Behind the grammar's prefix and comments `scanTagDirective` raises no `directiveTrailingContent`. -/
+lemma tag_tail {p ws : ScannerState} {sw s₂ s₃ s₄ z : SurfPos} {pos : YamlPos} {e : ScanError} (hc : ScannerSurfCorr ws sw)
+    (hend : ws.inputEnd = p.inputEnd) (hh : GStar (GChar HandleCh) sw s₂) (hn : GNot (GChar HandleCh) s₂)
+    (hw : GStar SSWhite s₂ s₃) (hnw : GNot SSWhite s₃) (hu : GStar (GChar isUriCharProp) s₃ s₄)
+    (hnu : GNot (GChar isUriCharProp) s₄) (hl : SSLComments s₄ z) (h0 : s₄.col ≠ 0)
+    (h : scanTagDirective p ws pos = .error e) : e.ctorIdx ≠ 9 := by
+  have ht := tail_pass (tag_cut hc hend hh hn hw hnw hu hnu).2 hl h0
+  intro h9
+  unfold scanTagDirective at h
+  simp only [bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at h
+  split at h
+  · cases h; cases h9
+  split at h
+  · cases h; cases h9
+  rcases ht with hp | hp | hp | ⟨hp, hcol⟩
+  · simp [hp] at h
+  · simp [hp, isLineBreakBool, isLineFeedBool] at h
+  · simp [hp, isLineBreakBool, isLineFeedBool, isCarriageReturnBool] at h
+  · simp [hp, hcol] at h
+
+/-- **A directive line of a string of the language is not refused with `directiveTrailingContent`.** -/
+lemma line_9 {i : String} {s p : ScannerState} {e : ScanError} (m : ∃ ev, TraceOf i ev) (path : ScanPrefix i s)
+    (hpre : scanNextToken_preprocess s = .ok (some (p, '%'))) (h : scanDirective p = .error e) : e.ctorIdx ≠ 9 := by
+  intro h9
+  obtain ⟨nm, tail, sw, ws, z, hl, hn, hw, hnw, hcw, hend, ⟨rfl, hy⟩ | ⟨rfl, ht⟩⟩ :=
+    line_refused m path hpre h (by rw [h9]; decide)
+  · obtain ⟨s₂, s₃, s₄, h1, hdot, h2, hc, h0⟩ := yaml_line hl hn hw hnw
+    exact yaml_tail hcw hend h1 hdot h2 hc h0 hy h9
+  · obtain ⟨s₂, s₃, s₄, hh, hhn, -, hw₂, hnw₃, hu, hnu, -, hc, h0⟩ := tag_line hl hn hw hnw
+    exact tag_tail hcw hend hh hhn hw₂ hnw₃ hu hnu hc h0 ht h9
+
+/-- **A string of the language is not refused with `directiveTrailingContent`** (`scans.9`). -/
+lemma member_9 {i : String} {e : ScanError} (m : ∃ ev, TraceOf i ev) (h : scan i = .error e) : e.ctorIdx ≠ 9 := by
+  intro h9
+  have hw : ¬ Away e := by cases e <;> first | cases h9; done | exact id
+  rcases site_line m (site_of_error h hw) with ⟨s, p, path, hpre, -, hr⟩ | ⟨p, -, hr⟩
+  · exact line_9 m path hpre hr h9
   · rcases docEnd_ctor hr with h' | h' <;> omega
 
 end L4YAML.Tests.Guards.DirectiveLine
