@@ -68463,3 +68463,59 @@ G2: behind a property the start is the one the state in front already had.  G3: 
 **Gates.**  On the base `3c9c840b` (item 906).  `lake build` exit 0, 2938 jobs, 115 warning lines.  No pin moved: the new module is in the test tree, read by no census, and `payment` and `expectedLeaves` are untouched (48 paid / 24 open).  `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure`, `census-dashboard`, `dead-census -- --check`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `run-all-tests`: green.  `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 of 358.  Axioms: `cursor_alias`, `topWidth_eq`, `park_last`, `surf_preprocess` the standard three; `levels_at_doc` and `doc_levels` the standard three and the per-site `native_decide` axioms of the library lemmas they apply.  Declared gaps: 907 and 908, reserved for other branches.
 
 **NEXT — the `alias` leaf's block part with no property in front.**  `ColonAtIndent` with the saved key's slot invariant (library), `simpleKeyAllowed` at the preprocessed state behind `:`, `-`, `?` and a finished node, the step's own facts (`ha`, `hE`, park `finished`), and the assembly lemma under `ScanPrefix` alone; then the property and flow parts before the pin moves.
+
+### Item 911 (2026-12-24)
+
+**The property behind a property across a line PAID as one producer for `key` and `contentRest`: `KeyStayResidue` and `ContentStayResidue` each lose their property disjunct, the fold closes the step off the scanner's dangling node (`stayProp_of_crossed`).  `? ! ⏎! :`, `a: ! ⏎! :` and `a: !⏎! :` stop neither side.  No side's text moved, no side paid: `TraceSidesCensus` 25 / 19 / 6 unmoved.  Both sides stay open; `contentRest` stops still behind a dedent (`a:⏎  b: !⏎! :`, `a:⏎  b: !⏎c: d`).**  106 library lines added, 33 removed, one file, against the 800-line stop.
+
+**The mandate.**  Item 903's NEXT: "the property behind a property across a line, as ONE producer for `SideKey` and for `SideContentRest`'s restatement (item 874's family), PRICED first … Report before proving."  The coordinator's go after the price: the at-column scanner lemma proved over scanner-state fields with rows by its own text before the proof; only the two residue disjuncts go; every moved STOP pin reported with its cause; the two dedent inputs stay pinned; stop at 800 library lines or at a statement change outside the four flipped declarations.
+
+**Predictions.**  Written before the flip: P1, dropping both disjuncts breaks the two residues' consumers only, no side's proof; P2, 55–95 library lines; P3, the scanner fact (a property dispatched behind a property of an earlier line, at an open level's column, with no line crossing recorded, leaves a dangling node) holds at every state of a scan's path; P4, both sides stop at the same steps.
+
+**The price** (rows `P911`, `Tests/AdversarialInstantiation/PropAcrossLine.lean`; alphabet `a : & ! * space ⏎` behind 13 parks ending in a property, 5,200 strings at length 3, 36,413 at length 4 read once by `#eval`).  At the step of the second property, before the item: both sides stop at a mapping or sequence level's column in `?`, `:` and `-` parks; right of the level neither does; the alias is the alias key producer's (item 902).  `CrossedProp` holds before every such stop and `StayProp` behind it, bar the dedent class, where `CrossedProp` fails after the preprocess pops the level.  The flip (`lake exe scripts-flip scripts/flips/item911_prop_across_line.json`, revision faec2eeb, source hash restored): errors=13, decls=4, `KeyStayResidue.keyResidue`, `keyEntryStay_of_frames0`, `not_keyOwed`, `sideContentNode`; no side's statement.
+
+**What the fold had and what it lacked.**  On the key side the fold had the fact: `keyEntryStay_of_frames0` split on `PropLast` and sent the property case to the residue though `StayProp` closes it.  On the content side one scanner fact was lacking, the property-token twin of `runLineCrossPos?_push_body_crossed`.
+
+**The change.**  `runLineCrossPos?_push_prop_crossed`: a property pushed behind a property of an earlier line, with no crossing recorded, records one at its own position; stated over the token array.  `stayProp_of_crossed`: `scanNextToken_dispatchContent` at `&` / `!` on those premises and an open level at the column gives `danglingNodePos? s' ≠ none` and `FinishedLast s'`; stated over `tokens`, `indents`, `col`, `line`, `needIndentCheck`, `peek?`, no index of a history.  `KeyStayResidue` is `KeyWhiteRun` alone; `ContentStayResidue` loses `(c = '&' ∨ c = '!') ∧ ¬ RealLast sc`.  `contentStay_of_frames0` spends the lemma; `not_keyOwed` loses its premise `h_np`; `sideContentNode`'s proof drops a branch, its statement is unchanged.  No side's text, no field.
+
+**The rows of the lemma by its own text** (committed before the proof).  `factTally (pop 3)`: premises and conclusion together at 138 steps, premises without the conclusion at none, the conclusion without the premises at 56; over the 20 named inputs 14 steps with the premises, each with the conclusion.  A search, not a proof; the proof is the lemma.
+
+**STOP pins that moved, each by the same cause: the step of a property behind a property of an earlier line, at an open level's column, no longer satisfies either residue.**
+
+| family | pin | before | after |
+|---|---|---|---|
+| P278 | `clearB` (the `key` decider) | a conjunct refusing `&` / `!` behind `PropLast` at a level's column | conjunct dropped; `clear_sound`, `compactClear_sound` shortened |
+| P287 | `contentClearB` | conjunct `(c ≠ '&' ∧ c ≠ '!') ∨ RealLast` | dropped; `contentClear_sound`, `ksClear_sound` shortened |
+| P757 | the open sides' stops on `: !⏎!`, `- !⏎!`, `? !⏎!` | `contentRest \| STOP` | none |
+| P757 | the stops behind a park, five readings | `contentRest \| STOP` 31 (refused) beside `indicatorRest \| STOP` 18 | `indicatorRest \| STOP` 18 alone |
+| P757 | `P287.stop "a: &x⏎&y b: c"` (accepted) | `content: property or alias` | `content: behind a finished node`: the property's step clears, the stop is its body's |
+| P869 | `FoldStep` stops of `: !⏎!`, `- !⏎!`, `? !⏎!` | `content: property or alias` | none |
+| P874 | `not_sides_tagKey` (`¬ TraceSides "a: !⏎! :"`) | proved off the dropped disjunct | deleted: the side owes nothing there; the parse guard stays |
+| P874 | owed steps of the seven inputs | 0,1; 0,1; 0,2; 2,1 ×4 | 0,0; 0,1; 0,1; 2,0 ×3; 2,1 |
+| P874 | `sweep`, four populations | `[0,0,2]`, `[1,0,355]` with `a: !⏎! :`, `[0,0,358]`, `[0,0,151]` | `[0,0,1]`, `[0,0,11]`, `[0,0,13]`, `[0,0,150]`, no accepted stop |
+| P901 | none | | |
+| P903 | `row "a:⏎  !⏎!"` | one owed row at the map column | none |
+| P903 | `tally` at `P902.pop 3`, `popG 3`, `popT 3`, third field | 928, 943, 1177 | 927, 939, 1173 |
+| P903 | class lists of `popG 3`, `popT 3` | `(refused, "map column")` 4 | gone |
+| P903 | `rowsP` / `rowsN` of `? ! ⏎! :`, `a: ! ⏎! :` | a `KEY COLON` row: the side's accepted stops | no such row |
+| P911 | `rows` of the named inputs | both sides stop at the level's column | neither; `a:⏎  b: !⏎! :` keeps `contentRest` |
+| P911 | `tally (pop 3)` | crossed stops 138, clear 23 | 31 (all `key`, left of the level, refused scans), clear 130; the 15 dedent stops unmoved |
+
+**Pinned as accepted stops still.**  `a:⏎  b: !⏎! :` (`content: property or alias`) and `a:⏎  b: !⏎c: d` (`content: at or left of the top level`): a new guard of `P911`.  They are one class: the step lands at or left of the level behind a dedent, with plain content as with a property.
+
+**Pins of `Tests/Guards/Proofs`.**  `DispatchPrice`: `stepHolders` 2709 → 2710, `dispHolders` 567 → 568, `scanNextToken_dispatchContent` 248 → 249 (`stayProp_of_crossed` holds the dispatch).  `ParkGapWidth`: the same holder count 248 → 249.  `DeadDeclarationCensus`: population, unreached and A-campaign +2 (the two lemmas, called by the fold, reached by no root).  `TraceSidesCensus`, `IffGapCensus` unmoved.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | consumers of the two residues only | 4 declarations, 13 errors, no side | HELD |
+| P2 | 55–95 library lines | 106 added, 33 removed | REFUTED on lines added: the token-array lemma was not counted |
+| P3 | the fact holds on every path | no refuter in the rows; proved | HELD |
+| P4 | same steps | same at the level's column; `key` stops alone left of the level, `contentRest` alone behind a dedent | HELD for the class paid, not beyond |
+
+**What is not shown.**  Neither side is true: `key` lacks its five refusal classes (item 903), `contentRest` the dedent class.  The length-4 population is not a guard.
+
+**Gates.**  On the base `d97b468b`.  `lake build` exit 0, 2945 jobs, 116 warning lines; `adversarialinstantiation` 65911 / 65911; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358; `run-all-tests` exit 0; `check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard`, `check-scripts-lean`, `check-hygiene`, `dead-census -- --check` green.  `declaredGaps` reserves 910.  Axiom census (`#print axioms`): `runLineCrossPos?_push_prop_crossed`, `stayProp_of_crossed`, `not_keyOwed`, `keyEntryStay_of_frames0`, `sideContentNode` the standard three; `contentStay_of_frames0` the standard three and `native_decide` call sites of the scalar and structure production lemmas.
+
+**NEXT — item 912: the dedent class of `contentRest`, PRICED only.**  Rows for a step at or left of the level behind a dedent (`a:⏎  b: !⏎! :`, `a:⏎  b: !⏎c: d`), with a property and with plain content, in `?`, value and sequence parks; what the fold has at that step and which statement must carry it; a flip count.  Report before proof.

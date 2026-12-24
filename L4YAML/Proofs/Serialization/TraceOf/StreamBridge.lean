@@ -5244,11 +5244,10 @@ lemma RealLast.prev {sc : ScannerState} (h : RealLast sc) :
 
 /-- **What the frames' state does not give a content step at or left of the top level** (item 705):
 directives still allowed (the seed, behind `...`), no finished node behind it and no property on an
-earlier line (item 751), a property behind a property (item 769), or no open level at the landing's
-column. -/
-@[expose] def ContentStayResidue (sc s_prep : ScannerState) (c : Char) : Prop :=
+earlier line (item 751), or no open level at the landing's column.  A property behind a property of
+an earlier line is the fold's since item 911 (`stayProp_of_crossed`). -/
+@[expose] def ContentStayResidue (sc s_prep : ScannerState) (_c : Char) : Prop :=
   sc.allowDirectives = true ∨ (¬ RealLast sc ∧ ¬ CrossedProp s_prep) ∨
-    ((c = '&' ∨ c = '!') ∧ ¬ RealLast sc) ∨
     (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) = false
 
 /-- A body behind a property run that starts at an open level's column (item 769; `a: b⏎&x c`'s
@@ -5305,6 +5304,92 @@ lemma stayProp_of_dup {s s' : ScannerState} {c : Char}
     · cases hx : crossedPropsExcessPos? (s.tokens.push { pos := s.currentPos, val := t }) with
       | none => exact absurd hx h_x
       | some q => simp
+  exact ⟨h_d, .inr ⟨propLast_of_prop hok hc, h_d, (dispatchContent_prop_flags h_pk hok hc).1.trans h_nic,
+    (dispatchContent_prop_flags h_pk hok hc).2⟩⟩
+
+/-- A property pushed behind a property of an earlier line whose run crossed no line is the run's
+crossing (item 911; `runLineCrossPos?_push_body_crossed`'s twin). -/
+lemma runLineCrossPos?_push_prop_crossed {ts : Array (Positioned YamlToken)}
+    {p : Positioned YamlToken} {i : Nat}
+    (hp : p.val.isNodeProperty = true)
+    (hprev : prevRealIdx? ts ts.size = some i)
+    (hiprop : ts[i]!.val.isNodeProperty = true)
+    (hline : ts[i]!.pos.line < p.pos.line)
+    (hpark : runLineCrossPos? ts = none) :
+    runLineCrossPos? (ts.push p) = some p.pos := by
+  have hph : (p.val == YamlToken.placeholder) = false :=
+    L4YAML.Proofs.StreamAccum.not_placeholder_of_isNodeProperty hp
+  have hi : i < ts.size := L4YAML.Proofs.StreamAccum.prevRealIdx?_lt hprev
+  have hget : (ts.push p)[ts.size]! = p := by simp [Array.getElem_push]
+  have hlast : prevRealIdx? (ts.push p) (ts.push p).size = some ts.size := by
+    have hsz' : (ts.push p).size = ts.size + 1 := Array.size_push ..
+    rw [hsz']
+    show (if (ts.push p)[ts.size]!.val == .placeholder then
+            prevRealIdx? (ts.push p) ts.size else some ts.size) = some ts.size
+    rw [hget, hph]; rfl
+  have hpred : prevRealIdx? (ts.push p) ts.size = some i := by
+    rw [L4YAML.Proofs.StreamAccum.prevRealIdx?_push ts.size (by omega)]; exact hprev
+  have hloop : propsBlockLineCrossLoop (ts.push p) ts.size
+      = propsBlockLineCrossLoop ts (i + 1) := by
+    have hcongr : propsBlockLineCrossLoop (ts.push p) (i + 1)
+        = propsBlockLineCrossLoop ts (i + 1) :=
+      L4YAML.Proofs.StreamAccum.propsBlockLineCrossLoop_congr_below _ (fun j hj => L4YAML.Proofs.StreamAccum.push_getElem!_below j (by omega))
+    by_cases hii : i + 1 = ts.size
+    · rw [← hii]; exact hcongr
+    · have hgap : ∀ m, i < m → m < ts.size →
+          ((ts.push p)[m]!.val == YamlToken.placeholder) = true := by
+        intro m him hms
+        rw [L4YAML.Proofs.StreamAccum.push_getElem!_below m hms]
+        exact L4YAML.Proofs.StreamAccum.prevRealIdx?_gap hprev m him hms
+      rw [L4YAML.Proofs.StreamAccum.propsBlockLineCrossLoop_skip_gap ts.size (by omega) hgap]
+      exact hcongr
+  have hq : propsBlockLineCrossLoop ts (i + 1) = none := by
+    rw [← hpark]
+    unfold runLineCrossPos?
+    rw [hprev]
+    simp only [hiprop, ↓reduceIte]
+  unfold runLineCrossPos?
+  rw [hlast]
+  simp only [hget, hp, ↓reduceIte]
+  rw [L4YAML.Proofs.StreamAccum.propsBlockLineCrossLoop_succ]
+  simp only [hget, hph, hp, Bool.false_eq_true, ↓reduceIte, hloop, hq, hpred,
+    L4YAML.Proofs.StreamAccum.push_getElem!_below i hi, hiprop, hline, Bool.true_and, decide_true]
+
+/-- **A property pushed at an open level's column behind a property of an earlier line is the
+scanner's dangling node** (item 911; `a: !⏎! :`, `a: !⏎&x b: c`), where the park's own run crosses
+no line: `danglingPark_of_dispatch_crossed`'s twin at a property. -/
+lemma stayProp_of_crossed {s s' : ScannerState} {c : Char}
+    (hok : scanNextToken_dispatchContent s c = .ok s') (hc : c = '&' ∨ c = '!')
+    (h_noflow : s'.inFlow = false)
+    (h_prev : ∃ i, prevRealIdx? s.tokens s.tokens.size = some i ∧ s.tokens[i]!.val.isNodeProperty = true ∧
+      s.tokens[i]!.pos.line < s.line)
+    (h_cross : runLineCrossPos? s.tokens = none)
+    (h_op : (s.indents.any fun e => e.column == (s.col : Int)) = true)
+    (h_nic : s.needIndentCheck = false) (h_pk : s.peek? = some c) :
+    danglingNodePos? s' ≠ none ∧ FinishedLast s' := by
+  obtain ⟨i, h_i, h_iprop, h_line⟩ := h_prev
+  obtain ⟨t, ht, h_tok⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tokens_push_prop hok hc
+  have h_run := L4YAML.Proofs.StreamAccum.trailingNodeRun?_push_prop_onProp
+    (p := { pos := s.currentPos, val := t }) ht h_i h_iprop
+  have h_get : (s.tokens.push { pos := s.currentPos, val := t })[i]! = s.tokens[i]! :=
+    L4YAML.Proofs.StreamAccum.push_getElem!_below i (L4YAML.Proofs.StreamAccum.prevRealIdx?_lt h_i)
+  have h_x : runLineCrossPos? (s.tokens.push { pos := s.currentPos, val := t }) = some s.currentPos :=
+    runLineCrossPos?_push_prop_crossed (p := { pos := s.currentPos, val := t }) ht h_i h_iprop h_line h_cross
+  have h_ind : s'.indents = s.indents :=
+    L4YAML.Proofs.IndentStackBase.dispatchContent_preserves_indents hok
+  have h_d : danglingNodePos? s' ≠ none := by
+    unfold danglingNodePos?
+    rw [h_noflow, h_tok, h_run]
+    simp only [Bool.false_eq_true, ↓reduceIte, h_get, h_iprop, Bool.not_true, Bool.and_false]
+    split
+    · nofun
+    · split
+      · nofun
+      · unfold runLineCrossDanglingPos?
+        rw [h_x, h_ind]
+        show (if (s.indents.any fun e => e.column == (s.col : Int)) then some s.currentPos else none) ≠ none
+        rw [h_op]
+        nofun
   exact ⟨h_d, .inr ⟨propLast_of_prop hok hc, h_d, (dispatchContent_prop_flags h_pk hok hc).1.trans h_nic,
     (dispatchContent_prop_flags h_pk hok hc).2⟩⟩
 
@@ -5424,19 +5509,19 @@ lemma contentStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} 
     by_cases h : RealLast sc
     · exact .inl h
     · exact .inr (Classical.byContradiction fun hc => h_last ⟨h, hc⟩)
-  by_cases h_pr : (c = '&' ∨ c = '!') ∧ ¬ RealLast sc
-  · exact .inr (.inr (.inr (.inl h_pr)))
   by_cases h_op : (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) = false
-  · exact .inr (.inr (.inr (.inr h_op)))
+  · exact .inr (.inr (.inr h_op))
   replace h_op := Bool.not_eq_false _ ▸ h_op
   refine .inl (contentPark_of_dangling hT h0 h_pre h_c h_dir
     fun s_ad h_tok h_ind h_col h_line h_nic h_pk h_dispatch h_fl' => ?_)
   by_cases h_p : c = '&' ∨ c = '!'
-  · have h_rl : RealLast sc := Classical.byContradiction fun h => h_pr ⟨h_p, h⟩
-    have h_fin := finishedLast_of_stayProp h_dispatch h_p h_fl'
-      (by rw [h_tok]; exact preprocess_realPrev h_rl.prev h_pre)
-      (by rw [h_ind, h_col]; exact h_op) h_nic h_pk
-    exact ⟨h_fin.elim (fun h => absurd h (not_nodeLast_of_prop h_dispatch h_p)) (·.2.1), h_fin⟩
+  · rcases h_last with h_rl | ⟨h_x, h_cross⟩
+    · have h_fin := finishedLast_of_stayProp h_dispatch h_p h_fl'
+        (by rw [h_tok]; exact preprocess_realPrev h_rl.prev h_pre)
+        (by rw [h_ind, h_col]; exact h_op) h_nic h_pk
+      exact ⟨h_fin.elim (fun h => absurd h (not_nodeLast_of_prop h_dispatch h_p)) (·.2.1), h_fin⟩
+    · exact stayProp_of_crossed h_dispatch h_p h_fl' (by rw [h_tok, h_line]; exact h_x)
+        (by rw [h_tok]; exact h_cross) (by rw [h_ind, h_col]; exact h_op) h_nic h_pk
   have h_amp : c ≠ '&' := fun h => h_p (.inl h)
   have h_bang : c ≠ '!' := fun h => h_p (.inr h)
   refine ⟨?_, .inl (nodeLast_of_content h_dispatch h_amp h_bang)⟩
@@ -10171,15 +10256,15 @@ a line or a tab (`CompactGuard`, item 685).  Sides to consume. -/
       ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks)
 
 /-- **What the frames' state does not give a later entry's key** (item 679): the scalar on the park's
-own line or behind a tab, or a property before it. -/
+own line or behind a tab.  A property behind a property is the fold's since item 911 (`a: !⏎! :`):
+the run closes as `TFlowNode.propsEmpty`. -/
 @[expose] def KeyStayResidue (sc s_prep : ScannerState) : Prop :=
-  KeyWhiteRun sc s_prep ∨
-    ((s_prep.peek? = some '&' ∨ s_prep.peek? = some '!') ∧ PropLast sc)
+  KeyWhiteRun sc s_prep
 
 lemma KeyStayResidue.keyResidue {sp_start : SurfPos} {sc s_prep : ScannerState}
     (h : KeyStayResidue sc s_prep) (h_top : ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) :
     KeyResidue sp_start sc s_prep :=
-  h.elim (fun h => .inr (.inr (.inl ⟨h, fun _ _ hn => absurd h_top hn⟩))) (fun h => .inr (.inr (.inr ⟨h.1, h.2, h_top⟩)))
+  .inr (.inr (.inl ⟨h, fun _ _ hn => absurd h_top hn⟩))
 
 /-- **The key of a later entry off the frames' depth-0 state** (item 625): a one-line plain scalar at
 the top mapping level's column, behind a finished node or an open park, is `TKeyStay0`; the rest is
@@ -10219,7 +10304,7 @@ lemma keyEntryStay_of_frames0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c
       TSLYamlStream sp_start sc sp_blockT ev_c ev [] →
       KeyEntry sp_start sc s_prep (ks.map (markPend s_prep.indents s_prep.pendingKeys)) ∨ KeyStayResidue sc s_prep :=
     fun {sp_gram} h_closable h_run h_gate hS =>
-      (keyEntry_of_finished hS h_corr h0 h_key h_pre hnb h_top h_closable h_run h_gate h_ls h_nd h_later).imp id .inl
+      (keyEntry_of_finished hS h_corr h0 h_key h_pre hnb h_top h_closable h_run h_gate h_ls h_nd h_later)
   have opn : ∀ {m : Nat},
       L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m → L4YAML.Proofs.StreamAccum.NextIsSep sc →
       (∀ sp_mid, SSLComments sp_scan sp_mid →
@@ -10228,7 +10313,7 @@ lemma keyEntryStay_of_frames0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c
       KeyEntry sp_start sc s_prep (ks.map (markPend s_prep.indents s_prep.pendingKeys)) ∨ KeyStayResidue sc s_prep :=
     fun {m} _ h_next h_closable hS =>
       (keyEntry_of_finished hS h_corr h0 h_key h_pre hnb h_top (fun _ => h_closable)
-        (GStar.nil _) (fun _ _ => h_next.gate) h_ls h_nd h_later).imp id .inl
+        (GStar.nil _) (fun _ _ => h_next.gate) h_ls h_nd h_later)
   cases bT with
   | true => rw [h_bdp rfl] at h_dp; cases h_dp
   | false =>
@@ -10239,9 +10324,6 @@ lemma keyEntryStay_of_frames0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c
     exact absurd (levelsOf_nil_of_top h_base h_mono h_mark.2.2.1) h_open
   | pendingContent _ _ sp_gram _ _ h_closable h_run h_gate h_off _ h_last => exact fin h_closable h_run h_gate hS
   | pendingProps _ _ sp_node sp_p n _ ev_o ev_p h_sep h_props h_route h_floor h_next _ _ _ h_tab _ h_pl =>
-    by_cases h_pr : c = '&' ∨ c = '!'
-    · exact .inr (.inr ⟨by
-        rw [preprocess_some_peek h_pre]; rcases h_pr with rfl | rfl <;> simp, h_pl⟩)
     exact opn h_floor h_next
       (fun sp_mid h_ssl => by
         simpa using h_route sp_mid ev_p (TBlockNode.flowInBlock n .blockIn _ _ _ _ ev_p h_sep h_tab
@@ -12961,8 +13043,6 @@ lemma not_keyOwed {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (h_c : c ≠ '|' ∧ c ≠ '>')
-    (h_np : c = '&' ∨ c = '!' → PropLast sc →
-      ¬ ((∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) ∨ SeqTop s_prep))
     (h_line : s'.line = s_prep.line)
     (h_same : (sc.col = 0 ∨ s_prep.col + sc.offset ≠ sc.col + s_prep.offset) ∨
       (sc.allowDirectives = false ∧ EntryLast sc ∧ s_prep.line ≤ sc.line ∧ ¬ RunTab sc s_prep ∧
@@ -12993,21 +13073,15 @@ lemma not_keyOwed {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
     · rcases hg h1 h2 h5 with h | h
       · omega
       · exact h4 h
-  have h_prop : (∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) ∨ SeqTop s_prep →
-      ¬ ((s_prep.peek? = some '&' ∨ s_prep.peek? = some '!') ∧ PropLast sc) := fun h_at ⟨h, hpl⟩ => by
-    rw [h_pk] at h
-    exact h_np (h.imp (by simp) (by simp)) hpl h_at
-  rintro (h | h | ⟨-, h | ⟨-, ⟨h_t, h | h⟩ | ⟨h_nt, h_nst, h⟩ | ⟨h_st, h | h⟩⟩⟩)
-  rotate_right 2
+  rintro (h | h | ⟨-, h | ⟨-, ⟨h_t, h⟩ | ⟨h_nt, h_nst, h⟩ | ⟨h_st, h⟩⟩⟩)
+  rotate_right 1
   · exact h_white (h_sq h_st) h
-  · exact h_prop (.inr h_st) h
   · exact h_c.1 h
   · exact h_c.2 h
   · exact h h_line
   · rcases h_same with h_same | ⟨-, -, -, -, h5⟩
     · exact h_white h_same h
     · exact h5 h_t
-  · exact h_prop (.inl h_t) h
   · rcases h_route with h_top | ⟨h_fin, h_ls, h_right, h_floor⟩
     · exact h_top.elim h_nt h_nst
     have h_of : ¬ OpenFinished sp_start sc := fun ⟨_, _, _, _, _, h_off, h_last⟩ => by
@@ -15284,7 +15358,7 @@ lemma sideContentNode (input : String) : SideContentNode input := by
   obtain ⟨h_ct, h_rl⟩ := h_nl.completedTail
   obtain ⟨i, hi, h_col⟩ := Array.any_eq_true.mp h_lv
   have h_col' : s_prep.indents[i].column = (s_prep.col : Int) := by simpa using h_col
-  rcases hO with ⟨h_right, -, -, -⟩ | ⟨-, h_dir | ⟨h_nr, -⟩ | ⟨-, h_nr⟩ | h_no⟩
+  rcases hO with ⟨h_right, -, -, -⟩ | ⟨-, h_dir | ⟨h_nr, -⟩ | h_no⟩
   · have := (L4YAML.Proofs.IndentStackMono.preprocess_mono h_pre h_mono).le_currentIndent _
       (Array.getElem_mem hi)
     omega
@@ -15304,7 +15378,6 @@ lemma sideContentNode (input : String) : SideContentNode input := by
     rw [Option.some.inj h_s] at h_col'
     have h_neg : (-1 : Int) = (s_prep.col : Int) := h_col'
     omega
-  · exact h_nr h_rl
   · exact h_nr h_rl
   · rw [h_lv] at h_no; cases h_no
 
