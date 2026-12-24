@@ -14,6 +14,7 @@ public import Tests.Guards.Proofs.PositionalStepFacts
 public import Tests.Guards.Proofs.OwedStatement
 public import Tests.Guards.Proofs.OwedStepSplit
 public import L4YAML.Proofs.Scanner.IndentReplay
+public import L4YAML.Proofs.Scanner.AnchorReplay
 public import Tests.Guards.Proofs.ParseStops
 public import L4YAML.Proofs.Serialization.TokenEvents
 public import L4YAML.Proofs.Production.StreamAccum
@@ -37,6 +38,7 @@ public meta import L4YAML.Parser.Composition
 public meta import L4YAML.Proofs.Serialization.TokenEvents
 public meta import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 public meta import L4YAML.Proofs.Serialization.RefLex
+public meta import L4YAML.Proofs.Scanner.AnchorReplay
 public import L4YAML.Proofs.Serialization.RefLex
 public import L4YAML.Proofs.Serialization.SerializationWellFormed
 public import L4YAML.Proofs.Serialization.TokenEvents
@@ -57279,6 +57281,91 @@ open P875 in
         | some d => (match d.value with | .mapping _ ps _ _ => some ps.size | _ => none)
         | none => none)
     | .error _ => none) == [some 1, some 1, some 1, some 1, some 1, some 2]
+
+/-! ## P892: the defined anchors are the replay of the tokens (item 892)
+
+Instantiated before the proof.  `rep`: the field is the replay of the tokens; `link`: the replay is
+the anchors the token trace has defined in its current document.  Both at every state of a scan;
+the bare step refuted at a hand-built state whose saved key points at an anchor. -/
+namespace P892
+open L4YAML L4YAML.Scanner L4YAML.Proofs.AnchorReplay
+open L4YAML.Proofs.Serialization.TokenEvents (tokenEvents tok)
+/-- every state of the scan of `i`: the seed and each step's target -/
+def states (i : String) : List ScannerState := Id.run do
+  let mut sc := L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scanSeed i
+  let mut acc : List ScannerState := [sc]
+  for _ in [0:(i.utf8ByteSize + 1) * 4] do
+    match scanNextToken sc with
+    | .ok (some s') => sc := s'; acc := s' :: acc
+    | _ => return acc.reverse
+  return acc.reverse
+def rep (s : ScannerState) : Bool := decide (AnchorReplay s)
+def link (s : ScannerState) : Bool :=
+  anchorReplay s.tokens == eventAnchors (tokenEvents s.tokens)
+/-- the anchors defined at the last state reached -/
+def last (i : String) : List String := ((states i).getLast?.map (·.definedAnchors.toList)).getD []
+/-- no anchor, one, the same name twice, anchor then alias, alias before anchor, flow and block, keys and
+values, across `---` and `...`, an anchor on an empty node, the empty input, directives pending -/
+def own : List String := ["", "a", "&a x", "&a x: &a y", "- &a x\n- &a y", "&a x: *a", "*a", "- *a\n- &a x",
+  "[&a x, *a]", "{&a k: &b v, *a : *b}", "[&a [&b x], *b]", "&a k: v", "k: &a v", "? &a k\n: &b v",
+  "&a x\n--- &b y", "&a x\n---\n*a", "&a x\n...\n&b y", "&a x\n...\n*a", "--- &a x\n...\n--- &a y\n...", "&a",
+  "- &a\n- *a", "&a : &b", "[&a , *a]", "%TAG !e! tag:e,\n--- &a !e!t x\n...\n%TAG !f! tag:f,\n--- &b y",
+  "&a x: y\n&b z: *a", "&a\n- &b x\n- *a", "a: &x\n  b: *x\nc: *x", "&a &b x", "&a !t x", "- &é ü\n- *é"]
+/-- (states, states off the replay, states off the link) -/
+def tally (rows : List String) : Nat × Nat × Nat :=
+  rows.foldl (fun (n, a, b) i => (states i).foldl (fun (n, a, b) s =>
+    (n + 1, a + (if rep s then 0 else 1), b + (if link s then 0 else 1))) (n, a, b)) (0, 0, 0)
+def clean (t : Nat × Nat × Nat) : Bool := t.2.1 == 0 && t.2.2 == 0
+/-- the field itself, read at the last state: append in order, reset at both markers, an alias adds nothing -/
+def g1 : Bool :=
+  last "" == [] && last "a" == [] && last "&a x" == ["a"] && last "&a x: &a y" == ["a", "a"] &&
+  last "&a x: *a" == ["a"] && last "*a" == [] && last "[&a x, &b y]" == ["a", "b"] &&
+  last "&a x\n--- &b y" == ["b"] && last "&a x\n---" == [] && last "&a x\n..." == [] &&
+  last "&a x\n...\n&b y" == ["b"] && last "&a" == ["a"] && last "&a k: &b v" == ["a", "b"]
+/-- the replay is refutable: a name too many, too few, out of order, kept across a marker -/
+def g2 : Bool :=
+  anchorReplay #[] == [] && anchorReplay #[tok (.anchor "a"), tok (.anchor "a")] == ["a", "a"] &&
+  anchorReplay #[tok (.anchor "a"), tok (.alias "a"), tok (.anchor "b")] == ["a", "b"] &&
+  anchorReplay #[tok (.anchor "a"), tok .documentStart] == [] &&
+  anchorReplay #[tok (.anchor "a"), tok .documentEnd, tok (.anchor "b")] == ["b"] &&
+  anchorReplay #[tok (.anchor "a"), tok .placeholder, tok .blockEnd, tok .streamEnd] == ["a"] &&
+  (states "&a x").all (fun s => !rep { s with definedAnchors := s.definedAnchors.push "b" }) &&
+  !rep { (states "&a x").getLast! with definedAnchors := #[] }
+/-- the link on hand-built arrays: pending `%TAG` handles before and after a marker, a tag, an alias -/
+def g3 : Bool :=
+  [#[], #[tok (.anchor "a")], #[tok (.tagDirective "!e!" "p"), tok (.anchor "a")],
+   #[tok (.anchor "a"), tok (.tagDirective "!e!" "p"), tok .documentStart, tok (.anchor "b")],
+   #[tok (.anchor "a"), tok .documentEnd], #[tok (.anchor "a"), tok (.tag "!" "t"), tok (.alias "a")],
+   #[tok (.anchor "a"), tok .documentEnd, tok (.tagDirective "!e!" "p")]].all fun ts =>
+    anchorReplay ts == eventAnchors (tokenEvents ts)
+/-- the bare step, refuted: the first state of `a: b` with an anchor written into the saved key's first
+slot.  The replay holds before the `:` and is lost after it; the slot is no placeholder. -/
+def bare : Bool × Bool × Bool :=
+  match states "a: b" with
+  | _ :: s :: _ =>
+    let k := s.simpleKey.tokenIndex
+    let s₀ := { s with tokens := s.tokens.setIfInBounds k (tok (.anchor "z")), definedAnchors := #["z"] }
+    (s.simpleKey.possible && rep s₀, (s₀.tokens[k]?.map (·.val == .placeholder)).getD true,
+      match scanNextToken s₀ with
+      | .ok (some s') => rep s'
+      | _ => true)
+  | _ => (false, true, true)
+def sweep (n : Nat) (al : List Char) : Nat × Nat × Nat := tally ((List.range n).flatMap (P739.gen al))
+/-- the test-tree consumer: the `*` arm's guard at a state of a scan, read off the trace -/
+lemma alias_guard {i : String} {s : ScannerState}
+    (h : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.ScanPrefix i s) (name : String) :
+    s.definedAnchors.any (· == name) = true ↔ name ∈ eventAnchors (tokenEvents s.tokens) :=
+  alias_guard_iff_trace h name
+/-- the guard's two sides agree at every state, on a name defined, one not, and one from an earlier document -/
+def g4 : Bool := own.all fun i => (states i).all fun s => ["a", "b", "zz"].all fun n =>
+  s.definedAnchors.any (· == n) == (eventAnchors (tokenEvents s.tokens)).contains n
+end P892
+
+#guard P892.clean (P892.tally P892.own) && 100 < (P892.tally P892.own).1
+#guard P892.g1 && P892.g2 && P892.g3 && P892.g4
+#guard P892.bare == (true, false, false)
+#guard P892.clean (P892.sweep 5 ['a', '&', '*', ':', '-', ' ', '\n', '[', ']', ','])
+#guard P892.clean (P892.sweep 5 ['a', '&', '*', '.', '-', ' ', '\n', '?', '{', '}'])
 
 namespace BlockQuestionAliasRegression
 open L4YAML L4YAML.Surface L4YAML.CharPredicates
