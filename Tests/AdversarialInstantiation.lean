@@ -55429,7 +55429,6 @@ end P879
 #guard P879.tally ((P879.pop 5).map ("? a\n" ++ ·)) == (1555, 610, 369, 121, 0, 18, 226, 63)
 #guard P879.tally ((P879.pop 5).map ("- ? a\n  " ++ ·)) == (1555, 469, 369, 88, 0, 35, 216, 40)
 #guard ((P879.pop 6).filter fun r => !P737.parses r && (P879.colons r).any (·.2.2.1)) == ["?\n:\na"]
-||||||| 847f09b0
 /-! ### Item 887: `scans.34` (`invalidFlowEntry`) priced
 
 Capstone: `parse_iff_grammar` (`scans.34`).  Rows at the three scanner sites that raise 34, and their
