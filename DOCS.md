@@ -70543,3 +70543,94 @@ Nothing is refuted.  The four clashes conclude that no quote stands there, so th
 
 **NEXT — item 938, a separate PRICED item, not started: what `QuoteReadingAt` pays.**  Which leaf or leaves it pays, which sites read it, and what else each of those sites still owes (`NoMarkerInQuote`, which needs membership that no walk has (item 925) and stays its own statement; the leaves at the sites of 14 and 20), with a line price per site.  No proof in that item, and no `expectedLeaves`, `OwedStepSplit` or `leafPayers` pin moves before its price is ruled on.
 
+### Item 937 (2026-12-25)
+
+**The two transports into the right-of-level producers, PROVED at 130 net library lines: `propExcess_of_propFull` and `aliasOnProp_of_propLast` (`L4YAML/Proofs/Serialization/TraceOf/ContentTransports.lean`), each with the right-of-level premise.  No new carrier, no scanner edit, no declaration restated.  `SideContentRest` is NOT claimed: the eight classes of item 935 stay owed, nothing is paid, `TraceSidesCensus` 25 / 19 / 6.**
+
+**The mandate.**  Item 935 ends: "NEXT — item 937 (936 is the scanner lane's `FlowWalk` proof): the two transports, PROVED, each stated with the right-of-level premise: `PropFull sc` → `PropExcess sc s_prep c` first, then `PropLast sc` → `AliasOnProp sc s_prep '*'` with the trailing-placeholder fact proved off the preprocess; stop and report if that fact needs a new carrier or a scanner edit; stop at 130 net library lines; no restatement of `ContentOwed`, `PropExcess`, `AliasOnProp`; `SideContentRest` NOT claimed, no side or leaf pin moved; if a new module is needed, the three closure censuses re-pinned with the cause."  Followed.  Item 936, the scanner lane's, landed between; its own NEXT (item 938, what `QuoteReadingAt` pays) is that lane's and is not answered here.  Capstone: 7.7 (the `parse_iff_grammar` converse), leg `scans`, through `SideContentRest`.
+
+**Predictions** (written before any row).
+
+| | prediction |
+|---|---|
+| P1 | the first transport by its final text (every state of every scan, right of the level): reach (88, 2931) on `P918.pop2`, (3090, 11965) on `P926.pop`; 0 refuters on the six populations |
+| P2 | the second: reach (99, 209) and (720, 1520); 0 refuters on the six populations |
+| P3 | inside a flow collection the texts are reached at the refused inputs of `P928.flowPop` only |
+| P4 | 70 net library lines, at most 90; one new module; the three closure pins +1 each (305 → 306, 311 → 312, 310 → 311); no other pin |
+| P5 | the trailing-placeholder fact comes off `preprocess_tokens_of_indents_eq`: no new carrier, no scanner edit |
+| P6 | every new declaration on `propext`, `Classical.choice`, `Quot.sound` only |
+| P7 | 0 declarations break, 0 restated; 25 / 19 / 6; jobs 3022 → 3028; 118 warning lines |
+
+**The final texts.**  Both read a state of the scan, its preprocess and the level; no step of the side, no depth, no flow premise.
+
+- `propExcess_of_propFull : ScanPrefix input sc → scanNextToken_preprocess sc = .ok (some (p, c)) → p.currentIndent < (p.col : Int) → (c = '&' ∨ c = '!') → PropFull sc → PropExcess sc p c`
+- `aliasOnProp_of_propLast : ScanPrefix input sc → scanNextToken_preprocess sc = .ok (some (p, '*')) → p.currentIndent < (p.col : Int) → PropLast sc → AliasOnProp sc p '*'`
+
+**The rows, before the proof** (`Tests/AdversarialInstantiation/ContentTransportsRows.lean`, namespace `P937`; tracked `#guard`s; (accepted, refused) rows; a search, not a proof).  The texts are wider than item 935's (which read a step of the side), so they were read again at every state of every scan, the refusing state and the flow collections included.
+
+| population | first: reach | refuters | second: reach | refuters | in flow, first | in flow, second |
+|---|---|---|---|---|---|---|
+| `P918.pop2` | (88, 2931) | (0, 0) | (99, 209) | (0, 0) | (0, 0) vacuous | (0, 0) vacuous |
+| `P926.pop` | (3090, 11965) | (0, 0) | (720, 1520) | (0, 0) | (0, 0) vacuous | (0, 0) vacuous |
+| `P918.pop 3` | (22, 3446) | (0, 0) | (0, 2425) | (0, 0) | (0, 0) vacuous | (0, 0) vacuous |
+| `P931.extra` | (9, 2) | (0, 0) | (20, 25) | (0, 0) | (0, 2) | (0, 6) |
+| `P929.dedent` | (4, 0) | (0, 0) | (0, 0) vacuous | – | (0, 0) vacuous | (0, 0) vacuous |
+| `P928.flowPop` | (0, 6980) | (0, 0) | (0, 1440) | (0, 0) | (0, 6980) | (0, 1440) |
+
+No refuter in any cell.  Inside a flow collection the texts are reached at refused inputs only, with 0 refuters.  Item 935's rows stand for the rest: both texts are false at or left of the level, and the second is false behind more than two trailing placeholders, which is why the proof takes the count off the preprocess.
+
+**The proof** (five lemmas, one module, downstream of `StreamBridge` and `DirectiveReplay`; it sits under `Proofs/Serialization/TraceOf`, beside the definitions it reads, which is the dead census's class (A)).
+
+| lemma | what | off |
+|---|---|---|
+| `allow_false_of_propLast` | behind a property the directives flag is down (item 935's `DirDown`, on `ScanPrefix` alone) | `allowReplay_of_prefix`, `allowRun_snoc` |
+| `indents_eq_of_right` | right of the level, at `&`, `!` or `*`, the preprocess popped no level (item 935's `Kept`) | `preprocess_indents_or_boundary`, `atDocumentBoundary_peek`, `preprocess_some_peek` |
+| `prevRealIdx?_behind` | `prevRealIdx?` walks back over a run of placeholders to the real token in front of it | induction on the run |
+| `propExcess_of_propFull` | the first transport | the three above, `preprocess_tokens_of_indents_eq` |
+| `aliasOnProp_of_propLast` | the second transport | the first two, `preprocess_tokens_of_indents_eq` |
+
+The trailing-placeholder fact is `preprocess_tokens_of_indents_eq` behind `indents_eq_of_right`: the array is kept or gains one save's two placeholders, and `lastRealTokenBefore?` reads through two.  No new carrier and no scanner edit were needed.  `ContentOwed`, `PropExcess`, `AliasOnProp` keep their text.
+
+**At the skeleton** (`P937.tFull`, `P937.tAlias`, `P937.sides_of_rest`, in the rows module): the lemmas discharge item 935's `TFull` and `TAlias` at every input, and `P937.sides_of_rest : P935.Rest input → SideContentRest input`.  `Rest` is the eight classes `stayProp`, `underRun`, `anchor`, `tag`, `propUnderRun`, `directives`, `noRealPrev`, `noLevel`, each still a hypothesis.  Ten classes are eight; `SideContentRest` is not claimed, no side and no leaf moves.
+
+**The line count.**  130 net library lines: the module's 129 (header and docstrings included) and one import line in `L4YAML.lean`.  That is the stop line itself, not under it; taken as measured, nothing trimmed.  0 declarations broke, 0 restated.
+
+| part | lines |
+|---|---:|
+| module frame (licence, imports, module docstring, namespace, opens, closers) and the import line in `L4YAML.lean` | 30 |
+| `allow_false_of_propLast` | 13 |
+| `indents_eq_of_right` | 11 |
+| `prevRealIdx?_behind` | 29 |
+| `propExcess_of_propFull` | 29 |
+| `aliasOnProp_of_propLast` | 18 |
+
+Where the 60 over the prediction went: the 70 had no walk lemma and counted no frame.  `PropFull` gives the run as a list split with any number of placeholders inside it, where the push lemmas of `StreamAccum.lean` walk an array one push at a time, so the walk was proved by list positions (`prevRealIdx?_behind`, 29) and the first transport pays its index rewrites (29 where the pattern `propFull_of_prop` is 13); the frame is 30.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| P1 | HELD | (88, 2931), (3090, 11965), 0 refuters on six populations |
+| P2 | HELD | (99, 209), (720, 1520), 0 refuters on six populations |
+| P3 | REFUTED in part | refused inputs only, but `P931.extra` reaches the flow texts too, (0, 2) and (0, 6) |
+| P4 | REFUTED on the lines and on "no other pin" | 130, not 70, by the table above: 29 for a walk lemma the estimate did not have, 16 more in the first transport, and a 30-line frame it did not count; the three closure pins +1 each as predicted, and the pins the prediction missed: three holder counts (the lemmas hold the preprocess step) and the dead census, whose directed field `A-orphan` moved AWAY, 137 → 139 |
+| P5 | HELD | no carrier, no scanner edit |
+| P6 | HELD | the standard three on all five |
+| P7 | HELD | 0 broke, 0 restated; 25 / 19 / 6; 3022 → 3028 jobs; 118 warning lines |
+
+**A directed pin moved away, temporarily.**  `DeadDeclarationCensus` `A-orphan` 137 → 139 (shrink-only, goal 0), accepted under the owner's delegation as temporary: the two transports are campaign declarations no constant of the library or of the census's test roots references.  That is the mandate's own shape: their caller is the proof of `SideContentRest`, which this item must not claim; `P937`'s skeleton uses them, but it sits behind the runner, outside the census's roots.  What removes it: the item that proves `SideContentRest`, whose `full` and `alias` classes call both transports; 139 → 137 there.  The module stays under `Proofs/Serialization/TraceOf`: under `Proofs/Scanner` the same five lemmas would enter the shrink-only roster (B) at +5 and the orphan count would not show.
+
+**Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory, on the base at item 936 (`26a1d881`), merged: exit 0, 3033 jobs (3028 on the base at item 935, where the two module files added 6 to 3022), 118 lines beginning `warning`, none in the new modules.  Pins moved, by cause:
+
+| guard file | pin | move | cause |
+|---|---|---|---|
+| `FreeSurfaceCensus.lean` | `expectedClosure` | modulesSeen 305 → 306 | the new module |
+| `ParkBill.lean` | `expectedClosure` | 311 → 312 | the new module |
+| `DropDependents.lean` | `expectedClosure` | 310 → 311 | the new module |
+| `DispatchPrice.lean` | `expectedSteps`, per-function | stepHolders 2723 → 2726; `scanNextToken_preprocess` decls 455 → 458 | `indents_eq_of_right` and the two transports hold the preprocess step |
+| `ParkGapWidth.lean` | the ladder | `scanNextToken_preprocess` holders 455 → 458 | the same three |
+| `DeadDeclarationCensus.lean` | `expectedDeadCensus` | population 16912 → 16917, thm 12467 → 12472, unreached 8504 → 8509, A-campaign 2727 → 2732, A-orphan 137 → 139 | the five lemmas; the two transports uncalled |
+
+`census-dashboard -- --diff`: 1 directed (`A-orphan`, away), 8 population.  `TraceSidesCensus` 25 / 19 / 6, unmoved; no side or leaf pin moved.  Axioms (`#print axioms`, scratch file): `allow_false_of_propLast`, `indents_eq_of_right`, `prevRealIdx?_behind`, `propExcess_of_propFull`, `aliasOnProp_of_propLast` each on `propext`, `Classical.choice`, `Quot.sound`.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules), `check-build-closure` (1187 tracked files, every root reached), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (913 entries, 14 gaps: item 936 landed first, its gap row dropped), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (22226 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests` exit 0, `suiterunner` 869 passed / 0 failed / 151 skipped, `eventscore` 347/358.
+
+**NEXT — the eight classes left of `SideContentRest`, PRICED, not proved**: one item that orders `stayProp`, `underRun`, `anchor`, `tag`, `propUnderRun`, `directives`, `noRealPrev`, `noLevel` by reach from item 935's per-class pins and names which already have a producer on the tree; no proof, nothing claimed paid.
