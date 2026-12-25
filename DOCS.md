@@ -70634,3 +70634,96 @@ Where the 60 over the prediction went: the 70 had no walk lemma and counted no f
 `census-dashboard -- --diff`: 1 directed (`A-orphan`, away), 8 population.  `TraceSidesCensus` 25 / 19 / 6, unmoved; no side or leaf pin moved.  Axioms (`#print axioms`, scratch file): `allow_false_of_propLast`, `indents_eq_of_right`, `prevRealIdx?_behind`, `propExcess_of_propFull`, `aliasOnProp_of_propLast` each on `propext`, `Classical.choice`, `Quot.sound`.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules), `check-build-closure` (1187 tracked files, every root reached), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (913 entries, 14 gaps: item 936 landed first, its gap row dropped), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (22226 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests` exit 0, `suiterunner` 869 passed / 0 failed / 151 skipped, `eventscore` 347/358.
 
 **NEXT — the eight classes left of `SideContentRest`, PRICED, not proved**: one item that orders `stayProp`, `underRun`, `anchor`, `tag`, `propUnderRun`, `directives`, `noRealPrev`, `noLevel` by reach from item 935's per-class pins and names which already have a producer on the tree; no proof, nothing claimed paid.
+
+### Item 940 (2026-12-25)
+
+**`OwedSeed` PRICED at 40 net lines (26 to 62) behind three named OPEN `Prop`s, `SeedSurf`, `SeedMark` and `SeedHead`; 0 declarations read `OwedSeed`, `scans` moves by 0, nothing paid.**  `owedSeed_of : SeedSurf → SeedMark → SeedHead → OwedSeed` (`Tests/Guards/Proofs/OwedSeedPrice.lean`) is glue, 20 net lines; none of the three is proved and `OwedSeed` stays an open `Prop`, its text as item 868 left it.  No row refutes it, and three of the four fields of `Owed` have an EMPTY informative side at the seed.  No library edit, no statement changed, no `expectedLeaves`, `OwedStepSplit` or `leafPayers` pin moved: one new test module (73 lines), one new row module (`Tests/AdversarialInstantiation/OwedSeedPrice.lean`, 170 lines), one import line in `Tests/Guards.lean`, one root in `lakefile.lean`, and the two callers of the adversarial rows now call `P940.collect`.  Capstone 7.7 (`parse_iff_grammar`), the `scans` leaves.
+
+**The mandate.**  Item 936's NEXT asks for item 938, a price of what `QuoteReadingAt` pays; that number is another branch's.  This item is the owner's, taken beside it: "item 940 PRICED — `OwedSeed` with rows before text, a compiling skeleton, named open goals, readers it would feed, line price ... stop with a report before any PR and before any proof.  Searches are measurements, not proofs; say which sides are empty."  Item 937 is another lane's and is on the base; 938 and 939 are other branches' and are declared as gaps.
+
+**Predictions**, written before any row or skeleton text.  P1 no refuter of `OwedSeed` on 60 named members or more, 15 or more of them behind a byte order mark.  P2 `here` by the twin is membership on every named input, both ways.  P3 `indents`, `flow` and `start` have an empty informative side at every seed; `here` is the only informative field.  P4 two or three open goals, glue 30 net lines or fewer, no `sorryAx`.  P5 no declaration reads `OwedSeed`; no payer reaches `Owed`.  P6 the proof 45 net lines (30 to 70), library 0, against item 868's 100 to 200.  P7 no statement change; `TraceWellFormed` is not needed.  P8 no pin moves; `lake build` exit 0 on the base and with the new files.
+
+**The statement**, unchanged (`Tests/Guards/Proofs/OwedStatement.lean`):
+
+```lean
+def OwedSeed : Prop := ∀ i, (∃ ev, TraceOf i ev) → Owed i (scanSeed i)
+```
+
+**The rows on it** (`P940 N`, `R`, `S`), run before the skeleton was written.  Membership is the grammar mirror's search (`Tests.TraceEnum.traces`) and `here` is `P868B.cursorB`: NEITHER IS PROVED EQUAL TO ITS `Prop`.  `IndentReplay`, `FlowReplay` and `Pending` are decided as stated.  The named inputs are the empty input, blanks and tabs, breaks, comments alone, directives, `---` and `...`, and each class of first character, flow and block openers among them; the refused ones are texts written as non-members and inputs with a mark off the start.
+
+| inputs | read | members | refuters | non-members where `here` holds |
+|---|---|---|---|---|
+| named | 84 | 83 | 0 | 0 |
+| named, behind a mark | 84 | 83 | 0 | 0 |
+| refused | 55 | 2 | 0 | 2 |
+| refused, behind a mark | 55 | 2 | 0 | 0 |
+| ten sweeps, inputs shared between them | 26509 | 10807 | 0 | 463 |
+
+`"\ta"` was filed as a member and is none; `"[---⏎]"` and `"\"---⏎---\""` were filed as refused and are members.
+
+**Which sides are empty at the seed.**
+
+| field of `Owed` | informative side at the seed |
+|---|---|
+| `indents` | EMPTY: no level is open on any row; the field holds there of an empty stack |
+| `flow` | EMPTY: no flow collection is open on any row; the same |
+| `start` | EMPTY: no node is pending at the seed of any input, which is PROVED (`seed_not_pending`); the field is vacuous there |
+| `here` | non-empty, and the only one: the stream read from the seed's cursor |
+
+A proof of `OwedSeed` is therefore a proof of `here` at the seed.  `owed_indent` and `owed_flow` already give the first two along `ScanPrefix`.
+
+**The premise.**  `here` is false by the twin at 51 of the 53 non-members of the refused list, so a premise is needed, and `OwedSeed` carries it: `∃ ev, TraceOf i ev` is `ExactSurfaceLanguage i` by definition.  `TraceWellFormed` is not needed on these rows: `*x`, with a mark and without, is a member with an ill-formed trace, and `here` holds.  `SeedSurf` and `SeedHead` have no premise: every input.
+
+**The open goals** (namespace `L4YAML.Tests.Guards.OwedSeedPrice`), verbatim:
+
+```lean
+def SeedSurf : Prop := ∀ i, surf i (scanSeed i) = behindMark i.toList
+def SeedMark : Prop := ∀ (cs : List Char) (s₀ f : SurfPos) (ev : List Event), SLDocumentPrefix ⟨cs, 0⟩ s₀ →
+  Chain true s₀ f ev → f.chars = [] → GStar SLComment (behindMark cs) s₀
+def SeedHead : Prop := ∀ i, parkOf (scanSeed i) = .streamStart ∧ propsOf (scanSeed i) = [] ∧
+  levelsOf (scanSeed i) = [] ∧ (scanSeed i).flowLevel = 0
+```
+
+`behindMark cs` is the start of the text behind one leading mark, at column 0.  `SeedSurf`: the seed's cursor stands there.  `SeedMark`: where a stream follows its prefix, comments alone lead from there to it.  `SeedHead`: the seed is parked behind the stream's start, with nothing open.  Indices (Rule 8): `cs`, `s₀`, `f` are surface positions, `ev` the reading's events, an obligation; the rest projects the scanner state.  None ranges over the scan's history.
+
+By their texts on every input of the table (`P940 G`): no refuter of `SeedSurf` or `SeedHead`; `SeedMark` read behind a mark at 107 prefixes of the named and refused inputs and 2836 of the sweeps, without one at 107 and 15342, no refuter.  Its `Chain` is read as `OwedHere.chain_rest` unfolds it, by the mirror.
+
+**The readers it would feed.**  Off the built environment: `OwedSeed` occurs in no type and no proof of the base; no declaration takes `Owed i (scanSeed i)`; none of the 57 `leafPayers` entries reaches `Owed`, `Cursor` or `OwedSeed`.  `owedSeed_of`, new here, concludes it and is itself read by nothing.  These take `Owed i s` at a state of the scan:
+
+| reader | beside `OwedSeed`, before a payer reads it |
+|---|---|
+| `DoubleQuotedWalk.site_walk`, `site_2`, `site_3`, `site_5`, `site_6`, `site_23`; `QuotedSites.site_4` | the 24 open leaves of `OwedStepFree`; `Owed` along `ScanPrefix` at a member, which no lemma states; the scan's error led back to the state that raised it; the other sites that raise the same constructor.  `QuoteReading` is free (`quoteReadingAt`, item 936) |
+| `OwedStart.start_behind_property`, `start_behind_indicator`, `OwedStepFacts.start_behind_indicator_of_prefix`, `OwedHere.cursor_flowEntry` | the same first two; they serve leaves of the step, not a payer |
+
+So `OwedSeed` alone moves `scans` by 0.
+
+**The price.**  Net lines, statement and proof.  Only the glue and the sizes of the lemmas named are measured.
+
+| part | lines | rests on |
+|---|---|---|
+| glue: `seed_not_pending`, `seed_cursor`, `owedSeed_of` | 20, MEASURED | written |
+| `SeedSurf` | 14 (10 to 22) | extrapolated from `PrologReading.seed_fresh`, 33 lines |
+| `SeedMark` | 12 (8 to 18) | extrapolated from the mark's case in `TraceOf/UniqueStream.lean`, 7 lines, over `chain_noBom` |
+| `SeedHead` | 14 (8 to 22) | extrapolated from `seed_tokens`, 10 lines, and the levels' part of `scanSeed_frames0`, 7 |
+| **left to prove** | **40 (26 to 62)** | extrapolated |
+
+The lane's past ratios of cost to price, 0.56, 0.89, 1.49 and 1.69, put 40 at 22, 36, 60 and 68.  The 1.49 is the owner's figure; it is not in this log on this base.
+
+**Predictions, scored.**
+
+| | said | result |
+|---|---|---|
+| P1 | no refuter; 60 members, 15 behind a mark | HELD: 83 and 83 |
+| P2 | `here` is membership on every named input | REFUTED: at `"\uFEFF\uFEFF"` and `"\uFEFF\uFEFFa"` `here` holds and the input is no member, and so at 463 inputs of the sweeps, each behind two marks.  The seed consumes one mark and the cursor's reading admits a prefix, which takes the second; the grammar does not.  It does not touch `OwedSeed`, whose premise is membership, and it says `here` at the seed does not decide membership |
+| P3 | `here` alone is informative | HELD |
+| P4 | two or three goals, glue 30 or fewer | HELD: 3 and 20; the standard three axioms |
+| P5 | no reader, no payer | HELD: 0 and 0 of 57 |
+| P6 | 45 (30 to 70) | OPEN until the proof; the price read off the skeleton is 40 |
+| P7 | no statement change | HELD on these rows |
+| P8 | no pin; exit 0 twice | HELD |
+
+**What is not shown.**  `OwedSeed`, `SeedSurf`, `SeedMark`, `SeedHead`: stated, rowed, not proved.  That the Bool twin equals `Cursor` or `Owed`, or the mirror the formal relations.  That `Owed` survives a step.  That `here` at the seed implies membership: by the twin it does not, at two marks.
+
+**Gates.**  No pin moved: `census-dashboard -- --diff` reads 0 directed, 0 population against the base, item 937 included.  `lake build` from scratch (`lake clean` first) exit 0, 3038 jobs.  Warnings: 118, counted as the log's lines that begin with `warning`, in 15 modules, counted as its `⚠` lines; none in a file of this item.  A first report of this item gave the 15 as the warning count; it is the count of modules.  Axioms (`#print axioms`, scratch file): `seed_not_pending`, `seed_cursor` and `owedSeed_of` each on `propext`, `Classical.choice`, `Quot.sound`.  Rows executable: 66006 of 66006.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules), `check-build-closure` (1189 tracked files, every root reached), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (914 entries, 16 gaps: 938 and 939 declared here), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (22226 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests` exit 0, `suiterunner` 869 passed / 0 failed / 151 skipped, `eventscore` 347/358.
+
+**NEXT — item 942: `OwedSeed` proved.**  `SeedSurf`, `SeedHead`, then `SeedMark`, each by the text above, rows by exact text first, then `owedSeed : OwedSeed` with no premise; a stop at 62 net lines; library 0, no change to `OwedSeed` or `Owed`, no new open `Prop`, no scanner edit; a stop if a goal needs membership beyond `OwedSeed`'s own premise.  No leaf, payer or pin moves with it.
