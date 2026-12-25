@@ -37706,20 +37706,18 @@ lemma full_sound {sc : ScannerState} (h : PropFull sc) : fullB sc = true := by
 property not of the kind the run's last token is. -/
 def propMoreB (sc : ScannerState) (c : Char) : Bool :=
   c != '*' && !fullB sc && !(c == '&' && anchorLastB sc) && !(c == '!' && tagLastB sc)
-/-- `CrossedProp`, decided off the token array (item 751). -/
-def crossedPropB (p : ScannerState) : Bool :=
-  (match prevRealIdx? p.tokens p.tokens.size with
-    | some i => p.tokens[i]!.val.isNodeProperty && decide (p.tokens[i]!.pos.line < p.line)
-    | none => false) && (runLineCrossPos? p.tokens).isNone
-lemma crossedProp_of {p : ScannerState} (h : crossedPropB p = true) : CrossedProp p := by
-  simp only [crossedPropB, Bool.and_eq_true, Option.isNone_iff_eq_none] at h
-  obtain ⟨h1, h2⟩ := h
-  refine ⟨?_, h2⟩
-  split at h1
+/-- `PropAbove`, decided off the token array (item 751; item 928 dropped its reading of the run's own crossing). -/
+def propAboveB (p : ScannerState) : Bool :=
+  match prevRealIdx? p.tokens p.tokens.size with
+  | some i => p.tokens[i]!.val.isNodeProperty && decide (p.tokens[i]!.pos.line < p.line)
+  | none => false
+lemma propAbove_of {p : ScannerState} (h : propAboveB p = true) : PropAbove p := by
+  unfold propAboveB at h
+  split at h
   · rename_i i hi
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at h1
-    exact ⟨i, hi, h1.1, h1.2⟩
-  · cases h1
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+    exact ⟨i, hi, h.1, h.2⟩
+  · cases h
 /-- `StayRun`, decided off the token array and the indent stack (item 769). -/
 def stayRunB (p : ScannerState) : Bool :=
   match prevRealIdx? p.tokens p.tokens.size, trailingNodeRun? p.tokens with
@@ -37786,7 +37784,7 @@ def contentClearB (sc p : ScannerState) (c : Char) : Bool :=
     -- item 769: a property behind a real token parks as the scanner's dangling node
     -- item 911: so a property behind a property of an earlier line
     -- item 912: the real token read behind the preprocess, so behind a dedent's `blockEnd`
-    !sc.allowDirectives && (realPrevB p || crossedPropB p) &&
+    !sc.allowDirectives && (realPrevB p || propAboveB p) &&
       p.indents.any fun e => e.column == (p.col : Int)
 lemma contentClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
     (hp : scanNextToken_preprocess sc = .ok (some (p, c))) (h : contentClearB sc p c = true) :
@@ -37851,7 +37849,7 @@ lemma contentClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
     · rw [hd] at hd'; cases hd'
     · rcases hn with hn | hn
       · exact hn' (realPrev_of hn)
-      · exact hx' (crossedProp_of hn)
+      · exact hx' (propAbove_of hn)
     · rw [ha] at ha'; cases ha'
 
 /-- An inherited key's `:` is next, decided (item 710): the preprocess hands a `:` whose key is saved
@@ -39580,9 +39578,9 @@ def stops : List (String × String × Bool) :=
 -- the two the item pays, and rows of mine: the park closes at a `-`, a `?` and a `:` at its level
 #guard ["- &a\n- *a", "? &a\n: *a", "- &a\n- b", "- &a !t\n- b", "? &a\n? b", "- - &a\n  - b", "a:\n- &x\n- b",
   "? &a\n: b\n? c"].all P287.clearB
--- item 751: the later key behind the run clears; still stopping: the run across a line of its own
+-- item 751: the later key behind the run clears; item 928: behind a run that crossed a line of its own too
 #guard ["a: &x\nb: c", "a: &x\nb: *x", "a: !t\nb: c", "a: &x !t\nb: c", "- a: &x\n  b: c", "a: &x\n\nb: c"].all P287.clearB
-#guard P287.stop "a: &x\n  !t\nb: c" == "content: at or left of the top level" && parses "a: &x\n  !t\nb: c"
+#guard P287.stop "a: &x\n  !t\nb: c" == "clear" && parses "a: &x\n  !t\nb: c"
 end P737
 
 /-! **Priority 739 (item 739): the `:` park closed on an empty node; the stops over generated strings.**

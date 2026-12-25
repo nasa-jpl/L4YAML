@@ -9,13 +9,6 @@ namespace Tests.AdversarialInstantiation.P926
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 
-/-- The candidate: the last real token is a property on an earlier line (`CrossedProp` without its
-`runLineCrossPos? = none`). -/
-def propAboveB (p : ScannerState) : Bool :=
-  match prevRealIdx? p.tokens p.tokens.size with
-  | some i => p.tokens[i]!.val.isNodeProperty && decide (p.tokens[i]!.pos.line < p.line)
-  | none => false
-
 def finB (t : ScannerState) : Bool := P269.nodeLastB t || P917.stayPropB t
 
 /-- Every content step behind no node, at depth 0:
@@ -33,7 +26,7 @@ def rows (r : String) : List (Bool × String × Bool × Bool × Bool × Bool × 
       | .ok (some (_, c)) =>
         if s.flowLevel == 0 && t.flowLevel == 0 && P287.contentArmB s c && !P269.nodeLastB s then
           out := out ++ [(decide ((p.col : Int) ≤ p.currentIndent), P914.kind c, s.allowDirectives,
-            p.indents.any (fun e => e.column == (p.col : Int)), P287.realPrevB p, propAboveB p,
+            p.indents.any (fun e => e.column == (p.col : Int)), P287.realPrevB p, P287.propAboveB p,
             (runLineCrossPos? p.tokens).isSome, P914.arm t, finB t,
             if P287.contentClearB s p c then "clear" else P914.why s p c)]
       | _ => pure ()
@@ -46,18 +39,18 @@ def bump {α} [BEq α] (a : List (α × Nat × String)) (key : α) (r : String) 
   | some _ => a.map fun e => if e.1 == key then (e.1, e.2.1 + 1, e.2.2) else e
   | none => a ++ [(key, 1, r)]
 
-/-- The candidate's premises: at or left, flag down, a level at the column, no real predecessor, a property above. -/
+/-- `PropAbove`'s premises: at or left, flag down, a level at the column, no real predecessor, a property above. -/
 def prem (x : Bool × String × Bool × Bool × Bool × Bool × Bool × String × Bool × String) : Bool :=
   x.1 && !x.2.2.1 && x.2.2.2.1 && !x.2.2.2.2.1 && x.2.2.2.2.2.1
 
-/-- A: at the candidate's premises: (class, kind, run crossed, arm behind, finished behind, why) -/
+/-- A: at `PropAbove`'s premises: (class, kind, run crossed, arm behind, finished behind, why) -/
 def histA (rs : List String) :=
   rs.foldl (fun a r => let k := P869.cls r
     (rows r).foldl (fun a x => if prem x then
       bump a (k, x.2.1, x.2.2.2.2.2.2.1, x.2.2.2.2.2.2.2.1, x.2.2.2.2.2.2.2.2.1, x.2.2.2.2.2.2.2.2.2) r else a) a)
     ([] : List ((Nat × String × Bool × String × Bool × String) × Nat × String))
 
-/-- B: what the candidate leaves at or left: no real predecessor and no property above (class, kind, dirs, level) -/
+/-- B: what `PropAbove` leaves at or left: no real predecessor and no property above (class, kind, dirs, level) -/
 def histB (rs : List String) :=
   rs.foldl (fun a r => let k := P869.cls r
     (rows r).foldl (fun a x => if x.1 && !x.2.2.2.2.1 && !x.2.2.2.2.2.1 then
@@ -86,19 +79,19 @@ def pop : List String :=
 -- The mirror (a search, not a proof) agrees with the scanner and parser on every input.
 #guard P922.tally pop == [13760, 0, 0, 25720]
 
--- A, the candidate's premises: (class, landing, the run crossed a line, the arm behind, `FinishedLast` behind, the stop).
--- Behind a run that crossed, the side stops today (accepted 2450, refused 2800) and the scanner's state behind
+-- A, `PropAbove`'s premises: (class, landing, the run crossed a line, the arm behind, `FinishedLast` behind, the stop).
+-- Behind a run that crossed the side stopped until item 928 (accepted 2450, refused 2800); the scanner's state behind
 -- the step has the dangling node and `FinishedLast` at every one: what `contentPark_of_dangling` asks.
 #guard (histA pop).map (fun e => (e.1, e.2.1)) ==
-  [((0, "body", true, "cross", true, "left: no-real-prev"), 1050), ((0, "*", true, "cross", true, "left: no-real-prev"), 350),
-   ((0, "&", true, "excess", true, "left: no-real-prev"), 700), ((0, "!", true, "excess", true, "left: no-real-prev"), 350),
-   ((2, "body", true, "cross", true, "left: no-real-prev"), 1050), ((2, "&", true, "excess", true, "left: no-real-prev"), 875),
-   ((2, "!", true, "excess", true, "left: no-real-prev"), 700), ((0, "body", false, "cross", true, "clear"), 300),
+  [((0, "body", true, "cross", true, "clear"), 1050), ((0, "*", true, "cross", true, "clear"), 350),
+   ((0, "&", true, "excess", true, "clear"), 700), ((0, "!", true, "excess", true, "clear"), 350),
+   ((2, "body", true, "cross", true, "clear"), 1050), ((2, "&", true, "excess", true, "clear"), 875),
+   ((2, "!", true, "excess", true, "clear"), 700), ((0, "body", false, "cross", true, "clear"), 300),
    ((0, "*", false, "cross", true, "clear"), 100), ((0, "&", false, "excess", true, "clear"), 200),
    ((0, "!", false, "cross", true, "clear"), 50), ((2, "body", false, "cross", true, "clear"), 300),
    ((2, "&", false, "excess", true, "clear"), 250), ((2, "!", false, "cross", true, "clear"), 100),
    ((0, "!", false, "excess", true, "clear"), 50), ((2, "!", false, "excess", true, "clear"), 100),
-   ((2, "*", true, "cross", true, "left: no-real-prev"), 175), ((2, "*", false, "cross", true, "clear"), 50)]
+   ((2, "*", true, "cross", true, "clear"), 175), ((2, "*", false, "cross", true, "clear"), 50)]
 -- B: at or left of the level, no real predecessor and no property above: no step, either side.
 #guard (histB pop).isEmpty
 #guard (histB P918.pop2).isEmpty
@@ -108,10 +101,10 @@ def pop : List String :=
    ((2, "&", "right: run-full", "excess", true, true), 6120), ((0, "!", "right: run-full", "excess", true, true), 80),
    ((2, "!", "right: run-full", "excess", true, true), 80), ((2, "&", "right: run-full", "excess", true, false), 2900),
    ((0, "*", "right: alias-behind-run", "none", true, false), 160), ((0, "&", "right: run-full", "excess", true, false), 160)]
--- Item 918's population: the 315 accepted and 882 refused, all behind a run that crossed.
-#guard (histA P918.pop2).foldl (fun a e => if e.1.2.2.2.2.2 == "clear" then a else
+-- Item 918's population: the 315 accepted and 882 refused behind a run that crossed, clear since item 928.
+#guard (histA P918.pop2).foldl (fun a e => if !e.1.2.2.1 then a else
     if e.1.1 == 0 then (a.1 + e.2.1, a.2) else (a.1, a.2 + e.2.1)) (0, 0) == (315, 882)
-#guard (histA P918.pop2).all fun e => e.1.2.2.2.1 != "none" && e.1.2.2.2.2.1
+#guard (histA P918.pop2).all fun e => e.1.2.2.2.1 != "none" && e.1.2.2.2.2.1 && e.1.2.2.2.2.2 == "clear"
 #guard (histC P918.pop2).foldl (fun a e => if e.1.1 != 0 then a else
     if e.1.2.1 == "*" then (a.1 + e.2.1, a.2) else (a.1, a.2 + e.2.1)) (0, 0) == (99, 77)
 
