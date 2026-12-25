@@ -11,12 +11,13 @@ public import Tests.AdversarialInstantiation.ContentLeftBuild
 public import Tests.AdversarialInstantiation.ContentPropExcess
 public import Tests.AdversarialInstantiation.ContentAliasPrice
 public import Tests.AdversarialInstantiation.FlowWalkPrice
+public import Tests.AdversarialInstantiation.FlowWalkProof
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P934.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P936.collect >>= reportSuite
 
 end Blanket

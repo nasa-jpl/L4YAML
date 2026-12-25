@@ -3,7 +3,7 @@ import Tests.Guards.Proofs.OwedAliasBridges
 import Tests.Guards.Proofs.OwedHereFlow
 
 /-!
-# `QuoteReadingAt` from three walks of the cursor (item 925): PRICED; `BlockBare` and `BlockProp` since proved, `FlowWalk` open
+# `QuoteReadingAt` from three walks of the cursor (item 925): PRICED; the three walks since proved
 
 `quoteReadingAt_of_walks` derives `QuoteReadingAt` from three named hypotheses, `BlockBare`, `BlockProp` and `FlowWalk`;
 none is proved here, none is discharged, and no leaf is paid.  Each says one thing of the cursor relation `Owed.here`: where
@@ -111,7 +111,7 @@ def Walk (C : ScannerState → Prop) : Prop := ∀ (i : String) (s : ScannerStat
 def BlockBare : Prop := Walk fun s => s.flowLevel = 0 ∧ propsOf s = []
 /-- outside flow, behind a property; proved: `blockProp` (`BlockPropWalk.lean`) -/
 def BlockProp : Prop := Walk fun s => s.flowLevel = 0 ∧ propsOf s ≠ []
-/-- OPEN: inside flow, a property in front or not -/
+/-- PROVED (`flowWalk`, item 936): inside flow, a property in front or not -/
 def FlowWalk : Prop := Walk fun s => s.flowLevel ≠ 0
 
 /-! ## What is not open -/
