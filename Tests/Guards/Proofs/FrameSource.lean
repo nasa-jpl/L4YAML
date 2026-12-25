@@ -774,11 +774,11 @@ example {KR KS : ScannerState → Prop} {input : String} (g : FramesColonGap KR 
         obtain ⟨⟨k, hk, hkp⟩, -⟩ := hs.1
         have := noProp p c hp
         simp only [propPrevB, hk, hkp] at this
-        cases this), fun hs => by
+        cases this), (fun hs => by
         obtain ⟨-, -, k, j, hk, hkp, -⟩ := hs
         have := noProp p c hp
         simp only [propPrevB, hk, hkp] at this
-        cases this⟩) ?_ ?_
+        cases this), fun ha => absurd (ha.2.1.symm.trans (quote p c hp)) (by decide)⟩) ?_ ?_
   · intro p c hp _ hc
     rw [quote p c hp] at hc
     rcases hc with h|h <;> cases h

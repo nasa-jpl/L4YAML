@@ -96,15 +96,15 @@ def pop : List String :=
 #guard (histB pop).isEmpty
 #guard (histB P918.pop2).isEmpty
 -- C, right of the level (item 927): the alias has NO dangling node behind it and needs no crossing.
--- Item 929: the `run-full` stops (1200 accepted, 9100 refused, each behind the excess arm) clear (`PropExcess`).
+-- Item 929: the `run-full` stops clear (`PropExcess`).  Item 931: the alias stops (560 and 160
+-- accepted) clear (`AliasOnProp`, `contentPark_of_unclosable`).
 #guard (histC pop).map (fun e => (e.1, e.2.1)) ==
-  [((0, "*", "right: alias-behind-run", "none", true, true), 560),
-   ((0, "*", "right: alias-behind-run", "none", true, false), 160)]
+  []
 -- Item 918's population: the 315 accepted and 882 refused behind a run that crossed, clear since item 928.
 #guard (histA P918.pop2).foldl (fun a e => if !e.1.2.2.1 then a else
     if e.1.1 == 0 then (a.1 + e.2.1, a.2) else (a.1, a.2 + e.2.1)) (0, 0) == (315, 882)
 #guard (histA P918.pop2).all fun e => e.1.2.2.2.1 != "none" && e.1.2.2.2.2.1 && e.1.2.2.2.2.2 == "clear"
 #guard (histC P918.pop2).foldl (fun a e => if e.1.1 != 0 then a else
-    if e.1.2.1 == "*" then (a.1 + e.2.1, a.2) else (a.1, a.2 + e.2.1)) (0, 0) == (99, 0)
+    if e.1.2.1 == "*" then (a.1 + e.2.1, a.2) else (a.1, a.2 + e.2.1)) (0, 0) == (0, 0)
 
 end Tests.AdversarialInstantiation.P926

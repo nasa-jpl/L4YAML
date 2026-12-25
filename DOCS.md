@@ -69967,6 +69967,100 @@ Flow 240 to 350 for two of its three statements; property 350 to 520.  Measured:
 **NEXT — the lane stays on `QuoteReadingAt`; the alias lines are not spent now.**  Item 932 (`BlockBare`), then `BlockProp`, then `FlowWalk`, as item 925's NEXT orders them.  The six statements here stay open and wait for a payer: the alias leaf reopens when a `leafPayers` entry reads `Leaf .here .alias`, and the `FlowEntry` restatement when a second leaf needs the same `?`-branch fix or a payer reads the alias leaf.
 
 
+### Item 931 (2026-12-24)
+
+**The `alias` producer, BUILT: `AliasOnProp` is a negated conjunct of the right-of-level arm of `ContentOwed`, read as the scanner reads it (`lastRealTokenBefore?`, two placeholders at most); `noClose_of_aliasOnProp` proves no `[79] s-l-comments` follows the alias, and the NEW `contentPark_of_unclosable` parks the step.  233 net library lines, 1 library declaration broken (`contentOwed_of_frames0`), 0 beyond it.  The 99 and 720 accepted `alias` stops clear.  Nothing PAID: `SideContentRest` stays open, `TraceSidesCensus` stays 25 / 19 / 6.**
+
+**The mandate.**  Item 929 ends: "NEXT — item 931: the right-of-level `alias` producer (item 930 is the scanner lane's), as item 927 set it: a skeleton that BUILDS the `pendingContent` closability acceptance, rows for the exact text of `noClose_of_aliasOnProp`, a NEW lemma `contentPark_of_unclosable` beside `contentPark_of_dangling`, and a conjunct beside `PropExcess` in the same arm."  The coordinator's words, after the rows refuted item 927's text: "State `AliasOnProp` / `noClose_of_aliasOnProp` through the scanner's own reading (`lastRealTokenBefore?`, what `aliasBehindPropertyPos?` reads), no carrier, no ghost.  [...] 250 net library lines, ≤5 declarations broken beyond the new ones, NEW `contentPark_of_unclosable`, no widening, no scanner edit, stop if a payment becomes automatic."  Departure from item 927: its `AliasOnProp` read the property through `prevRealIdx?`; this one does not, for the reason the rows give.
+
+**Predictions** (written before any row, skeleton or flip).
+
+- P1 — `noClose_of_aliasOnProp`'s hypotheses are reached at exactly the `alias` steps item 927 counted: 720 accepted of `P926.pop`, 99 of `P918.pop2`, 12 of the extra rows; the conclusion holds at every one.
+- P2 — no refused input of the three populations reaches the hypotheses; new rows whose refusal comes after the alias step reach them and hold.
+- P3 — flow context does not reach the hypotheses: 0 rows.
+- P4 — item 927's text is REFUTED at a state no scan reaches, three placeholders between the property and the alias: `prevRealIdx?` skips any number, `aliasBehindPropertyPos?` two at most.  With one or two it holds.
+- P5 — at every reached row exactly one placeholder stands between the property and the alias.
+- P6 — the `pendingContent` acceptance builds as `fun _ sp_mid h => absurd h (h_no sp_mid)` at `sp_gram = sp_a`, no statement changed; `contentPark_of_unclosable` elaborates with no goal left.
+- P7 — with the conjunct in the walk's decider not every `alias` input walks clear: at least one stops at the `:` step behind the alias.
+- P8 — 120 to 200 net library lines; `noClose_of_aliasOnProp` 80 to 120 of them.
+- P9 — no side and no leaf becomes payable; 25 / 19 / 6 unmoved.
+- P10 — item 929 overlaps at two hunks (the arm of `ContentOwed`, the arm of `contentOwed_of_frames0`), textual only.
+
+**The rows** (`Tests/AdversarialInstantiation/ContentAliasPrice.lean`, namespace `P931`; written before any library line, tracked).  A row is a state whose dispatch of `*` passes outside flow with a property behind it.  `P931.nearB` is the lemma's hypothesis, `lastRealTokenBefore?` itself; `P931.farB` is item 927's, `prevRealIdx?`.  The conclusion `∀ sp_mid, ¬ SSLComments sp_a sp_mid` is a surface claim: it is read by `P931.closeB`, a Boolean off the scanner's cursor (column 0, or behind the white run the input's end, a break, or a separated `#`).  THAT IS A SEARCH OVER THESE POPULATIONS AND NOT A PROOF; the proof is the lemma.  "+n" appends n placeholders to the state the dispatch runs on.  Cells: steps reaching the hypothesis : refuters.
+
+| population (inputs) | text | accepted, the scan's own state | refused, the scan's own state | accepted, +1, +2, +3 | refused, +1, +2, +3 |
+|---|---|---|---|---|---|
+| `P926.pop` (39480) | `lastRealTokenBefore?` (final) | 1170 : 0 | 845 : 0 | 0 | 0 |
+| | `prevRealIdx?` (item 927's) | 1170 : 0 | 845 : 0 | 1170 : 0 each | 2860 : 2015 each |
+| `P918.pop2` (10752) | `lastRealTokenBefore?` (final) | 162 : 0 | 124 : 0 | 0 | 0 |
+| | `prevRealIdx?` (item 927's) | 162 : 0 | 124 : 0 | 162 : 0 each | 410 : 286 each |
+| extra (55) | `lastRealTokenBefore?` (final) | 20 : 0 | 4 : 0 | 0 | 0 |
+| | `prevRealIdx?` (item 927's) | 20 : 0 | 4 : 0 | 20 : 0 each | 16, 16, 17 : 12 each |
+| `P928.flowPop` (17640) | both | 0 | 0 | 0 | 0 |
+
+- The final text has no refuter and an informative side on three populations: 1170, 162 and 20 accepted steps, 845, 124 and 4 on inputs refused after the alias step.
+- Item 927's text is refuted.  The refuter, pinned: `a: &x⏎  *x` with one, two or three placeholders appended.  `prevRealIdx?` still finds the property, the scanner's check no longer does, so the scanner takes the alias with a break behind it and `[79]` starts there.  Unappended, the input is refused at the alias and reaches neither text; appended, it does NOT reach the final text (pinned).
+- **Steps behind more than two placeholders stay owed.**  `AliasOnProp` is false there, so the conjunct excludes nothing and `ContentOwed` is what it was.  No scan of these populations has such a step (a `#guard`: at the scan's own states the two texts agree at every row).  That is unreachable BY SEARCH ONLY; no invariant bounding the run of placeholders is proved or assumed.
+- **Flow context is vacuous: 0 rows reach the hypotheses**, in all 17640 flow inputs and in `[&x⏎ *x : c]`, `{a: &x⏎  *x : c}`.  By search only, not proved; the lemma carries `s'.inFlow = false` as a hypothesis.
+- Extra rows reaching, conclusion holds: a tab before `:`, the alias at a document's start (`&x⏎*x : c`, `--- &x⏎*x : c`), behind a flow node (`[a]: &x…`, `- [a]⏎- &x…`, `{a: b}: &x…`), CRLF, four refused after the alias step.  Not reaching (refused at the alias): a comment before `:`, a break before `:`, `*x:`, trailing spaces.
+
+Each conjunct of the arm reads the tokens as its own scanner check does: `PropExcess` through `prevRealIdx?`, which is how `crossedPropsExcessPos?` is read (item 929, unchanged), `AliasOnProp` through `lastRealTokenBefore?`, which is what `aliasBehindPropertyPos?` reads.
+
+**The skeleton** (scratch, before any library line).  `contentPark_of_unclosable` elaborated with no goal left and no `sorry`: `pendingContent`'s closability premise is BUILT, as `fun _ sp_mid h => absurd h (h_no sp_a hcorr' sp_mid)` at `sp_gram = sp_a`.  No statement of `pendingContent` or of any existing declaration changed and no new open `Prop` was needed.
+
+**The flip** (`scripts/flips/item931_alias.json`, run on `5c64f7d1` before any library line, never beside a build): the conjunct alone breaks 1 declaration of the library, `contentOwed_of_frames0`, at 1 site; no `Side…` text and no census in it; the file restored, hash identical.  The spec patches a line items 929 and 931 rewrote; it no longer applies and is left as this item's record.
+
+**The library** (`L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean`, +237 −4 against item 929).
+
+| declaration | lines | what |
+|---|---|---|
+| `AliasOnProp sc s_prep c` (new `def`) | 3 | directives off, `c = '*'`, `lastRealTokenBefore? s_prep.tokens s_prep.tokens.size` is a node property: the scanner's function, not a mirror |
+| `colonAhead_chars` (new `lemma`) | 41 | `skipTrailingSpaces`' cursor at a `:` is a `:` behind the white run of the surface's characters |
+| `no_sslComments_of_colonAhead` (new `lemma`) | 35 | off column 0, with a `:` behind the white run, no `SSLComments` starts |
+| `noClose_of_aliasOnProp` (new `lemma`) | 64 | `scanNextToken_dispatchContent s '*' = .ok s'`, the property reading, `s'.inFlow = false`, `ScannerSurfCorr s' sp_a` ⊢ `∀ sp_mid, ¬ SSLComments sp_a sp_mid`.  Route: `validateAliasClose_block` gives `aliasBehindPropertyPos? = none`; behind the pushed alias its reading is the hypothesis' own, so the `:` test passed |
+| `contentPark_of_unclosable` (new `lemma`) | 69 | `contentPark_of_dangling`'s construction where the scanner holds no dangling node: the premise concludes `(c = '*' ∧ ∀ sp_a, ScannerSurfCorr s' sp_a → ∀ sp_mid, ¬ SSLComments sp_a sp_mid) ∧ FinishedLast s'` |
+| `ContentOwed` | +1 | the right-of-level arm gains `¬ AliasOnProp sc s_prep c`, beside `¬ PropExcess sc s_prep c` |
+| `contentOwed_of_frames0` (broken, repaired) | +7 | one new arm, `contentPark_of_unclosable` fed by `noClose_of_aliasOnProp` |
+
+`contentPark_of_dangling` is not widened and not touched; `pendingContent` is not touched; no scanner line; no index over the scan's history (Rule 8: `sp_a`, `sp_mid`, `sp_start` are surface positions, `s`, `s'`, `sc`, `s_prep` scanner states, `t` a token of the state's own array).  Merging item 929 conflicted in the two hunks P10 named and both conjuncts are kept.
+
+**Every consumer of `ContentOwed`.**  As item 929 listed them.  Library: `contentOwed_of_frames0` (produces it; repaired); the fields of `FramesGap`, `FramesFlowGap`, `FramesKeyGap`, `FramesColonGap` and `FramesGap.gap` (pass it whole; none broke); `SideContentNode` and `SideContentRest` (text unchanged).  Test tree: `P287.contentClear_sound`, `P918.sides_of_classes`, the `BlockProducer` example of `Tests/Guards/Proofs/FrameSource.lean` (each destructures or constructs the arm; repaired: 3 test declarations broken); `P287.RefuteObl`, `P287.refute_content`, `not_sides_of_owed`, `not_sides_of_arm` (unchanged).
+
+**No payment becomes automatic.**  `SideContentRest` is not proved and no lemma on the tree derives it: `P918.sides_of_classes` still takes `P918.Classes`, an assumption.  `P918.Right` gains `¬ AliasOnProp sc p c`, so `Classes.alias` (text unchanged) is now the transport `PropLast sc` → `AliasOnProp sc s_prep '*'` at a right-of-level step, ASSUMED, not proved, as `full` is since item 929.  The docstring of `P918.Classes` now names no field false at an accepted input of the populations; that is a search.
+
+**Pins moved, with cause.**
+
+- `P287.contentClearB` gains the disjunct `aliasOnPropB` (sound by `P287.aliasOnProp_of`; it also asks that the scanner take the step, so a refused alias keeps its stop).
+- `P918` (`ContentRestSkeleton.lean`): the three named `alias` rows hold no stop; `P914.hist pop2` is empty, was the 99 accepted `alias` stops.
+- `P926.histC` (`ContentLeftPrice.lean`): empty, was the two `alias` entries (560 and 160 accepted); the accepted pair of `P918.pop2` is (0, 0), was (99, 0).
+- `P927` (`ContentRightPrice.lean`): the `alias` rows stay in the histograms as non-stops (720, 99, 12); `covered` admits an `alias` row that is no stop; the mandate's four examples hold no stop and `P287.stop` reads `clear` on all four.
+- `Tests/Guards/Proofs/DispatchPrice.lean`: stepHolders 2721 → 2723, dispHolders 570 → 571, `scanNextToken_dispatchContent` decls 250 → 251, `scanNextToken_preprocess` decls 454 → 455; `Tests/Guards/Proofs/ParkGapWidth.lean`: holders 250 → 251 and 454 → 455.  Cause: `noClose_of_aliasOnProp` holds the content dispatch, `contentPark_of_unclosable` the preprocess step.  Population readings.
+- `Tests/Guards/Proofs/ProducerDerivation.lean`: corrHyp 824 → 825.  Cause: `noClose_of_aliasOnProp` reads the cursor off `ScannerSurfCorr`; it concludes no `[79]`, not a stream.
+- `Tests/Guards/Proofs/ExplicitRoutePrice.lean`: `IndentStackCover.FrameLevel` 325/370 → 325/371, `StreamBridge.levelsOf` 64/139 → 64/140, `StreamBridge.TResumeFrames` 61/117 → 61/118.  Cause: `contentPark_of_unclosable` states all three (the denominators; no numerator moved).
+- `TraceSidesCensus`: not moved, 25 / 19 / 6.  No `Side…` statement's text changes.
+- `Tests/Guards/Proofs/DeadDeclarationCensus.lean`: population 16907 → 16912 (thm 12463 → 12467, def 2992 → 2993), unreached 8499 → 8504 (thm 6301 → 6305), A-campaign 2722 → 2727.  Cause: the five new declarations (`AliasOnProp`, `colonAhead_chars`, `no_sslComments_of_colonAhead`, `noClose_of_aliasOnProp`, `contentPark_of_unclosable`), campaign declarations no capstone reaches yet.  Read off `lake run dead-census -- --check`, which failed on the old pin and passes on the new one.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| P1 | REFUTED on reach, HELD on the conclusion | 1170 / 162 / 20, not 720 / 99 / 12: the hypotheses are reached at every alias behind a property, not only at item 927's stops.  0 refuters |
+| P2 | REFUTED in its first half | 845, 124 and 4 steps of refused inputs reach: the refusal comes after the alias step.  They hold |
+| P3 | HELD | 0 rows; a search |
+| P4 | HELD, one placeholder early | item 927's text is refuted with ONE placeholder appended, because the scan's own state already has two |
+| P5 | REFUTED | two placeholders, not one |
+| P6 | HELD | built in scratch, then in the library, unchanged |
+| P7 | REFUTED | every `alias` input of the populations walks clear; no stop at the `:` behind the alias |
+| P8 | REFUTED | 233 net lines, over the band and under the stop of 250.  `noClose_of_aliasOnProp` is 64 lines but its two helpers are 76: the scanner's skip had no statement in the surface's characters, and `SSLComments` had no refutation off a line's contents.  `contentPark_of_unclosable` is 69, not 35: it repeats `contentPark_of_dangling`'s construction instead of widening it, as ruled |
+| P9 | HELD | the flip and the build |
+| P10 | HELD in the library | two hunks, textual; ten files outside the library conflicted too (histograms, holder counts, module lists and the gap rows both items move) |
+
+**What is not covered.**  Steps behind more than two placeholders (stay owed; unreachable by search only).  Flow context (vacuous by search only).  The transport `PropLast sc` → `AliasOnProp sc s_prep '*'`: a search, not a lemma.  `allowDirectives = true` at an alias behind a property: `AliasOnProp` requires the flag down, so such a step stays owed.  `closeB` is not proved equal to `∃ sp_mid, SSLComments sp sp_mid`; the rows rest on it, the lemma does not.
+
+**Gates.**  Built from scratch (`lake clean`, then `lake build`) on Lean v4.37.1, on the base at item 929 (`fc0ae16d`), merged, not rebased: exit 0, 3012 jobs, 118 lines beginning `warning`.  One pin moved after that build (the dead census, read by its own gate, not by the build); the rebuild after it: exit 0, 3012 jobs.  `census-dashboard -- --diff` against the base: 0 directed, 11 population (the five dead-census fields and the `DispatchPrice`, `ExplicitRoutePrice` and `ProducerDerivation` moves above).  `declaredGaps`: the 931 row dropped, no other row touched (929's was dropped by its own PR).  `check-theorem-keyword` (27 sites), `check-import-closure` (307 library modules), `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..932 ascending), `check-serialization-proofs` (48 profiles), `check-gate-vocab` (unresolved=0), `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (22220 theorems, 0 sorries, 0 unvalidated axioms, 733/733 replay-validated), `run-all-tests` (`adversarialinstantiation` 65982 / 65982): all exit 0.  `suiterunner` 869 passed, 0 failed, 151 skipped (1020).  `eventscore` 347/358, error-miss 0.  `#print axioms`: `colonAhead_chars`, `no_sslComments_of_colonAhead`, `noClose_of_aliasOnProp` and `ContentOwed` the standard three; `AliasOnProp` `propext` and `Classical.choice`; `contentPark_of_unclosable` and `contentOwed_of_frames0` the standard three and existing `native_decide` call-site axioms; no `sorryAx`, no custom axiom.  No scanner file is touched; the library diff is `StreamBridge.lean` alone, 237 lines added and 4 removed.
+
+**NEXT — the two transports, priced before `SideContentRest` is claimed**, not started: `PropFull sc` → `PropExcess sc s_prep c` (item 929) and `PropLast sc` → `AliasOnProp sc s_prep '*'` (this item) at a right-of-level content step, each a statement about what preprocess leaves between `sc` and `s_prep`; rows first by their exact text, both sides.  The second may need the bound this item did not prove, that preprocess leaves at most two placeholders behind a property before an alias; if the rows or a skeleton show it is needed and not provable off `ScanPrefix`, the alternative is a scanner-side fact and belongs to the scanner lane.  After them `SideContentRest` rests on the seven classes no population reaches, `directives` and `noLevel`.
+
 ### Item 932 (2026-12-24)
 
 **`BlockBare` PROVED; `QuoteReadingAt` still behind the open `BlockProp` and `FlowWalk`; nothing paid.**  `blockBare : BlockBare` (`Tests/Guards/Proofs/BlockBareWalk.lean`), by the text item 925 left on the tree, unchanged: 140 net proof lines measured against 130 re-priced after the rows, item 925's 190 (150 to 230) and the stop of 250; library 0, test tree 140.  `BlockProp` and `FlowWalk` stay open named `Prop`s, `QuoteReadingAt` is still derived behind them by `quoteReadingAt_of_walks`, no site and no leaf is closed, and no `expectedLeaves`, `OwedStepSplit` or `leafPayers` pin moved.  No library edit, no existing statement changed: one new test module (192 lines with its header), a `P932` block and five `check` lines in `Tests/AdversarialInstantiation.lean` (115 lines), one import line in `Tests/Guards.lean`.  Capstone 7.7 (`parse_iff_grammar`), the `scans` leaves.
