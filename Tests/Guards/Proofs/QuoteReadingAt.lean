@@ -107,9 +107,9 @@ def Reads (n : Nat) (q : SurfPos) : Prop :=
 def Walk (C : ScannerState → Prop) : Prop := ∀ (i : String) (s : ScannerState), ScanPrefix i s → Cursor i s → C s →
   Reads (floor s) (skipSep (surf i s))
 
-/-- OPEN: outside flow, no property in front of the cursor -/
+/-- outside flow, no property in front of the cursor; proved: `blockBare` (`BlockBareWalk.lean`) -/
 def BlockBare : Prop := Walk fun s => s.flowLevel = 0 ∧ propsOf s = []
-/-- OPEN: outside flow, behind a property -/
+/-- outside flow, behind a property; proved: `blockProp` (`BlockPropWalk.lean`) -/
 def BlockProp : Prop := Walk fun s => s.flowLevel = 0 ∧ propsOf s ≠ []
 /-- OPEN: inside flow, a property in front or not -/
 def FlowWalk : Prop := Walk fun s => s.flowLevel ≠ 0

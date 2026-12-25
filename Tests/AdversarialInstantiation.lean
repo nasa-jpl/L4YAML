@@ -57654,6 +57654,127 @@ def step2 (t : Tally2) (i : String) : Tally2 := Id.run do
 def tally2 (l : List String) : Tally2 := l.foldl step2 {}
 def sweepT : List String := P913.sweep ["", "- ", "k: ", "[", "{", "&a "] ["\"", "'", "a", "\n", "\n ", " ", ": ", ", ", "&a ", "- ", "]"] 3
 end P932
+/-! ## P933: the helper statements behind `BlockProp`, each by its text; rows, read before the proofs (`quote_clash` after its own)
+
+`BlockProp`'s own text is item 925's rows (`P925`, the goals' class 1), read here on two more populations.  These are the
+statements its proof is cut into (`Tests/Guards/Proofs/BlockPropWalk.lean`), read at every state of the scan outside flow
+behind a property, member or not, with or without the twin: none has a `Cursor` or membership premise.  `a` is the cursor
+(`surf i s`), `q` where its separations end.  THE READINGS are the grammar mirror's searches (`Tests.TraceEnum`, `P868B`), NOT
+proved equal to the relations; `opens` searches the indentations up to the column + 3. -/
+namespace P933
+open L4YAML L4YAML.Scanner Tests.TraceEnum
+open L4YAML.Tests.Guards.OwedStatement (propsOf topWidth surf parkOf Park keyOk charBefore)
+open L4YAML.Proofs.Serialization.TraceOf (skipSep)
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (levelsOf)
+abbrev Pos := L4YAML.Surface.SurfPos
+abbrev Ev := L4YAML.Proofs.Serialization.SerializationWellFormed.Event
+/-- `docProp`, the same text -/
+def docProp (L : List YamlToken) : Bool :=
+  match (L.reverse.dropWhile fun t => t.isNodeProperty || t == .placeholder).head? with
+  | some .streamStart | some .documentStart | some .documentEnd => true
+  | _ => false
+def vals (s : ScannerState) : List YamlToken := s.tokens.toList.map (·.val)
+/-- `Opens n q` at every `n` up to the column + 2: a reading as a key -/
+def opensAll (q : Pos) : Bool := (List.range (q.col + 3)).all (P932.opens · q)
+/-- hypotheses hold: readings, readings that are not the empty one, refuters -/
+abbrev Cell := Nat × Nat × Nat
+def Cell.add (t : Cell) (nothing ok : Bool) : Cell := (t.1 + 1, t.2.1 + (!nothing).toNat, t.2.2 + (!(nothing || ok)).toNat)
+structure Tally where
+  /-- states outside flow behind a property; those whose separations end at a quote -/
+  states : Nat × Nat := (0, 0)
+  /-- the head's alternatives with a reading, at those: `Done`, content, the collection, `Node`, `PropKey`, `ColonVal` -/
+  alts : List Nat := List.replicate 6 0
+  /-- `sep_opens`, `coll_opens` (sequence side), `coll_opens` (mapping side), `propKey_opens`, `blockNode_opens`,
+  `blockIndented_opens`, `parkProp_opens`, `tail_opens` behind a property, `tail_opens` with none -/
+  help : List Cell := List.replicate 9 (0, 0, 0)
+  /-- `blockNode_opens` at `n > a.col`; `parkProp_opens` at `floor s + 1` -/
+  off : List Cell := List.replicate 2 (0, 0, 0)
+  /-- `levels_docProp` at every state: `docProp` holds (states, behind a property, refuters); it fails (levels none, open) -/
+  doc : Nat × Nat × Nat × Nat × Nat := (0, 0, 0, 0, 0)
+  /-- the bridge behind a property: a park at the stream's start or a marker (states, refuters), a directive park -/
+  park : Nat × Nat × Nat × Nat := (0, 0, 0, 0)
+  /-- `quote_clash`: positions behind the cursor's separations or comments with the same separations' end, at a quote; those
+  at `&` `!` `|` `>` `-` (its hypotheses hold: refuters); the same positions at such a character where no quote stands -/
+  clash : Nat × Nat × Nat := (0, 0, 0)
+deriving Repr, BEq
+def step (t : Tally) (i : String) : Tally := Id.run do
+  let mut t := t
+  for s in P868.states i do
+    let a := surf i s; let q := skipSep a; let w := topWidth s; let pk := parkOf s
+    let hasP := !(propsOf s).isEmpty
+    let dp := docProp (vals s); let lv := (levelsOf s).isEmpty
+    t := { t with doc := if dp then (t.doc.1 + 1, t.doc.2.1 + hasP.toNat, t.doc.2.2.1 + (!lv).toNat, t.doc.2.2.2)
+                         else (t.doc.1, t.doc.2.1, t.doc.2.2.1, t.doc.2.2.2.1 + lv.toNat, t.doc.2.2.2.2 + (!lv).toNat) }
+    let docPk := pk == Park.streamStart || pk == Park.documentStart || pk == Park.documentEnd
+    if hasP && docPk then t := { t with park := (t.park.1 + 1, t.park.2.1 + (!dp).toNat, t.park.2.2) }
+    if pk == Park.directive then t := { t with park := (t.park.1, t.park.2.1, t.park.2.2.1, t.park.2.2.2 + 1) }
+    if hasP && pk == Park.directive then t := { t with park := (t.park.1, t.park.2.1, t.park.2.2.1 + 1, t.park.2.2.2) }
+    let quote := q.chars.head? == some '"' || q.chars.head? == some '\''
+    let prop := s.flowLevel == 0 && hasP
+    if prop then
+      t := { t with states := (t.states.1 + 1, t.states.2 + quote.toNat) }
+      let xs := (a :: sSLComments a ++ (List.range (a.col + 3)).flatMap fun n => sSeparate n .flowOut a).eraseDups.filter (skipSep · == q)
+      let hard := (xs.filter fun x => x.chars.head?.any fun ch => ch == '&' || ch == '!' || ch == '|' || ch == '>' || ch == '-').length
+      t := { t with clash := if quote then (t.clash.1 + xs.length, t.clash.2.1 + hard, t.clash.2.2) else (t.clash.1, t.clash.2.1, t.clash.2.2 + hard) }
+    if prop && quote then
+      let fl := P925.floor s
+      let none (b : Pos) (e : List Ev) : Bool := e.isEmpty && (sSLComments a).contains b
+      let mut h := t.help; let mut o := t.off
+      -- the head's alternatives, as `P868B.blockHead` writes them
+      let k := s.simpleKey.pos.col
+      let blank := (charBefore i s.offset).any fun c => c == ' ' || c == '\t'
+      let content : T := fun a => bindR (sSeparate fl .flowOut a) fun a₁ =>
+        if topTab fl a a₁ then bindT (tFlowNode fl .flowOut a₁) (lift sSLComments) else []
+      let n₀ := if pk == Park.streamStart || pk == Park.documentStart then 0 else w + 1
+      let nSeq := if pk == Park.value || pk == Park.key then n₀ - 1 else n₀
+      let coll : T := fun a => bindR (sSLComments a) fun a₁ => (List.range (i.length + 1)).flatMap fun m =>
+        tBlockSeqEntries (nSeq + m) a₁ ++ tBlockMapEntries (n₀ + m) a₁
+      let k' := ((propsOf s).getLast?.map (·.pos.col)).getD 0
+      let heads : List T := [P868B.done blank, content, coll, P868B.node i s, P868B.gd (keyOk s) (P868B.propKey k), P868B.colonVal k']
+      t := { t with alts := (t.alts.zip heads).map fun (c, hd) => c + (!(hd a).isEmpty).toNat }
+      -- `sep_opens`
+      for n in List.range (a.col + 3) do
+        for a₁ in sSeparate n .flowOut a do
+          if !(tFlowNode n .flowOut a₁).isEmpty then h := h.modify 0 (Cell.add · false (P932.opens n q))
+      -- `coll_opens`
+      for a₁ in sSLComments a do
+        for m in List.range (i.length + 1) do
+          for _ in tBlockSeqEntries m a₁ do h := h.modify 1 (Cell.add · false (opensAll q))
+          for _ in tBlockMapEntries m a₁ do h := h.modify 2 (Cell.add · false (opensAll q))
+      -- `propKey_opens`
+      for kk in List.range (q.col + 2) do
+        for _ in P868B.propKey kk a do h := h.modify 3 (Cell.add · false (opensAll q))
+      -- `blockNode_opens`, `blockIndented_opens`
+      for c in [YamlContext.blockIn, .blockOut] do
+        for n in List.range (a.col + 3) do
+          for (b, e) in tBlockNode n c a do
+            h := h.modify 4 (Cell.add · (none b e) (P932.opens n q))
+            if n > a.col then o := o.modify 0 (Cell.add · (none b e) (P932.opens n q))
+          for (b, e) in tBlockIndented n c a do h := h.modify 5 (Cell.add · (none b e) (P932.opens (n + 1) q))
+      -- `parkProp_opens`
+      if pk != Park.directive && (!docPk || lv) then
+        for (b, e) in P868B.node i s a do
+          let nothing := e.isEmpty && skipSep b == q
+          h := h.modify 6 (Cell.add · nothing (P932.opens fl q))
+          o := o.modify 1 (Cell.add · nothing (P932.opens (fl + 1) q))
+      t := { t with help := h, off := o }
+    -- `tail_opens`, from where a reading of the head ends with the same separations' end
+    if s.flowLevel == 0 && quote then
+      for (m, _) in (P868B.blockHead i s a).eraseDups do
+        if skipSep m == q then
+          for (b, _) in P868B.tails i s (levelsOf s) m do
+            if (P868B.rest b).any fun (fin, _) => fin.chars.isEmpty then
+              t := { t with help := t.help.modify (if hasP then 7 else 8) (Cell.add · false (opensAll q)) }
+  return t
+def tally (l : List String) : Tally := l.foldl step {}
+/-- a property behind each park, then at most 3 of 10 words -/
+def sweepR : List String := P913.sweep ["!t ", "--- &a ", "- !t ", "k: &a ", "? !t ", "&a\n", "- &a\n  ", "k: !t\n"]
+  ["\"", "'", "a", "\n", "\n ", " ", ": ", "&a ", "- ", "#c"] 3
+/-- a quoted key of a collection on the line behind a property, and of an open level behind a property that reads nothing -/
+def directed : List String := ["&a\n", "!t\n", "--- !t\n", "- !t\n  ", "- &a\n", "k: &a\n  ", "k: &a\n", "? !t\n  ", "? &a\n", "a:\n  b: &x\n  ",
+  "a:\n  b: &x\n", "- k: !t\n  ", "- - &a\n  ", "- - &a\n", "k:\n  &a\n  ", "k: !t #c\n"].flatMap fun f =>
+    ["\"x\"", "'x'", "\"x\n y\"", "\"x\ny\""].flatMap fun q => [": v", ": v\n\"z\": w", " : v", ""].map fun r => f ++ q ++ r
+end P933
 namespace P815Test
 /-- Item 921's rows, apart from `testShapeAccepted`: one definition with both passes the compiler's heartbeats. -/
 def testKeySlotArms (state : IO.Ref TestCollector) : IO Unit := do
@@ -57842,6 +57963,13 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P932 S item 923's sweep: 18381 states, 795 at a quote; `park_cols` at 2222 and 3333 states; `park_opens` 545 readings (65): no refuter; at `floor + 1` it fails at 4" (P932.tS == { states := (18381, 795), cols := [(2222, 0), (3333, 0), (0, 0), (0, 0)], help := [(95, 95, 0), (2782, 342, 0), (728, 92, 0), (811, 96, 0), (105, 105, 0), (545, 65, 0), (487, 487, 0)], off := [(2202, 182, 0), (545, 65, 4)] })
   check state "P932 T item 925's sweep: 15531 states, 1286 at a quote; `park_cols` at 2198 and 1937 states, its indicator half fails at 220 of 220 states off its hypotheses; `park_opens` 706 readings (114): no refuter; at `floor + 1` it fails at 6" (P932.tT == { states := (15531, 1286), cols := [(2198, 0), (1937, 0), (727, 0), (220, 220)], help := [(148, 148, 0), (2244, 472, 0), (492, 148, 0), (402, 116, 0), (160, 160, 0), (706, 114, 0), (706, 706, 0)], off := [(2784, 384, 0), (706, 114, 6)] })
   check state "P932 L `land_opens` on `Land`'s own antecedent (node readings, key readings, refuters) and `q_cp` by its text (quotes, refuters; other first characters where `CP` holds, where it does not), on the four populations: no refuter; `Land`'s key side has no reading on item 923's sweep" ([P913.fuel, P925.named, P913.sweep P923.starts P923.words 3, P932.sweepT].map P932.tally2 == [{ land := (32, 5, 0), qcp := (26, 0, 4, 8) }, { land := (1187, 21, 0), qcp := (608, 0, 871, 1245) }, { land := (341, 0, 0), qcp := (795, 0, 5718, 8485) }, { land := (522, 6, 0), qcp := (1286, 0, 6321, 6454) }])
+  check state "P933 F the helper statements behind `BlockProp`, each by its text, item 913's fuel rows: no state behind a property outside flow, so every row is empty but `levels_docProp` (23 states) and `tail_opens` with no property (1)" (P933.tally P913.fuel == { states := (0, 0), alts := [0, 0, 0, 0, 0, 0], help := [(0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (1, 1, 0)], off := [(0, 0, 0), (0, 0, 0)], doc := (23, 0, 0, 23, 13), park := (0, 0, 0, 0), clash := (0, 0, 0) })
+  check state "P933 A item 925's 16 quoted texts in 78 frames: 288 states behind a property, 240 at a quote; `parkProp_opens` 237 readings (157), no refuter, and at `floor + 1` it fails at 34; `levels_docProp` at 1518 states (176 behind a property), none with a level open; no helper refuted; `coll_opens`' sequence side has no reading" (P933.tally P925.named == { states := (288, 240), alts := [80, 162, 3, 188, 3, 0], help := [(576, 576, 0), (0, 0, 0), (3, 3, 0), (15, 15, 0), (2082, 1026, 0), (1796, 740, 0), (237, 157, 0), (0, 0, 0), (9, 9, 0)], off := [(436, 116, 0), (237, 157, 34)], doc := (1518, 176, 0, 1984, 1604), park := (176, 0, 0, 16), clash := (560, 0, 32) })
+  check state "P933 S item 923's sweep: no property, every row empty; `levels_docProp` at 6847 states, none with a level open, and 8594 states off it with one" (P933.tally (P913.sweep P923.starts P923.words 3) == { states := (0, 0), alts := [0, 0, 0, 0, 0, 0], help := [(0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)], off := [(0, 0, 0), (0, 0, 0)], doc := (6847, 0, 0, 4823, 8594), park := (0, 0, 0, 0), clash := (0, 0, 0) })
+  check state "P933 T item 925's sweep: 2141 states behind a property, 478 at a quote; `parkProp_opens` 126 readings (42), at `floor + 1` it fails at 2; `levels_docProp` at 10460 states (1676 behind a property); no helper refuted" (P933.tally P932.sweepT == { states := (2141, 478), alts := [76, 40, 0, 112, 2, 0], help := [(262, 262, 0), (0, 0, 0), (0, 0, 0), (10, 10, 0), (1264, 384, 0), (1268, 388, 0), (126, 42, 0), (0, 0, 0), (0, 0, 0)], off := [(472, 136, 0), (126, 42, 2)], doc := (10460, 1676, 0, 6482, 5184), park := (1676, 0, 0, 0), clash := (1124, 0, 478) })
+  check state "P933 R a property behind each park, then ≤ 3 of 10 words (8888 inputs): 10071 states behind a property, 2710 at a quote; `parkProp_opens` 1776 readings (246), at `floor + 1` it fails at 14; `levels_docProp` at 13676 states (3677 behind a property); no helper refuted" (P933.tally P933.sweepR == { states := (10071, 2710), alts := [1274, 224, 4, 1424, 10, 0], help := [(1746, 1746, 0), (0, 0, 0), (6, 6, 0), (72, 72, 0), (23352, 2528, 0), (23200, 2376, 0), (1776, 246, 0), (2, 2, 0), (0, 0, 0)], off := [(6688, 568, 0), (1776, 246, 14)], doc := (13676, 3677, 0, 2833, 15167), park := (3677, 0, 0, 0), clash := (7224, 0, 2710) })
+  check state "P933 D directed, a quoted key on the line behind a property (256 inputs): `coll_opens`' mapping side 114 readings, `tail_opens` 34 behind a property and 22 with none; no helper refuted" (P933.tally P933.directed == { states := (256, 256), alts := [256, 24, 42, 256, 0, 0], help := [(396, 396, 0), (0, 0, 0), (114, 114, 0), (0, 0, 0), (4626, 594, 0), (4270, 238, 0), (328, 72, 0), (34, 34, 0), (22, 22, 0)], off := [(1024, 0, 0), (328, 72, 7)], doc := (320, 48, 0, 144, 914), park := (48, 0, 0, 0), clash := (752, 0, 0) })
+  check state "P933 G `BlockProp` by its text (item 925's goal rows, class 1) on the two new populations: 230 and 98 landings where the twin holds, none without its reading; where it fails, 2335 of 2480 and 72 of 158 lack it" ((P925.tally P933.sweepR).goal[1]! == (230, 0) && (P925.tally P933.sweepR).loose[1]! == (2480, 2335) && (P925.tally P933.directed).goal[1]! == (98, 0) && (P925.tally P933.directed).loose[1]! == (158, 72))
   -- item 915: `ColonAtIndent` at every scan state; the counts are (inputs, scanned, parsed, states, fails; first disjunct alone, second alone, both; implicit key: empty, flow, behind a property, alias, quoted, plain)
   check state "P915 S 34 named inputs, to the end and stopped at fuel 0, 1 and 2: 186, 34, 65 and 91 states, none fails" (P915.tally P915.small == [34, 30, 29, 186, 0, 3, 21, 7, 7, 15, 1, 0, 0, 5] && P915.tally P915.small (some 0) == [34, 0, 0, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] && P915.tally P915.small (some 1) == [34, 3, 3, 65, 0, 0, 0, 5, 5, 0, 0, 0, 0, 0] && P915.tally P915.small (some 2) == [34, 6, 6, 91, 0, 0, 4, 7, 7, 0, 0, 0, 0, 4])
   check state "P915 G 61 keys (flow, nested, over lines, `?`, behind a property on the line and the line before, alias, quoted) behind 24 fronts, 3 separations, 11 ends: 48312 inputs, 24650 scanned, 478269 states, none fails; 20333 `:` behind a flow key" (P915.tally P915.grid == [48312, 24650, 24615, 478269, 0, 7659, 73845, 939, 929, 20333, 6654, 66, 1386, 45416])
