@@ -70635,6 +70635,104 @@ Where the 60 over the prediction went: the 70 had no walk lemma and counted no f
 
 **NEXT — the eight classes left of `SideContentRest`, PRICED, not proved**: one item that orders `stayProp`, `underRun`, `anchor`, `tag`, `propUnderRun`, `directives`, `noRealPrev`, `noLevel` by reach from item 935's per-class pins and names which already have a producer on the tree; no proof, nothing claimed paid.
 
+### Item 938 (2026-12-25)
+
+**What `QuoteReadingAt` pays, PRICED: no leaf, and no pin.**  `quoteReadingAt` (item 936) is proved and nothing reads it: 0 of the 57 entries of `leafPayers` reach it, `QuoteReading`, `NoMarkerInQuote`, `SiteUnraised`, `Owed`, `OwedSeed` or `OwedStepFree`.  It stands behind sites of eight open leaves (`scans.2`, `3`, `4`, `5`, `6`, `14`, `20`, `23`); six sites are proved behind `QuoteReading` and two statements are open (`Site20`, `Site14`).  Every one of them takes `Owed i s`, which no member's scan has until `OwedSeed` and the 24 open leaves of `OwedStepFree` are paid, so connecting the sites moves nothing today.  One OPEN `Prop` is named, `QuoteSiteOf`, with its rows: it holds at the 17 rows of constructors 3, 4, 5 and 6 and is REFUTED for 2, 14, 20 and 23.  Tests only (`Tests/Guards/Proofs/QuoteSitesPrice.lean`); library 0; nothing proved, no leaf paid, no reading site connected, no `expectedLeaves`, `OwedStepSplit` or `leafPayers` pin moved.
+
+**The mandate.**  Item 936's NEXT, quoted: "item 938, a separate PRICED item, not started: what `QuoteReadingAt` pays.  Which leaf or leaves it pays, which sites read it, and what else each of those sites still owes (`NoMarkerInQuote`, which needs membership that no walk has (item 925) and stays its own statement; the leaves at the sites of 14 and 20), with a line price per site.  No proof in that item, and no `expectedLeaves`, `OwedStepSplit` or `leafPayers` pin moves before its price is ruled on."  Item 937 is another lane's and stands before this one.
+
+**Predictions.**  P1 to P7 were written before any instrument of this item ran; the baseline `lake build` of the tree was already running when they were written, and P7 speaks of it.  P8 was written before the rows ran.  P1 `QuoteReadingAt` alone pays 0 leaves and 0 of the 57 payers reach it.  P2 six sites proved behind the reading and two stated open, over 10 of the 18 raise sites of the eight constructors.  P3 by function, four leaves (3, 4, 5, 6) have every site in a double-quoted function and four (2, 14, 20, 23) do not.  P4 `Owed` along a member's scan is not available (`OwedSeed` unproved, 24 leaves of `OwedStepFree` open), so 0 pins move.  P5 `quoteReadingAt` and the six sites rest on the standard three axioms only.  P6 a statement-only skeleton of the connection compiles in 40 lines or fewer and names 0 new open `Prop`s.  P7 the baseline build exits 0.  P8 of 32 rows, the 17 of constructors 3, 4, 5 and 6 stop at the dispatch of `"`; the 5 single-quoted rows of 2, 14, 20 and 23 stop at `'`; at least 1 of the 3 plain rows of 20 stops at neither.
+
+**The reading**, off the environment on one build (`expectedQuoteSites`; types and values of every declaration under `L4YAML`).
+
+*Who reads what.*
+
+| statement | named in the type of | named in the value of |
+|---|---|---|
+| `QuoteReadingAt` | `QuoteReadingAt.reading`, `quoteReadingAt`, `quoteReadingAt_of_walks` | `Site20` |
+| `quoteReadingAt` | none | none |
+| `QuoteReading` | `QuoteReadingAt.reading`, `site_2`, `site_3`, `site_4`, `site_5`, `site_6`, `site_23`, `site_walk` | `Site14` |
+| `NoMarkerInQuote` | none | `Site14` |
+| `SiteUnraised` | none | `Site14`, `Site20` |
+| `OwedSeed` | none | none |
+| `OwedStepFree` | `owedStepFree_of_leaves`, `owedStepFree_of_open`, `owedStep_of_free` | none |
+
+So the sites that read `QuoteReadingAt` are eight: the six proved ones through `QuoteReadingAt.reading`, and `Site20` and `Site14` as open statements.  Payers reaching any of the eight names: 0 of 57.
+
+*The raise sites of the eight constructors on `scan`'s path, by function* (`ScanSiteCensus.reach`; `scanDoubleQuoted` has one caller on the path, `scanNextToken_dispatchContent`).
+
+| leaf | constructor | `collectDoubleQuotedLoop` | `processEscape` / `parseHexEscape` | `collectSingleQuotedLoop` | `collectPlainScalarLoop` |
+|---|---|---|---|---|---|
+| 2 | `unterminatedScalar` | 2 | | 2 | |
+| 3 | `unterminatedEscape` | 1 | 1 | | |
+| 4 | `unknownEscape` | | 1 | | |
+| 5 | `invalidHexEscape` | | 1 | | |
+| 6 | `unicodeOutOfRange` | | 1 | | |
+| 14 | `documentMarkerInScalar` | 2 | | 1 | |
+| 20 | `underIndentedScalar` | 2 | | 1 | 1 |
+| 23 | `invalidControlChar` | 1 | | 1 | |
+
+Twelve of the 18 are in a double-quoted function.  Leaves 3, 4, 5 and 6 have no other; 2, 14 and 23 have single-quoted sites and 20 a single-quoted and a plain one, and no statement of those exists.
+
+**What each site still owes.**
+
+| site | beyond the reading | state |
+|---|---|---|
+| `site_2`, `site_3`, `site_4`, `site_5`, `site_6`, `site_23` | `ScanPrefix i s`, `Owed i s`, `scanNextToken_preprocess s = .ok (some (p, '"'))`, `scanNextToken_dispatchContent (adOf p) '"' = .error e` | proved behind `QuoteReading`; the premise can now be dropped by `QuoteReadingAt.reading` at `quoteReadingAt`, and is not |
+| `Site20 := QuoteReadingAt → SiteUnraised 20` (C317, C343) | its proof | OPEN, stated |
+| `Site14 := QuoteReading → NoMarkerInQuote → SiteUnraised 14` (C315, C340) | `NoMarkerInQuote`, then its proof | both OPEN, stated |
+| every site | `Owed` at the seed: `OwedSeed := ∀ i, (∃ ev, TraceOf i ev) → Owed i (scanSeed i)` | OPEN, stated, no declaration names it |
+| every site | `Owed` along the steps: `OwedStepFree` | 24 leaves open of 72 (`here` 15, `start` 9), each stated as `Leaf f a` |
+| every leaf | the refused scan stopped at the dispatch of `"`: `QuoteSiteOf ks` | OPEN, named by this item, not proved |
+| leaves 2, 14, 20, 23 | the single-quoted sites | not stated |
+| leaf 20 | the plain site in flow | not stated |
+
+`ScanPrefix` holds along every scan; `Cursor` is `Owed`'s field `here`.
+
+**The statements this item names** (`L4YAML.Tests.Guards.QuoteSitesPrice`; `def … : Prop`, no proof, nothing takes either).
+
+- `QuoteSiteOf ks := ∀ i e, scan i = .error e → e.ctorIdx ∈ ks → ∃ s p, ScanPrefix i s ∧ scanNextToken_preprocess s = .ok (some (p, '"')) ∧ scanNextToken_dispatchContent (adOf p) '"' = .error e`.  OPEN.
+- `Connect k := OwedSeed → OwedStepFree → QuoteSiteOf [k] → SiteUnraised k → ScansAt k`.
+
+**The rows** (`rows`, `expectedRows`, one `#guard`), by constructor index: the scan is replayed step by step from `scanSeed` to the refusing state, and the row reads whether `scanNextToken_preprocess` lands there on the character and `scanNextToken_dispatchContent` raises the same constructor.  The 17 rows of 3, 4, 5 and 6 (bare, in flow, behind a key, a property, a `-`, a `---`, a `?`, a tag) all stop at `"`: the informative side of `QuoteSiteOf [3, 4, 5, 6]` is not empty.  **Refuters**: `'abc` and `a: 'b` (2), `'a\x01b'` (23) and `'a⏎--- b'` (14) are refused with the constructor at the dispatch of `'`, and `- [a⏎b]`, `a: [b⏎c]` and `- - [a⏎ b]` (20) at neither quote: `QuoteSiteOf [k]` is false for k = 2, 14, 20 and 23, and `Connect k` there has a false premise.  Two rows written for 20 (`a:⏎  "b⏎ c"` and its single-quoted twin) are not refused with 20 and read nothing.  The rows compare constructor indices, not errors, and they are 32 inputs: they are not a proof of `QuoteSiteOf [3, 4, 5, 6]`.
+
+**The price**, in net lines.  No number here is read off a proof of the thing priced; "analog" names a proof of known size on the tree.
+
+| obligation | price (range) | basis |
+|---|---|---|
+| the six sites restated with no reading premise | 15 (10 to 30) | extrapolated: one application of `QuoteReadingAt.reading` each |
+| `QuoteSiteOf [3, 4, 5, 6]` | 225 (150 to 380) | analog: `DirectiveSites.lean`, the same walk for the directive path, 225 lines |
+| `Site20` | 200 (140 to 320) | extrapolated from item 923's shared walk (358) and residues (14 to 68); `loop_walk` does not serve |
+| `NoMarkerInQuote` | 450 (300 to 600) | extrapolated, no analog; item 904's band for leaf 14 |
+| `Site14`, behind it | 150 (100 to 250) | extrapolated; shares `Site20`'s walk |
+| the single-quoted walk and four sites | 410 (300 to 650) | extrapolated from 358 and four residues |
+| the plain site of leaf 20 | not priced | needs a reading of a plain scalar that is not stated |
+| `Connect k` for 3, 4, 5, 6 | 40 (25 to 80) | extrapolated; `member_13` is 10 lines behind its sites |
+| `OwedSeed`; the 24 leaves | not priced here | items 895 and 930 hold what is measured |
+
+Calibration: cost over price was 0.56 (`FlowWalk`, 140 / 250), 0.89 (item 936, 102 / 115), 1.49 (item 923's walk, 358 / 240) and 1.69 (`BlockProp`, 253 / 150); the ranges are those ratios applied.
+
+**Does connecting move a pin.**  No.  `scans` stays 13 / 47 whatever is spent on the sites, until `OwedSeed` and the 24 leaves are paid; then `scans.3`, `4`, `5` and `6` cost the premise drop, `QuoteSiteOf [3, 4, 5, 6]` and `Connect`, about 280 lines, and the other four leaves wait on the single-quoted and plain sites.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | 0 payers reach it | 0 of 57 | HELD |
+| P2 | 6 proved and 2 stated; 10 of 18 sites | 6 and 2; 12 of 18 | REFUTED on the count: the fuel's arm of 2 and `processEscape`'s site of 3 are sites of the census too |
+| P3 | four leaves double-quoted only | 3, 4, 5, 6 | HELD |
+| P4 | `Owed` not available, 0 pins | `OwedSeed` named by nothing; 24 open | HELD |
+| P5 | the standard three only | `quoteReadingAt` has 20 `native_decide` sites more | REFUTED: item 936's entry says so (inherited from `blockBare` and `blockProp`), and it was not read first; the six sites and `QuoteReadingAt.reading` have the standard three |
+| P6 | 40 lines or fewer, 0 new open `Prop`s | 2 statements, under 40 lines; 1 new open `Prop` | REFUTED on the count: a leaf asks of all its sites, and nothing said where a refused scan stopped |
+| P7 | baseline build exit 0 | exit 0, 3027 jobs | HELD |
+| P8 | 17 at `"`; 5 at `'`; 1 or more at neither | 17; 4; 3 | REFUTED on 5: one single-quoted row of 20 is not refused with 20 |
+
+**What is not shown.**  Any leaf.  `QuoteSiteOf [3, 4, 5, 6]`: 17 rows, no proof.  That the Bool twin equals `Cursor` or `Owed`, or the grammar mirror the formal relations: the earlier items' rows rest on both.  Any line of the price beyond the analogs named.  That `NoMarkerInQuote` follows from membership.  A statement of any single-quoted or plain site.
+
+**Gates.**  Built from scratch (`lake clean`, then `lake build`) on Lean v4.37.1, on the base at item 937 (`03550e5d`), merged: exit 0, 3035 jobs, 118 lines beginning `warning`, none in the new module.  Before that merge the same tree on the base at item 936 (`26a1d881`) built from scratch at exit 0, 3029 jobs (3027 on that base without the module), 118 warning lines, and there every gate of §3 passed, `run-all-tests`, `check-hygiene` (22220 theorems, 0 sorries, 0 unvalidated axioms), `suiterunner` 869 / 0 / 151 and `eventscore` 347 / 358 among them; those four were not re-run after the merge, which brought in item 937 and no change of this item's.  Pins: none moved, in any guard file; this item adds two of its own (`expectedQuoteSites`, `expectedRows`), and both read the same after the merge; `census-dashboard -- --diff` against the base: 0 directed, 0 population.  `declaredGaps`: none added, none dropped (14 declared); item 937 is on the base, and the row this item first carried for it is gone.  Re-run on the merged tree and passing: `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules), `check-build-closure` (1188 tracked files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..938), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `dead-census -- --check` (agrees, unmoved) and `adversarialinstantiation` 66002 / 66002.  Axiom census, off `#print axioms`: `QuoteSiteOf`, `Connect`, `stopAt` and `row` the standard three; `rows`, `expectedRows` and `expectedQuoteSites` none; of the declarations read, `quoteReadingAt` the standard three and 20 `native_decide` sites, the six sites and `QuoteReadingAt.reading` the standard three; no `sorry`, no custom axiom.
+
+**NEXT — item 939, the premise drop, and then the lane turns to `Owed`.**  Item 939: the six proved sites (`site_2`, `site_3`, `site_4`, `site_5`, `site_6`, `site_23`) restated with no reading premise, discharged by `quoteReadingAt`; a stop at 30 net lines; test tree only; no leaf, payer or pin claimed.  Then `Owed`, which is what every site waits on: item 940, `OwedSeed` PRICED; item 941, a census of the 24 open leaves of `OwedStepFree`.  `QuoteSiteOf [3, 4, 5, 6]`, `Site20`, `NoMarkerInQuote` with `Site14`, and the single-quoted and plain sites are NOT being spent: nothing they buy can be read by a payer before `Owed` is.
+
 ### Item 940 (2026-12-25)
 
 **`OwedSeed` PRICED at 40 net lines (26 to 62) behind three named OPEN `Prop`s, `SeedSurf`, `SeedMark` and `SeedHead`; 0 declarations read `OwedSeed`, `scans` moves by 0, nothing paid.**  `owedSeed_of : SeedSurf → SeedMark → SeedHead → OwedSeed` (`Tests/Guards/Proofs/OwedSeedPrice.lean`) is glue, 20 net lines; none of the three is proved and `OwedSeed` stays an open `Prop`, its text as item 868 left it.  No row refutes it, and three of the four fields of `Owed` have an EMPTY informative side at the seed.  No library edit, no statement changed, no `expectedLeaves`, `OwedStepSplit` or `leafPayers` pin moved: one new test module (73 lines), one new row module (`Tests/AdversarialInstantiation/OwedSeedPrice.lean`, 170 lines), one import line in `Tests/Guards.lean`, one root in `lakefile.lean`, and the two callers of the adversarial rows now call `P940.collect`.  Capstone 7.7 (`parse_iff_grammar`), the `scans` leaves.
@@ -70732,7 +70830,7 @@ The lane's past ratios of cost to price, 0.56, 0.89, 1.49 and 1.69, put 40 at 22
 
 **`owedSeed : OwedSeed` PROVED with no premise, in 46 net lines against a price of 40 (26 to 62) and a stop at 62; 0 declarations read it, `scans` moves by 0, no leaf, payer or pin moved.**  `seedSurf : SeedSurf` 23, `seedHead : SeedHead` 11, `seedMark : SeedMark` 11, `owedSeed` 1 (`Tests/Guards/Proofs/OwedSeedProof.lean`), over the 20 lines of glue item 940 wrote, which are not in the 46.  Cost over price 1.15; `seedSurf` is one line over its range (10 to 22).  No library edit, `OwedSeed` and `Owed` as item 868 left them, no new open `Prop`: one proof module (79 lines), one row module (`Tests/AdversarialInstantiation/OwedSeedProof.lean`, 62 lines), one import line in `Tests/Guards.lean`, one root in `lakefile.lean`, the two callers of the adversarial rows on `P942.collect`, and the docstrings of `OwedSeedPrice.lean` that called the three goals open.  Capstone 7.7 (`parse_iff_grammar`), the `scans` leaves.
 
-**The mandate**, item 940's NEXT: "`OwedSeed` proved.  `SeedSurf`, `SeedHead`, then `SeedMark`, each by the text above, rows by exact text first, then `owedSeed : OwedSeed` with no premise; a stop at 62 net lines; library 0, no change to `OwedSeed` or `Owed`, no new open `Prop`, no scanner edit; a stop if a goal needs membership beyond `OwedSeed`'s own premise."  Added by the owner while the item ran: a stop if the proof rests on `BlockHead` at `.documentEnd` with properties or on the text of the flow tail, which item 943, on another branch, may restate.
+**The mandate**, item 940's NEXT: "`OwedSeed` proved.  `SeedSurf`, `SeedHead`, then `SeedMark`, each by the text above, rows by exact text first, then `owedSeed : OwedSeed` with no premise; a stop at 62 net lines; library 0, no change to `OwedSeed` or `Owed`, no new open `Prop`, no scanner edit; a stop if a goal needs membership beyond `OwedSeed`'s own premise."  One stop more than that text: if the proof rests on `BlockHead` at `.documentEnd` with properties or on the text of the flow tail, which item 943, on another branch, may restate.
 
 **Predictions**, written before any row or proof text.  P1 no refuter of `SeedSurf` or `SeedHead` by their own bodies, nor of `SeedMark`, on item 940's inputs and 30 or more new ones.  P2 `SeedSurf` 14 net lines (10 to 22), `SeedHead` 14 (8 to 22), `SeedMark` 12 (8 to 18), together 40.  P3 library 0, statement changes 0, new open `Prop`s 0.  P4 `SeedSurf` and `SeedHead` for every input; `SeedMark` spends its own premise alone.  P5 nothing rests on `BlockHead` at `.documentEnd` or on the flow tail.  P6 the standard three axioms.  P7 no pin moves.
 
