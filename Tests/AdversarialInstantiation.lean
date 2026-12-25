@@ -37769,6 +37769,25 @@ lemma openProp_of {p : ScannerState} (h : openPropB p = true) : PropOpen p := by
   split at h1
   · rename_i k hk; exact ⟨k, hk, h1⟩
   · cases h1
+/-- `PropExcess`, decided off the token array (item 929). -/
+def propExcessB (sc p : ScannerState) (c : Char) : Bool :=
+  !sc.allowDirectives && (c == '&' || c == '!') &&
+    match prevRealIdx? p.tokens p.tokens.size with
+    | some k => p.tokens[k]!.val.isNodeProperty &&
+      (match prevRealIdx? p.tokens k with | some j => p.tokens[j]!.val.isNodeProperty | none => false)
+    | none => false
+lemma propExcess_of {sc p : ScannerState} {c : Char} (h : propExcessB sc p c = true) : PropExcess sc p c := by
+  simp only [propExcessB, Bool.and_eq_true, Bool.not_eq_true', Bool.or_eq_true, beq_iff_eq] at h
+  refine ⟨h.1.1, h.1.2, ?_⟩
+  have h2 := h.2
+  split at h2
+  · rename_i k hk
+    simp only [Bool.and_eq_true] at h2
+    have h3 := h2.2
+    split at h3
+    · rename_i j hj; exact ⟨k, j, hk, h2.1, hj, h3⟩
+    · cases h3
+  · cases h2
 def contentClearB (sc p : ScannerState) (c : Char) : Bool :=
   if decide (p.currentIndent < (p.col : Int)) then
     -- item 769: a body behind a property run that starts at an open level's column
@@ -37777,6 +37796,8 @@ def contentClearB (sc p : ScannerState) (c : Char) : Bool :=
     -- item 917: a node behind a property the scanner reads as dangling
     ((stayRunB p && c != '&' && c != '!' && !sc.allowDirectives) || propDupB sc p c ||
     (openPropB p && !sc.allowDirectives) ||
+    -- item 929: a property behind two
+    propExcessB sc p c ||
     ((sc.offset == 0 || !P269.finLastB sc) &&
       ((c != '&' && c != '!' && c != '*') || !P281.propLastB sc || propMoreB sc c) &&
       -- item 857: off the park's line start an under-run's tab is §6.1's
@@ -37797,13 +37818,14 @@ lemma contentClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
       Bool.not_eq_true', decide_eq_true_eq] at h hr
     obtain ⟨hnb, h⟩ := h
     have hm := floor_of_right hp (L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (fun h0 => by simpa [h0] using hnb)) hr
-    rintro (⟨-, hres, hsb, hpd, hpo⟩ | ⟨hl, -⟩)
+    rintro (⟨-, hres, hsb, hpd, hpo, hpe⟩ | ⟨hl, -⟩)
     rotate_left
     · omega
-    rcases h with ((⟨⟨⟨hs1, hs2⟩, hs3⟩, hs4⟩ | hd) | ho) | h
+    rcases h with (((⟨⟨⟨hs1, hs2⟩, hs3⟩, hs4⟩ | hd) | ho) | he) | h
     · exact hsb ⟨stayRun_of hs1, hs2, hs3, hs4⟩
     · exact hpd (propDup_of hd)
     · exact hpo ⟨openProp_of ho.1, ho.2⟩
+    · exact hpe (propExcess_of he)
     obtain ⟨⟨hf, h1⟩, ht⟩ := h
     rcases hres with ⟨_, _, _, _, _, h_off, h_last⟩ | hu | ⟨hc, ⟨t, ht', hv⟩, hm'⟩
     · rcases hf with hf | hf
@@ -39357,8 +39379,8 @@ def rows : List String := [
 #guard (rows.take 14).all (fun r => (scan r).toOption.isSome) && (rows.take 14).all P287.clearB &&
   -- item 837: the repeated kind is `PropDup`'s, so its stop moves to the body behind it
   -- item 917: that body is the scanner's dangling node behind the property, and clears
-  (rows.drop 14).map P287.stop == ["content: property or alias", "clear", "clear",
-    "content: property or alias"] &&
+  -- item 929: the third property is `PropExcess`'s, and the body behind it clears as item 917's
+  (rows.drop 14).map P287.stop == ["content: property or alias", "clear", "clear", "clear"] &&
   ["&a &b x", "!t !u x", "&a !t &b x", "&a *b", "&a\n*a"].all fun r => !(scan r).toOption.isSome
 /-- **`&a⏎!t b`**: its events are a trace, no premise (a two-property run across a break). -/
 lemma traceTwoProps (tokens : Array (Positioned YamlToken)) (h : scan "&a\n!t b" = .ok tokens) :
