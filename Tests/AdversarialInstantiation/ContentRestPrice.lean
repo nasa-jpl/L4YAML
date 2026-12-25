@@ -29,7 +29,7 @@ def why (sc p : ScannerState) (c : Char) : String :=
     (if !(((sc.col != 0 || decide (sc.currentIndent < 0)) && p.peek? != some '#') || P278.noTabB p) then " tab" else "")
   else
     "left:" ++ (if sc.allowDirectives then " directives" else "") ++
-    (if !(P287.realPrevB p || P287.crossedPropB p) then " no-real-prev" else "") ++
+    (if !(P287.realPrevB p || P287.propAboveB p) then " no-real-prev" else "") ++
     (if !(p.indents.any fun e => e.column == (p.col : Int)) then " no-level" else "")
 
 def kind (c : Char) : String :=

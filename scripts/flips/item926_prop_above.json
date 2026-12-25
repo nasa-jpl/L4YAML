@@ -1,7 +1,7 @@
 {
  "item": 926,
  "tag": "PROP-ABOVE",
- "rev": "HEAD",
+ "rev": "abdd73c8",
  "file": "L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean",
  "target": "L4YAML",
  "log": "scratch/926-flip.log",

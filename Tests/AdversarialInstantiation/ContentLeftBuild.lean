@@ -1,13 +1,13 @@
 module
 
-public import Tests.AdversarialInstantiation.ContentLeftPrice
-public meta import Tests.AdversarialInstantiation.ContentLeftPrice
+public import Tests.AdversarialInstantiation.ContentRightPrice
+public meta import Tests.AdversarialInstantiation.ContentRightPrice
 
 /-!
 # Item 928: the two goals of the left-of-level producer, by their exact texts
 
 Rows for `prevProp_of_runLineCross` and `bodyLineCrossPos?_push_body_crossed`, taken before either was
-proved: at depth 0 (items 918 and 926's populations), in a flow collection, and at every short array.
+proved, and for the two lemmas between them and the producers: at depth 0 (items 918 and 926's populations), in a flow collection, and at every short array.
 -/
 
 @[expose] public section
@@ -32,11 +32,22 @@ def bodyCross (ts : Toks) (p : Positioned YamlToken) : Bool × Bool :=
     | none => false,
    bodyLineCrossPos? (ts.push p) == some p.pos)
 
-/-- One reading: (the lemma: 1 or 2, in a flow collection, the run crossed a line, hypotheses, conclusion). -/
+/-- `runLineCrossDanglingPos?_push_body_crossed` by its text: `bodyCross`'s hypotheses and an open level at
+the body's column, then the pushed array's reading. -/
+def dangle (ts : Toks) (p : Positioned YamlToken) (ind : Array IndentEntry) : Bool × Bool :=
+  ((bodyCross ts p).1 && ind.any (fun e => e.column == (p.pos.col : Int)),
+   (runLineCrossDanglingPos? (ts.push p) ind).isSome)
+
+/-- `prevProp_of_lineCrossLoop` by its text, at the array's size: the same pair. -/
+def loopProp (ts : Toks) : Bool × Bool :=
+  ((propsBlockLineCrossLoop ts ts.size).isSome,
+   match prevRealIdx? ts ts.size with | some j => ts[j]!.val.isNodeProperty | none => false)
+
+/-- One reading: (the lemma: 1, 2 or 3 (`dangle`), in a flow collection, the run crossed a line, hypotheses, conclusion). -/
 abbrev Row := Nat × Bool × Bool × Bool × Bool
 
 /-- Lemma 1 at every preprocessed array of the scan, the refusing step's too; lemma 2 at every content
-step that pushes a body, on the token the scanner pushed. -/
+step that pushes a body and lemma 3 there, on the token the scanner pushed. -/
 def rows (r : String) : List Row := Id.run do
   let mut s := StreamBridge.scanSeed r
   let mut out := []
@@ -51,7 +62,7 @@ def rows (r : String) : List Row := Id.run do
       match scanNextToken s with
       | .ok (some t) =>
         if P287.contentArmB s c && c != '&' && c != '!' && t.tokens.size == p.tokens.size + 1 then
-          out := out ++ [(2, fl, x, bodyCross p.tokens t.tokens.back!)]
+          out := out ++ [(2, fl, x, bodyCross p.tokens t.tokens.back!), (3, fl, x, dangle p.tokens t.tokens.back! p.indents)]
         s := t
       | _ => fuel := 0
     | _ => fuel := 0
@@ -92,22 +103,24 @@ def scan (rs : List (Bool × Bool)) : Nat × Nat × Nat :=
 
 -- Every array up to four tokens (three and a pushed body): the hypotheses hold at 1516 and 980, no refuter.
 #guard scan ((List.range 5).flatMap fun n => (arrays n).map prevProp) == (1516, 0, 27787)
+#guard scan ((List.range 5).flatMap fun n => (arrays n).map loopProp) == (1516, 0, 27591)
 #guard scan ((List.range 4).flatMap fun n => (arrays n).flatMap fun a =>
     (bodies.flatMap fun v => [tok v 0, tok v 1]).map (bodyCross a)) == (980, 0, 10840)
 
 /-- No step holds the hypotheses without the conclusion, and the steps (accepted, refused) that hold them:
-lemma 1 at depth 0 and in a flow, then lemma 2 behind a crossing and behind none, the same. -/
+lemma 1 at depth 0 and in a flow, lemma 2 behind a crossing and behind none, the same in a flow, lemma 3 likewise. -/
 def verdict (rs : List String) : Bool × List (Nat × Nat) :=
   let h := hist rs
   (h.all fun e => !e.1.2.2.2.2.1 || e.1.2.2.2.2.2,
-   [(1, false, true), (1, true, true), (2, false, true), (2, false, false), (2, true, true), (2, true, false)].map
+   [(1, false, true), (1, true, true), (2, false, true), (2, false, false), (2, true, true), (2, true, false),
+    (3, false, true), (3, false, false), (3, true, true)].map
      fun (n, f, x) => reach h n f x)
 
-#guard verdict P926.pop == (true, [(12600, 22335), (0, 0), (4200, 1225), (1200, 350), (0, 0), (0, 0)])
-#guard verdict P918.pop2 == (true, [(1930, 6008), (0, 0), (903, 679), (258, 194), (0, 0), (0, 0)])
+#guard verdict P926.pop == (true, [(12600, 22335), (0, 0), (4200, 1225), (1200, 350), (0, 0), (0, 0), (1400, 1225), (400, 350), (0, 0)])
+#guard verdict P918.pop2 == (true, [(1930, 6008), (0, 0), (903, 679), (258, 194), (0, 0), (0, 0), (266, 546), (76, 156), (0, 0)])
 #guard flowPop.length == 17640
 #guard (flowPop.filter (P869.cls · == 0)).length == 1725
-#guard verdict flowPop == (true, [(0, 0), (1365, 10135), (0, 0), (0, 0), (1085, 1155), (310, 330)])
+#guard verdict flowPop == (true, [(0, 0), (1365, 10135), (0, 0), (0, 0), (1085, 1155), (310, 330), (0, 0), (0, 0), (0, 0)])
 -- The hypotheses are needed: behind a run that crossed nothing the predecessor may be no property, and a
 -- body on its property's line crosses nothing.
 #guard (rows "a: &x\nb: c").any fun x => x == (1, false, false, false, false)
