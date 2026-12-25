@@ -69497,6 +69497,89 @@ No other pin moved; `ContentStayProp.lean`'s (674, 16824) held.
 
 **NEXT — item 925: the producers for `noRealPrev`, `alias` and `full` of `P918.Classes`, PRICED only.**  On the fixed tree the accepted steps are 315 `noRealPrev`, 99 `alias`, 77 `full` (`P918.pop2`).  For each class: the producer's statement by its text, instantiated on its rows before any proof; which paid declarations it would restate; one flip each; a stop line per class.  Report before any producer is built.
 
+### Item 925 (2026-12-24)
+
+**`QuoteReadingAt` DERIVED BEHIND three named OPEN `Prop`s, `BlockBare`, `BlockProp` and `FlowWalk` (`quoteReadingAt_of_walks`), and the three PRICED at 590 lines (470 to 730).  Nothing paid: none of the three is proved, `QuoteReadingAt` stays open, no site and no leaf is closed, no `expectedLeaves`, `OwedStepSplit` or `leafPayers` pin moved.  The block walk comes first.**  No library edit, no statement changed: one new test module (`Tests/Guards/Proofs/QuoteReadingAt.lean`, 200 lines), a `P925` block in `Tests/AdversarialInstantiation.lean` (87 lines), one import line in `Tests/Guards.lean`; 288 lines against the stop of 400.  Capstone 7.7 (`parse_iff_grammar`), the `scans` leaves.
+
+**The mandate.**  Item 923's NEXT, quoted: "the reading fact itself, PRICED first in a new item (924 is the trace lane's), not started: `QuoteReadingAt`, the first instance of item 916's `FirstRead`.  What it needs from `Owed`, `Cursor` and the twin; rows by its text; a skeleton for its open goals; a price against item 916's 1,190; and which of item 916's shared walks (the block walk 140, the property walk 150, the flow walk 250) it needs first."  Item 924's NEXT also names "item 925", for the producers of `noRealPrev`, `alias` and `full`: the number was already this item's, and that work is item 926 and those after it.  After the stop report, the coordinating ruling: the rows must decide the goals' OWN text, with no unproved argument between a row and a named `Prop`.
+
+**Predictions**, written before any row, probe or build of new code ran.  P1 no refuter of `QuoteReadingAt`.  P2 the pinned indentation also reads `'`.  P3 without membership, at least 100 landings on `"` where the twin holds at a non-member, the pinned reading at all, `NoMarkerInQuote`'s clause failing at 20 or more.  P4 each class (block, block behind a property, flow, flow behind a property) has at least 30 landings on `"` behind the premises.  P5 `currentIndent + 1 ≤ floor` at every landing on a quote, strict at one or more.  P6 the reading exists at `floor` itself.  P7 the skeleton builds; module at most 200 lines, rows at most 100.  P8 four open goals, 560 lines (430 to 720).  P9 the block walk first, and it must be restated.  P10 no leaf pin moves; the dead census moves by at most 15 names.
+
+**What `QuoteReadingAt` needs.**  From `Owed`, one field: `here : Cursor i s`; `indents`, `flow` and `start` are not used, and neither is the membership premise `∃ ev, TraceOf i ev`.  From `Cursor`, one thing, said once per class of scan state:
+
+```lean
+def floor (s : ScannerState) : Nat := if (levelsOf s).isEmpty then 0 else topWidth s + 1
+def Reads (n : Nat) (q : SurfPos) : Prop :=
+  (q.chars.head? = some '"' → ∃ k y, SCDoubleQuoted n k q y) ∧
+  (q.chars.head? = some '\'' → ∃ n k y, SCSingleQuoted n k q y)
+def Walk (C : ScannerState → Prop) : Prop := ∀ (i : String) (s : ScannerState), ScanPrefix i s → Cursor i s → C s →
+  Reads (floor s) (skipSep (surf i s))
+def BlockBare : Prop := Walk fun s => s.flowLevel = 0 ∧ propsOf s = []
+def BlockProp : Prop := Walk fun s => s.flowLevel = 0 ∧ propsOf s ≠ []
+def FlowWalk : Prop := Walk fun s => s.flowLevel ≠ 0
+```
+
+From the twin, nothing: only the rows use it.  Indices (Rule 8): `q`, `y` are surface positions; `s` and the landing's state are scanner states; `floor s` and `currentIndent` are projections of them; `n`, `k` are the production's own indentation and context.  No index over the scan's history.
+
+**What is proved** (the skeleton, from named hypotheses; no `sorry`, no stub).  `landing`: the scanner lands where the cursor's separations end.  `indent_floor`: `(p.currentIndent + 1).toNat ≤ floor s`.  `dq_down`: a double-quoted reading at `n` is one at every smaller indentation, and at every indentation in a key.  `quoteReadingAt_of_walks`: `BlockBare → BlockProp → FlowWalk → QuoteReadingAt`.  `Opens.reads`: a flow node that opens at a quote, at `floor` or deeper or as a key, is that scalar; it is the row's reader for both quotes, no goal's statement mentions it, and the walks will spend it.  At the stop report the goals concluded `Opens` and the rows decided `Reads`; the goals now conclude `Reads`, so the text the rows decide is the text the lemma takes.
+
+**The rows** (`P925`), each by its text.  THE TWIN (`P868B.owedB`, all of `Owed`) STANDS FOR `Cursor` AND IS NOT PROVED EQUAL TO `Owed` OR TO `Cursor`; membership and the readings are the grammar mirror's searches, not proved equal to theirs (`"` at the statement's indentation, `'` at any up to the column + 1, both in the six contexts).  Populations: F, item 913's fuel rows, 23 inputs; A, 16 quoted texts in 78 frames, 1,248; S, item 923's sweep, 6,666; T, at most 3 of 11 words behind 6 starts, 8,784.  They overlap; the sums below count landings, not distinct inputs.
+
+`QuoteReadingAt`:
+
+| character | landings behind the premises (F, A, S, T) | reading missing | landings off them | reading missing |
+|---|---|---|---|---|
+| `"` | 661 (9, 516, 60, 76) | 0 | 2,445 | 2,182 |
+| `'` | 316 (9, 231, 0, 76) | 0 | 1,401 | 1,240 |
+
+The goals, at `skipSep (surf i s)`, at every scan state, member or not:
+
+| goal | landings where the twin holds (F, A, S, T) | reading missing | where it does not hold | reading missing |
+|---|---|---|---|---|
+| `BlockBare` | 490 (12, 310, 60, 108) | 0 | 2,225 | 2,010 |
+| `BlockProp` | 202 (0, 160, 0, 42) | 0 | 516 | 470 |
+| `FlowWalk` | 303 (6, 295, 0, 2), 94 of them behind a property | 0 | 1,111 | 969 |
+
+Nothing is refuted behind the premises; every statement fails off them, so `Cursor` is spent in each.
+
+**The price.**
+
+| open goal | lines | measured | extrapolated |
+|---|---|---|---|
+| `BlockBare` | 190 (150 to 230) | 137 lines of `OwedHereBlock.lean` that must be restated (`node_land`, `indented_land`, `val_land`, `bare_land`, `optAny_land`, `Land.of_skip`, `park_land`), read off the tree | that the restatement costs what the originals did (140); 50 for the assembly from `Cursor`, after the front half of `cursor_alias` |
+| `BlockProp` | 150 (120 to 200) | nothing | all: item 916's figure, the upper end raised because `doc_levels` covers only the state with no property |
+| `FlowWalk` | 250 (200 to 300) | nothing | all: item 916's figure |
+| **total** | **590 (470 to 730)** | | |
+
+Against item 916's 1,190 (900 to 1,500), which is for ten rows: its share for the two quote rows is 600, the three shared walks (540) and two readers of 30.  Both readers are written here.  The block walk costs 50 more than its 140.  So 590 is left for these two rows and about 1,180 for the ten, inside the band; the ten-row figure is extrapolated, since the other eight rows were not looked at again.
+
+**The block walk first, and why `Land` cannot be reused as it is.**  It has the most landings (490 of 995), it is the only one of the three with lemmas on the tree, and the property walk ends in the same parks.  But `OwedHereBlock.Land` says that SOME flow node opens at the landing and forgets its indentation, which `QuoteReadingAt` pins: from `Land` one gets `QuoteReading` and not `QuoteReadingAt`.  The seven lemmas need twins that keep `floor s ≤ k`.  Those that end at a key (`tails_land`, `rest_land`, `entries_key`, `tails_key`) should serve unchanged, since a key reads at every indentation; that is read off their statements, not built.
+
+**`NoMarkerInQuote` stays separate.**  At 18 landings, all in flow (`["a⏎--- b"]` and its like), the twin holds at a NON-member's state: the pinned reading exists at all 18 and a marker stands inside a reading at all 18.  So on the rows leaf 14's fact fails where leaf 20's holds, on the twin alone; it needs membership, which none of the three goals has.  No statement that follows from the cursor by these walks can carry it.
+
+**What reads `runLineCrossPos?`.**  `TokenQueries` is not touched, and no statement or row names either.  `QuoteReadingAt` and the three goals quantify over `ScanPrefix`, whose step is `scanNextToken`, and reach it only so; the rows read it through the scan walk's states (`P868.states`).  The rows were run before and after item 924's repair, which changes what `runLineCrossDanglingPos?` refuses: no count of the four populations moved.
+
+**Predictions, scored.**
+
+| | said | result |
+|---|---|---|
+| P1 | no refuter | HELD |
+| P2 | the pinned indentation also reads `'` | HELD: 316 of 316, more than the statement asks |
+| P3 | at least 100 non-member landings, at least 20 markers | REFUTED on both numbers (18 and 18): the twin holds at few non-members, and only in flow with a marker at column 0; it is nearly membership at a quote.  The separation it was to show HELD |
+| P4 | at least 30 landings per class | HELD: 333, 132, 135, 61 |
+| P5 | `currentIndent + 1 ≤ floor`, strict somewhere | HELD, and proved (`indent_floor`); strict at 39 |
+| P6 | the reading exists at `floor` | HELD: it is what the goals say |
+| P7 | module at most 200, rows at most 100 | HELD: 200 and 87 |
+| P8 | four goals, 560 (430 to 720) | REFUTED on the count: three.  The single quote needs no goal of its own, because `Opens.reads` reads both quotes off the same node; a walk is shared by every row whose character is a content character.  590 is inside the band |
+| P9 | the block walk first, restated | HELD |
+| P10 | no leaf pin; the dead census by at most 15 | HELD: no leaf pin, and the dead census by 0 names |
+
+**What is not shown.**  `BlockBare`, `BlockProp`, `FlowWalk`: OPEN, and with them `QuoteReadingAt` and `QuoteReading`.  `Site20`, `Site14`, `NoMarkerInQuote` and the four sites of leaves 14 and 20.  That the twin agrees with `Owed` or `Cursor`, or the mirror's readings with the productions.  Any line of the price beyond the 137 read off the tree.  That the key-side block lemmas serve unchanged.
+
+**Gates.**  Built from scratch on v4.37.1 on the base `abdd73c8` (items 921, 924, 926), merged.  `lake build` exit 0, 2985 jobs, 118 lines beginning `warning`, as before.  Pins, by cause: this item's change and the toolchain (v4.37.0 to v4.37.1), none, read together on one full build of item 923's tree, not apart (no full build of this change finished on v4.37.0); the scanner fix (item 924), none beyond the pins its own entry lists; items 921 and 926, none beyond theirs.  Row counts, by cause: none moved.  The four `P925` tallies are identical on item 923's tree under v4.37.0, the same under v4.37.1, with item 924, and with items 921 and 926.  The import sits in `Tests/Guards.lean`: from `IffGapCensus.lean`, beside its siblings, it widens the environment `ExplicitRoutePrice` counts over and moves that pin (`FrameLevel` 325 to 345), so it was not put there.  No proof broke under v4.37.1.  `check-theorem-keyword` (27 sites), `check-import-closure` (307 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..926, 14 gaps declared: this entry drops 925's), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22201 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests`, `check-build-closure` (1172 tracked files) and `dead-census -- --check` (agrees, unmoved: population 16901) pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axiom census of the 24 constants of `QuoteReadingAt.lean`: the standard three or fewer, except `indent_floor` and `quoteReadingAt_of_walks`, which also carry 20 `native_decide` axioms each from the library lemmas they call; the module has no `native_decide` of its own.
+
+**NEXT — the block walk, `BlockBare`, as the first proof item**, not started: restate the seven lemmas of `OwedHereBlock.lean` under `Land` with the indentation kept (`floor s ≤ k`, or a key), assemble them from `Cursor` at a state outside flow with no property, and spend `Opens.reads`.  Its rate is to be MEASURED against 190 (150 to 230), restatement (140) and assembly (50) apart, before `BlockProp` (150) or `FlowWalk` (250) is started.  `NoMarkerInQuote` and the four sites of leaves 14 and 20 stay a later item, priced on their own.
+
 ### Item 926 (2026-12-24)
 
 **The left-of-level construction for the 315 accepted `noRealPrev` steps, PRICED, no library line: one statement covers them all — `CrossedProp` without its `runLineCrossPos? s_prep.tokens = none` — and on the fixed scanner the fold's own conclusion holds at every such step, accepted and refused.**  `P926.pop` (39480 inputs, 13760 accepted): 2450 accepted and 2800 refused steps stop at `noRealPrev` behind a run that crossed a line; behind every one the scanner's state has a dangling node and `FinishedLast`.  One flip: 2 errors, 2 declarations (`danglingPark_of_dispatch_crossed`, `stayProp_of_crossed`), restored identical.  A scratch skeleton leaves two goals.  Estimate, medium confidence: 100 to 140 net library lines.  The right-of-level `alias` / `full` steps do not share the construction: item 927, not started.  Test tree and this entry only; `TraceSidesCensus` 25 / 19 / 6 unmoved.
