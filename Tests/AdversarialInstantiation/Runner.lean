@@ -11,6 +11,7 @@ public import Tests.AdversarialInstantiation.ContentLeftBuild
 public import Tests.AdversarialInstantiation.ContentPropExcess
 public import Tests.AdversarialInstantiation.ContentAliasPrice
 public import Tests.AdversarialInstantiation.FlowWalkPrice
+public import Tests.AdversarialInstantiation.ContentTransportsPrice
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket

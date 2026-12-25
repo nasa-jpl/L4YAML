@@ -70344,3 +70344,125 @@ The count read off the skeleton is 105.  The band applies the two ratios of meas
 
 
 **NEXT — the proof of `FlowWalk` as ONE item, not started**: the four helpers stated and rowed by their text first; `CloseClash` proved FIRST, as a contradiction, and a stop if it is not one; then `WholeOpens`, then `PartOpens`; a stop at 180 net lines, library 0, no scanner fact, no change to `FlowWalk`'s text, no new open `Prop`.  On `flowWalk : FlowWalk`, `QuoteReadingAt` is stated with no premise and `FlowWalk`'s `OPEN:` docstring is corrected where it lives; no leaf is paid and no reading site connected in that item.  `NoMarkerInQuote` and the four sites of leaves 14 and 20 stay a later item.
+
+
+### Item 935 (2026-12-25)
+
+**The two transports into the right-of-level producers, PRICED: `PropFull sc` → `PropExcess sc s_prep c` and `PropLast sc` → `AliasOnProp sc s_prep '*'` have no refuter at a right-of-level step of the side, on either side of acceptance; both are FALSE at or left of the level, at accepted inputs too; the second is FALSE behind more than two trailing placeholders, a state no scan of the populations has.  With both the side owes eight classes, four of them reached by no row.  60 to 110 net library lines.  Tests only, no library line; nothing PAID: `SideContentRest` stays open, `TraceSidesCensus` stays 25 / 19 / 6.**
+
+**The mandate.**  Item 931 ends: "NEXT — the two transports, priced before `SideContentRest` is claimed, not started: `PropFull sc` → `PropExcess sc s_prep c` (item 929) and `PropLast sc` → `AliasOnProp sc s_prep '*'` (this item) at a right-of-level content step, each a statement about what preprocess leaves between `sc` and `s_prep`; rows first by their exact text, both sides."  The coordinator's words: "PRICED only [...]: rows first by the exact text of each transport on P918.pop2, P926.pop and the placeholder-appended states, a compiling skeleton showing what `SideContentRest` would then still owe (name every remaining class with its count), a fresh line price, and whether either transport is false at >2-placeholder states (as 931's unbounded text was).  Tests only, no library line, nothing claimed paid."  Item 934, between the two, is the scanner lane's (`FlowWalk`, priced); its NEXT, the proof of `FlowWalk`, is that lane's item 936 and is not answered here.
+
+**Predictions** (written before any row).
+
+- P1 — `PropFull` → `PropExcess` is reached at (88, 2656) steps of `P918.pop2` and (3090, 9965) of `P926.pop`, item 929's premise reach; 0 refuters.
+- P2 — `PropLast` → `AliasOnProp` is reached at (99, 0) and (720, 0), item 927's `alias` stops; 0 refuters.
+- P3 — with placeholders appended behind the preprocess the first keeps every row (`prevRealIdx?` skips any number), the second loses rows (`lastRealTokenBefore?` reads two at most).
+- P4 — the preprocess leaves none or two placeholders behind the run, no other count.
+- P5 — placeholders appended before the preprocess: neither premise holds, 0 reach.
+- P6 — the directives flag is down at every premise row.
+- P7 — the skeleton leaves eight classes, `P918.Classes`' ten less `full` and `alias`, and one unproved side fact.
+- P8 — 40 to 80 net library lines.
+- P9 — no side and no leaf becomes payable; 25 / 19 / 6 unmoved.
+- P10 — the full build gains one job per new module file, the warnings do not move, no pin moves.
+- P11 (before the per-class rows) — every class is at (0, 0) steps on the five populations; the texts of `stayProp`, `anchor`, `tag` and `noRealPrev` are reached; `directives` and `noLevel` are not; the two under-run texts are reached in `P918.pop 3`, whose alphabet holds a tab, and not in `P918.pop2`.
+
+**The rows** (`Tests/AdversarialInstantiation/ContentTransportsPrice.lean`, namespace `P935`; tracked `#guard`s).  One row per state of the scan whose preprocess reads a character.  A step of the side is depth 0 on both ends, behind no node, taken by the scanner.  The premises and conclusions are their texts: `PropFull` by `P935.fullB`, `PropLast` by `P935.lastB`, `PropExcess` by `P929.excessB`, `AliasOnProp` by the scanner's own `lastRealTokenBefore?`.  THIS IS A SEARCH OVER THESE POPULATIONS AND NOT A PROOF.  Cells: (accepted, refused) steps.
+
+`PropFull sc` → `PropExcess sc s_prep c`, at `&` and `!`, right of the level:
+
+| population | premise reach | refuters | refuters, +1, +2, +3 appended behind the preprocess | refuters, 1, 2, 3 wedged into the run |
+|---|---|---|---|---|
+| `P918.pop2` | (88, 2656) | (0, 0) | (0, 0) each | (0, 0) each |
+| `P926.pop` | (3090, 9965) | (0, 0) | (0, 0) each | (0, 0) each |
+| `P918.pop 3` | (22, 2508) | (0, 0) | (0, 0) each | (0, 0) each |
+| `P929.dedent` | (4, 0) | (0, 0) | (0, 0) each | (0, 0) each |
+| `P931.extra` | (9, 0) | (0, 0) | (0, 0) each | (0, 0) each |
+| `P928.flowPop` | (0, 0), vacuous | | | |
+
+`PropLast sc` → `AliasOnProp sc s_prep '*'`, right of the level:
+
+| population | premise reach | refuters | refuters, +1 | +2 | +3 |
+|---|---|---|---|---|---|
+| `P918.pop2` | (99, 0) | (0, 0) | (99, 0) | (99, 0) | (99, 0) |
+| `P926.pop` | (720, 0) | (0, 0) | (720, 0) | (720, 0) | (720, 0) |
+| `P931.extra` | (20, 4) | (0, 0) | (20, 4) | (20, 4) | (20, 4) |
+| `P918.pop 3`, `P929.dedent`, `P928.flowPop` | (0, 0), vacuous | | | | |
+
+Its refused side at a step is the 4 extra rows alone: the two large populations hold no refused input that takes an alias step behind a property and behind no node.
+
+The other readings, `P918.pop2` then `P926.pop`:
+
+| reading | `P918.pop2` | `P926.pop` |
+|---|---|---|
+| the bare text right of the level, the refusing state included: full, reach / refuters | (88, 2931) / (0, 0) | (3090, 11965) / (0, 0) |
+| the same, alias | (99, 209) / (0, 0) | (720, 1520) / (0, 0) |
+| at or left of the level: full, reach / refuters | (112, 1451) / (56, 738) | (2400, 7675) / (1200, 4000) |
+| at or left of the level: alias, reach / refuters | (126, 462) / (63, 217) | (900, 3440) / (450, 1790) |
+| placeholders behind the run after the preprocess, full: none / two / another count | (0, 768) / (88, 1888) / (0, 0) | (1170, 3045) / (1920, 6920) / (0, 0) |
+| the same, alias: none / two / another count | (0, 0) / (99, 0) / (0, 0) | (0, 0) / (720, 0) / (0, 0) |
+| placeholders inside the run before the preprocess: none / two / another count | (11, 812) / (77, 1844) / (0, 0) | (240, 2980) / (2850, 6985) / (0, 0) |
+| a state of the scan with more than two placeholders in a row | (0, 0) | (0, 0) |
+| a premise that survives 1 to 3 placeholders appended before the preprocess | (0, 0), vacuous | (0, 0), vacuous |
+| the directives flag up at a premise row; a level popped at one | (0, 0); (0, 0) | (0, 0); (0, 0) |
+
+In flow (`P928.flowPop`, the bare text): full (0, 7980), alias (0, 1890), 0 refuters, refused inputs only; no step of the side.
+
+- **Right of the level neither transport has a refuter**, at the side's steps or at the bare text with the refusing state included.
+- **Both transports are false at or left of the level, at accepted inputs**: 56 and 1200 accepted steps for the first, 63 and 450 for the second (the unwind's closes stand behind the run).  The right-of-level premise is part of the statement, not a convenience; `P918.Right` supplies it.
+- **`PropLast` → `AliasOnProp` is false behind more than two trailing placeholders.**  Every row it reaches holds exactly two behind the preprocess, so one appended placeholder refutes it at all 99, 720 and 24 rows.  Pinned: `a: &x⏎  *x`.  No scan of the populations has more than two placeholders in a row; that is a search, no invariant is proved here.  A proof has to read "none or two" off the preprocess (`preprocess_tokens_of_indents_eq`); the statement over arbitrary arrays is false.
+- **`PropFull` → `PropExcess` is not false there**: 1 to 3 placeholders appended or wedged into the run leave 0 refuters.
+- A premise read on a state with placeholders appended before the preprocess holds at no row: `PropFull` and `PropLast` read `back?`.  Vacuous.
+
+**The eight classes left, each by its own reach** (`P935.reach`; the class's own text on its side of the level, then the class: the text behind none of `P918.Right`'s five producers, or for `noRealPrev` with no `PropAbove`).  The two under-run texts are read by the decider's tab conjunct (item 857).  Cells: text (accepted, refused) : class (accepted, refused).
+
+| class | `P918.pop2` | `P926.pop` | `P918.pop 3` | `P931.extra` | `P929.dedent` |
+|---|---|---|---|---|---|
+| `stayProp` | (225, 340) : (0, 0) | (6400, 4015) : (0, 0) | (0, 1135) : (0, 0) | (9, 0) : (0, 0) | (4, 0) : (0, 0) |
+| `anchor` | (22, 812) : (0, 0) | (320, 2980) : (0, 0) | (0, 273) : (0, 0) | (0, 0) : (0, 0) | (0, 0) : (0, 0) |
+| `tag` | (0, 922) : (0, 0) | (560, 3380) : (0, 0) | (24, 1617) : (0, 0) | (0, 0) : (0, 0) | (0, 0) : (0, 0) |
+| `noRealPrev` | (405, 1134) : (0, 0) | (3150, 3600) : (0, 0) | (44, 690) : (0, 0) | (0, 0) : (0, 0) | (0, 0) : (0, 0) |
+| `underRun` | (0, 0) : (0, 0) | (0, 0) : (0, 0) | (0, 0) : (0, 0) | (0, 0) : (0, 0) | (0, 0) : (0, 0) |
+| `propUnderRun` | (0, 0) : (0, 0) | (0, 0) : (0, 0) | (0, 0) : (0, 0) | (0, 0) : (0, 0) | (0, 0) : (0, 0) |
+| `directives` | (0, 0) : (0, 0) | (0, 0) : (0, 0) | (0, 0) : (0, 0) | (0, 0) : (0, 0) | (0, 0) : (0, 0) |
+| `noLevel` | (0, 0) : (0, 0) | (0, 0) : (0, 0) | (0, 0) : (0, 0) | (0, 0) : (0, 0) | (0, 0) : (0, 0) |
+
+- `stayProp`, `anchor`, `tag`, `noRealPrev`: the text is reached on both sides and a producer stands behind every step, so the class is at none.  Their rows are informative.
+- `underRun`, `propUnderRun`, `directives`, `noLevel`: **vacuous by search**: no step of the five populations reaches the text, accepted or refused.  The rows say nothing about them, and the under-run reading itself is exercised by no row.
+
+**The skeleton** (`P935.sides_of_transports`, same file; compiles, no `sorry`): `TFull input → TAlias input → Rest input → SideContentRest input`, through `P918.sides_of_classes`.  Every hypothesis is an assumption.
+
+| hypothesis | what | at the rows |
+|---|---|---|
+| `TFull` | the first transport at a step of the side right of the level | true at every row, accepted and refused: (88, 2656), (3090, 9965), (22, 2508), (4, 0), (9, 0) |
+| `TAlias` | the second, the same | true at every row: (99, 0), (720, 0), (20, 4) |
+| `Rest` | the eight classes: `stayProp`, `underRun`, `anchor`, `tag`, `propUnderRun`, `directives`, `noRealPrev`, `noLevel` | true at every step read: 0 stops (one `#guard` on the five populations together, and the table above per class) |
+| `Kept` (stated, unused) | the preprocess pops no level right of the level | true at every premise row: 0 exceptions |
+| `DirDown` (stated, unused) | the directives flag is down behind a property | true at every premise row: 0 exceptions |
+
+`Kept` and `DirDown` are what a proof of the transports would read besides the arrays; they are stated so the next item prices them, and nothing uses them.
+
+**No payment becomes automatic.**  Proving both transports discharges the fields `full` and `alias` of `P918.Classes` and nothing else: ten classes become eight.  `SideContentRest` still takes `Rest`, an assumption; no lemma on the tree derives it; no side and no leaf moves.
+
+**The line price** (an estimate off the lemmas on the tree; no flip was run, since the change is additive and deletes nothing): **60 to 110 net library lines, medium confidence.**  0 declarations expected to break and 0 restated: `ContentOwed`, `PropExcess`, `AliasOnProp` keep their text and `SideContentRest` has no proof on the tree.  On the tree already: `preprocess_tokens_of_indents_eq` (none or two placeholders when the levels are kept), the `prevRealIdx?` push lemmas of `StreamAccum.lean`, the directive replay's `allowReplay_of_prefix`; `propFull_of_prop` is the pattern.  `DirectiveReplay` imports `StreamBridge`, so a transport that reads the flag sits downstream of both: a new module, which moves the three closure censuses (`FreeSurfaceCensus`, `DropDependents`, `ParkBill`).  The second transport is the dearer one: it needs the count of trailing placeholders, not only their kind.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| P1 | HELD | (88, 2656) and (3090, 9965), 0 refuters |
+| P2 | HELD | (99, 0) and (720, 0), 0 refuters |
+| P3 | HELD | the first keeps every row; the second loses every row, at one appended placeholder already |
+| P4 | HELD | none or two; behind an alias row always two |
+| P5 | HELD | 0 reach, vacuous |
+| P6 | HELD | 0 rows with the flag up |
+| P7 | HELD on the classes, REFUTED on the side facts | eight classes; two side facts (`Kept`, `DirDown`), not one |
+| P8 | REFUTED upward | 60 to 110: the flag's reading puts the transports in a module of their own |
+| P9 | HELD | the skeleton and the build |
+| P10 | REFUTED on the jobs, HELD on the rest | 3019 → 3022 on the base at item 934 (3014 → 3017 on the base at item 931): one module file is three jobs, not one; 118 warning lines both sides; no pin moved |
+| P11 | HELD on the classes, REFUTED on the under-run texts | every class at (0, 0); the under-run texts are reached nowhere, `P918.pop 3`'s tabs included: four classes are vacuous by search, not two |
+
+**What is not covered.**  Steps behind more than two placeholders (unreachable by search only).  Flow context (no step of the side).  The four classes no row reaches.  `OpenUnderRun` and `PropUnderRun` are surface relations; they are read by the decider's tab conjunct, not by their text.  The line price is an estimate, not a flip.
+
+**Gates.**  Full `lake build` on Lean v4.37.1, with the module registered, on the base at item 934 (`430da4d9`), merged: exit 0, 3022 jobs, 118 lines beginning `warning`, none in the new module; no `expected:` / `got:` pair, so no pin moved in any guard file (`census-dashboard -- --diff`: 0 directed, 0 population).  The same tree on the base at item 931 built at exit 0, 3017 jobs, 118 warnings.  Green: `check-theorem-keyword` (27 sites), `check-import-closure`, `check-build-closure` (1183 tracked files, every root reached), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (911 entries, 14 gaps; no gap row added or dropped by this item), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (22220 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests` exit 0, `suiterunner` 869 passed / 0 failed / 151 skipped, `eventscore` 347/358.  No library declaration is added, so there is no axiom census to take; no flip was run.
+
+**NEXT — item 937 (936 is the scanner lane's `FlowWalk` proof): the two transports, PROVED, each stated with the right-of-level premise**: `PropFull sc` → `PropExcess sc s_prep c` first, then `PropLast sc` → `AliasOnProp sc s_prep '*'` with the trailing-placeholder fact proved off the preprocess; stop and report if that fact needs a new carrier or a scanner edit; stop at 130 net library lines; no restatement of `ContentOwed`, `PropExcess`, `AliasOnProp`; `SideContentRest` NOT claimed, no side or leaf pin moved; if a new module is needed, the three closure censuses re-pinned with the cause.  After it, one PRICED item that orders the eight classes by reach from the pins above and names which already have a producer on the tree.
