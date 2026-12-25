@@ -57775,6 +57775,36 @@ def sweepR : List String := P913.sweep ["!t ", "--- &a ", "- !t ", "k: &a ", "? 
 def directed : List String := ["&a\n", "!t\n", "--- !t\n", "- !t\n  ", "- &a\n", "k: &a\n  ", "k: &a\n", "? !t\n  ", "? &a\n", "a:\n  b: &x\n  ",
   "a:\n  b: &x\n", "- k: !t\n  ", "- - &a\n  ", "- - &a\n", "k:\n  &a\n  ", "k: !t #c\n"].flatMap fun f =>
     ["\"x\"", "'x'", "\"x\n y\"", "\"x\ny\""].flatMap fun q => [": v", ": v\n\"z\": w", " : v", ""].map fun r => f ++ q ++ r
+/-- `quote_clash` at its three call sites, at the states outside flow behind a property: what the site holds beside the quote
+(a position `x` with the cursor's separations' end and its character), where a quote stands there and where none does.
+A property behind a separation; a block scalar's indicator behind one; a sequence's entries behind comments (`coll_opens`'
+sequence side without its quote). -/
+structure Sites where
+  prop : Nat × Nat := (0, 0)
+  bar : Nat × Nat := (0, 0)
+  dash : Nat × Nat := (0, 0)
+deriving Repr, BEq
+def sites (t : Sites) (i : String) : Sites := Id.run do
+  let mut t := t
+  for s in P868.states i do
+    if s.flowLevel == 0 && !(propsOf s).isEmpty then
+      let a := surf i s; let q := skipSep a
+      let quote := q.chars.head? == some '"' || q.chars.head? == some '\''
+      let bump (c : Nat × Nat) (n : Nat) : Nat × Nat := if quote then (c.1 + n, c.2) else (c.1, c.2 + n)
+      let seps := ([YamlContext.blockIn, .blockOut].flatMap fun c => (List.range (a.col + 3)).flatMap fun n =>
+        sSeparate n c a).eraseDups.filter (skipSep · == q)
+      let hd (x : Pos) (cs : List Char) : Bool := x.chars.head?.any cs.contains
+      t := { t with prop := bump t.prop (seps.filter (hd · ['&', '!'])).length,
+                    bar := bump t.bar (seps.filter (hd · ['|', '>'])).length }
+      for a₁ in sSLComments a do
+        for m in List.range (i.length + 1) do
+          if !(tBlockSeqEntries m a₁).isEmpty then
+            t := { t with dash := bump t.dash ((sIndent m a₁).filter fun x => skipSep x == q && hd x ['-']).length }
+  return t
+/-- a property in front of a block sequence, a block scalar and a second property, a quote behind -/
+def directed2 : List String := ["&a\n- ", "- !t\n  - ", "k: &a\n- ", "--- &a\n- ", "? !t\n  - ", "k: !t\n  - ", "!t |\n ", "- &a >\n  ",
+  "k: !t |-\n  ", "--- &a |\n", "&a !t ", "- !t &a ", "k: &a\n  !t ", "!t\n&a\n"].flatMap fun f =>
+    ["\"x\"", "'x'", "\"x\n y\"", "\"x\": v"].map fun q => f ++ q
 end P933
 namespace P815Test
 /-- Item 921's rows, apart from `testShapeAccepted`: one definition with both passes the compiler's heartbeats. -/
@@ -57979,6 +58009,8 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P933 R a property behind each park, then ≤ 3 of 10 words (8888 inputs): 10071 states behind a property, 2710 at a quote; `parkProp_opens` 1776 readings (246), at `floor + 1` it fails at 14; `levels_docProp` at 13676 states (3677 behind a property); no helper refuted" (P933.tally P933.sweepR == { states := (10071, 2710), alts := [1274, 224, 4, 1424, 10, 0], help := [(1746, 1746, 0), (0, 0, 0), (6, 6, 0), (72, 72, 0), (23352, 2528, 0), (23200, 2376, 0), (1776, 246, 0), (2, 2, 0), (0, 0, 0)], off := [(6688, 568, 0), (1776, 246, 14)], doc := (13676, 3677, 0, 2833, 15167), park := (3677, 0, 0, 0), clash := (7224, 0, 2710) })
   check state "P933 D directed, a quoted key on the line behind a property (256 inputs): `coll_opens`' mapping side 114 readings, `tail_opens` 34 behind a property and 22 with none; no helper refuted" (P933.tally P933.directed == { states := (256, 256), alts := [256, 24, 42, 256, 0, 0], help := [(396, 396, 0), (0, 0, 0), (114, 114, 0), (0, 0, 0), (4626, 594, 0), (4270, 238, 0), (328, 72, 0), (34, 34, 0), (22, 22, 0)], off := [(1024, 0, 0), (328, 72, 7)], doc := (320, 48, 0, 144, 914), park := (48, 0, 0, 0), clash := (752, 0, 0) })
   check state "P933 G `BlockProp` by its text (item 925's goal rows, class 1) on the two new populations: 230 and 98 landings where the twin holds, none without its reading; where it fails, 2335 of 2480 and 72 of 158 lack it" ((P925.tally P933.sweepR).goal[1]! == (230, 0) && (P925.tally P933.sweepR).loose[1]! == (2480, 2335) && (P925.tally P933.directed).goal[1]! == (98, 0) && (P925.tally P933.directed).loose[1]! == (158, 72))
+  check state "P933 C `quote_clash` at its three call sites (a property behind a separation, a block scalar's indicator behind one, a sequence's entries behind comments), at the states behind a property on the seven populations: each site's other hypotheses hold where no quote stands (1642, 16 and 554 positions) and at none where one does" ([P913.fuel, P925.named, P913.sweep P923.starts P923.words 3, P932.sweepT, P933.sweepR, P933.directed, P933.directed2].map (·.foldl P933.sites {}) == [{}, { prop := (0, 32) }, {}, { prop := (0, 239), dash := (0, 30) }, { prop := (0, 1355), dash := (0, 503) }, {}, { prop := (0, 16), bar := (0, 16), dash := (0, 21) }])
+  check state "P933 E directed, a property in front of a block sequence, a block scalar and a second property, a quote behind (56 inputs): 72 states behind a property, 16 at a quote; no helper refuted; `coll_opens`' sequence side has no reading here either, a `-` stands where its separations end" (P933.tally P933.directed2 == { states := (72, 16), alts := [4, 12, 1, 14, 3, 0], help := [(85, 85, 0), (0, 0, 0), (1, 1, 0), (25, 25, 0), (160, 120, 0), (196, 156, 0), (18, 14, 0), (0, 0, 0), (0, 0, 0)], off := [(40, 24, 0), (18, 14, 2)], doc := (96, 32, 0, 32, 153), park := (32, 0, 0, 0), clash := (32, 0, 56) } && (P925.tally P933.directed2).goal[1]! == (16, 0))
   -- item 915: `ColonAtIndent` at every scan state; the counts are (inputs, scanned, parsed, states, fails; first disjunct alone, second alone, both; implicit key: empty, flow, behind a property, alias, quoted, plain)
   check state "P915 S 34 named inputs, to the end and stopped at fuel 0, 1 and 2: 186, 34, 65 and 91 states, none fails" (P915.tally P915.small == [34, 30, 29, 186, 0, 3, 21, 7, 7, 15, 1, 0, 0, 5] && P915.tally P915.small (some 0) == [34, 0, 0, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] && P915.tally P915.small (some 1) == [34, 3, 3, 65, 0, 0, 0, 5, 5, 0, 0, 0, 0, 0] && P915.tally P915.small (some 2) == [34, 6, 6, 91, 0, 0, 4, 7, 7, 0, 0, 0, 0, 4])
   check state "P915 G 61 keys (flow, nested, over lines, `?`, behind a property on the line and the line before, alias, quoted) behind 24 fronts, 3 separations, 11 ends: 48312 inputs, 24650 scanned, 478269 states, none fails; 20333 `:` behind a flow key" (P915.tally P915.grid == [48312, 24650, 24615, 478269, 0, 7659, 73845, 939, 929, 20333, 6654, 66, 1386, 45416])

@@ -3,7 +3,7 @@ import Tests.Guards.Proofs.OwedAliasBridges
 import Tests.Guards.Proofs.OwedHereFlow
 
 /-!
-# `QuoteReadingAt` from three walks of the cursor (item 925): PRICED, the walks are open
+# `QuoteReadingAt` from three walks of the cursor (item 925): PRICED; `BlockBare` and `BlockProp` since proved, `FlowWalk` open
 
 `quoteReadingAt_of_walks` derives `QuoteReadingAt` from three named hypotheses, `BlockBare`, `BlockProp` and `FlowWalk`;
 none is proved here, none is discharged, and no leaf is paid.  Each says one thing of the cursor relation `Owed.here`: where
