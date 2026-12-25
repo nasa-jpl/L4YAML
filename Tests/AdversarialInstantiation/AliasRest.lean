@@ -2,6 +2,8 @@ module
 
 public import Tests.TraceEnum.OwedTwin
 public import Tests.Guards.Proofs.OwedAliasRest
+public meta import Tests.TraceEnum.OwedTwin
+public meta import Tests.Guards.Proofs.OwedAliasRest
 
 /-!
 # Item 930 — what `Leaf .here .alias` still needs, by the text of each open statement
@@ -148,10 +150,23 @@ def propSweep : List String := (upTo propWords 4).flatMap fun w =>
 /-- off `AliasFlowRead`'s premise: behind a flow `?` the twin holds in front of the alias and is lost behind it; no trace -/
 def refuter : String := "[&a x, ? *a :b]"
 
+/-- the inputs with an alias step behind a flow `?` at which the twin holds in front and is lost behind -/
+def lostBehind (rows : List String) : List String := rows.filter fun i => (steps i).1.any fun (s, s') =>
+  s.flowLevel != 0 && (aliasAt s s').isSome && lastIs s (· == .key) && P868B.cursorB i s && !P868B.cursorB i s'
+
+/-- **Finding.**  The 19 inputs of the flow sweep with such a step, none a member: behind a flow `?` the cursor in front
+does not give the cursor behind the alias under the current `FlowEntry`, so `AliasFlowExplicit` keeps its membership premise. -/
+def lost : List String :=
+  (["[&a x, ", "{&a x: y, ", "&a x: [", "- &a x\n- {", "\uFEFF[&a x, ", "[&a x,\r\n", "[&a x, # c\n"].zip ["]", "}", "]", "}", "]", "]", "]"]).flatMap
+    (fun (f, c) => [" ", "\t"].map fun b => f ++ "? *a" ++ b ++ ":b" ++ c) ++
+  ["[&a x, ? *a\n:b]", "{&a x: y, ? *a\n:b}", "\uFEFF[&a x, ? *a\n:b]", "[&a x,\r\n? *a\n:b]", "[&a x, # c\n? *a\n:b]"]
+#guard lost.length == 19 && lost.all fun i => (Tests.TraceEnum.traces i).isEmpty && lostBehind [i] == [i]
+
 def rowSize : Bool := (flowSweep.length, propSweep.length) == (579194, 488169)
 def rowFlow : Bool := flowRow flowSweep == [[30668, 0, 3745, 0, 0, 0, 0], [998, 0, 415, 0, 0, 0, 0],
   [2752, 0, 706, 0, 19, 0, 684], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]]
-def rowRefuter : Bool := (flowRow [refuter]).getD 2 [] == [1, 0, 1, 0, 1, 0, 0]
+def rowRefuter : Bool := (flowRow [refuter]).getD 2 [] == [1, 0, 1, 0, 1, 0, 0] && (lostBehind flowSweep).length == 19 &&
+  (lostBehind flowSweep).all lost.contains
 def rowExplicit : Bool := explicitRow flowSweep == (684, 0)
 def rowProp : Bool := propRow propSweep == [254, 0, 0, 0, 66, 0, 0, 33, 27, 6, 66] && propRow flowSweep == List.replicate 11 0
 def rowFront : Bool := frontRow (flowSweep ++ propSweep) == (853247, 0, 1067363)

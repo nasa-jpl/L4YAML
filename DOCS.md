@@ -69713,3 +69713,94 @@ Both restored: hash `1106c5ce294d4b95` on both sides, identical, the rebuild on 
 **Gates.**  On the base at item 926 (`abdd73c8`, Lean v4.37.1): a full build of the base, exit 0, 2983 jobs, 118 lines beginning `warning`.  After: `lake build` exit 0, 2986 jobs (the new module), 118 lines beginning `warning`.  No pin moved: no guard file is touched and no library declaration is added.  `Tests/AdversarialInstantiation/Runner.lean` imports the new module in `ContentLeftPrice`'s place (it imports `ContentLeftPrice`), which `check-build-closure` asked for.  `declaredGaps`: untouched; 925 stays declared.  `check-theorem-keyword` (27 sites), `check-import-closure` (307 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..927, 15 gaps declared), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22201 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests`, `check-build-closure` (1172 tracked files), `dead-census -- --check` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  No library declaration is touched or added, so there is no axiom census to take.  25 / 19 / 6 unmoved.
 
 **NEXT — item 929: the `full` producer, built.**  `PropExcess` as a negated conjunct of the right-of-level arm of `ContentOwed`, `stayProp_of_full`, the arm of `contentOwed_of_frames0`, `P918.Classes`'s `full` restated.  Stop at 100 net library lines or 3 declarations beyond `contentOwed_of_frames0`, and report.  Item 930 is reserved for the scanner lane.  Item 931: the `alias` producer, after item 928 merges; its first step is a skeleton that BUILDS the `pendingContent` closability acceptance, and rows for the exact text of `noClose_of_aliasOnProp`; it uses a NEW lemma `contentPark_of_unclosable` beside `contentPark_of_dangling`, which stays as it is.
+
+### Item 930 (2026-12-24)
+
+**What `Leaf .here .alias` needs beyond `cursor_alias_block_of_prefix`, PRICED: six named OPEN `Prop`s, `AliasFlowStep`, `AliasFlowRead`, `AliasFlowExplicit`, `AliasPropAllowed`, `AliasPropFront` and `AliasPropRead`, and the leaf derived from them (`leaf_here_alias_of`).  Nothing paid: none of the six is proved, the leaf stays open, no `expectedLeaves`, `OwedStepSplit` or `leafPayers` pin moved, and no payer reads the leaf.  One finding: behind a flow `?`, `AliasFlowExplicit` is not provable from the cursor in front under the current `FlowEntry`.**  No library edit, no statement changed: `Tests/Guards/Proofs/OwedAliasRest.lean` (136 lines), `Tests/AdversarialInstantiation/AliasRest.lean` (174 lines), a `P930` block of 10 lines in `Tests/AdversarialInstantiation.lean`, one import line in `Tests/Guards.lean`, one root in `lakefile.lean`; 321 test-tree lines against the stop of 400.  Capstone 7.7 (`parse_iff_grammar`), the open `Owed` here-leaf for alias.
+
+**The mandate.**  Not the previous item's NEXT (item 927's names items 928, 929 and 931, another lane's, and says "Item 930 is reserved for the scanner lane"); the coordinator's words: "price (rows + skeleton, no library line, report then wait) what `Leaf .here .alias` still needs beyond `cursor_alias_block_of_prefix`: the flow case and the property-in-front case, and whether a payer would then read it."  Item 921's `cursor_alias_block_of_prefix` keeps two conditions, `flowLevel = 0` and no pending property.  After the stop report, the ruling: one tests-only PR with the six open; the alias lines are not to be spent now; the `FlowEntry` restatement is not priced and `OwedStatement` is not edited.
+
+**Predictions**, written before any instrument ran.  P1 no alias step inside flow behind a property or a finished node.  P2 `AliasFlowStep` false at 0 steps.  P3 `AliasFlowRead` loses the twin at 0 steps.  P4 behind a flow `?` without membership, at least 2 steps lose the twin, all at non-members; at members 0.  P5 `AliasPropAllowed` false at 0 of at least 20 steps.  P6 `AliasPropFront` false at 0 states.  P7 `AliasPropRead` loses the twin at 0 steps, a `:` behind every alias, the alias both right of the top level and not.  P8 the flow case 300 lines, the property case 260.  P9 skeleton 110 lines, rows 170, under 400.  P10 no `leafPayers` entry reads the leaf.
+
+**The statements**, all `def … : Prop`, OPEN.  `AliasStep i s p s'` is one accepted scanner step that dispatches `*` (`ScanPrefix i s`, `scanNextToken s = .ok (some s')`, the preprocess result `(p, '*')`, the dispatch from `adOf p` giving `s'`); `lastIs s f` reads the last real token of `s`.
+
+```lean
+def FlowFacts (i : String) (s s' : ScannerState) : Prop :=
+  lastIs s (·.isNodeProperty) = false ∧ s'.flowLevel ≠ 0 ∧ s'.flowStack = s.flowStack ∧
+  levelsOf s' = levelsOf s ∧ flowStart s' = flowStart s ∧ lastIs s' isAlias = true ∧
+  flowExplicitOpen i s' = flowExplicitOpen i s ∧ (∀ w, explicitOpen i s' w = explicitOpen i s w) ∧
+  SCNsAliasNode (skipSep (surf i s)) (surf i s') ∧ (lastIs s entryOpen = true → keyOk s' = true)
+def AliasFlowStep : Prop := ∀ i s p s', AliasStep i s p s' → s.flowLevel ≠ 0 → FlowFacts i s s'
+def AliasFlowRead : Prop := ∀ i s s', ScanPrefix i s → scanNextToken s = .ok (some s') → s.flowLevel ≠ 0 → Cursor i s →
+  (skipSep (surf i s)).chars.head? = some '*' → FlowFacts i s s' → lastIs s (· == .key) = false → Cursor i s'
+def AliasFlowExplicit : Prop := ∀ i s p s', (∃ ev, TraceOf i ev) → AliasStep i s p s' → Owed i s → s.flowLevel ≠ 0 →
+  lastIs s (· == .key) = true → Cursor i s'
+def PropFacts (i : String) (s s' : ScannerState) : Prop :=
+  s'.flowLevel = 0 ∧ (propsOf s').isEmpty = true ∧ parkOf s' = .finished ∧
+  SCNsAliasNode (skipSep (surf i s)) (surf i s') ∧ (∀ w, explicitOpen i s' w = explicitOpen i s w) ∧
+  levelsOf s' = cutLevels (skipSep (surf i s)).col (levelsOf s) ∧ keyOk s' = true ∧
+  s'.simpleKey.pos.col = (skipSep (surf i s)).col
+def PropFront (i : String) (s : ScannerState) : Prop :=
+  topWidth s < (surf i s).col ∧ (parkOf s = .streamStart ∨ parkOf s = .documentStart → levelsOf s = [])
+def AliasPropAllowed : Prop := ∀ i s p s', AliasStep i s p s' → s.flowLevel = 0 → (propsOf s).isEmpty = false →
+  p.simpleKeyAllowed = true
+def AliasPropFront : Prop := ∀ i s, ScanPrefix i s → s.flowLevel = 0 → (propsOf s).isEmpty = false → PropFront i s
+def AliasPropRead : Prop := ∀ i s s', ScanPrefix i s → scanNextToken s = .ok (some s') → s.flowLevel = 0 →
+  (propsOf s).isEmpty = false → Cursor i s → (skipSep (surf i s)).chars.head? = some '*' → PropFront i s →
+  PropFacts i s s' → Cursor i s'
+```
+
+Rule 8: `i` is the input; `s`, `p` and `s'` are the scanner state in front, preprocessed and behind; `lastIs`, `levelsOf`, `flowStart`, `propsOf`, `parkOf`, `topWidth` and `keyOk` are projections of the state; `surf`, `skipSep …` and the column `w` are surface positions.  No index over the scan's history.
+
+**The skeleton.**  `leaf_here_alias_of (hFS : AliasFlowStep) (hFR : AliasFlowRead) (hFX : AliasFlowExplicit) (hPA : AliasPropAllowed) (hPF : AliasPropFront) (hPR : AliasPropRead) : Leaf .here .alias`, by cases on `flowLevel`, the pending properties and the last real token, with `cursor_alias_block_of_prefix` for the part item 921 covers.  Two proved helpers: `star_at` (the surface cursor stands on `*`), and `prop_facts`, which proves all of `PropFacts` from `alias_step`, `surf_preprocess`, `alias_key_saved` and `alias_levels` once a key is allowed.  No `sorry`, no stub, no axiom.  `#print axioms`: `star_at` and the six `def`s, `propext`, `Classical.choice`, `Quot.sound`; `prop_facts` and `leaf_here_alias_of`, the same and the `native_decide` sites they inherit from the lemmas they call, none new; no `sorryAx`.
+
+**The rows** (`P930`, in the compiled suite), by each statement's own text, over two directed sweeps of real scanner steps: 579,194 inputs with the alias inside `[ ]` and `{ }`, 488,169 with a property in front of it outside flow, members or not.  `Cursor` and `Owed` are read by the executable twin `P868B.cursorB` / `P868B.owedB`, `SCNsAliasNode` by the enumerator's `sAliasNode`, membership by `traces`: neither the twin nor the enumerator is proved equal to the relation it stands for, so every row below is a reading of the twin, not of the `Prop`.  `∀ w` is checked up to the input's length.
+
+| statement | steps at which its hypotheses hold | failures | off its premises |
+|---|---|---|---|
+| `AliasFlowStep` | 34,418 alias steps inside flow: 30,668 behind an opener or a `,`, 998 behind a `:`, 2,752 behind a `?`, 0 behind a property, 0 behind a finished node | 0 | not tested: outside flow it is false by `flowLevel` alone |
+| `AliasFlowRead` | 4,160 with the twin in front (3,745 and 415) | 0 | behind a flow `?`: the twin holds in front and is lost behind at 19 steps, all at non-members |
+| `AliasFlowExplicit` | 684, at members with `Owed`'s twin in front | 0 | the same 19, without membership |
+| `AliasPropAllowed` | 254 alias steps outside flow behind a property | 0 | not tested |
+| `AliasPropFront` | 853,247 states | 0 | false at 1,067,363 states with no property in front |
+| `AliasPropRead` | 66 with the twin in front: the alias right of the top level 33, at it 27, left of it 6; a `:` behind the alias at all 66 | 0 | none available: its facts hold at every real step |
+
+No statement is vacuous on the sweeps, and `AliasPropRead`'s population is thin: 66 steps.  Inside flow the property case is empty, since the scanner refuses the alias there (0 of 34,418).
+
+**Finding: the flow `?` branch of `FlowEntry`.**  `AliasFlowExplicit` is not provable from the cursor in front under the current `FlowEntry`: the branch behind `?` reads the value behind `:` with an optional separation, and behind the alias it requires one.  The 19 losing steps are tracked: `P930.lost` lists the 19 inputs and a `#guard` says each is a non-member with the twin held in front of the alias and lost behind it; `P930.rowRefuter` says the sweep has exactly these.  The first is `[&a x, ? *a :b]`; the others vary the opener (`{`, a block key in front, a block sequence in front, a byte-order mark, a line break or a comment behind the `,`) and the break behind the alias (a space, a tab, a line break).  So the statement keeps `Owed` and membership as premises, and nothing here says how they would be spent.  The restatement of `FlowEntry` is NOT priced and `OwedStatement` is not edited; it reopens as its own item only when a second leaf needs the same `?`-branch fix or a payer reads the alias leaf.
+
+**The price**, extrapolated from analog sizes; no proof was tried.
+
+| statement | lines | reuses | new |
+|---|---|---|---|
+| `AliasFlowStep` | 90 to 130 | `toks_preprocess_flow`, `alias_token`, `levels_content_of_prefix`, `flowStart_append`, `flowExplicitOpen_step`, `explicit_append`, `dispatchContent_preserves_flowLevel`, `dispatchContent_preserves_flowStack`, `dispatchContent_aliasNode_prod`, `surf_preprocess` | no property in front (the dispatcher's refusal); a key saved inside flow (`keySaved_alias` takes `flowLevel = 0`) |
+| `AliasFlowRead` | 150 to 220 | `not_start`, `node_start`, `colon_start`, `close_start`, `alias_of_node`, `alias_det`, `tails_congr`, the assembly of `cursor_flowEntry` | the inversion of `TFlowSeqEntry` / `TFlowMapEntry` at a `*` |
+| `AliasFlowExplicit` | not priced | | the finding above |
+| `AliasPropAllowed` | 60 to 90 | `armed_of_prefix`, `preprocess_some_ssl_comments_anyCol`, `preprocess_simpleKeyAllowed_mono` | the same-line refusal |
+| `AliasPropFront` | 110 to 170 | none: `levels_at_doc` and `doc_levels` stop at a property | the column behind a property |
+| `AliasPropRead` | 180 to 260 | `done_skip`, `done_stop`, `tails_key`, `cut_keep`, `cut_top`, `tails_skip`, `levelTail_nil`, `alias_of_node`, `alias_of_key`, `alias_det`, `colonVal_clash`, `entries_key`, `comments_stop`, `rest_land`, `node_land`, `val_land` | three of the head's six alternatives (the property's content, its collection, the park's production behind a property): `park_land` and `indented_land` take premises that fail there |
+
+Flow 240 to 350 for two of its three statements; property 350 to 520.  Measured: every row count; each reused lemma's premises, read in its file; the analog sizes (`cursor_flowEntry` 91 lines, `flowInner_comma` 59, `flowEntry_here` 45, `cursor_alias` 122, `alias_allowed` 60, `levels_at_doc` 50).  Extrapolated: every line range.
+
+**Would a payer read it?  No.**  Read off the built environment: no `leafPayers` entry reads `Leaf`; none of the 57 reaches `Owed` or `Cursor`.  `Leaf` is read only inside `OwedStepSplit`, and `owedStepFree_of_open`, `OwedSeed`, `OwedStop` and `HereStop` have no user.  The would-be readers are the site lemmas that take `Owed i s` as a hypothesis (`DoubleQuotedWalk.site_2`, `site_3`, `site_5`, `site_6`, `site_23`, `FirstRead`, `QuoteReading`).  Still missing before any of them reads this leaf: a proof of `OwedSeed`, the other 23 open leaves (14 `here`, 9 `start`), a lemma giving `Owed` along `ScanPrefix` at a member, and each site's own open premises.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| P1 | no flow step behind a property or a finished node | HELD: 0 and 0 |
+| P2 | `AliasFlowStep` false at 0 | HELD: 0 of 34,418 |
+| P3 | `AliasFlowRead` loses 0 | HELD: 0 of 4,160 |
+| P4 | behind a flow `?`: at least 2 lost, all non-members; members 0 | HELD, on the second sweep: 19 lost, none a member; 684 and 0.  The first sweep had no closed input of the shape (106 steps, 0 lost), so each front's closer was added before any other reading: a sweep without the closer cannot show the class |
+| P5 | `AliasPropAllowed` 0 of at least 20 | HELD: 0 of 254 |
+| P6 | `AliasPropFront` 0 | HELD: 0 of 853,247 |
+| P7 | `AliasPropRead` 0 lost, a `:` behind each, both sides of the level | HELD: 0 of 66; 66; 33 / 27 / 6 |
+| P8 | flow 300, property 260 | REFUTED low on the property case: 350 to 520.  Four of the lemmas counted as reusable take the no-property premise, so three alternatives of the head are new.  Flow 300 is inside 240 to 350, with the `?` class left out |
+| P9 | skeleton 110, rows 170, under 400 | HELD on the total (321); the skeleton is 136, the rows 174 with the tracked list |
+| P10 | no payer reads the leaf | HELD: none of 57 |
+
+**What is not shown.**  None of the six statements is proved.  That the twin agrees with `Cursor` or `Owed`, or the enumerator with `SCNsAliasNode` or `TraceOf`.  The two `Read` statements are tested only through the twin and only at real scan steps, not at hand-built states.  The sweeps hold no block scalar, no document marker inside the body, and aliases only to `a`.  `AliasPropRead` rests on 66 steps.  Any line of the price.  The cost of the `FlowEntry` restatement.
+
+**Gates.**  Built from scratch (`.lake/build` removed) on v4.37.1 on the base `e6aedb49` (item 925), merged, not rebased.  `lake build` exit 0, @JOBS@ jobs, @WARN@ lines beginning `warning`.  No pin moved: `expectedLeaves` reads `leaves=72 paid=48 refuted=0 open=24`, as before.  Row counts re-read on the merged tree: none moved.  The compiled adversarial suite @ADV@.  `declaredGaps`: 928 and 929 declared (another lane's, not landed).  `check-theorem-keyword` (@TK@ sites), `check-import-closure` (@IC@ library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..930, @GAPS@ gaps declared), `check-serialization-proofs` (@SP@ profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (@HYG@), `run-all-tests`, `check-build-closure` (@BC@ tracked files), `dead-census -- --check` pass; `suiterunner` @SUITE@; `eventscore` @EV@.
+
+**NEXT — the lane stays on `QuoteReadingAt`; the alias lines are not spent now.**  Item 932 (`BlockBare`), then `BlockProp`, then `FlowWalk`, as item 925's NEXT orders them.  The six statements here stay open and wait for a payer: the alias leaf reopens when a `leafPayers` entry reads `Leaf .here .alias`, and the `FlowEntry` restatement when a second leaf needs the same `?`-branch fix or a payer reads the alias leaf.
