@@ -27,11 +27,11 @@ def Right (sc p : ScannerState) (c : Char) : Prop :=
   p.currentIndent < (p.col : Int) ∧ ¬ StayBody sc p c ∧ ¬ PropDup sc p c ∧
     ¬ (PropOpen p ∧ sc.allowDirectives = false) ∧ ¬ PropExcess sc p c
 
-/-- The ten classes of step the side has left: each field says its class is at no step.  Two are
-false at accepted inputs (`noRealPrev`, `alias`; the guards below), so `Classes` holds of no such
-input.  `full` is not since item 929: `Right` excludes `PropExcess`, and no step of the populations has
-`PropFull sc` at an anchor or tag without it (`P929`, a search); its alias is `alias`'s.  The other
-seven are at no step of the populations, accepted or refused. -/
+/-- The ten classes of step the side has left: each field says its class is at no step.  One is false
+at accepted inputs (`alias`; the guards below), so `Classes` holds of no such input.  `noRealPrev` was
+false until item 928 (`PropAbove`) and `full` until item 929: `Right` excludes `PropExcess`, and no step
+of the populations has `PropFull sc` at an anchor or tag without it (`P929`, a search); its alias is
+`alias`'s.  The other seven are at no step of the populations, accepted or refused. -/
 structure Classes (input : String) : Prop where
   stayProp : ∀ sc s' p c, At input sc s' p c → Right sc p c → StayProp sc → False
   underRun : ∀ sc s' p c, At input sc s' p c → Right sc p c →
@@ -46,7 +46,7 @@ structure Classes (input : String) : Prop where
   directives : ∀ sc s' p c, At input sc s' p c → (p.col : Int) ≤ p.currentIndent →
     sc.allowDirectives = true → False
   noRealPrev : ∀ sc s' p c, At input sc s' p c → (p.col : Int) ≤ p.currentIndent →
-    ¬ RealPrev p → ¬ CrossedProp p → False
+    ¬ RealPrev p → ¬ PropAbove p → False
   noLevel : ∀ sc s' p c, At input sc s' p c → (p.col : Int) ≤ p.currentIndent →
     (p.indents.any fun e => e.column == (p.col : Int)) = false → False
 
@@ -80,24 +80,24 @@ def prefixes : List String :=
    "--- &x !t\n", "a: b\n&x !t\n  ", "a: b\n&x\n  ", "a: &x\n\n  ", "a: &x # c\n  ", "a: &x\n\t"]
 def pop (n : Nat) : List String := (P893.upTo P914.al n).flatMap fun r => prefixes.map (· ++ r)
 
-/-- Accepted and parsed; the side stops left of the level, behind a run that crossed a line. -/
+/-- Accepted and parsed: a key left of the level behind a run that crossed a line, where the side stopped until item 928. -/
 def crossed : List String :=
   ["a: &x\n  !t\nb: c", "? &x\n  !t\nb: c",
    "a:\n  b: &x\n    !t\n  c: d", "a: &x\n  !t\n&y b: c", "a: &x\n  !t\n*x : c", "a: &x\n  !t\n\"b\": c"]
 
 #guard crossed.all fun r => P869.cls r == 0 &&
-  (P914.rows r).map (·.2.2) == ["left: no-real-prev"]
+  (P914.rows r).isEmpty
 -- One line, a single property, a flow key, a run crossing at the level: clear.
 #guard ["a: &x !t\nb: c", "a: !t\nb: c", "a: &x\n  !t\n[b]: c", "a: &x\n!t b: c"].all fun r =>
   P869.cls r == 0 && (P914.rows r).isEmpty
 
 #guard (pop 3).length == 19998
 #guard (P914.hist (pop 3)).map (fun e => (e.1, e.2.1)) ==
-  [(("left: no-real-prev", 2), 114), (("left: no-real-prev", 0), 4)]
+  []
 -- Item 929: the 1022 and 135 refused `run-full` stops of the two populations clear (`PropExcess`).
--- Items 912 and 914's populations hold no stop.
+-- Items 912, 914 and 917's populations hold no stop.
 #guard (P914.hist (P917.pop 3)).map (fun e => (e.1, e.2.1)) ==
-  [(("left: no-real-prev", 2), 65)]
+  []
 #guard (P914.hist (P914.pop2 3 ++ P914.pop 3)).isEmpty
 
 /-- Accepted and parsed; the side stops right of the level at the key of the mapping that owns the
@@ -134,6 +134,6 @@ def pop2 : List String :=
 #guard (pop2.filter (P869.cls · == 0)).length == 3307
 #guard (P914.hist pop2).map (fun e => (e.1, e.2.1)) ==
   -- item 929: the 77 accepted and 2480 refused `run-full` stops clear (`PropExcess`)
-  [(("left: no-real-prev", 2), 882), (("left: no-real-prev", 0), 315), (("right: alias-behind-run", 0), 99)]
+  [(("right: alias-behind-run", 0), 99)]
 
 end Tests.AdversarialInstantiation.P918

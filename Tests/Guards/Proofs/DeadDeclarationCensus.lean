@@ -581,8 +581,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- population +17 (thm), unreached +17, D-test-only +17; the roster does not move.
 -- Item 924: `bodyLineCrossPos?`, `bodyLineCrossPosIx?` (def +2) and the three body-crossing lemmas of `StreamAccum`
 -- (thm +3): population +5; unreached +1 (thm +1), D-test-only +1 — which declaration was not read off the roster.
+-- Item 928: `prevProp_of_lineCrossLoop`, `prevProp_of_runLineCross`, `bodyLineCrossPos?_push_body_crossed` and
+-- `runLineCrossDanglingPos?_push_body_crossed` (StreamBridge), called by the fold's two producers: population +4
+-- (thm +4), unreached +4, A-campaign +4.  `CrossedProp` is renamed `PropAbove`: def +0.
+-- Item 929: `PropExcess` (def +1) and `stayProp_of_full` (thm +1), called by the fold: population +2, unreached +2, A-campaign +2.
 def expectedDeadCensus : String :=
-  "population=16901 thm=12458 def=2991 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8493 thm=6296 A-campaign=2716 A-orphan=137 C-api=1244 D-test-only=1488 B-roster=3045 thm=2779 cluster-roots=1448"
+  "population=16907 thm=12463 def=2992 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8499 thm=6301 A-campaign=2722 A-orphan=137 C-api=1244 D-test-only=1488 B-roster=3045 thm=2779 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
