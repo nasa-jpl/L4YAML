@@ -11,10 +11,12 @@ public import L4YAML.Proofs.Parser.TokenGrammar
 public import L4YAML.Proofs.Parser.StreamShapeScan
 public import Tests.AdversarialInstantiation.KeySlot
 public import Tests.AdversarialInstantiation.KeySlotStep
+public import Tests.AdversarialInstantiation.AliasRest
 public import Tests.Guards.Proofs.TagDirectiveRepair
 public import Tests.Guards.Proofs.PositionalStepFacts
 public import Tests.Guards.Proofs.OwedStatement
 public import Tests.Guards.Proofs.OwedHere
+public import Tests.Guards.Proofs.OwedHereBlock
 public import Tests.Guards.Proofs.OwedFlowOpen
 public import Tests.Guards.Proofs.PrologReading
 public import L4YAML.Proofs.Scanner.IndentReplay
@@ -57562,6 +57564,115 @@ def tA : Tally := tally named
 def tS : Tally := tally (P913.sweep P923.starts P923.words 3)
 def tT : Tally := tally (P913.sweep ["", "- ", "k: ", "[", "{", "&a "] ["\"", "'", "a", "\n", "\n ", " ", ": ", ", ", "&a ", "- ", "]"] 3)
 end P925
+/-! ## P932: the helper statements behind `BlockBare`, each by its text; rows only, nothing proved
+
+`BlockBare`'s own text is item 925's rows (`P925`, the goals' class 0).  These are the statements its proof is cut into
+(`Tests/Guards/Proofs/BlockBareWalk.lean`), read at every state of the scan outside flow with no property in front, member or
+not, with or without the twin: none has a `Cursor` or membership premise.  `a` is the cursor (`surf i s`), `q` where its
+separations end.  Both sides: where the hypotheses hold, and off them.  THE READINGS are the grammar mirror's searches
+(`Tests.TraceEnum`, `P868B.node`), NOT proved equal to the relations; `opens` searches the indentations up to the column + 3. -/
+namespace P932
+open L4YAML L4YAML.Scanner Tests.TraceEnum
+open L4YAML.Tests.Guards.OwedStatement (propsOf topWidth surf parkOf explicitKey Park)
+open L4YAML.Proofs.Serialization.TraceOf (skipSep)
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (levelsOf)
+abbrev Pos := L4YAML.Surface.SurfPos
+/-- `Opens n q`: a flow node from `q` at indentation `n` or deeper, or as a key -/
+def opens (n : Nat) (q : Pos) : Bool := (List.range (max n q.col + 4)).any fun k => P916.ctxs.any fun c =>
+  (decide (n ≤ k) || c == .blockKey || c == .flowKey) && !(tFlowNode k c q).isEmpty
+/-- hypotheses hold: readings, readings that are not the empty one, refuters -/
+abbrev Cell := Nat × Nat × Nat
+def Cell.add (t : Cell) (nothing ok : Bool) : Cell := (t.1 + 1, t.2.1 + (!nothing).toNat, t.2.2 + (!(nothing || ok)).toNat)
+structure Tally where
+  /-- states outside flow with no property in front; those whose separations end at a quote -/
+  states : Nat × Nat := (0, 0)
+  /-- `park_cols`: its two antecedents (states, refuters), then the same two at the other states of the scan -/
+  cols : List (Nat × Nat) := List.replicate 4 (0, 0)
+  /-- `key_opens`, `node_opens`, `indented_opens`, `val_opens`, `land_opens`, `park_opens`, `Opens.mono` -/
+  help : List Cell := List.replicate 7 (0, 0, 0)
+  /-- `node_opens` without `n ≤ a.col`, `park_opens` at `floor s + 1` -/
+  off : List Cell := List.replicate 2 (0, 0, 0)
+deriving Repr, BEq
+def step (t : Tally) (i : String) : Tally := Id.run do
+  let mut t := t
+  for s in P868.states i do
+    let a := surf i s; let q := skipSep a; let w := topWidth s; let pk := parkOf s
+    let bare := s.flowLevel == 0 && (propsOf s).isEmpty
+    let ex := explicitKey i s w
+    let hv := !(pk == Park.value && !ex) || decide (w + 1 ≤ a.col)
+    let ind := pk == Park.blockEntry || pk == Park.key || (pk == Park.value && ex)
+    let hi := !ind || a.col == w + 1
+    let j := if bare then 0 else 2
+    if pk == Park.value && !ex then t := { t with cols := t.cols.modify j fun c => (c.1 + 1, c.2 + (!hv).toNat) }
+    if ind then t := { t with cols := t.cols.modify (j + 1) fun c => (c.1 + 1, c.2 + (!hi).toNat) }
+    let quote := q.chars.head? == some '"' || q.chars.head? == some '\''
+    if bare then t := { t with states := (t.states.1 + 1, t.states.2 + quote.toNat) }
+    if bare && quote then
+      let fl := P925.floor s
+      let none (b : Pos) (e : List L4YAML.Proofs.Serialization.SerializationWellFormed.Event) : Bool :=
+        e.isEmpty && (sSLComments a).contains b
+      let mut h := t.help; let mut o := t.off
+      if !(tImplicitKey q).isEmpty then
+        h := h.modify 0 (Cell.add · false ((List.range (q.col + 3)).all (opens · q)))
+      for c in [YamlContext.blockIn, .blockOut] do
+        for n in List.range (a.col + 3) do
+          for (b, e) in tBlockNode n c a do
+            if n ≤ a.col then h := h.modify 1 (Cell.add · (none b e) (opens n q))
+            else o := o.modify 0 (Cell.add · (none b e) (opens n q))
+        if a.col ≥ 1 then
+          for (b, e) in tBlockIndented (a.col - 1) c a do h := h.modify 2 (Cell.add · (none b e) (opens a.col q))
+      for v in List.range a.col do
+        for (b, e) in P868B.val v a do h := h.modify 3 (Cell.add · (none b e) (opens (v + 1) q))
+      if (List.range (q.col + 3)).any (fun n => !(tFlowNode n .flowOut q).isEmpty) || !(tImplicitKey q).isEmpty then
+        h := h.modify 4 (Cell.add · false (opens 0 q))
+      let doc := pk == Park.streamStart || pk == Park.documentStart || pk == Park.documentEnd || pk == Park.directive
+      if hv && hi && (!doc || (levelsOf s).isEmpty) then
+        for (b, e) in P868B.node i s a do
+          let nothing := e.isEmpty && skipSep b == q
+          h := h.modify 5 (Cell.add · nothing (opens fl q))
+          o := o.modify 1 (Cell.add · nothing (opens (fl + 1) q))
+      for n in List.range (q.col + 3) do
+        if opens (n + 1) q then h := h.modify 6 (Cell.add · false (opens n q))
+      t := { t with help := h, off := o }
+  return t
+def tally (l : List String) : Tally := l.foldl step {}
+def tF : Tally := tally P913.fuel
+def tA : Tally := tally P925.named
+def tS : Tally := tally (P913.sweep P923.starts P923.words 3)
+def tT : Tally := tally (P913.sweep ["", "- ", "k: ", "[", "{", "&a "] ["\"", "'", "a", "\n", "\n ", " ", ": ", ", ", "&a ", "- ", "]"] 3)
+/-- `CP ch r`, the text itself decided -/
+def cp (ch : Char) (r : List Char) : Bool :=
+  @decide (L4YAML.Tests.Guards.OwedHere.CP ch r) (by
+    unfold L4YAML.Tests.Guards.OwedHere.CP L4YAML.Proofs.Serialization.TraceOf.FlowP L4YAML.Proofs.Serialization.TraceOf.PropP
+    exact inferInstance)
+/-- `Land a · ·`'s readings by its text: the flow node at an indentation up to the column + 3 and its comments; `KeyAt` -/
+def landNode (q : Pos) : List (Pos × List L4YAML.Proofs.Serialization.SerializationWellFormed.Event) :=
+  (List.range (q.col + 3)).flatMap fun n => bindT (tFlowNode n .flowOut q) (lift sSLComments)
+def landKey (q : Pos) : List (Pos × List L4YAML.Proofs.Serialization.SerializationWellFormed.Event) :=
+  bindT (tImplicitKey q) (tseq (lift (glit ':')) (tseq (P868B.val q.col) (tCompactMapTail q.col)))
+structure Tally2 where
+  /-- `land_opens` on `Land`'s own antecedent: readings of its node side, of its key side, refuters -/
+  land : Nat × Nat × Nat := (0, 0, 0)
+  /-- `q_cp`: quotes, refuters; the other first characters where `CP` holds, where it does not -/
+  qcp : Nat × Nat × Nat × Nat := (0, 0, 0, 0)
+deriving Repr, BEq
+def step2 (t : Tally2) (i : String) : Tally2 := Id.run do
+  let mut t := t
+  for s in P868.states i do
+    let q := skipSep (surf i s)
+    if s.flowLevel == 0 && (propsOf s).isEmpty then
+      match q.chars with
+      | ch :: r =>
+        if ch == '"' || ch == '\'' then
+          let n := (landNode q).length; let k := (landKey q).length
+          t := { land := (t.land.1 + n, t.land.2.1 + k, t.land.2.2 + (if opens 0 q then 0 else n + k)),
+                 qcp := (t.qcp.1 + 1, t.qcp.2.1 + (!cp ch r).toNat, t.qcp.2.2) }
+        else t := { t with qcp := (t.qcp.1, t.qcp.2.1, t.qcp.2.2.1 + (cp ch r).toNat, t.qcp.2.2.2 + (!cp ch r).toNat) }
+      | [] => pure ()
+  return t
+def tally2 (l : List String) : Tally2 := l.foldl step2 {}
+def sweepT : List String := P913.sweep ["", "- ", "k: ", "[", "{", "&a "] ["\"", "'", "a", "\n", "\n ", " ", ": ", ", ", "&a ", "- ", "]"] 3
+end P932
 namespace P815Test
 /-- Item 921's rows, apart from `testShapeAccepted`: one definition with both passes the compiler's heartbeats. -/
 def testKeySlotArms (state : IO.Ref TestCollector) : IO Unit := do
@@ -57581,6 +57692,14 @@ def testKeySlotArms (state : IO.Ref TestCollector) : IO Unit := do
   check state "P921 J `colonAt_value` by its text at the 1271061 `:` steps of the scans outside flow: its hypotheses hold at each and `ColonAtIndent` fails behind none" (P921.colonAt P915.small false == [74, 74, 0, 0, 0, 0, 0] && P921.colonAt P915.explicit false == [2325, 2325, 0, 0, 0, 0, 0] && P921.colonAt P915.grid false == [251926, 251926, 0, 0, 0, 0, 0] && P921.colonAt P915.aliased false == [98416, 98416, 0, 0, 0, 0, 0] && P921.colonAt P915.deep false == [7324, 7324, 0, 0, 0, 0, 0] && P921.colonAt P915.broken false == [237576, 237576, 0, 0, 0, 0, 0] && P921.colonAt (P915.cat P915.wordsA 6) false == [196728, 196728, 0, 0, 0, 0, 0] && P921.colonAt (P915.cat P915.wordsB 5) false == [226156, 226156, 0, 0, 0, 0, 0] && P921.colonAt (P915.cat P915.wordsC 4) false == [250536, 250536, 0, 0, 0, 0, 0])
   check state "P921 K the same from hand-built states: no refuter; without the slot, the floor or the key's place it is false (a level opened right of the saved key is among the last)" (P921.colonAt P915.small true == [915, 810, 0, 63, 0, 0, 14] && P921.colonAt P915.explicit true == [29160, 25010, 0, 2885, 0, 0, 645] && P921.colonAt P915.deep true == [90234, 77567, 0, 7637, 0, 0, 720] && P921.colonAt (P915.grid.take 4000) true == [163855, 135029, 0, 17072, 0, 0, 2331] && P921.colonAt P915.small false (fun p => P915.worse p) == [513, 261, 0, 44, 0, 48, 14] && P921.colonAt P915.explicit false (fun p => P915.worse p) == [15875, 7870, 0, 1410, 0, 1270, 645] && P921.colonAt P915.deep false (fun p => P915.worse p) == [50117, 21938, 0, 3747, 0, 4571, 720])
   check state "P921 L a key saved at the cursor with its two slots past the tokens' end: `ColonAtIndent` holds behind the `:` without the bounds, which the lemma does not take" (P921.colonAt P915.small false P921.loose == [74, 0, 0, 0, 0, 0, 0] && P921.colonAt P915.explicit false P921.loose == [2275, 0, 0, 0, 0, 0, 0] && P921.colonAt P915.deep false P921.loose == [6954, 0, 0, 0, 0, 0, 0])
+/-- Item 930's rows: the six open statements of `OwedAliasRest`, each by its text, at the alias steps of two directed sweeps. -/
+def testAliasRest (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P930 S the sweeps: 579194 inputs with the alias inside `[ ]` and `{ }`, 488169 with a property in front of it outside flow" P930.rowSize
+  check state "P930 F `AliasFlowStep` and `AliasFlowRead`: 34418 alias steps inside flow (30668 behind an opener or a `,`, 998 behind a `:`, 2752 behind a `?`, none behind a property or a finished node), no fact of `FlowFacts` false at any; the twin in front at 3745, 415 and 706, lost behind none of the first two and behind 19 of the third, none of them at a member" P930.rowFlow
+  check state "P930 R off `AliasFlowRead`'s premise: behind a flow `?` in `[&a x, ? *a :b]`, no member, the twin holds in front of the alias and is lost behind it; the sweep's 19 such inputs are the guarded list `P930.lost`" P930.rowRefuter
+  check state "P930 X `AliasFlowExplicit`: 684 alias steps behind a flow `?` of a member with `Owed`'s twin in front, the twin lost behind none" P930.rowExplicit
+  check state "P930 P `AliasPropAllowed` and `AliasPropRead`: 254 alias steps outside flow behind a property (none inside flow), a key allowed, `PropFront` and `PropFacts` at each; the twin in front at 66 (the alias right of the top level at 33, at it at 27, left of it at 6; a `:` behind the alias at all 66), lost behind none" P930.rowProp
+  check state "P930 O `AliasPropFront`: 853247 states outside flow with a property in front, false at none; off its premise false at 1067363 states with none in front" P930.rowFront
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
   check state "P815 G2 11 boundary token arrays with every premise: accepted and paid" P815.g2
@@ -57745,6 +57864,11 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P925 A 16 quoted texts in 78 frames (item 913's 62 and 16: behind a property, over a break, flow in flow, behind a dedent): 747 landings behind `QuoteReadingAt`'s premises and 765 of the goals' where the twin holds (310, 160, 201 + 94), none without its reading; off them 278 of 469, and 176 of 298, 48 of 80, 58 of 73 lack it. 18 landings at non-members' states where the twin holds: the pinned reading at each, a marker inside a reading at each, so `NoMarkerInQuote` needs membership and the goals do not" (P925.tA == { at_ := [(516, 0), (231, 0)], off := [(320, 202), (149, 76)], goal := [(310, 0), (160, 0), (201, 0), (94, 0)], loose := [(298, 176), (80, 48), (55, 41), (18, 17)], cls := [213, 111, 131, 61], free := (18, 0, 18), low := (0, 16) })
   check state "P925 S item 923's sweep (6666 inputs): 60 landings behind the premises and 60 of the goals' where the twin holds, none without its reading; off them 809 of 869, and 828 of 889 lack it" (P925.tS == { at_ := [(60, 0), (0, 0)], off := [(869, 809), (0, 0)], goal := [(60, 0), (0, 0), (0, 0), (0, 0)], loose := [(735, 695), (0, 0), (154, 133), (0, 0)], cls := [60, 0, 0, 0], low := (0, 19) })
   check state "P925 T every concatenation of ≤ 3 of 11 words (both quotes, a break, `: `, `, `, `&a `, `- `, `]`) behind 6 starts: 152 landings behind the premises and 152 of the goals' where the twin holds, none without its reading; off them 2324 of 2494, and 2328 of 2498 lack it" (P925.tT == { at_ := [(76, 0), (76, 0)], off := [(1248, 1164), (1246, 1160)], goal := [(108, 0), (42, 0), (2, 0), (0, 0)], loose := [(1178, 1128), (436, 422), (808, 706), (76, 72)], cls := [54, 21, 1, 0], low := (0, 4) })
+  check state "P932 F the helper statements behind `BlockBare`, each by its text, item 913's fuel rows: 47 states outside flow with no property in front, 26 at a quote; `park_cols` at 6 and 2 states; `key_opens` 13, `node_opens` 88 readings (46 not the empty one), `indented_opens` 6, `val_opens` 13, `land_opens` 15, `park_opens` 29 (12), `Opens.mono` 51: no refuter. Off them: `park_opens` at `floor + 1` fails at 2" (P932.tF == { states := (47, 26), cols := [(6, 0), (2, 0), (2, 0), (0, 0)], help := [(13, 13, 0), (88, 46, 0), (6, 4, 0), (13, 10, 0), (15, 15, 0), (29, 12, 0), (51, 51, 0)], off := [(96, 24, 0), (29, 12, 2)] })
+  check state "P932 A item 925's 16 quoted texts in 78 frames: 3487 states, 608 at a quote; `park_cols` at 331 and 478 states, and its indicator half fails at 48 of 48 states in flow or behind a property; `node_opens` 3038 readings (1566), `park_opens` 586 (314): no refuter; `park_opens` at `floor + 1` fails at 68" (P932.tA == { states := (3487, 608), cols := [(331, 0), (478, 0), (222, 0), (48, 48)], help := [(114, 114, 0), (3038, 1566, 0), (502, 278, 0), (761, 345, 0), (532, 532, 0), (586, 314, 0), (1075, 1075, 0)], off := [(1868, 588, 0), (586, 314, 68)] })
+  check state "P932 S item 923's sweep: 18381 states, 795 at a quote; `park_cols` at 2222 and 3333 states; `park_opens` 545 readings (65): no refuter; at `floor + 1` it fails at 4" (P932.tS == { states := (18381, 795), cols := [(2222, 0), (3333, 0), (0, 0), (0, 0)], help := [(95, 95, 0), (2782, 342, 0), (728, 92, 0), (811, 96, 0), (105, 105, 0), (545, 65, 0), (487, 487, 0)], off := [(2202, 182, 0), (545, 65, 4)] })
+  check state "P932 T item 925's sweep: 15531 states, 1286 at a quote; `park_cols` at 2198 and 1937 states, its indicator half fails at 220 of 220 states off its hypotheses; `park_opens` 706 readings (114): no refuter; at `floor + 1` it fails at 6" (P932.tT == { states := (15531, 1286), cols := [(2198, 0), (1937, 0), (727, 0), (220, 220)], help := [(148, 148, 0), (2244, 472, 0), (492, 148, 0), (402, 116, 0), (160, 160, 0), (706, 114, 0), (706, 706, 0)], off := [(2784, 384, 0), (706, 114, 6)] })
+  check state "P932 L `land_opens` on `Land`'s own antecedent (node readings, key readings, refuters) and `q_cp` by its text (quotes, refuters; other first characters where `CP` holds, where it does not), on the four populations: no refuter; `Land`'s key side has no reading on item 923's sweep" ([P913.fuel, P925.named, P913.sweep P923.starts P923.words 3, P932.sweepT].map P932.tally2 == [{ land := (32, 5, 0), qcp := (26, 0, 4, 8) }, { land := (1187, 21, 0), qcp := (608, 0, 871, 1245) }, { land := (341, 0, 0), qcp := (795, 0, 5718, 8485) }, { land := (522, 6, 0), qcp := (1286, 0, 6321, 6454) }])
   -- item 915: `ColonAtIndent` at every scan state; the counts are (inputs, scanned, parsed, states, fails; first disjunct alone, second alone, both; implicit key: empty, flow, behind a property, alias, quoted, plain)
   check state "P915 S 34 named inputs, to the end and stopped at fuel 0, 1 and 2: 186, 34, 65 and 91 states, none fails" (P915.tally P915.small == [34, 30, 29, 186, 0, 3, 21, 7, 7, 15, 1, 0, 0, 5] && P915.tally P915.small (some 0) == [34, 0, 0, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] && P915.tally P915.small (some 1) == [34, 3, 3, 65, 0, 0, 0, 5, 5, 0, 0, 0, 0, 0] && P915.tally P915.small (some 2) == [34, 6, 6, 91, 0, 0, 4, 7, 7, 0, 0, 0, 0, 4])
   check state "P915 G 61 keys (flow, nested, over lines, `?`, behind a property on the line and the line before, alias, quoted) behind 24 fronts, 3 separations, 11 ends: 48312 inputs, 24650 scanned, 478269 states, none fails; 20333 `:` behind a flow key" (P915.tally P915.grid == [48312, 24650, 24615, 478269, 0, 7659, 73845, 939, 929, 20333, 6654, 66, 1386, 45416])
@@ -57770,6 +57894,7 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P919 F `KeySlot.BlockArm` by its text, at the 581850 block-indicator steps of the scans behind their preprocessing (`Ready` at each): `Kept` fails behind none" (P919.arm P915.small false == [46, 46, 0, 4, 5, 37] && P919.arm P915.explicit false == [1135, 1135, 0, 135, 300, 700] && P919.arm P915.grid false == [144893, 144893, 0, 20100, 22638, 102155] && P919.arm P915.aliased false == [41720, 41720, 0, 6898, 8404, 26418] && P919.arm P915.deep false == [4919, 4919, 0, 1066, 1117, 2736] && P919.arm P915.broken false == [138092, 138092, 0, 24220, 21952, 91920] && P919.arm (P915.cat P915.wordsA 6) false == [112758, 112758, 0, 0, 46397, 66361] && P919.arm (P915.cat P915.wordsB 5) false == [89383, 89383, 0, 0, 30631, 58752] && P919.arm (P915.cat P915.wordsC 4) false == [48904, 48904, 0, 13776, 14722, 20406])
   check state "P919 G the same from hand-built states, which the text does not speak of: 505943 steps, `Ready` at 360177, `Kept` fails behind none" (P919.arm P915.small true == [574, 431, 0, 42, 52, 337] && P919.arm P915.explicit true == [14040, 12135, 0, 1550, 3600, 6985] && P919.arm (P915.grid.take 4000) true == [115781, 79845, 0, 26680, 12954, 40211] && P919.arm (P915.aliased.take 4000) true == [165526, 115036, 0, 9179, 18766, 87091] && P919.arm P915.deep true == [61201, 46425, 0, 11938, 12782, 21705] && P919.arm (P915.broken.take 4000) true == [148821, 106305, 0, 28673, 21856, 55776])
   testKeySlotArms state
+  testAliasRest state
   check state "P877 G1 each of the four arms fires and leaves the replayed stack, depths 0 to 3" P877.g1
   check state "P877 G2 the arms off the scan: a close at level 0 and a mismatched close keep the replay" P877.g2
   check state "P877 G3 the bare step is false off the scan: a saved key whose second slot is the `[` loses the open at `:`; `FlowInv` refuses that state" P877.g3

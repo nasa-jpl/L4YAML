@@ -69795,3 +69795,187 @@ No row holds the hypotheses without the conclusion.  Neither does any token arra
 **Gates.**  Before: a full build of `abdd73c8` (Lean v4.37.1), exit 0, 2983 jobs, 118 lines beginning `warning`.  After, on the base at item 925 (`e6aedb49`): `lake build` exit 0, 2991 jobs, 118 lines beginning `warning`.  `check-theorem-keyword` (27 sites), `check-import-closure` (307 library modules), `check-build-closure` (1174 tracked files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..928, 14 gaps declared, none added), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22213 theorems, 0 sorries, 0 unvalidated axioms), `dead-census -- --check`, `run-all-tests` pass; `adversarialinstantiation` 65971 / 65971; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axiom census: the 4 added lemmas, the 2 restated producers, `PropAbove` and `ContentStayResidue` hold the standard three at most; `contentStay_of_frames0` holds them and `native_decide` call sites of the scalar and structure production lemmas, every one of them already in the untouched `contentPark_of_dangling` it applies.  No `sorry`.
 
 **NEXT — item 931: the right-of-level `alias` producer, once items 928 and 929 are both in.**  Item 927 set its first step: a skeleton that BUILDS the `pendingContent` closability acceptance, and rows for the exact text of `noClose_of_aliasOnProp`; a NEW lemma `contentPark_of_unclosable` beside `contentPark_of_dangling`, which stays as it is.  Item 929 (`PropExcess`, the `full` producer) is being built on its own branch.  Left of the level what is left of `P918.Classes` is `directives`, `noLevel` and the empty-by-search `noRealPrev`: none is priced.
+
+### Item 930 (2026-12-24)
+
+**What `Leaf .here .alias` needs beyond `cursor_alias_block_of_prefix`, PRICED: six named OPEN `Prop`s, `AliasFlowStep`, `AliasFlowRead`, `AliasFlowExplicit`, `AliasPropAllowed`, `AliasPropFront` and `AliasPropRead`, and the leaf derived from them (`leaf_here_alias_of`).  Nothing paid: none of the six is proved, the leaf stays open, no `expectedLeaves`, `OwedStepSplit` or `leafPayers` pin moved, and no payer reads the leaf.  One finding: behind a flow `?`, `AliasFlowExplicit` is not provable from the cursor in front under the current `FlowEntry`.**  No library edit, no statement changed: `Tests/Guards/Proofs/OwedAliasRest.lean` (136 lines), `Tests/AdversarialInstantiation/AliasRest.lean` (174 lines), a `P930` block of 10 lines in `Tests/AdversarialInstantiation.lean`, one import line in `Tests/Guards.lean`, one root in `lakefile.lean`; 321 test-tree lines against the stop of 400.  Capstone 7.7 (`parse_iff_grammar`), the open `Owed` here-leaf for alias.
+
+**The mandate.**  Not the previous item's NEXT (item 928's names item 931, another lane's; item 927's says "Item 930 is reserved for the scanner lane"); the coordinator's words: "price (rows + skeleton, no library line, report then wait) what `Leaf .here .alias` still needs beyond `cursor_alias_block_of_prefix`: the flow case and the property-in-front case, and whether a payer would then read it."  Item 921's `cursor_alias_block_of_prefix` keeps two conditions, `flowLevel = 0` and no pending property.  After the stop report, the ruling: one tests-only PR with the six open; the alias lines are not to be spent now; the `FlowEntry` restatement is not priced and `OwedStatement` is not edited.
+
+**Predictions**, written before any instrument ran.  P1 no alias step inside flow behind a property or a finished node.  P2 `AliasFlowStep` false at 0 steps.  P3 `AliasFlowRead` loses the twin at 0 steps.  P4 behind a flow `?` without membership, at least 2 steps lose the twin, all at non-members; at members 0.  P5 `AliasPropAllowed` false at 0 of at least 20 steps.  P6 `AliasPropFront` false at 0 states.  P7 `AliasPropRead` loses the twin at 0 steps, a `:` behind every alias, the alias both right of the top level and not.  P8 the flow case 300 lines, the property case 260.  P9 skeleton 110 lines, rows 170, under 400.  P10 no `leafPayers` entry reads the leaf.
+
+**The statements**, all `def … : Prop`, OPEN.  `AliasStep i s p s'` is one accepted scanner step that dispatches `*` (`ScanPrefix i s`, `scanNextToken s = .ok (some s')`, the preprocess result `(p, '*')`, the dispatch from `adOf p` giving `s'`); `lastIs s f` reads the last real token of `s`.
+
+```lean
+def FlowFacts (i : String) (s s' : ScannerState) : Prop :=
+  lastIs s (·.isNodeProperty) = false ∧ s'.flowLevel ≠ 0 ∧ s'.flowStack = s.flowStack ∧
+  levelsOf s' = levelsOf s ∧ flowStart s' = flowStart s ∧ lastIs s' isAlias = true ∧
+  flowExplicitOpen i s' = flowExplicitOpen i s ∧ (∀ w, explicitOpen i s' w = explicitOpen i s w) ∧
+  SCNsAliasNode (skipSep (surf i s)) (surf i s') ∧ (lastIs s entryOpen = true → keyOk s' = true)
+def AliasFlowStep : Prop := ∀ i s p s', AliasStep i s p s' → s.flowLevel ≠ 0 → FlowFacts i s s'
+def AliasFlowRead : Prop := ∀ i s s', ScanPrefix i s → scanNextToken s = .ok (some s') → s.flowLevel ≠ 0 → Cursor i s →
+  (skipSep (surf i s)).chars.head? = some '*' → FlowFacts i s s' → lastIs s (· == .key) = false → Cursor i s'
+def AliasFlowExplicit : Prop := ∀ i s p s', (∃ ev, TraceOf i ev) → AliasStep i s p s' → Owed i s → s.flowLevel ≠ 0 →
+  lastIs s (· == .key) = true → Cursor i s'
+def PropFacts (i : String) (s s' : ScannerState) : Prop :=
+  s'.flowLevel = 0 ∧ (propsOf s').isEmpty = true ∧ parkOf s' = .finished ∧
+  SCNsAliasNode (skipSep (surf i s)) (surf i s') ∧ (∀ w, explicitOpen i s' w = explicitOpen i s w) ∧
+  levelsOf s' = cutLevels (skipSep (surf i s)).col (levelsOf s) ∧ keyOk s' = true ∧
+  s'.simpleKey.pos.col = (skipSep (surf i s)).col
+def PropFront (i : String) (s : ScannerState) : Prop :=
+  topWidth s < (surf i s).col ∧ (parkOf s = .streamStart ∨ parkOf s = .documentStart → levelsOf s = [])
+def AliasPropAllowed : Prop := ∀ i s p s', AliasStep i s p s' → s.flowLevel = 0 → (propsOf s).isEmpty = false →
+  p.simpleKeyAllowed = true
+def AliasPropFront : Prop := ∀ i s, ScanPrefix i s → s.flowLevel = 0 → (propsOf s).isEmpty = false → PropFront i s
+def AliasPropRead : Prop := ∀ i s s', ScanPrefix i s → scanNextToken s = .ok (some s') → s.flowLevel = 0 →
+  (propsOf s).isEmpty = false → Cursor i s → (skipSep (surf i s)).chars.head? = some '*' → PropFront i s →
+  PropFacts i s s' → Cursor i s'
+```
+
+Rule 8: `i` is the input; `s`, `p` and `s'` are the scanner state in front, preprocessed and behind; `lastIs`, `levelsOf`, `flowStart`, `propsOf`, `parkOf`, `topWidth` and `keyOk` are projections of the state; `surf`, `skipSep …` and the column `w` are surface positions.  No index over the scan's history.
+
+**The skeleton.**  `leaf_here_alias_of (hFS : AliasFlowStep) (hFR : AliasFlowRead) (hFX : AliasFlowExplicit) (hPA : AliasPropAllowed) (hPF : AliasPropFront) (hPR : AliasPropRead) : Leaf .here .alias`, by cases on `flowLevel`, the pending properties and the last real token, with `cursor_alias_block_of_prefix` for the part item 921 covers.  Two proved helpers: `star_at` (the surface cursor stands on `*`), and `prop_facts`, which proves all of `PropFacts` from `alias_step`, `surf_preprocess`, `alias_key_saved` and `alias_levels` once a key is allowed.  No `sorry`, no stub, no axiom.  `#print axioms`: `star_at` and the six `def`s, `propext`, `Classical.choice`, `Quot.sound`; `prop_facts` and `leaf_here_alias_of`, the same and the `native_decide` sites they inherit from the lemmas they call, none new; no `sorryAx`.
+
+**The rows** (`P930`, in the compiled suite), by each statement's own text, over two directed sweeps of real scanner steps: 579,194 inputs with the alias inside `[ ]` and `{ }`, 488,169 with a property in front of it outside flow, members or not.  `Cursor` and `Owed` are read by the executable twin `P868B.cursorB` / `P868B.owedB`, `SCNsAliasNode` by the enumerator's `sAliasNode`, membership by `traces`: neither the twin nor the enumerator is proved equal to the relation it stands for, so every row below is a reading of the twin, not of the `Prop`.  `∀ w` is checked up to the input's length.
+
+| statement | steps at which its hypotheses hold | failures | off its premises |
+|---|---|---|---|
+| `AliasFlowStep` | 34,418 alias steps inside flow: 30,668 behind an opener or a `,`, 998 behind a `:`, 2,752 behind a `?`, 0 behind a property, 0 behind a finished node | 0 | not tested: outside flow it is false by `flowLevel` alone |
+| `AliasFlowRead` | 4,160 with the twin in front (3,745 and 415) | 0 | behind a flow `?`: the twin holds in front and is lost behind at 19 steps, all at non-members |
+| `AliasFlowExplicit` | 684, at members with `Owed`'s twin in front | 0 | the same 19, without membership |
+| `AliasPropAllowed` | 254 alias steps outside flow behind a property | 0 | not tested |
+| `AliasPropFront` | 853,247 states | 0 | false at 1,067,363 states with no property in front |
+| `AliasPropRead` | 66 with the twin in front: the alias right of the top level 33, at it 27, left of it 6; a `:` behind the alias at all 66 | 0 | none available: its facts hold at every real step |
+
+No statement is vacuous on the sweeps, and `AliasPropRead`'s population is thin: 66 steps.  Inside flow the property case is empty, since the scanner refuses the alias there (0 of 34,418).
+
+**Finding: the flow `?` branch of `FlowEntry`.**  `AliasFlowExplicit` is not provable from the cursor in front under the current `FlowEntry`: the branch behind `?` reads the value behind `:` with an optional separation, and behind the alias it requires one.  The 19 losing steps are tracked: `P930.lost` lists the 19 inputs and a `#guard` says each is a non-member with the twin held in front of the alias and lost behind it; `P930.rowRefuter` says the sweep has exactly these.  The first is `[&a x, ? *a :b]`; the others vary the opener (`{`, a block key in front, a block sequence in front, a byte-order mark, a line break or a comment behind the `,`) and the break behind the alias (a space, a tab, a line break).  So the statement keeps `Owed` and membership as premises, and nothing here says how they would be spent.  The restatement of `FlowEntry` is NOT priced and `OwedStatement` is not edited; it reopens as its own item only when a second leaf needs the same `?`-branch fix or a payer reads the alias leaf.
+
+**The price**, extrapolated from analog sizes; no proof was tried.
+
+| statement | lines | reuses | new |
+|---|---|---|---|
+| `AliasFlowStep` | 90 to 130 | `toks_preprocess_flow`, `alias_token`, `levels_content_of_prefix`, `flowStart_append`, `flowExplicitOpen_step`, `explicit_append`, `dispatchContent_preserves_flowLevel`, `dispatchContent_preserves_flowStack`, `dispatchContent_aliasNode_prod`, `surf_preprocess` | no property in front (the dispatcher's refusal); a key saved inside flow (`keySaved_alias` takes `flowLevel = 0`) |
+| `AliasFlowRead` | 150 to 220 | `not_start`, `node_start`, `colon_start`, `close_start`, `alias_of_node`, `alias_det`, `tails_congr`, the assembly of `cursor_flowEntry` | the inversion of `TFlowSeqEntry` / `TFlowMapEntry` at a `*` |
+| `AliasFlowExplicit` | not priced | | the finding above |
+| `AliasPropAllowed` | 60 to 90 | `armed_of_prefix`, `preprocess_some_ssl_comments_anyCol`, `preprocess_simpleKeyAllowed_mono` | the same-line refusal |
+| `AliasPropFront` | 110 to 170 | none: `levels_at_doc` and `doc_levels` stop at a property | the column behind a property |
+| `AliasPropRead` | 180 to 260 | `done_skip`, `done_stop`, `tails_key`, `cut_keep`, `cut_top`, `tails_skip`, `levelTail_nil`, `alias_of_node`, `alias_of_key`, `alias_det`, `colonVal_clash`, `entries_key`, `comments_stop`, `rest_land`, `node_land`, `val_land` | three of the head's six alternatives (the property's content, its collection, the park's production behind a property): `park_land` and `indented_land` take premises that fail there |
+
+Flow 240 to 350 for two of its three statements; property 350 to 520.  Measured: every row count; each reused lemma's premises, read in its file; the analog sizes (`cursor_flowEntry` 91 lines, `flowInner_comma` 59, `flowEntry_here` 45, `cursor_alias` 122, `alias_allowed` 60, `levels_at_doc` 50).  Extrapolated: every line range.
+
+**Would a payer read it?  No.**  Read off the built environment: no `leafPayers` entry reads `Leaf`; none of the 57 reaches `Owed` or `Cursor`.  `Leaf` is read only inside `OwedStepSplit`, and `owedStepFree_of_open`, `OwedSeed`, `OwedStop` and `HereStop` have no user.  The would-be readers are the site lemmas that take `Owed i s` as a hypothesis (`DoubleQuotedWalk.site_2`, `site_3`, `site_5`, `site_6`, `site_23`, `FirstRead`, `QuoteReading`).  Still missing before any of them reads this leaf: a proof of `OwedSeed`, the other 23 open leaves (14 `here`, 9 `start`), a lemma giving `Owed` along `ScanPrefix` at a member, and each site's own open premises.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| P1 | no flow step behind a property or a finished node | HELD: 0 and 0 |
+| P2 | `AliasFlowStep` false at 0 | HELD: 0 of 34,418 |
+| P3 | `AliasFlowRead` loses 0 | HELD: 0 of 4,160 |
+| P4 | behind a flow `?`: at least 2 lost, all non-members; members 0 | HELD, on the second sweep: 19 lost, none a member; 684 and 0.  The first sweep had no closed input of the shape (106 steps, 0 lost), so each front's closer was added before any other reading: a sweep without the closer cannot show the class |
+| P5 | `AliasPropAllowed` 0 of at least 20 | HELD: 0 of 254 |
+| P6 | `AliasPropFront` 0 | HELD: 0 of 853,247 |
+| P7 | `AliasPropRead` 0 lost, a `:` behind each, both sides of the level | HELD: 0 of 66; 66; 33 / 27 / 6 |
+| P8 | flow 300, property 260 | REFUTED low on the property case: 350 to 520.  Four of the lemmas counted as reusable take the no-property premise, so three alternatives of the head are new.  Flow 300 is inside 240 to 350, with the `?` class left out |
+| P9 | skeleton 110, rows 170, under 400 | HELD on the total (321); the skeleton is 136, the rows 174 with the tracked list |
+| P10 | no payer reads the leaf | HELD: none of 57 |
+
+**What is not shown.**  None of the six statements is proved.  That the twin agrees with `Cursor` or `Owed`, or the enumerator with `SCNsAliasNode` or `TraceOf`.  The two `Read` statements are tested only through the twin and only at real scan steps, not at hand-built states.  The sweeps hold no block scalar, no document marker inside the body, and aliases only to `a`.  `AliasPropRead` rests on 66 steps.  Any line of the price.  The cost of the `FlowEntry` restatement.
+
+**Gates.**  Built from scratch (`.lake/build` removed) on v4.37.1 on the base `5c64f7d1` (items 925 and 928), merged, not rebased.  `lake build` exit 0, 3004 jobs (2991 at item 928: the two new modules and their two objects, and by the log's object list nine guard-proof modules the rows' executable now links), 118 lines beginning `warning`.  Moves by cause.  Item 928's: the dead census by 4 names and the pins its own entry lists.  This item's: no pin (`census-dashboard -- --diff` against the base: 0 directed, 0 population); `expectedLeaves` reads `leaves=72 paid=48 refuted=0 open=24`, as before.  The `P930` row counts, re-read on the merged tree, items 925 and 928 in: none moved.  The compiled adversarial suite 65977 / 65977 (65971 at item 928, and the six `P930` rows).  `declaredGaps`: 929 declared (another lane's, not landed).  `check-theorem-keyword` (27 sites), `check-import-closure` (307 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..930, 15 gaps declared), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22213 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests`, `check-build-closure` (1176 tracked files), `dead-census -- --check` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.
+
+**NEXT — the lane stays on `QuoteReadingAt`; the alias lines are not spent now.**  Item 932 (`BlockBare`), then `BlockProp`, then `FlowWalk`, as item 925's NEXT orders them.  The six statements here stay open and wait for a payer: the alias leaf reopens when a `leafPayers` entry reads `Leaf .here .alias`, and the `FlowEntry` restatement when a second leaf needs the same `?`-branch fix or a payer reads the alias leaf.
+
+
+### Item 932 (2026-12-24)
+
+**`BlockBare` PROVED; `QuoteReadingAt` still behind the open `BlockProp` and `FlowWalk`; nothing paid.**  `blockBare : BlockBare` (`Tests/Guards/Proofs/BlockBareWalk.lean`), by the text item 925 left on the tree, unchanged: 140 net proof lines measured against 130 re-priced after the rows, item 925's 190 (150 to 230) and the stop of 250; library 0, test tree 140.  `BlockProp` and `FlowWalk` stay open named `Prop`s, `QuoteReadingAt` is still derived behind them by `quoteReadingAt_of_walks`, no site and no leaf is closed, and no `expectedLeaves`, `OwedStepSplit` or `leafPayers` pin moved.  No library edit, no existing statement changed: one new test module (192 lines with its header), a `P932` block and five `check` lines in `Tests/AdversarialInstantiation.lean` (115 lines), one import line in `Tests/Guards.lean`.  Capstone 7.7 (`parse_iff_grammar`), the `scans` leaves.
+
+**The mandate.**  Item 925's NEXT, quoted: "the block walk, `BlockBare`, as the first proof item, not started: restate the seven lemmas of `OwedHereBlock.lean` under `Land` with the indentation kept (`floor s ≤ k`, or a key), assemble them from `Cursor` at a state outside flow with no property, and spend `Opens.reads`.  Its rate is to be MEASURED against 190 (150 to 230), restatement (140) and assembly (50) apart, before `BlockProp` (150) or `FlowWalk` (250) is started."  And the coordinating ruling, quoted: "`BlockBare` may start now as its own item from e6aedb49 — take the next free number above 931 (932), rows first on the exact `Walk` text, stop at 250 net lines (estimate 190) and report; no leaf pin without asking."  Item 928 landed first and is merged here; items 929 to 931 are other branches', and their numbers are declared gaps here.
+
+**Predictions**, written before any row or proof line.  P1 `BlockBare` by its text, where the twin holds: 12 / 310 / 60 / 108 landings (F, A, S, T), none without the reading.  P2 `park_cols`: no refuter, each antecedent at 20 states or more.  P3 the grammar helpers: no refuter, 10 readings or more each, 5 or more informative.  P4 `park_opens`: no refuter, 100 informative readings or more on A.  P5 140 net proof lines (110 to 180), library 0.  P6 axioms: the standard three only.  P7 no statement changed; 0 to 3 pins moved, cause "one module added".  P8 no membership premise, no index over the scan's history.
+
+**The statements** (namespace `L4YAML.Tests.Guards.QuoteReadingAt`; all `lemma`).  `Q ch _ := ch = '"' ∨ ch = '\''`.
+
+- `q_cp : Q ch r → CP ch r`.
+- `Opens.mono : Opens n q → m ≤ n → Opens m q`.
+- `key_opens : TImplicitKey x u e → Hd Q x → Opens n x`.
+- `node_opens : n ≤ a.col → TBlockNode n c a b e → Hd Q (skipSep a) → (SSLComments a b ∧ e = []) ∨ Opens n (skipSep a)`.
+- `indented_opens : a.col = n + 1 → TBlockIndented n c a b e → Hd Q (skipSep a) → (SSLComments a b ∧ e = []) ∨ Opens (n + 1) (skipSep a)`.
+- `val_opens : w + 1 ≤ a.col → Val w a b e → Hd Q (skipSep a) → (SSLComments a b ∧ e = []) ∨ Opens (w + 1) (skipSep a)`.
+- `land_opens : Land a b e → Hd Q (skipSep a) → Opens 0 (skipSep a)`.
+- `park_opens`: `park_land`'s premises (`(propsOf s).isEmpty = true`, `Node i s a b e`, the two column premises and the document parks' `levelsOf s = []`) with `Hd Q (skipSep a)` give `(skipSep b = skipSep a ∧ e = []) ∨ Opens (floor s) (skipSep a)`.
+- `park_cols : ScanPrefix i s → s.flowLevel = 0 → propsOf s = [] →` the two column premises at `surf i s`: behind an implicit `:` the cursor is right of the top level's column, behind `-`, `?` and an explicit `:` it is one past it.
+- `blockBare : BlockBare`.
+
+Indices (Rule 8): `a`, `b`, `x`, `u`, `q` are surface positions; `e` the reading's events and `n`, `w` the production's own indentation, obligations; `i`, `s` the input and the scanner state; `topWidth s`, `parkOf s`, `levelsOf s`, `propsOf s`, `floor s`, `surf i s` projections of it.  No index over the scan's history, no `TraceOf` premise.
+
+**Where it lives, and why.**  The test tree, a non-module file beside the skeleton: `Opens`, `Reads`, `Walk` and the `OwedHere*` lemmas it spends are all in `Tests/Guards/Proofs`.  `Land` forgets the node's indentation and a `"` on several lines needs `floor s ≤ n`, so the block lemmas are restated to conclude `Opens`; `park_land` (at the document parks, where `floor s = 0`), `tails_land`, `rest_land`, `done_skip`, `colonVal_clash`, `entry_key`, `entries_key`, `doc_levels` and `colonAtIndent_of_prefix` serve unchanged.  `park_opens`'s premises are all discharged inside `blockBare`: the two column premises by `park_cols`, off `ScanPrefix`; the document parks' by `doc_levels`; the disjunct where the park's production reads nothing by `tails_land` (a tail reads the quote as its next key) and `rest_land` (the rest of the stream cannot).  No new open `Prop`, no premise on `BlockBare`.
+
+**The rows** (`P932`), each statement by its text, before it was proved.  THE TWIN (`P868B.owedB`) STANDS FOR `Cursor` AND IS NOT PROVED EQUAL TO `Owed` OR TO `Cursor`; every reading is the grammar mirror's search (`Tests.TraceEnum`, `P868B.node`), not proved equal to the relations; `opens` searches indentations up to the column + 3.  Populations as in item 925: F, item 913's fuel rows; A, 16 quoted texts in 78 frames; S, item 923's sweep; T, item 925's sweep.  Cells: hypotheses hold : informative side : refuters.
+
+| statement | F | A | S | T |
+|---|---|---|---|---|
+| `BlockBare`, twin holds (landings : no reading), `P925` | 12 : 0 | 310 : 0 | 60 : 0 | 108 : 0 |
+| `BlockBare`, twin fails (the other side) | 14 : 11 | 298 : 176 | 735 : 695 | 1178 : 1128 |
+| states outside flow with no property : at a quote | 47 : 26 | 3487 : 608 | 18381 : 795 | 15531 : 1286 |
+| `park_cols`, implicit `:` (states : refuters) | 6 : 0 | 331 : 0 | 2222 : 0 | 2198 : 0 |
+| `park_cols`, indicator | 2 : 0 | 478 : 0 | 3333 : 0 | 1937 : 0 |
+| `park_cols`, indicator, in flow or behind a property (off) | 0 | 48 : 48 | 0 | 220 : 220 |
+| `key_opens` | 13 : 13 : 0 | 114 : 114 : 0 | 95 : 95 : 0 | 148 : 148 : 0 |
+| `node_opens` | 88 : 46 : 0 | 3038 : 1566 : 0 | 2782 : 342 : 0 | 2244 : 472 : 0 |
+| `node_opens` without `n ≤ a.col` (off) | 96 : 24 : 0 | 1868 : 588 : 0 | 2202 : 182 : 0 | 2784 : 384 : 0 |
+| `indented_opens` | 6 : 4 : 0 | 502 : 278 : 0 | 728 : 92 : 0 | 492 : 148 : 0 |
+| `val_opens` | 13 : 10 : 0 | 761 : 345 : 0 | 811 : 96 : 0 | 402 : 116 : 0 |
+| `land_opens`, any flow-out node or key at the quote | 15 : 15 : 0 | 532 : 532 : 0 | 105 : 105 : 0 | 160 : 160 : 0 |
+| `land_opens` on `Land`'s own antecedent (node readings : key readings : refuters) | 32 : 5 : 0 | 1187 : 21 : 0 | 341 : 0 : 0 | 522 : 6 : 0 |
+| `park_opens` | 29 : 12 : 0 | 586 : 314 : 0 | 545 : 65 : 0 | 706 : 114 : 0 |
+| `park_opens` at `floor s + 1` (off) | 29 : 12 : 2 | 586 : 314 : 68 | 545 : 65 : 4 | 706 : 114 : 6 |
+| `Opens.mono` | 51 : 51 : 0 | 1075 : 1075 : 0 | 487 : 487 : 0 | 706 : 706 : 0 |
+| `q_cp` (quotes : refuters) | 26 : 0 | 608 : 0 | 795 : 0 | 1286 : 0 |
+| other first characters (`CP` holds : fails) | 4 : 8 | 871 : 1245 | 5718 : 8485 | 6321 : 6454 |
+
+Nothing is refuted on its hypotheses.  `floor s` is sharp: at `floor s + 1` `park_opens` fails in all four populations.  `n ≤ a.col` in `node_opens` is not shown sharp: no refuter without it.  `land_opens` was first rowed with a weaker antecedent (any flow-out node or implicit key at the quote, a stronger row than its text) and then, before it was proved, on `Land`'s own antecedent, the node with its comments and `KeyAt` with its `:`, value and tail: `Land`'s key side has NO reading on S and is populated on F, A and T.  `q_cp` was first left unrowed as a closed fact about two characters and then rowed by its text, `CP` itself decided, with both sides of `CP` populated at the other first characters.
+
+**What the thin fuel population means for `park_cols`.**  On F its two antecedents hold at 6 and 2 states, under the 20 P2 asked for: the fuel rows are 23 short inputs and few of them park behind an indicator outside flow.  So F alone decides nothing about `park_cols`; the rows that carry it are A, S and T (331 and 478, 2,222 and 3,333, 2,198 and 1,937 states, no refuter), and the off row shows the indicator half is false at every one of the 268 states in flow or behind a property, so `flowLevel = 0` and `propsOf s = []` are spent.  The statement is now proved, off `ScanPrefix` and not off the twin; the refuted prediction is about the population, and a helper whose hypotheses name a park should be rowed on the sweeps, not on the fuel rows.
+
+**The measure.**  Net lines, statement and proof, without docstrings and blank lines.
+
+| declaration | lines | axioms |
+|---|---|---|
+| `Q` (def) | 1 | none |
+| `q_cp` | 2 | the standard three |
+| `Opens.mono` | 3 | the standard three |
+| `key_opens` | 7 | the standard three |
+| `node_opens` | 12 | the standard three |
+| `indented_opens` | 16 | the standard three |
+| `val_opens` | 5 | the standard three |
+| `land_opens` | 4 | the standard three |
+| `park_opens` | 28 | the standard three |
+| `park_cols` | 27 | the standard three and 20 `native_decide` sites of the library |
+| `blockBare` | 35 | the standard three and the same 20 |
+| **total** | **140** | |
+
+140 against 130 re-priced (100 to 170), 190 estimated (150 to 230) and the stop of 250: a rate of 0.74 of item 925's price.  Apart, as item 925 asked: the restatement (`Q` to `park_opens`) is 78 lines against 140, a rate of 0.56, because `park_land` serves unchanged at the document parks, so `bare_land`, `optAny_land` and `Land.of_skip` were not restated, and a quote excludes the plain-scalar and indicator cases in one line each; the assembly (`park_cols` and `blockBare`) is 62 against 50, a rate of 1.24, because the two column premises `cursor_alias` takes as hypotheses had to be proved off the scan here.
+
+The 20 inherited sites, existing call-site axioms of the library reached through the scanner's step facts (`surf_col_behind_value`, `surf_col_behind_indicator`, `offset_behind_indicator`, `colonAtIndent_of_prefix`), none added here: `ScalarProduction.consumeNewline_line_succ` (2), `ScalarProduction.isPlainSafe_not_newline` (2), `ScannerPlainContent.getLast_append_space` (1), `ScannerPlainContent.head_space` (1), `ScannerPlainContent.noColonSpaceProp_space` (1), `ScannerPlainContent.noFlowIndicatorsProp_space` (1), `ScannerPlainContent.noSpaceHashProp_space` (1), `ScannerPlainScalar.canStart_not_linebreak` (3), `ScannerPlainScalar.canStart_not_whitespace` (3), `ScannerProofs.isFlowIndicator_implies_isIndicator` (5).  No `sorryAx`, no custom axiom.
+
+**Predictions, scored.**
+
+| | said | result |
+|---|---|---|
+| P1 | 12 / 310 / 60 / 108, none without the reading | HELD |
+| P2 | `park_cols`: no refuter, 20 states or more at each antecedent | REFUTED on the count on F (6 and 2); no refuter anywhere.  The fuel rows do not exercise a statement about parks; see above |
+| P3 | grammar helpers: no refuter, 10 readings, 5 informative | HELD on A, S and T; on F `indented_opens` has 6 readings, 4 informative, under both numbers, for the same reason as P2 |
+| P4 | `park_opens`: no refuter, 100 informative on A | HELD: 314 |
+| P5 | 140 net lines (110 to 180), library 0 | HELD: 140 and 0 |
+| P6 | the standard three only | REFUTED for `park_cols` and `blockBare`: 20 inherited `native_decide` sites of the library.  A lemma that reads the scanner's cursor off `ScanPrefix` inherits the step facts' sites; only the grammar-side helpers are on the standard three |
+| P7 | no statement changed; 0 to 3 pins moved | HELD: no statement changed and no pin moved, in any guard file, on the merged tree.  The new module is a test module that only `Tests/Guards.lean` imports, so no library closure census sees it, and the dead census reads the library alone |
+| P8 | no membership premise, no history index | HELD |
+
+**What is not shown.**  `BlockProp` and `FlowWalk`, hence `QuoteReadingAt` and every leaf behind it.  That the Bool twin equals `Cursor` or `Owed`, or that the grammar mirror equals the relations; the rows rest on both.  Sharpness of `n ≤ a.col` in `node_opens` (no refuter without it on these populations).  `Land`'s node readings above indentation column + 3 (the row's search bound).  `Reads`' single-quoted half carries no indentation, so `floor s` is only shown to matter for `"`.
+
+**Gates.**  Built from scratch (`lake clean`, then `lake build`) on Lean v4.37.1, on the base at item 928 (`5c64f7d1`), merged: exit 0, 2994 jobs, 118 lines beginning `warning`, as on the base.  Before the merge, on `e6aedb49`: exit 0, 2991 jobs.  Pins, by cause, re-read on the merged tree: this item's, none; item 928's, those its own entry lists (the dead census at population 16905), none beyond them.  `census-dashboard -- --diff` against the base: 0 directed, 0 population.  Row counts, by cause: the five `P932` tallies and the four `P925` tallies are identical on `e6aedb49` and on the merged tree, so item 928's change to `StreamBridge.lean` moved none; `adversarialinstantiation` 65976 / 65976, item 928's 65971 and this item's five `check` lines.  `declaredGaps`: 929, 930 and 931 added (17 declared), each dropped by the PR that lands it.  `check-theorem-keyword` (27 sites), `check-import-closure` (307 library modules), `check-build-closure` (1175 tracked files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..932, 17 gaps declared), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22213 theorems, 0 sorries, 0 unvalidated axioms), `dead-census -- --check` (agrees, unmoved: population 16905) and `run-all-tests` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axiom census: the table above, off `#print axioms` of the eleven added declarations; no `sorry`.
+
+**NEXT — `BlockProp`, the block walk behind a property, as the next proof item**, not started, rows first by its exact text and by the text of every helper, on the sweeps and not only the fuel rows.  Item 925 priced it at 150 (120 to 200) with nothing measured.  Its basis is now the rate measured here: 0.74 overall, 0.56 where a lemma of `OwedHereBlock.lean` is restated with the indentation kept and 1.24 where a premise must be proved off the scan.  `BlockProp` has no `doc_levels` (it covers only the state with no property) and its parks' columns behind a property run are not on the tree, so it is the second kind: expect the upper half of the band, and re-price after the rows.  `key_opens`, `node_opens`, `indented_opens`, `val_opens`, `land_opens` and `Opens.mono` should serve it unchanged; that is read off their statements, not built.  `FlowWalk` (250) after it; `NoMarkerInQuote` and the four sites of leaves 14 and 20 stay a later item.
