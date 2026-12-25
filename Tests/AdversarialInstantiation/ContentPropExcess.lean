@@ -95,4 +95,42 @@ def dedent : List String :=
     ((rows r).filter fun x => x.2.2.1 && !x.1).length)) ==
   [(2, 0, 0, 0), (2, 0, 0, 0), (2, 0, 0, 0), (2, 0, 0, 0), (0, 2, 2, 0), (0, 1, 1, 0), (0, 1, 1, 0), (2, 0, 0, 0)]
 
+/-- `n` more key-reservation placeholders behind a state's tokens. -/
+def pad (q : ScannerState) : Nat → ScannerState
+  | 0 => q
+  | n + 1 => let q' := pad q n
+    { q' with tokens := q'.tokens.push { q'.tokens[q'.tokens.size - 1]! with val := .placeholder } }
+
+/-- At every step at the conjunct, with `n` more placeholders behind the run: (steps, the conjunct
+still holds, the dispatch succeeds, the state behind has the excess, it has a dangling node). -/
+def padded (rs : List String) (n : Nat) : Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut out := (0, 0, 0, 0, 0)
+  for r in rs do
+    let mut s := StreamBridge.scanSeed r
+    let mut fuel := (r.utf8ByteSize + 1) * 4
+    while fuel > 0 do
+      fuel := fuel - 1
+      match scanNextToken s with
+      | .ok (some t) =>
+        match scanNextToken_preprocess s with
+        | .ok (some (q, c)) =>
+          if s.flowLevel == 0 && t.flowLevel == 0 && P287.contentArmB s c && !P269.nodeLastB s &&
+              decide (q.currentIndent < (q.col : Int)) && excessB s q c then
+            let q' := pad q n
+            let (ok, ex, dn) := match scanNextToken_dispatchContent (adOf q') c with
+              | .ok t' => (1, if (crossedPropsExcessPos? t'.tokens).isSome then 1 else 0,
+                  if (danglingNodePos? t').isSome then 1 else 0)
+              | .error _ => (0, 0, 0)
+            out := (out.1 + 1, out.2.1 + (if excessB s q' c then 1 else 0), out.2.2.1 + ok,
+              out.2.2.2.1 + ex, out.2.2.2.2 + dn)
+        | _ => pure ()
+        s := t
+      | _ => fuel := 0
+  return out
+
+-- The scanner's check is not bounded in the placeholders it skips: 0 to 3 more behind the run, every step
+-- at the conjunct stays at it, dispatches, and has the excess and a dangling node behind.
+#guard [0, 1, 2, 3].all fun n => padded P918.pop2 n == (2744, 2744, 2744, 2744, 2744)
+#guard [0, 3].all fun n => padded P926.pop n == (13055, 13055, 13055, 13055, 13055)
+
 end Tests.AdversarialInstantiation.P929

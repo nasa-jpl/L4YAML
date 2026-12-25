@@ -69829,6 +69829,8 @@ No row holds the hypotheses without the conclusion.  Neither does any token arra
 
 Neither side is vacuous and the transport is not refuted.  Eight further rows (`P929.dedent`): a landing that dedents under the run's mapping is refused by the scanner before the step (5 rows, no row reaches the conjunct); a run of four, a run behind a comment and a run at a document's start are accepted, at the conjunct, with no counterexample.  The rows are a search: the transport `PropFull sc` → `PropExcess sc s_prep c` is NOT proved.
 
+**Placeholders behind the run** (`P929.pad`, `P929.padded`).  The conjunct reads the tokens through `prevRealIdx?`, which skips any number of placeholders; the question is whether the scanner's check it stands for is bounded, as the alias check (`lastRealTokenBefore?`, two at most) is.  It is not: with 0, 1, 2 and 3 more placeholders pushed behind the run, every one of the 2744 steps of `P918.pop2` at the conjunct (and of the 13055 of `P926.pop`, at 0 and 3) stays at the conjunct, dispatches, and leaves `crossedPropsExcessPos?` and `danglingNodePos?` non-`none`.  `stayProp_of_full` proves the same of every state: its hypotheses are the two `prevRealIdx?` readings and nothing about how many placeholders they skipped.
+
 **The library** (`L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean`, +45 −4).
 
 - `PropExcess sc s_prep c` (new `def`): directives off, `c` is `&` or `!`, the last two real tokens of `s_prep` are node properties, read through `prevRealIdx?` as `PropDup` and `PropOpen` are.
