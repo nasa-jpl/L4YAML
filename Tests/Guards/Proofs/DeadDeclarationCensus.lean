@@ -584,8 +584,9 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Item 928: `prevProp_of_lineCrossLoop`, `prevProp_of_runLineCross`, `bodyLineCrossPos?_push_body_crossed` and
 -- `runLineCrossDanglingPos?_push_body_crossed` (StreamBridge), called by the fold's two producers: population +4
 -- (thm +4), unreached +4, A-campaign +4.  `CrossedProp` is renamed `PropAbove`: def +0.
+-- Item 929: `PropExcess` (def +1) and `stayProp_of_full` (thm +1), called by the fold: population +2, unreached +2, A-campaign +2.
 def expectedDeadCensus : String :=
-  "population=16905 thm=12462 def=2991 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8497 thm=6300 A-campaign=2720 A-orphan=137 C-api=1244 D-test-only=1488 B-roster=3045 thm=2779 cluster-roots=1448"
+  "population=16907 thm=12463 def=2992 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8499 thm=6301 A-campaign=2722 A-orphan=137 C-api=1244 D-test-only=1488 B-roster=3045 thm=2779 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
