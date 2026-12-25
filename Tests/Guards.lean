@@ -299,6 +299,7 @@ import Tests.Guards.Proofs.OwedAliasRest
 import Tests.Guards.Proofs.QuoteReadingAt
 import Tests.Guards.Proofs.BlockBareWalk
 import Tests.Guards.Proofs.BlockPropWalk
+import Tests.Guards.Proofs.FlowWalkPrice
 import Tests.Guards.Proofs.DirectiveReplayAxioms
 import Tests.Guards.Proofs.ParseStops
 import Tests.Guards.Proofs.ContentOnDocStartLineUnraised

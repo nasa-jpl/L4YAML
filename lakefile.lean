@@ -237,7 +237,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.ContentLeftBuild,
     `Tests.AdversarialInstantiation.ContentPropExcess,
     `Tests.AdversarialInstantiation.ContentAliasPrice,
-    `Tests.AdversarialInstantiation.AliasRest]
+    `Tests.AdversarialInstantiation.AliasRest,
+    `Tests.AdversarialInstantiation.FlowWalkPrice]
 
 @[default_target]
 lean_exe adversarialinstantiation where
