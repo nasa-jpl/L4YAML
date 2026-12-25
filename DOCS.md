@@ -69785,13 +69785,13 @@ No row holds the hypotheses without the conclusion.  Neither does any token arra
 | P5 | HELD | the two producers and `contentStay_of_frames0`; no other declaration of the library |
 | P6 | HELD | every count as predicted |
 | P7 | REFUTED on the count | only the dead census moves, by 4 lemmas and not 3: the loop's own lemma was not counted |
-| P8 | HELD | PENDING |
+| P8 | HELD | `P922.tally` on its three populations and on `P926.pop` unchanged by `#guard`; `suiterunner` 869 / 0 / 151, `eventscore` 347 / 358; the scanner is not touched |
 | P9 | HELD | `directives` and `noLevel` have no proof; `alias` and `full` are false at accepted inputs |
 
 **What is not covered.**  `noRealPrev` empty by search only.  `alias` and `full` (items 929 and 931).  `directives`, `noLevel` and the five other right-of-level classes: no proof.  Tabs, CR, depth past 3, runs past three properties.  The two goals' flow rows say nothing of the fold, whose content step is at depth 0.
 
 **No payment.**  `sideContentNode` was paid by item 814 and stays paid, its source unchanged; nothing else is paid; `SideContentRest` stays open; `TraceSidesCensus` 25 / 19 / 6 unmoved.
 
-**Gates.**  PENDING
+**Gates.**  Before: a full build of `abdd73c8` (Lean v4.37.1), exit 0, 2983 jobs, 118 lines beginning `warning`.  After, on the base at item 925 (`e6aedb49`): `lake build` exit 0, 2991 jobs, 118 lines beginning `warning`.  `check-theorem-keyword` (27 sites), `check-import-closure` (307 library modules), `check-build-closure` (1174 tracked files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..928, 14 gaps declared, none added), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22213 theorems, 0 sorries, 0 unvalidated axioms), `dead-census -- --check`, `run-all-tests` pass; `adversarialinstantiation` 65971 / 65971; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axiom census: the 4 added lemmas, the 2 restated producers, `PropAbove` and `ContentStayResidue` hold the standard three at most; `contentStay_of_frames0` holds them and `native_decide` call sites of the scalar and structure production lemmas, every one of them already in the untouched `contentPark_of_dangling` it applies.  No `sorry`.
 
 **NEXT — item 931: the right-of-level `alias` producer, once items 928 and 929 are both in.**  Item 927 set its first step: a skeleton that BUILDS the `pendingContent` closability acceptance, and rows for the exact text of `noClose_of_aliasOnProp`; a NEW lemma `contentPark_of_unclosable` beside `contentPark_of_dangling`, which stays as it is.  Item 929 (`PropExcess`, the `full` producer) is being built on its own branch.  Left of the level what is left of `P918.Classes` is `directives`, `noLevel` and the empty-by-search `noRealPrev`: none is priced.
