@@ -69979,3 +69979,107 @@ The 20 inherited sites, existing call-site axioms of the library reached through
 **Gates.**  Built from scratch (`lake clean`, then `lake build`) on Lean v4.37.1, on the base at item 928 (`5c64f7d1`), merged: exit 0, 2994 jobs, 118 lines beginning `warning`, as on the base.  Before the merge, on `e6aedb49`: exit 0, 2991 jobs.  Pins, by cause, re-read on the merged tree: this item's, none; item 928's, those its own entry lists (the dead census at population 16905), none beyond them.  `census-dashboard -- --diff` against the base: 0 directed, 0 population.  Row counts, by cause: the five `P932` tallies and the four `P925` tallies are identical on `e6aedb49` and on the merged tree, so item 928's change to `StreamBridge.lean` moved none; `adversarialinstantiation` 65976 / 65976, item 928's 65971 and this item's five `check` lines.  `declaredGaps`: 929, 930 and 931 added (17 declared), each dropped by the PR that lands it.  `check-theorem-keyword` (27 sites), `check-import-closure` (307 library modules), `check-build-closure` (1175 tracked files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..932, 17 gaps declared), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22213 theorems, 0 sorries, 0 unvalidated axioms), `dead-census -- --check` (agrees, unmoved: population 16905) and `run-all-tests` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axiom census: the table above, off `#print axioms` of the eleven added declarations; no `sorry`.
 
 **NEXT — `BlockProp`, the block walk behind a property, as the next proof item**, not started, rows first by its exact text and by the text of every helper, on the sweeps and not only the fuel rows.  Item 925 priced it at 150 (120 to 200) with nothing measured.  Its basis is now the rate measured here: 0.74 overall, 0.56 where a lemma of `OwedHereBlock.lean` is restated with the indentation kept and 1.24 where a premise must be proved off the scan.  `BlockProp` has no `doc_levels` (it covers only the state with no property) and its parks' columns behind a property run are not on the tree, so it is the second kind: expect the upper half of the band, and re-price after the rows.  `key_opens`, `node_opens`, `indented_opens`, `val_opens`, `land_opens` and `Opens.mono` should serve it unchanged; that is read off their statements, not built.  `FlowWalk` (250) after it; `NoMarkerInQuote` and the four sites of leaves 14 and 20 stay a later item.
+
+### Item 933 (2026-12-25)
+
+**`BlockProp` PROVED; `QuoteReadingAt` still behind the open `FlowWalk`; nothing paid.**  `blockProp : BlockProp` (`Tests/Guards/Proofs/BlockPropWalk.lean`), by the text item 925 left on the tree, unchanged: 253 net proof lines measured against 185 re-priced after the rows, item 925's 150 (120 to 200) and the stop of 250, PASSED BY 3 and reported at that point; library 0, test tree 253.  `FlowWalk` stays an open named `Prop`, `QuoteReadingAt` is still derived behind it by `quoteReadingAt_of_walks`, no site and no leaf is closed, and no `expectedLeaves`, `OwedStepSplit` or `leafPayers` pin moved.  No library edit, no existing statement changed, no new open `Prop`, no premise on `BlockProp`: one new test module (320 lines with its header), a `P933` block and seven `check` lines in `Tests/AdversarialInstantiation.lean` (128 lines), one import line in `Tests/Guards.lean`, and two docstrings corrected where they live (`BlockBare` and `BlockProp` in `QuoteReadingAt.lean` said `OPEN:`).  Capstone 7.7 (`parse_iff_grammar`), the `scans` leaves.
+
+**The mandate.**  Item 932's NEXT, quoted: "`BlockProp`, the block walk behind a property, as the next proof item, not started, rows first by its exact text and by the text of every helper, on the sweeps and not only the fuel rows.  Item 925 priced it at 150 (120 to 200) with nothing measured.  Its basis is now the rate measured here: 0.74 overall, 0.56 where a lemma of `OwedHereBlock.lean` is restated with the indentation kept and 1.24 where a premise must be proved off the scan.  `BlockProp` has no `doc_levels` (it covers only the state with no property) and its parks' columns behind a property run are not on the tree, so it is the second kind: expect the upper half of the band, and re-price after the rows."  And the coordinating ruling, quoted: "GO on `BlockProp` from 8033148f: rows first on its exact text and every helper's exact text, skeleton, report-then-prove straight through if no refuter and the informative sides are non-empty; stop 250 net lines, library 0 expected (stop and report before any library line); no new open `Prop`; `FlowWalk` stays separate.  That item also corrects the stale `OPEN:` docstring on `BlockBare` in `QuoteReadingAt.lean` where it lives (and `BlockProp`'s when proved)."
+
+**Predictions**, written before any row or proof line.  Populations: F, A, S, T as in item 932, and R, a new sweep (a property behind each park, then at most 3 of 10 words; 8,888 inputs).  F and S hold no property, so every row behind a property is 0 there, knowingly.  P1 `BlockProp` by its text where the twin holds: 0 / 160 / 0 / 42 landings (F, A, S, T), none without the reading; 100 or more on R; off the twin on R 100 or more, the reading missing at half or more.  P2 the head's alternatives with a reading at a quote: the content 100 or more on A, `Node` 50 or more on A, the collection 10 or more on A, `PropKey` 10 or more on A and R, `Done` 1 or more, `ColonVal` 0.  P3 the grammar helpers: no refuter, 20 readings or more each on A and on R; the sequence side of `coll_opens` 0.  P4 `parkProp_opens`: no refuter, 50 informative readings or more on A, a failure at `floor s + 1`.  P5 the scanner side: `levels_docProp` no refuter, `docProp` at 100 states or more of A and 500 of R, behind a property at 20 (A) and 200 (R), levels open at 100 states or more off it; the park bridge no refuter at 20 (A) and 200 (R) states; no directive park behind a property.  P6 `blockNode_opens` needs no column premise: no refuter, a reading with `n > a.col`.  P7 195 net proof lines (160 to 240), library 0: grammar 75, scanner 65, assembly 55.  P8 axioms: the grammar helpers the standard three; `levels_docProp` and `blockProp` also inherit 1 to 20 library `native_decide` sites, none added.  P9 no statement changed, no new open `Prop`, no premise on `BlockProp`; 0 pins moved, the dead census by 0.  P10 no membership premise, no index over the scan's history.
+
+**What does not transfer from `BlockBare`, read off the statements before the rows.**  Behind a property the head is not `Node` alone but `Guard (next ≠ '*')` over six readings: `Done`, the node's content behind a separation, the collection the properties belong to, `Node`, `PropKey` behind a saved key, and `ColonVal` at the properties' column.  `park_cols`, `park_opens`, `park_last` and `doc_levels` all carry `propsOf s = []`.  The cursor stands behind the property and not behind the indicator, so `park_opens`'s second column premise (`a.col = topWidth s + 1`) is false there and the first is not on the tree; `node_opens` and `indented_opens` ask for a column only because `node_shape` does.  So the two are proved again without it, by the constructors of `TBlockNode` (`blockNode_opens`, `blockIndented_opens`); `node_opens`, `indented_opens`, `val_opens` and `park_opens` are not used and not changed.  `key_opens`, `land_opens`, `Opens.mono`, `q_cp`, `tails_land`, `rest_land`, `done_skip`, `colonVal_clash`, `entry_key`, `bare_land`, `optAny_land`, `body_cases`, `ind_clash` serve unchanged.  One scanner fact is new: at the stream's start and at a marker no level is open behind a property either (`levels_docProp`, by induction along `ScanPrefix`, on `levels_at_doc`'s cases).
+
+**The statements** (namespace `L4YAML.Tests.Guards.QuoteReadingAt`; all `lemma`).
+
+- `docProp (L : List YamlToken) : Bool`: the last token of `L` that is no property and no placeholder is the stream's start, `---` or `...`.
+- `sep_opens : SSeparate n .flowOut a a₁ → TFlowNode n .flowOut a₁ a₂ e → Opens n (skipSep a)`.
+- `quote_clash : Hd Q (skipSep a) → skipSep a = skipSep x → Hd P x → (∀ ch r, P ch r → NsP ch r ∧ ¬ Q ch r) → False`.
+- `coll_opens : SSLComments a a₁ → TBlockSeqEntries k a₁ b e ∨ TBlockMapEntries k' a₁ b e → Hd Q (skipSep a) → Opens n (skipSep a)`.
+- `propKey_opens : PropKey k a b e → Opens n (skipSep a)`.
+- `blockNode_opens : TBlockNode n c a b e → Hd Q (skipSep a) → (SSLComments a b ∧ e = []) ∨ Opens n (skipSep a)`.
+- `blockIndented_opens : TBlockIndented n c a b e → Hd Q (skipSep a) → (SSLComments a b ∧ e = []) ∨ Opens (n + 1) (skipSep a)`.
+- `tail_opens : Tails i s ls m b e₁ → Rest b fin e₂ → fin.chars = [] → Hd Q (skipSep m) → Opens n (skipSep m)`.
+- `parkProp_opens : (propsOf s).isEmpty = false → Node i s a b e → Hd Q (skipSep a) → (parkOf s = .streamStart ∨ parkOf s = .documentStart ∨ parkOf s = .documentEnd → levelsOf s = []) → parkOf s ≠ .directive → (skipSep b = skipSep a ∧ e = []) ∨ Opens (floor s) (skipSep a)`.
+- `docProp_snoc`: `docProp (L ++ [t])` is `docProp L` behind a property or a placeholder, and otherwise whether `t` is one of the three.
+- `levels_docProp : ScanPrefix i s → docProp (vals s) = true → levelsOf s = []`.
+- `directive_bare : parkOf s = .directive → (propsOf s).isEmpty = true`.
+- `docProp_of_park : (propsOf s).isEmpty = false → parkOf s = .streamStart ∨ parkOf s = .documentStart ∨ parkOf s = .documentEnd → docProp (vals s) = true`.
+- `blockProp : BlockProp`.
+
+Indices (Rule 8): `a`, `a₁`, `a₂`, `b`, `m`, `x`, `fin` are surface positions; `e`, `e₁`, `e₂` the reading's events and `n`, `k`, `k'` the production's own indentation, obligations; `i`, `s` the input and the scanner state; `vals s`, `parkOf s`, `propsOf s`, `levelsOf s`, `topWidth s`, `floor s`, `surf i s` projections of it; `L` and `t` in `docProp` a token list and a token, read at `vals s`, a projection.  No index over the scan's history, no `TraceOf` premise.  `levels_docProp` is proved by induction along `ScanPrefix`, as `levels_at_doc` is; its statement has the state alone.
+
+**The rows** (`P933`), each statement by its text.  THE TWIN (`P868B.owedB`) STANDS FOR `Cursor` AND IS NOT PROVED EQUAL TO `Owed` OR TO `Cursor`; every reading is the grammar mirror's search (`Tests.TraceEnum`, `P868B`), not proved equal to the relations; `opens` searches indentations up to the column + 3.  D is a directed population of 256 inputs (a quoted key on the line behind a property), added after the first reading because three sides were thin on A, T and R.  F and S are left out of the table where they are 0.  Cells: hypotheses hold : informative side : refuters.
+
+| statement | A | T | R | D |
+|---|---|---|---|---|
+| `BlockProp`, twin holds (landings : no reading), `P925` | 160 : 0 | 42 : 0 | 230 : 0 | 98 : 0 |
+| `BlockProp`, twin fails (the other side) | 80 : 48 | 436 : 422 | 2480 : 2335 | 158 : 72 |
+| states outside flow behind a property : at a quote | 288 : 240 | 2141 : 478 | 10071 : 2710 | 256 : 256 |
+| the head's alternatives with a reading: `Done`, content, collection, `Node`, `PropKey`, `ColonVal` | 80, 162, 3, 188, 3, 0 | 76, 40, 0, 112, 2, 0 | 1274, 224, 4, 1424, 10, 0 | 256, 24, 42, 256, 0, 0 |
+| `sep_opens` | 576 : 576 : 0 | 262 : 262 : 0 | 1746 : 1746 : 0 | 396 : 396 : 0 |
+| `coll_opens`, mapping side | 3 : 3 : 0 | 0 | 6 : 6 : 0 | 114 : 114 : 0 |
+| `coll_opens`, sequence side | 0 | 0 | 0 | 0 |
+| `propKey_opens` | 15 : 15 : 0 | 10 : 10 : 0 | 72 : 72 : 0 | 0 |
+| `blockNode_opens` | 2082 : 1026 : 0 | 1264 : 384 : 0 | 23352 : 2528 : 0 | 4626 : 594 : 0 |
+| `blockNode_opens` at `n > a.col`, where `node_opens` does not apply | 436 : 116 : 0 | 472 : 136 : 0 | 6688 : 568 : 0 | 1024 : 0 : 0 |
+| `blockIndented_opens` | 1796 : 740 : 0 | 1268 : 388 : 0 | 23200 : 2376 : 0 | 4270 : 238 : 0 |
+| `parkProp_opens` | 237 : 157 : 0 | 126 : 42 : 0 | 1776 : 246 : 0 | 328 : 72 : 0 |
+| `parkProp_opens` at `floor s + 1` (off) | 237 : 157 : 34 | 126 : 42 : 2 | 1776 : 246 : 14 | 328 : 72 : 7 |
+| `tail_opens` behind a property | 0 | 0 | 2 : 2 : 0 | 34 : 34 : 0 |
+| `tail_opens` with no property | 9 : 9 : 0 | 0 | 0 | 22 : 22 : 0 |
+| `levels_docProp` (states : behind a property : a level open) | 1518 : 176 : 0 | 10460 : 1676 : 0 | 13676 : 3677 : 0 | 320 : 48 : 0 |
+| off `docProp` (no level : a level open) | 1984 : 1604 | 6482 : 5184 | 2833 : 15167 | 144 : 914 |
+| `docProp_of_park` (states : refuters) | 176 : 0 | 1676 : 0 | 3677 : 0 | 48 : 0 |
+| `directive_bare` (directive parks : behind a property) | 16 : 0 | 0 | 0 | 0 |
+| `quote_clash` (positions with the cursor's end at a quote : at `&` `!` `|` `>` `-`) | 560 : 0 | 1124 : 0 | 7224 : 0 | 752 : 0 |
+| the same positions at such a character, no quote there | 32 | 478 | 2710 | 0 |
+
+On F, `levels_docProp` holds at 23 states with none behind a property and `tail_opens` with no property has 1 reading; on S, `levels_docProp` holds at 6,847 states, none with a level open, and a level is open at 8,594 states off it.  `docProp_snoc` is a computation on two lists and is not rowed apart: `levels_docProp`'s rows read `docProp` at every token list of the scans.
+
+Nothing is refuted on its hypotheses.  `floor s` is sharp for `parkProp_opens` in all four populations.  Three things the table says that a reader should not pass over.  (1) The sequence side of `coll_opens` has NO reading anywhere: a quote is no `-`, and that disjunct is proved as a clash; the conclusion is populated through the mapping side only.  (2) `quote_clash` concludes `False`, so its row can only show that its hypotheses never hold together (0 of 9,660 positions) while each holds apart (3,220 positions at such a character where no quote stands); it was NOT in the list reported after the rows and was rowed AFTER it was proved, against Rule 2's order.  (3) `directive_bare` is read at 16 states, all on A, and `tail_opens` behind a property at 36, all but 2 on D: these rest on the directed rows.
+
+**The measure.**  Net lines, statement and proof, without docstrings and blank lines.
+
+| declaration | lines | axioms |
+|---|---|---|
+| `docProp` (def) | 4 | `propext`, `Classical.choice` |
+| `sep_opens` | 4 | the standard three |
+| `quote_clash` | 4 | the standard three |
+| `coll_opens` | 13 | the standard three |
+| `propKey_opens` | 5 | the standard three |
+| `blockNode_opens` | 27 | the standard three |
+| `blockIndented_opens` | 16 | the standard three |
+| `tail_opens` | 12 | the standard three |
+| `parkProp_opens` | 40 | the standard three |
+| `docProp_snoc` | 8 | `propext`, `Classical.choice` |
+| `levels_docProp` | 60 | the standard three and 20 `native_decide` sites of the library |
+| `directive_bare` | 9 | the standard three |
+| `docProp_of_park` | 19 | the standard three |
+| `blockProp` | 32 | the standard three and the same 20 |
+| **total** | **253** | |
+
+253 against 185 re-priced (150 to 230), 150 estimated (120 to 200) and the stop of 250: a rate of 1.69 of item 925's price, 1.37 of the re-price.  By kind: the grammar helpers (`sep_opens` to `tail_opens`) 81 against 75; `parkProp_opens` 40 against 25, because the three document parks are read again here (`park_land` carries the no-property premise); the scanner side (`docProp` to `docProp_of_park`) 100 against 65, because `levels_at_doc` could not be reused and 60 lines repeat its induction with one case changed (a property behind the marker), and because the bridge from `parkOf` is 28 lines; the assembly 32 against 55.  What item 932 called the second kind (a premise proved off the scan) cost 100 of the 253.
+
+The 20 inherited sites are item 932's, reached here through `scanBundle_of_prefix`, `levels_content_of_prefix` and `levelsOf_marker`, none added: `ScalarProduction.consumeNewline_line_succ` (2), `ScalarProduction.isPlainSafe_not_newline` (2), `ScannerPlainContent.getLast_append_space` (1), `ScannerPlainContent.head_space` (1), `ScannerPlainContent.noColonSpaceProp_space` (1), `ScannerPlainContent.noFlowIndicatorsProp_space` (1), `ScannerPlainContent.noSpaceHashProp_space` (1), `ScannerPlainScalar.canStart_not_linebreak` (3), `ScannerPlainScalar.canStart_not_whitespace` (3), `ScannerProofs.isFlowIndicator_implies_isIndicator` (5).  No `sorryAx`, no custom axiom.
+
+**Predictions, scored.**
+
+| | said | result |
+|---|---|---|
+| P1 | 0 / 160 / 0 / 42, none without the reading; R 100 or more | HELD: R 230, and 2,335 of 2,480 lack it off the twin |
+| P2 | content 100, `Node` 50, collection 10, `PropKey` 10, `Done` 1, `ColonVal` 0 | REFUTED for the collection (3 on A): the frames put a quoted scalar behind a property, seldom a quoted KEY on the next line.  The rest HELD (162, 188, 13, 80, 0) |
+| P3 | no refuter; 20 readings each on A and on R; sequence side 0 | no refuter HELD, sequence side HELD; the count REFUTED for `coll_opens` (3 and 6), `propKey_opens` on A (15) and `tail_opens` (0 and 2).  A sweep of three words seldom builds a key behind a property; D was added for it (114, 34), and `propKey_opens` has no reading on D |
+| P4 | `parkProp_opens`: no refuter, 50 informative on A, fails at `floor s + 1` | HELD: 157, and 34 |
+| P5 | the scanner side, with its counts | HELD: 1,518 and 13,676 states, 176 and 3,677 behind a property, no directive park behind one |
+| P6 | no column premise | HELD: 436 readings on A with `n > a.col`, no refuter |
+| P7 | 195 net lines (160 to 240), library 0 | REFUTED on the count: 253, over the band and over the stop by 3.  The scanner side was priced at 65 and cost 100; see the measure |
+| P8 | scanner-side lemmas inherit 1 to 20 sites | HELD: 20, the same as item 932's |
+| P9 | no statement changed, no open `Prop`, 0 pins | HELD: no statement changed, no open `Prop` added, no premise on `BlockProp`; no pin moved in any guard file and the dead census is unmoved, for item 932's reason (a test module that only `Tests/Guards.lean` imports) |
+| P10 | no membership premise, no history index | HELD |
+
+**What is not shown.**  `FlowWalk`, hence `QuoteReadingAt` and every leaf behind it.  That the Bool twin equals `Cursor` or `Owed`, or that the grammar mirror equals the relations; the rows rest on both.  The sequence side of `coll_opens` at a reading (there is none).  `quote_clash` before its proof.  `propKey_opens` on D; `directive_bare` off A.  Readings above indentation column + 3 (the rows' search bound).  That `node_opens`' column premise is needed anywhere: `blockNode_opens` proves the same conclusion without it, and `node_opens`, `indented_opens`, `val_opens`, `park_opens` and `park_cols` were left as they are.  `Reads`' single-quoted half carries no indentation, so `floor s` is only shown to matter for `"`.
+
+**Gates.**  Built from scratch (`lake clean`, then `lake build`) on Lean v4.37.1, on the base at item 930 (`c765ef0c`), merged: exit 0, 3008 jobs, 118 lines beginning `warning`, as on the base.  Before the merge, on `8033148f`, the module and its rows were built and read, not the whole tree from scratch.  Pins, by cause, re-read on the merged tree: this item's, none, in any guard file; item 930's, those its own entry lists, none beyond them.  `census-dashboard -- --diff` against the base: 0 directed, 0 population.  Row counts, by cause: the six `P933` tallies and the `P925` goal rows on R and D are identical on `8033148f` and on the merged tree, so item 930's change moved none; `adversarialinstantiation` 65989 / 65989, the base's 65982 and this item's seven `check` lines.  `declaredGaps`: unchanged (929 and 931, 16 declared).  `check-theorem-keyword` (27 sites), `check-import-closure` (307 library modules), `check-build-closure` (1178 tracked files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..933, 16 gaps declared), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22213 theorems, 0 sorries, 0 unvalidated axioms), `dead-census -- --check` (agrees, unmoved: population 16905) and `run-all-tests` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axiom census: the table above, off `#print axioms` of the fourteen added declarations on the merged tree; no `sorry`.
+
+**NEXT — `FlowWalk`, the walk inside flow, as its own proof item**, not started, rows first by its exact text and by the text of every helper, on populations that hold a property inside flow and not only the sweeps.  Item 925 priced it at 250 (200 to 300) with nothing measured, and both block walks now say how such a price behaves: 0.74 where the lemmas were on the tree (`BlockBare`), 1.69 where a scanner fact had to be proved off the scan (`BlockProp`).  `FlowHead` reads `FlowInner` over the flow stack and `flowStart`, and whether `OwedHereFlow.lean`'s lemmas (`flowEntry_here`, `flowInner_comma`, `cursor_flowEntry`) keep the indentation is to be read off their statements first; re-price after the rows, and stop before 250.  It also covers the state behind a property inside flow, which `BlockProp` does not.  `NoMarkerInQuote` and the four sites of leaves 14 and 20 stay a later item.
