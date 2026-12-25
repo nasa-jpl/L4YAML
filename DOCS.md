@@ -69558,11 +69558,84 @@ One further lemma closed in the skeleton from those two and `runLineCrossPos?_pu
 
 **NEXT — item 928: the producer, built.**  Rows first, for the exact texts of `prevProp_of_runLineCross` and `bodyLineCrossPos?_push_body_crossed`; then the two producers without `runLineCrossPos? s.tokens = none`, `CrossedProp` narrowed to its first conjunct, `P918.Classes`'s `noRealPrev` restated.  Stop at 200 net library lines or 5 declarations beyond the two flipped producers, and report.  Item 927 is the right-of-level `alias` / `full` producer, priced separately.
 
+### Item 927 (2026-12-24)
+
+**The right-of-level `alias` and `full` classes of `SideContentRest`, PRICED, no library line: two constructions, not one.**  Behind every `full` step the scanner's state has a dangling node and `FinishedLast`, so the existing `contentPark_of_dangling` serves it and its producer elaborates in scratch with no goal left; behind every `alias` step there is NO dangling node, `ParkClear` holds and a `:` stands ahead, so it needs a lemma the library does not have.  `P918.pop2`: 99 `alias` and 77 `full` accepted stops; `P926.pop`: 720 and 1200.  Two flips, the library only: `full` 1 error in 1 declaration, `alias` 10 errors in 3 declarations, both restored identical.  Estimate: `full` about 50 net library lines, high confidence; `alias` 150 to 250, low to medium.  Nothing is paid.  Test tree, two flip specs and this entry only; `TraceSidesCensus` 25 / 19 / 6 unmoved.
+
+**The mandate.**  Item 926's NEXT ends: "Item 927 is the right-of-level `alias` / `full` producer, priced separately."  The coordinator's words: "927 (right of level, alias 99 / full 77) pricing may start now in parallel, separate session, pricing only, same report-then-wait rule; priced as two constructions unless rows show one."  Item 928 (the left-of-level producer) is another branch's and is not touched here.
+
+**Predictions.**  None was written before the rows; that step of the protocol was skipped and is said here rather than reconstructed, as item 926 did.  One inherited reading stood in a prediction's place and is scored below: R1, item 926's reading that behind an `alias` step the state has no dangling node and behind a `full` step it has one by `crossedPropsExcessPos?`.
+
+**The candidates, by their text.**  Each is a new negated conjunct of the right-of-level arm of `ContentOwed`, beside `¬ PropDup sc s_prep c` and `¬ (PropOpen s_prep ∧ sc.allowDirectives = false)`, and reads the preprocessed state's real tokens as those two do:
+
+```lean
+-- full
+sc.allowDirectives = false ∧ (c = '&' ∨ c = '!') ∧
+  ∃ k j, prevRealIdx? s_prep.tokens s_prep.tokens.size = some k ∧ s_prep.tokens[k]!.val.isNodeProperty = true ∧
+    prevRealIdx? s_prep.tokens k = some j ∧ s_prep.tokens[j]!.val.isNodeProperty = true
+-- alias
+sc.allowDirectives = false ∧ c = '*' ∧
+  ∃ k, prevRealIdx? s_prep.tokens s_prep.tokens.size = some k ∧ s_prep.tokens[k]!.val.isNodeProperty = true
+```
+
+The scratch names are `PropExcess` and `AliasOnProp`; the test tree's deciders are `P927.fullB` and `P927.aliasB`.  They cannot be `PropFull s_prep` and `PropLast s_prep`: preprocess pushes a key reservation behind the run, so the last token of `s_prep` is a placeholder and both hold at `sc` only (a first scratch run that read them at `s_prep` found no `alias` row at all).
+
+**The rows** (`Tests/AdversarialInstantiation/ContentRightPrice.lean`, every count a `#guard`).  Content steps at depth 0, right of the level, behind no node, that stop `contentRest` today or stand at a candidate:
+
+| population | class | accepted stops | refused stops | at the candidate, no stop today |
+|---|---|---|---|---|
+| `P918.pop2` | `alias` | 99 | 0 | 0 |
+| `P918.pop2` | `full` | 77 | 2480 | 11 accepted, 176 refused |
+| `P926.pop` | `alias` | 720 | 0 | 0 |
+| `P926.pop` | `full` | 1200 | 9100 | 1890 accepted, 865 refused |
+| `P927.extra` (25 rows) | `alias` | 12 | 0 | 0 |
+| `P927.extra` | `full` | 8 | 0 | 1 accepted |
+
+`P927.extra` adds a document's start, `---`, depth 3, behind `?` and `-`, a blank line and a comment, a tab before the `:`, no space before it, a second alias key, a fourth property, a run behind a flow node, and four flow rows.  In all three populations every right-of-level stop is one of the two classes and stands at its candidate (`P927.covered`): there is no other right-of-level stop class in them.  Behind every `alias` row: no dangling node, a `:` behind the trailing spaces, `FinishedLast`, `ParkClear`.  Behind every `full` row: a dangling node, `FinishedLast`, no `ParkClear` (`P927.behind`).  `allowDirectives = true` is never observed at a row.  Flow context is not reachable: the four flow rows are refused and give no row.  An alias behind a property with no `:` behind it (`P927.noColon`, 8 rows) is refused by `validateAliasClose`, and the mirror finds no trace of it.  An `alias` step stands at no refused input in any population.
+
+**The grammar side.**  The mirror (`Tests.TraceEnum`, a search, not a proof) finds exactly one well-formed trace for each of the mandate's four examples and for each accepted extra row.  A scratch reading of `parseYaml` on the four examples puts the tag on the nested mapping, with the alias or `b` as its first key.  Anchor ownership is NOT established: the parsed value shows no anchor, and the mirror's events are flat (`defineAnchor`, `useTag`, `useAlias`).
+
+**What `SideContentRest` needs at those steps, and what the fold has.**  The side says a content step behind no node is not `ContentOwed`.  Right of the level `ContentResidue` holds at these steps by its `c = '*'` and `PropFull sc` branches, and none of `StayBody`, `PropDup`, `PropOpen` fires, so `ContentOwed` is true where the side says it is false.  The fold has `TFrames0 sc` and must build `TFrames0At`.  For `full` that is `contentPark_of_dangling`, whose premise is `danglingNodePos? s' ≠ none ∧ FinishedLast s'`: a property pushed behind two is the block's excess (`crossedPropsExcessPos?_push_prop_three`), as `stayProp_of_dup` reads a same-kind pair.  For `alias` there is no dangling node, so `contentPark_of_dangling` cannot serve; what the scanner gives instead is `validateAliasClose_block` (`aliasBehindPropertyPos? s' = none`), which behind a property is the `:` ahead, and so no `[79]` close at the alias's surface position.
+
+**Two constructions, and why.**  The rows separate them on the one fact `contentPark_of_dangling` consumes: the dangling node is behind all of `full` and none of `alias`.  `full` is an arm of the existing park lemma; `alias` needs a park whose closability obligation is discharged by "no close starts here" instead of by the dangling node.
+
+**The skeleton** (scratch, out of tree, not committed: it holds two `sorry`).  `stayProp_of_full` (the `full` producer), `full_arm` and `alias_arm` (the two arms `contentOwed_of_frames0` gains) elaborate.  Two goals are left, both on the `alias` side:
+
+- `noClose_of_aliasOnProp`: `scanNextToken_dispatchContent s '*' = .ok s'`, `∃ k, prevRealIdx? s.tokens s.tokens.size = some k ∧ s.tokens[k]!.val.isNodeProperty = true`, `s'.inFlow = false`, `ScannerSurfCorr s' sp_a` give `∀ sp_mid, ¬ SSLComments sp_a sp_mid`.
+- `contentPark_of_unclosable`: `contentPark_of_dangling` with its premise's conclusion `(danglingNodePos? s' ≠ none ∨ (c = '*' ∧ ∀ sp_a, ScannerSurfCorr s' sp_a → ∀ sp_mid, ¬ SSLComments sp_a sp_mid)) ∧ FinishedLast s'`, giving `TFrames0At sp_start sc s'`.
+
+That `pendingContent`'s closability premise (`ParkClear sc → ∀ sp_mid, SSLComments sp_gram sp_mid → …`) accepts the second form is ASSUMED, not built: the skeleton states `contentPark_of_unclosable` and leaves it open.  Neither goal's text has been instantiated on rows.
+
+**The flips** (the library only, `L4YAML`; the guard modules behind it are unmeasured; each a FLOOR of one round).
+
+- `scripts/flips/item927_full.json`, tag RIGHT-FULL: the conjunct `¬ (PropFull s_prep ∧ (c = '&' ∨ c = '!') ∧ sc.allowDirectives = false)` added to `ContentOwed`.  1 error, 1 declaration: `contentOwed_of_frames0` (1 site, the residue's constructor).
+- `scripts/flips/item927_alias.json`, tag RIGHT-ALIAS: the conjunct `¬ (PropLast s_prep ∧ c = '*' ∧ sc.allowDirectives = false)` added to `ContentOwed`, and the premise of `contentPark_of_dangling` widened in place.  10 errors, 3 declarations: `contentPark_of_dangling` (1 site), `contentStay_of_frames0` (4), `contentOwed_of_frames0` (5).
+
+Both restored: hash `1106c5ce294d4b95` on both sides, identical, the rebuild on the restored tree exit 0.  The specs carry the conjuncts as first written, on `PropFull s_prep` / `PropLast s_prep`; the rows above show the producer must state them through `prevRealIdx?`, and the breakage counted is the conjunct's arity, which the restatement does not change.  Widening in place is what breaks `contentStay_of_frames0`, which item 928 also edits; a NEW lemma beside `contentPark_of_dangling` leaves it alone.
+
+**The price, an ESTIMATE.**  `full`: about 50 net library lines, high confidence (the definition, the producer as it stands in scratch, one arm, one conjunct).  `alias`: 150 to 250, low to medium confidence; the cost is `noClose_of_aliasOnProp`, from the scanner's lookahead to the surface, and the closability acceptance.  Pins and the test tree come on top and are not counted.
+
+**What breaks in the test tree.**  `P918.sides_of_classes` destructures `ContentOwed` and will break at either conjunct; its `full` field is stated on `PropFull sc` and needs a transport to the `s_prep` form.
+
+**Readings, scored.**
+
+| | | |
+|---|---|---|
+| R1 | HELD | no dangling node behind any of 99 + 720 + 12 `alias` stops; one behind every `full` row, on both populations and the extra rows |
+
+**What is not covered.**  `allowDirectives = true` (never observed, not refuted).  The closability acceptance (assumed).  Anchor ownership (not established; the mirror is a search).  The two open goals are stated, not instantiated.  The flips measured the library only.  No tabs inside a run, CR, depth past 3 or runs past three properties beyond the extra rows.  Item 928 is assumed independent: it changes `ContentStayResidue`, the at-or-left arm, and these conjuncts sit in the right-of-level arm.
+
+**No payment.**  Paying both classes pays no side and no leaf: `noRealPrev` (item 928) and the seven other classes of `P918.Classes` stay, `SideContentRest` stays open, `TraceSidesCensus` stays 25 / 19 / 6.
+
+**Gates.**  On the base at item 926 (`abdd73c8`, Lean v4.37.1): a full build of the base, exit 0, 2983 jobs, 118 lines beginning `warning`.  After: `lake build` exit 0, 2986 jobs (the new module), 118 lines beginning `warning`.  No pin moved: no guard file is touched and no library declaration is added.  `Tests/AdversarialInstantiation/Runner.lean` imports the new module in `ContentLeftPrice`'s place (it imports `ContentLeftPrice`), which `check-build-closure` asked for.  `declaredGaps`: untouched; 925 stays declared.  `check-theorem-keyword` (27 sites), `check-import-closure` (307 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..927, 15 gaps declared), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22201 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests`, `check-build-closure` (1172 tracked files), `dead-census -- --check` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  No library declaration is touched or added, so there is no axiom census to take.  25 / 19 / 6 unmoved.
+
+**NEXT — item 929: the `full` producer, built.**  `PropExcess` as a negated conjunct of the right-of-level arm of `ContentOwed`, `stayProp_of_full`, the arm of `contentOwed_of_frames0`, `P918.Classes`'s `full` restated.  Stop at 100 net library lines or 3 declarations beyond `contentOwed_of_frames0`, and report.  Item 930 is reserved for the scanner lane.  Item 931: the `alias` producer, after item 928 merges; its first step is a skeleton that BUILDS the `pendingContent` closability acceptance, and rows for the exact text of `noClose_of_aliasOnProp`; it uses a NEW lemma `contentPark_of_unclosable` beside `contentPark_of_dangling`, which stays as it is.
+
 ### Item 929 (2026-12-24)
 
 **DRAFT — the `full` producer (`PropExcess`), predictions written before any instrument or row of this item ran.**
 
-**The mandate.**  Item 927 (its entry is on another branch until it merges) ends: "NEXT — item 929: the `full` producer, built.  `PropExcess` as a negated conjunct of the right-of-level arm of `ContentOwed`, `stayProp_of_full`, the arm of `contentOwed_of_frames0`, `P918.Classes`'s `full` restated.  Stop at 100 net library lines or 3 declarations beyond `contentOwed_of_frames0`, and report."  The coordinator's words: "Rows first for the exact conjunct text on `s_prep`, both sides, incl. the transport `PropFull sc` → `s_prep` form that `P918.sides_of_classes` needs.  Stop at 100 net library lines or more than 3 broken declarations beyond `contentOwed_of_frames0`.  `ContentOwed` gains a negated conjunct: list every consumer; no payment claimed; stop if one would become automatic."
+**The mandate.**  Item 927 ends: "NEXT — item 929: the `full` producer, built.  `PropExcess` as a negated conjunct of the right-of-level arm of `ContentOwed`, `stayProp_of_full`, the arm of `contentOwed_of_frames0`, `P918.Classes`'s `full` restated.  Stop at 100 net library lines or 3 declarations beyond `contentOwed_of_frames0`, and report."  The coordinator's words: "Rows first for the exact conjunct text on `s_prep`, both sides, incl. the transport `PropFull sc` → `s_prep` form that `P918.sides_of_classes` needs.  Stop at 100 net library lines or more than 3 broken declarations beyond `contentOwed_of_frames0`.  `ContentOwed` gains a negated conjunct: list every consumer; no payment claimed; stop if one would become automatic."
 
 **Predictions** (before the rows, the build of the change, or any flip).
 
