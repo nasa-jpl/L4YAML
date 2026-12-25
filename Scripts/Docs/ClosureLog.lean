@@ -59,8 +59,7 @@ def declaredGaps : List (Nat × String) :=
    (881, "item-882-2026-12-23"),
    -- 920 is reserved for another branch or unspent; the PR that lands it drops the row.
    (920, "item-921-2026-12-24"),
-   -- 930 and 931 are reserved for other branches; the PR that lands each drops its row.
-   (930, "item-932-2026-12-24"),
+   -- 931 is reserved for another branch; the PR that lands it drops the row.
    (931, "item-932-2026-12-24")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
