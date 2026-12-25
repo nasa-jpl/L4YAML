@@ -70517,7 +70517,18 @@ The trailing-placeholder fact is `preprocess_tokens_of_indents_eq` behind `inden
 
 **At the skeleton** (`P937.tFull`, `P937.tAlias`, `P937.sides_of_rest`, in the rows module): the lemmas discharge item 935's `TFull` and `TAlias` at every input, and `P937.sides_of_rest : P935.Rest input → SideContentRest input`.  `Rest` is the eight classes `stayProp`, `underRun`, `anchor`, `tag`, `propUnderRun`, `directives`, `noRealPrev`, `noLevel`, each still a hypothesis.  Ten classes are eight; `SideContentRest` is not claimed, no side and no leaf moves.
 
-**The line count.**  130 net library lines: the module's 129 (header and docstrings included) and one import line in `L4YAML.lean`.  That is the stop line itself, not under it.  0 declarations broke, 0 restated.
+**The line count.**  130 net library lines: the module's 129 (header and docstrings included) and one import line in `L4YAML.lean`.  That is the stop line itself, not under it; taken as measured, nothing trimmed.  0 declarations broke, 0 restated.
+
+| part | lines |
+|---|---:|
+| module frame (licence, imports, module docstring, namespace, opens, closers) and the import line in `L4YAML.lean` | 30 |
+| `allow_false_of_propLast` | 13 |
+| `indents_eq_of_right` | 11 |
+| `prevRealIdx?_behind` | 29 |
+| `propExcess_of_propFull` | 29 |
+| `aliasOnProp_of_propLast` | 18 |
+
+Where the 60 over the prediction went: the 70 had no walk lemma and counted no frame.  `PropFull` gives the run as a list split with any number of placeholders inside it, where the push lemmas of `StreamAccum.lean` walk an array one push at a time, so the walk was proved by list positions (`prevRealIdx?_behind`, 29) and the first transport pays its index rewrites (29 where the pattern `propFull_of_prop` is 13); the frame is 30.
 
 **Predictions, scored.**
 
@@ -70526,12 +70537,12 @@ The trailing-placeholder fact is `preprocess_tokens_of_indents_eq` behind `inden
 | P1 | HELD | (88, 2931), (3090, 11965), 0 refuters on six populations |
 | P2 | HELD | (99, 209), (720, 1520), 0 refuters on six populations |
 | P3 | REFUTED in part | refused inputs only, but `P931.extra` reaches the flow texts too, (0, 2) and (0, 6) |
-| P4 | REFUTED on the lines and on "no other pin" | 130, not 70: the walk over a placeholder run by list positions (`prevRealIdx?_behind`) and the index rewrites it forces took the lines the estimate gave to the push lemmas; the three closure pins +1 each as predicted, and the pins the prediction missed: three holder counts (the lemmas hold the preprocess step) and the dead census, whose directed field `A-orphan` moved AWAY, 137 → 139 |
+| P4 | REFUTED on the lines and on "no other pin" | 130, not 70, by the table above: 29 for a walk lemma the estimate did not have, 16 more in the first transport, and a 30-line frame it did not count; the three closure pins +1 each as predicted, and the pins the prediction missed: three holder counts (the lemmas hold the preprocess step) and the dead census, whose directed field `A-orphan` moved AWAY, 137 → 139 |
 | P5 | HELD | no carrier, no scanner edit |
 | P6 | HELD | the standard three on all five |
 | P7 | HELD | 0 broke, 0 restated; 25 / 19 / 6; 3022 → 3028 jobs; 118 warning lines |
 
-**A directed pin moved away.**  `DeadDeclarationCensus` `A-orphan` 137 → 139 (shrink-only, goal 0): the two transports are campaign declarations no constant of the library or of the census's test roots references.  That is the mandate's own shape: their caller is the proof of `SideContentRest`, which this item must not claim; `P937`'s skeleton uses them, but it sits behind the runner, outside the census's roots.  The pin returns when a library proof of the `full` and `alias` classes calls them.  Placed under `Proofs/Scanner` instead, the same five lemmas would enter the shrink-only roster (B) at +5.
+**A directed pin moved away, temporarily.**  `DeadDeclarationCensus` `A-orphan` 137 → 139 (shrink-only, goal 0), accepted under the owner's delegation as temporary: the two transports are campaign declarations no constant of the library or of the census's test roots references.  That is the mandate's own shape: their caller is the proof of `SideContentRest`, which this item must not claim; `P937`'s skeleton uses them, but it sits behind the runner, outside the census's roots.  What removes it: the item that proves `SideContentRest`, whose `full` and `alias` classes call both transports; 139 → 137 there.  The module stays under `Proofs/Serialization/TraceOf`: under `Proofs/Scanner` the same five lemmas would enter the shrink-only roster (B) at +5 and the orphan count would not show.
 
 **Gates.**  Full `lake build` on Lean v4.37.1, on item 935's branch over the base at item 934 (`430da4d9`): exit 0, 3028 jobs (3022 + 6: two module files), 118 lines beginning `warning`, none in the new modules.  Pins moved, by cause:
 
