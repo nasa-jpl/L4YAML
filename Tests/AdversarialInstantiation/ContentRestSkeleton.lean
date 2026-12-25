@@ -25,17 +25,18 @@ def At (input : String) (sc s' p : ScannerState) (c : Char) : Prop :=
 /-- Right of the level, behind none of the fold's four producers. -/
 def Right (sc p : ScannerState) (c : Char) : Prop :=
   p.currentIndent < (p.col : Int) ∧ ¬ StayBody sc p c ∧ ¬ PropDup sc p c ∧
-    ¬ (PropOpen p ∧ sc.allowDirectives = false) ∧ ¬ AliasOnProp sc p c
+    ¬ (PropOpen p ∧ sc.allowDirectives = false) ∧ ¬ PropExcess sc p c ∧ ¬ AliasOnProp sc p c
 
-/-- The ten classes of step the side has left: each field says its class is at no step.  Two are false
-at accepted inputs (`alias`, `full`; the guards below), so `Classes` holds of no such input.
-`noRealPrev` was the third until item 928 (`PropAbove`): no step of these populations is in it. -/
+/-- The ten classes of step the side has left: each field says its class is at no step.  None is at a
+step of the populations, accepted or refused (the guards below; a search).  `noRealPrev` was false at
+accepted inputs until item 928 (`PropAbove`), `full` until item 929 (`Right` excludes `PropExcess`) and
+`alias` until item 931 (`Right` excludes `AliasOnProp`, the scanner's bounded reading). -/
 structure Classes (input : String) : Prop where
   stayProp : ∀ sc s' p c, At input sc s' p c → Right sc p c → StayProp sc → False
   underRun : ∀ sc s' p c, At input sc s' p c → Right sc p c →
     OpenUnderRun ⟨input.toList, 0⟩ sc p c → False
   alias : ∀ sc s' p, At input sc s' p '*' → Right sc p '*' → PropLast sc → False
-  full : ∀ sc s' p c, At input sc s' p c → Right sc p c → (c = '&' ∨ c = '!' ∨ c = '*') →
+  full : ∀ sc s' p c, At input sc s' p c → Right sc p c → (c = '&' ∨ c = '!') →
     PropFull sc → False
   anchor : ∀ sc s' p, At input sc s' p '&' → Right sc p '&' → AnchorLast sc → False
   tag : ∀ sc s' p, At input sc s' p '!' → Right sc p '!' → TagLast sc → False
@@ -52,15 +53,18 @@ structure Classes (input : String) : Prop where
 lemma sides_of_classes {input : String} (K : Classes input) : SideContentRest input := by
   intro sc s' p c B h0' h_pre hG hb h_c h_nl hO
   have A : At input sc s' p c := ⟨B, h0', h_pre, hG, hb, h_c, h_nl⟩
-  rcases hO with ⟨h_right, hR, h_nsb, h_npd, h_npo, h_nap⟩ | ⟨h_left, h_dir | ⟨h_nr, h_ncp⟩ | h_no⟩
-  · have R : Right sc p c := ⟨h_right, h_nsb, h_npd, h_npo, h_nap⟩
+  rcases hO with ⟨h_right, hR, h_nsb, h_npd, h_npo, h_npe, h_nap⟩ | ⟨h_left, h_dir | ⟨h_nr, h_ncp⟩ | h_no⟩
+  · have R : Right sc p c := ⟨h_right, h_nsb, h_npd, h_npo, h_npe, h_nap⟩
     rcases hR with ⟨_, _, _, _, _, _, hn | hsp⟩ | hU | ⟨hc, hpl, hx⟩
     · exact h_nl hn
     · exact K.stayProp _ _ _ _ A R hsp
     · exact K.underRun _ _ _ _ A R hU
     · rcases hx with rfl | hfull | ⟨rfl, ha⟩ | ⟨rfl, ht⟩ | hle | hpu
       · exact K.alias _ _ _ A R hpl
-      · exact K.full _ _ _ _ A R hc hfull
+      · rcases hc with hc | hc | rfl
+        · exact K.full _ _ _ _ A R (.inl hc) hfull
+        · exact K.full _ _ _ _ A R (.inr hc) hfull
+        · exact K.alias _ _ _ A R hpl
       · exact K.anchor _ _ _ A R ha
       · exact K.tag _ _ _ A R ht
       · exact absurd h_right (by omega)
@@ -88,21 +92,23 @@ def crossed : List String :=
 
 #guard (pop 3).length == 19998
 #guard (P914.hist (pop 3)).map (fun e => (e.1, e.2.1)) ==
-  [(("right: run-full", 2), 1022)]
--- Item 917's population holds that class too; items 912 and 914's hold none.
+  []
+-- Item 929: the 1022 and 135 refused `run-full` stops of the two populations clear (`PropExcess`).
+-- Items 912, 914 and 917's populations hold no stop.
 #guard (P914.hist (P917.pop 3)).map (fun e => (e.1, e.2.1)) ==
-  [(("right: run-full", 2), 135)]
+  []
 #guard (P914.hist (P914.pop2 3 ++ P914.pop 3)).isEmpty
 
 /-- Accepted and parsed; the side stops right of the level at the key of the mapping that owns the
-run: an alias key (`Classes.alias`), a third property (`Classes.full`). -/
+run: an alias key (`Classes.alias`). -/
 def owned : List (String × String) :=
   [("a: &x\n  !t\n  *x : c", "right: alias-behind-run"), ("- &x\n  !t\n  *x : c", "right: alias-behind-run"),
-   ("a: &x !t\n  *x : c", "right: alias-behind-run"), ("a: &x\n  !t\n  &y b: c", "right: run-full"),
-   ("- &x\n  !t\n  &y b: c", "right: run-full"), ("a: &x !t\n  &y b: c", "right: run-full")]
--- Item 931: the alias key is the fold's (`contentPark_of_unclosable`), no stop; the third property stays.
-#guard owned.all fun (r, w) => P869.cls r == 0 &&
-  (P914.rows r).map (·.2.2) == if w == "right: alias-behind-run" then [] else [w]
+   ("a: &x !t\n  *x : c", "right: alias-behind-run")]
+-- Item 931: the alias key is the fold's (`contentPark_of_unclosable`), no stop.
+#guard owned.all fun (r, _) => P869.cls r == 0 && (P914.rows r).isEmpty
+-- Item 929: a third property behind the run stopped the side (`run-full`); it is `PropExcess`'s, and clear.
+#guard ["a: &x\n  !t\n  &y b: c", "- &x\n  !t\n  &y b: c", "a: &x !t\n  &y b: c"].all fun r =>
+  P869.cls r == 0 && (P914.rows r).isEmpty
 
 def sp (n : Nat) : String := String.ofList (List.replicate n ' ')
 /-- (opener, the column right of its levels, the open levels' columns). -/
@@ -127,6 +133,7 @@ def pop2 : List String :=
 #guard pop2.length == 10752
 #guard (pop2.filter (P869.cls · == 0)).length == 3307
 #guard (P914.hist pop2).map (fun e => (e.1, e.2.1)) ==
-  [(("right: run-full", 0), 77), (("right: run-full", 2), 2480)]
+  -- items 929 and 931: the `run-full` stops (`PropExcess`) and the 99 alias stops (`AliasOnProp`) clear
+  []
 
 end Tests.AdversarialInstantiation.P918
