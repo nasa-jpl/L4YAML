@@ -37767,6 +37767,21 @@ lemma openProp_of {p : ScannerState} (h : openPropB p = true) : PropOpen p := by
   split at h1
   · rename_i k hk; exact ⟨k, hk, h1⟩
   · cases h1
+/-- `AliasOnProp` (item 931's exclusion), decided: the scanner's own `lastRealTokenBefore?`.  Only at
+a step the scanner takes, so a refused alias keeps its stop. -/
+def aliasOnPropB (sc p : ScannerState) (c : Char) : Bool :=
+  (match scanNextToken sc with | .ok (some _) => true | _ => false) && !sc.allowDirectives && c == '*' &&
+    match lastRealTokenBefore? p.tokens p.tokens.size with
+    | some t => t.val.isNodeProperty
+    | none => false
+lemma aliasOnProp_of {sc p : ScannerState} {c : Char} (h : aliasOnPropB sc p c = true) :
+    AliasOnProp sc p c := by
+  simp only [aliasOnPropB, Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at h
+  refine ⟨h.1.1.2, h.1.2, ?_⟩
+  have h2 := h.2
+  split at h2
+  · rename_i t ht; exact ⟨t, ht, h2⟩
+  · cases h2
 def contentClearB (sc p : ScannerState) (c : Char) : Bool :=
   if decide (p.currentIndent < (p.col : Int)) then
     -- item 769: a body behind a property run that starts at an open level's column
@@ -37775,6 +37790,8 @@ def contentClearB (sc p : ScannerState) (c : Char) : Bool :=
     -- item 917: a node behind a property the scanner reads as dangling
     ((stayRunB p && c != '&' && c != '!' && !sc.allowDirectives) || propDupB sc p c ||
     (openPropB p && !sc.allowDirectives) ||
+    -- item 931: an alias behind a property, which no `[79] s-l-comments` follows
+    aliasOnPropB sc p c ||
     ((sc.offset == 0 || !P269.finLastB sc) &&
       ((c != '&' && c != '!' && c != '*') || !P281.propLastB sc || propMoreB sc c) &&
       -- item 857: off the park's line start an under-run's tab is §6.1's
@@ -37795,13 +37812,14 @@ lemma contentClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
       Bool.not_eq_true', decide_eq_true_eq] at h hr
     obtain ⟨hnb, h⟩ := h
     have hm := floor_of_right hp (L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (fun h0 => by simpa [h0] using hnb)) hr
-    rintro (⟨-, hres, hsb, hpd, hpo⟩ | ⟨hl, -⟩)
+    rintro (⟨-, hres, hsb, hpd, hpo, hap⟩ | ⟨hl, -⟩)
     rotate_left
     · omega
-    rcases h with ((⟨⟨⟨hs1, hs2⟩, hs3⟩, hs4⟩ | hd) | ho) | h
+    rcases h with (((⟨⟨⟨hs1, hs2⟩, hs3⟩, hs4⟩ | hd) | ho) | ha) | h
     · exact hsb ⟨stayRun_of hs1, hs2, hs3, hs4⟩
     · exact hpd (propDup_of hd)
     · exact hpo ⟨openProp_of ho.1, ho.2⟩
+    · exact hap (aliasOnProp_of ha)
     obtain ⟨⟨hf, h1⟩, ht⟩ := h
     rcases hres with ⟨_, _, _, _, _, h_off, h_last⟩ | hu | ⟨hc, ⟨t, ht', hv⟩, hm'⟩
     · rcases hf with hf | hf

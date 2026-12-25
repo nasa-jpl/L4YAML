@@ -22,10 +22,10 @@ def At (input : String) (sc s' p : ScannerState) (c : Char) : Prop :=
     BlockGate p c ∧ scanNextToken_dispatchBlockIndicators (adOf p) c = .ok none ∧ ContentStep p s' c ∧
     ¬ NodeLast sc
 
-/-- Right of the level, behind none of the fold's three producers. -/
+/-- Right of the level, behind none of the fold's four producers. -/
 def Right (sc p : ScannerState) (c : Char) : Prop :=
   p.currentIndent < (p.col : Int) ∧ ¬ StayBody sc p c ∧ ¬ PropDup sc p c ∧
-    ¬ (PropOpen p ∧ sc.allowDirectives = false)
+    ¬ (PropOpen p ∧ sc.allowDirectives = false) ∧ ¬ AliasOnProp sc p c
 
 /-- The ten classes of step the side has left: each field says its class is at no step.  Two are false
 at accepted inputs (`alias`, `full`; the guards below), so `Classes` holds of no such input.
@@ -52,8 +52,8 @@ structure Classes (input : String) : Prop where
 lemma sides_of_classes {input : String} (K : Classes input) : SideContentRest input := by
   intro sc s' p c B h0' h_pre hG hb h_c h_nl hO
   have A : At input sc s' p c := ⟨B, h0', h_pre, hG, hb, h_c, h_nl⟩
-  rcases hO with ⟨h_right, hR, h_nsb, h_npd, h_npo⟩ | ⟨h_left, h_dir | ⟨h_nr, h_ncp⟩ | h_no⟩
-  · have R : Right sc p c := ⟨h_right, h_nsb, h_npd, h_npo⟩
+  rcases hO with ⟨h_right, hR, h_nsb, h_npd, h_npo, h_nap⟩ | ⟨h_left, h_dir | ⟨h_nr, h_ncp⟩ | h_no⟩
+  · have R : Right sc p c := ⟨h_right, h_nsb, h_npd, h_npo, h_nap⟩
     rcases hR with ⟨_, _, _, _, _, _, hn | hsp⟩ | hU | ⟨hc, hpl, hx⟩
     · exact h_nl hn
     · exact K.stayProp _ _ _ _ A R hsp
@@ -100,7 +100,9 @@ def owned : List (String × String) :=
   [("a: &x\n  !t\n  *x : c", "right: alias-behind-run"), ("- &x\n  !t\n  *x : c", "right: alias-behind-run"),
    ("a: &x !t\n  *x : c", "right: alias-behind-run"), ("a: &x\n  !t\n  &y b: c", "right: run-full"),
    ("- &x\n  !t\n  &y b: c", "right: run-full"), ("a: &x !t\n  &y b: c", "right: run-full")]
-#guard owned.all fun (r, w) => P869.cls r == 0 && (P914.rows r).map (·.2.2) == [w]
+-- Item 931: the alias key is the fold's (`contentPark_of_unclosable`), no stop; the third property stays.
+#guard owned.all fun (r, w) => P869.cls r == 0 &&
+  (P914.rows r).map (·.2.2) == if w == "right: alias-behind-run" then [] else [w]
 
 def sp (n : Nat) : String := String.ofList (List.replicate n ' ')
 /-- (opener, the column right of its levels, the open levels' columns). -/
@@ -125,7 +127,6 @@ def pop2 : List String :=
 #guard pop2.length == 10752
 #guard (pop2.filter (P869.cls · == 0)).length == 3307
 #guard (P914.hist pop2).map (fun e => (e.1, e.2.1)) ==
-  [(("right: alias-behind-run", 0), 99),
-   (("right: run-full", 0), 77), (("right: run-full", 2), 2480)]
+  [(("right: run-full", 0), 77), (("right: run-full", 2), 2480)]
 
 end Tests.AdversarialInstantiation.P918

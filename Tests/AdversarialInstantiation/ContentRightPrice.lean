@@ -92,10 +92,11 @@ def noColon : List String :=
 def named : List String :=
   ["a: &x\n  !t\n  *x : c", "a: &x\n  *x : c", "a: &x !t\n  &y b: c", "a: &x\n  !t\n  &y b: c"]
 
-/-- A row is one of the two classes and at its candidate, or no stop and at `full`. -/
+/-- A row is one of the two classes and at its candidate, or no stop and at a candidate (item 931: no
+`alias` step is a stop). -/
 def covered (x : String × String × Bool × Bool × Bool × Bool × Bool × Bool) : Bool :=
   if x.2.2.1 then (x.1 == "right: alias-behind-run" && x.2.1 == "alias") || (x.1 == "right: run-full" && x.2.1 == "full")
-  else x.2.1 == "full"
+  else x.2.1 == "full" || x.2.1 == "alias"
 
 /-- What is behind the step: `alias` — no dangling node, a `:` ahead, `FinishedLast`, `ParkClear`;
 `full` — a dangling node, `FinishedLast`, no `ParkClear`.  The directives flag down at both. -/
@@ -104,26 +105,27 @@ def behind (x : String × String × Bool × Bool × Bool × Bool × Bool × Bool
     (if x.2.1 == "alias" then !x.2.2.2.1 && x.2.2.2.2.1 && x.2.2.2.2.2.2.1
      else x.2.2.2.1 && !x.2.2.2.2.2.2.1)
 
--- `P926.pop`: 720 accepted `alias` stops, none refused; 1200 accepted and 9100 refused `full` stops.
+-- `P926.pop`: 720 accepted `alias` steps, none refused, no stop since item 931
+-- (`contentPark_of_unclosable`); 1200 accepted and 9100 refused `full` stops.
 #guard (hist P926.pop).map (fun e => (e.1, e.2.1)) ==
   [((0, "", "full", false, true, false, true, false, false), 1890),
-   ((0, "right: alias-behind-run", "alias", true, false, true, true, true, false), 720),
+   ((0, "", "alias", false, false, true, true, true, false), 720),
    ((0, "right: run-full", "full", true, true, false, true, false, false), 1200),
    ((2, "right: run-full", "full", true, true, false, true, false, false), 9100),
    ((2, "", "full", false, true, false, true, false, false), 865)]
 
 -- `P918.pop2`: the 99 and 77 of item 924.
 #guard (hist P918.pop2).map (fun e => (e.1, e.2.1)) ==
-  [((0, "right: alias-behind-run", "alias", true, false, true, true, true, false), 99),
+  [((0, "", "alias", false, false, true, true, true, false), 99),
    ((0, "right: run-full", "full", true, true, false, true, false, false), 77),
    ((2, "", "full", false, true, false, true, false, false), 176),
    ((2, "right: run-full", "full", true, true, false, true, false, false), 2480),
    ((0, "", "full", false, true, false, true, false, false), 11)]
 
--- The 25 extra rows: 12 `alias` and 8 `full` accepted stops.
+-- The 25 extra rows: 12 `alias` accepted steps (no stop since item 931) and 8 `full` accepted stops.
 #guard extra.length == 25
 #guard (hist extra).map (fun e => (e.1, e.2.1)) ==
-  [((0, "right: alias-behind-run", "alias", true, false, true, true, true, false), 12),
+  [((0, "", "alias", false, false, true, true, true, false), 12),
    ((0, "right: run-full", "full", true, true, false, true, false, false), 8),
    ((0, "", "full", false, true, false, true, false, false), 1)]
 
@@ -138,20 +140,23 @@ def behind (x : String × String × Bool × Bool × Bool × Bool × Bool × Bool
 
 -- The extra rows, each: (class, well-formed traces the mirror finds, (candidate, stop) of its rows).
 #guard (extra.drop 4).map (fun r => (P869.cls r, P922.held r, (rows r).map fun x => (x.2.1, x.2.2.1))) ==
-  [(0, 1, [("alias", true)]), (0, 1, [("full", true)]), (0, 1, [("alias", true)]), (0, 1, [("full", true)]),
-   (0, 1, [("alias", true)]), (0, 1, [("alias", true)]), (2, 0, []), (0, 1, [("alias", true)]),
-   (0, 1, [("alias", true)]), (0, 1, [("alias", true)]), (0, 1, [("alias", true)]),
-   (0, 1, [("full", true), ("full", false)]), (0, 1, [("alias", true)]), (0, 1, [("alias", true)]),
-   (0, 1, [("alias", true)]), (0, 1, [("full", true)]), (0, 1, [("full", true)]), (0, 1, [("full", true)]),
-   (0, 1, [("full", true)]), (0, 1, [("alias", true)]), (0, 1, [("full", true)])]
+  [(0, 1, [("alias", false)]), (0, 1, [("full", true)]), (0, 1, [("alias", false)]), (0, 1, [("full", true)]),
+   (0, 1, [("alias", false)]), (0, 1, [("alias", false)]), (2, 0, []), (0, 1, [("alias", false)]),
+   (0, 1, [("alias", false)]), (0, 1, [("alias", false)]), (0, 1, [("alias", false)]),
+   (0, 1, [("full", true), ("full", false)]), (0, 1, [("alias", false)]), (0, 1, [("alias", false)]),
+   (0, 1, [("alias", false)]), (0, 1, [("full", true)]), (0, 1, [("full", true)]), (0, 1, [("full", true)]),
+   (0, 1, [("full", true)]), (0, 1, [("alias", false)]), (0, 1, [("full", true)])]
 
 -- No `:` behind the alias: refused by the scanner, and the mirror (a search, not a proof) finds no trace.
 #guard noColon.map (fun r => (P869.cls r, P922.held r)) ==
   [(2, 0), (2, 0), (2, 0), (2, 0), (2, 0), (2, 0), (2, 0), (2, 0)]
 
--- The mandate's four examples: accepted, one well-formed trace each, one stop each.
+-- The mandate's four examples: accepted, one well-formed trace each.  Item 931: the two alias keys walk
+-- clear to the end; the two third properties keep their stop.
 #guard named.map (fun r => (P869.cls r, P922.held r, (P757.stopsAll r).eraseDups)) ==
-  [(0, 1, ["content: property or alias"]), (0, 1, ["content: property or alias"]),
+  [(0, 1, []), (0, 1, []),
    (0, 1, ["content: property or alias"]), (0, 1, ["content: property or alias"])]
+
+#guard named.map P287.stop == ["clear", "clear", "content: property or alias", "content: property or alias"]
 
 end Tests.AdversarialInstantiation.P927

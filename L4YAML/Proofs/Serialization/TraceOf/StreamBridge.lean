@@ -5576,13 +5576,167 @@ lemma dangling_of_push_onProp {s s' : ScannerState} {p : Positioned YamlToken} {
         h (L4YAML.Proofs.StreamAccum.crossedPropsExcessPos?_push_prop_mono hpp h_i h_iprop hn))
     · exact .inr (.inr (h_cross h))
 
+/-- **An alias behind a property, as `aliasBehindPropertyPos?` reads it** (item 931): directives
+off, `c = '*'`, and `lastRealTokenBefore?` (two placeholders at most) finds a node property. -/
+@[expose] def AliasOnProp (sc s_prep : ScannerState) (c : Char) : Prop :=
+  sc.allowDirectives = false ∧ c = '*' ∧
+    ∃ t, lastRealTokenBefore? s_prep.tokens s_prep.tokens.size = some t ∧ t.val.isNodeProperty = true
+
+/-- **A `:` behind the line's white run, off the scanner's skip** (item 931): what
+`aliasBehindPropertyPos?` tests, as the surface's characters. -/
+lemma colonAhead_chars (fuel : Nat) : ∀ (s : ScannerState) (l : List Char),
+    s.inputEnd = s.input.utf8ByteSize → CharsFromOffset s.input s.offset l →
+    (skipTrailingSpaces s fuel).peek? = some ':' →
+    (l.dropWhile fun c => c == ' ' || c == '\t').head? = some ':' := by
+  have h_hd : ∀ (s : ScannerState) (l : List Char) (c : Char), s.inputEnd = s.input.utf8ByteSize →
+      CharsFromOffset s.input s.offset l → s.peek? = some c →
+      ∃ rest, l = c :: rest ∧ s.offset < s.inputEnd ∧
+        CharsFromOffset s.input (String.Pos.Raw.next s.input ⟨s.offset⟩).byteIdx rest := by
+    intro s l c hend hl hpk
+    unfold ScannerState.peek? at hpk
+    split at hpk
+    · rename_i hlt
+      cases hl with
+      | at_end _ h => omega
+      | cons _ _ c' rest hc hrest => exact ⟨rest, by rw [← hc, Option.some.inj hpk], hlt, hrest⟩
+    · cases hpk
+  induction fuel with
+  | zero =>
+    intro s l hend hl hpk
+    obtain ⟨rest, rfl, -, -⟩ := h_hd s l ':' hend hl hpk
+    rfl
+  | succ fuel ih =>
+    intro s l hend hl hpk
+    have hstep : skipTrailingSpaces s (fuel + 1) =
+        (match s.peek? with
+          | some c => if c == ' ' || c == '\t' then skipTrailingSpaces s.advance fuel else s
+          | none => s) := rfl
+    rw [hstep] at hpk
+    cases hc : s.peek? with
+    | none => rw [hc] at hpk; rw [hc] at hpk; cases hpk
+    | some c =>
+      obtain ⟨rest, rfl, hlt, hrest⟩ := h_hd s l c hend hl hc
+      rw [hc] at hpk
+      by_cases hw : (c == ' ' || c == '\t') = true
+      · simp only [hw, ↓reduceIte] at hpk
+        rw [List.dropWhile_cons, ite_eq_left hw]
+        refine ih s.advance rest (by rw [advance_inputEnd, advance_input]; exact hend) ?_ hpk
+        rw [advance_input, advance_offset_eq s hlt]; exact hrest
+      · simp only [hw] at hpk
+        obtain rfl : c = ':' := Option.some.inj (hc.symm.trans hpk)
+        rfl
+
+/-- **No `[79] s-l-comments` starts inside a line whose white run ends at a `:`** (item 931). -/
+lemma no_sslComments_of_colonAhead {sp sp_mid : SurfPos} (h_col : sp.col ≠ 0)
+    (h : (sp.chars.dropWhile fun c => c == ' ' || c == '\t').head? = some ':') :
+    ¬ SSLComments sp sp_mid := by
+  have h_ws : ∀ a b, GStar SSWhite a b →
+      (a.chars.dropWhile fun c => c == ' ' || c == '\t').head? = some ':' →
+      (b.chars.dropWhile fun c => c == ' ' || c == '\t').head? = some ':' := by
+    intro a b hab
+    induction hab with
+    | nil => exact id
+    | cons _ _ _ h1 _ ih => intro h; cases h1 <;> exact ih h
+  have h_end : ∀ a b c, (a.chars.dropWhile fun c => c == ' ' || c == '\t').head? = some ':' →
+      GOpt SCNbCommentText a b → ¬ SBComment b c := by
+    intro a b c ha hab hbc
+    have hb : (b.chars.dropWhile fun c => c == ' ' || c == '\t').head? = some ':' := by
+      cases hab with
+      | none => exact ha
+      | some => rename_i hx; cases hx; simp at ha
+    cases hbc with
+    | «break» => rename_i hx; cases hx <;> simp at hb
+    | eof => simp at hb
+  intro hs
+  cases hs with
+  | startOfLine => exact h_col rfl
+  | withComment =>
+    rename_i h1 _
+    cases h1 with
+    | noSep => rename_i hb; exact h_end _ _ _ h (.none _) hb
+    | withSep =>
+      rename_i hsep hopt hb
+      cases hsep with
+      | startOfLine => exact h_col rfl
+      | whites =>
+        rename_i hp
+        cases hp with
+        | mk => rename_i hw hst; exact h_end _ _ _ (h_ws _ _ (.cons _ _ _ hw hst) h) hopt hb
+
+/-- **An alias the scanner read behind a property closes no node** (item 931): `validateAliasClose`
+passed in block context, so `aliasBehindPropertyPos?` found a `:` behind the line's white run. -/
+lemma noClose_of_aliasOnProp {s s' : ScannerState} {sp_a : SurfPos}
+    (hok : scanNextToken_dispatchContent s '*' = .ok s') (hpk : s.peek? = some '*')
+    (h_prop : ∃ t, lastRealTokenBefore? s.tokens s.tokens.size = some t ∧ t.val.isNodeProperty = true)
+    (hfl : s'.inFlow = false) (hcorr : ScannerSurfCorr s' sp_a) :
+    ∀ sp_mid, ¬ SSLComments sp_a sp_mid := by
+  obtain ⟨t, h_t, h_tp⟩ := h_prop
+  unfold scanNextToken_dispatchContent at hok
+  simp only [bind, Except.bind, pure, Except.pure] at hok
+  split at hok
+  · rename_i h_eq; exact absurd h_eq (by decide)
+  split at hok
+  case isFalse h_ne => exact absurd (by decide : ('*' == '*') = true) h_ne
+  split at hok
+  · simp at hok
+  split at hok
+  · simp at hok
+  generalize h_scan : scanAnchorOrAlias s false = r at hok
+  cases r with
+  | error => simp at hok
+  | ok s_a =>
+    dsimp only at hok
+    generalize h_val : validateAliasClose s_a = v at hok
+    cases v with
+    | error => simp at hok
+    | ok u =>
+      simp only [Except.ok.injEq] at hok; subst hok
+      have h_none := (validateAliasClose_block h_val hfl).2
+      obtain ⟨name, h_tok⟩ := L4YAML.Proofs.StreamAccum.scanAnchorOrAlias_tokens h_scan
+      have h_colon : (skipTrailingSpaces s_a (s_a.inputEnd - s_a.offset + 1)).peek? = some ':' := by
+        have h_get : ∀ k, k < s.tokens.size → s_a.tokens[k]! = s.tokens[k]! := by
+          intro k hk
+          rw [h_tok, getElem!_pos _ k (by rw [Array.size_push]; omega), getElem!_pos _ k hk,
+            Array.getElem_push_lt hk]
+        have h_bef : lastRealTokenBefore? s_a.tokens s.tokens.size = some t := by
+          rw [← h_t]
+          unfold lastRealTokenBefore?
+          by_cases h0 : s.tokens.size > 0
+          · simp only [h0, ↓reduceIte]
+            rw [h_get _ (by omega)]
+            by_cases h1 : s.tokens.size - 1 > 0
+            · rw [h_get (s.tokens.size - 1 - 1) (by omega)]
+              by_cases h2 : s.tokens.size - 1 > 1
+              · rw [h_get (s.tokens.size - 1 - 2) (by omega)]
+              · simp [h2]
+            · simp [h1]
+          · simp [h0]
+        have h_sz : s_a.tokens.size = s.tokens.size + 1 := by rw [h_tok, Array.size_push]
+        have h_last : s_a.tokens[s.tokens.size]!.val = .alias name := by rw [h_tok]; simp
+        have h_last' : (s_a.tokens[s.tokens.size]'(by omega)).val = .alias name := by
+          rw [← h_last, getElem!_pos _ _ (by omega)]
+        have h_idx : lastRealTokenIdx? s_a.tokens = some s.tokens.size := by
+          simp [lastRealTokenIdx?, h_sz, h_last']
+        obtain ⟨a, h_tk⟩ : ∃ a, lastRealToken? s_a.tokens = some a := by
+          simp [lastRealToken?, h_sz, h_last']
+        unfold aliasBehindPropertyPos? at h_none
+        rw [h_idx, h_tk, Option.bind_some, h_bef] at h_none
+        by_cases h_ne : (skipTrailingSpaces s_a (s_a.inputEnd - s_a.offset + 1)).peek? = some ':'
+        · exact h_ne
+        · simp [h_tp, h_ne] at h_none
+      have h_col : 0 < s_a.col :=
+        L4YAML.Proofs.LineOpenGuard.scanAnchorOrAlias_col_pos hpk (by decide) h_scan
+      intro sp_mid
+      exact no_sslComments_of_colonAhead (by rw [hcorr.col_eq]; omega)
+        (colonAhead_chars _ s_a _ hcorr.end_eq hcorr.chars_from h_colon)
+
 /-- **What a content step is owed on** (item 705): right of the top level `ContentResidue` off
 `StayBody` (item 769), `PropDup` (item 837) and the landing behind a dangling property (item 917),
 at or left of it `ContentStayResidue`. -/
 @[expose] def ContentOwed (sp_start : SurfPos) (sc s_prep : ScannerState) (c : Char) : Prop :=
   (s_prep.currentIndent < (s_prep.col : Int) ∧ ContentResidue sp_start sc s_prep c ∧
       ¬ StayBody sc s_prep c ∧ ¬ PropDup sc s_prep c ∧
-      ¬ (PropOpen s_prep ∧ sc.allowDirectives = false)) ∨
+      ¬ (PropOpen s_prep ∧ sc.allowDirectives = false) ∧ ¬ AliasOnProp sc s_prep c) ∨
     ((s_prep.col : Int) ≤ s_prep.currentIndent ∧ ContentStayResidue sc s_prep c)
 
 /-- **A content step whose node the scanner reads as dangling parks with no close owed** (items
@@ -5678,6 +5832,78 @@ lemma contentPark_of_dangling {sp_start : SurfPos} {sc s_prep s' : ScannerState}
       ((L4YAML.Proofs.IndentStackMono.preprocess_mono h_pre h_mono).of_indents_eq h_ind),
     h_lsc⟩
 
+/-- **A content step no `[79] s-l-comments` can follow parks with no close owed** (item 931):
+`contentPark_of_dangling`'s construction where the scanner holds no dangling node. -/
+lemma contentPark_of_unclosable {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+    (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_c : ContentStep s_prep s' c) (h_dir : ¬ sc.allowDirectives = true)
+    (h_unc : ∀ s_ad : ScannerState, s_ad.tokens = s_prep.tokens → s_ad.indents = s_prep.indents →
+      s_ad.col = s_prep.col → s_ad.line = s_prep.line →
+      s_ad.needIndentCheck = false → s_ad.peek? = some c →
+      scanNextToken_dispatchContent s_ad c = .ok s' → s'.inFlow = false →
+      (c = '*' ∧ ∀ sp_a, ScannerSurfCorr s' sp_a → ∀ sp_mid, ¬ SSLComments sp_a sp_mid) ∧ FinishedLast s') :
+    TFrames0At sp_start sc s' := by
+  obtain ⟨bT, sp_blockT, sp_scan, ev_c, ev, p, hS, hP, h_corr, h_bdp, h_e, h_base, h_mono, h_ls⟩ := hT
+  have hnb := h_c.not_boundary
+  have h_lsc := lineStart_of_content h0 h_pre h_c
+  obtain ⟨h_dp, h_not_doc, h_dispatch⟩ := h_c
+  have hp : p = [] := by
+    cases hP with
+    | noPending _ _ _ _ _ hd => exact absurd hd h_dir
+    | pendingDocEnd _ _ _ _ _ _ hd => exact absurd hd h_dir
+    | pendingDirective =>
+      have : sc.directivesPresent = false := by
+        rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ h_pre]; exact h_dp
+      rw [h_bdp rfl] at this; cases this
+    | _ => rfl
+  subst hp
+  generalize h_ad : (if s_prep.allowDirectives then
+    { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep) = s_ad
+      at h_not_doc h_dispatch
+  replace h_ad := h_ad.symm
+  obtain ⟨sp_prep, hcorr_prep⟩ :=
+    L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr sc sp_scan h_corr s_prep c h_pre
+  have h_fl : s_prep.flowLevel = 0 := by rw [preprocess_preserves_flowLevel _ _ _ h_pre]; exact h0
+  have h_depth : s_ad.flowLevel = 0 := by rw [h_ad]; split <;> exact h_fl
+  have hcorr_ad : ScannerSurfCorr s_ad sp_prep := by
+    rw [h_ad]; exact corr_of_allowDirectives_update hcorr_prep
+  have hpeek : s_ad.peek? = some c := by
+    rw [h_ad]
+    have := preprocess_some_peek h_pre
+    split <;> exact this
+  have h_nd : s_ad.allowDirectives = false := by
+    rw [h_ad]; exact allowDirectives_update_false _
+  have h_tok : s_ad.tokens = s_prep.tokens := by rw [h_ad]; split <;> rfl
+  have h_ind : s_ad.indents = s_prep.indents := by rw [h_ad]; split <;> rfl
+  have h_col : s_ad.col = s_prep.col := by rw [h_ad]; split <;> rfl
+  obtain ⟨sp_a, arm⟩ := contentArm_of_dispatch s_ad sp_prep c hcorr_ad hpeek h_not_doc (fun h => by omega) h_dispatch
+  have hcorr' := ContentArm_corr arm
+  have hS_ad : TSLYamlStream sp_start s_ad sp_blockT ev_c ev [] :=
+    ⟨hS.stream, by rw [h_tok]; exact (preprocess_goOut h_pre).trans hS.events⟩
+  have h_fl' : s'.inFlow = false := by
+    unfold ScannerState.inFlow
+    rw [L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ h_dispatch, h_depth]; rfl
+  have h_line : s_ad.line = s_prep.line := by rw [h_ad]; split <;> rfl
+  have h_nic : s_ad.needIndentCheck = false := by
+    have := L4YAML.Proofs.PropsRunLineCoupling.preprocess_some_needIndentCheck_false
+      (by unfold ScannerState.inFlow; rw [h0]; rfl) h_pre
+    rw [h_ad]; split <;> exact this
+  obtain ⟨⟨rfl, h_no⟩, h_fin⟩ := h_unc s_ad h_tok h_ind h_col h_line h_nic hpeek h_dispatch h_fl'
+  obtain ⟨ev_n, hpt, -⟩ := accum_step_content_trace_out arm hcorr_ad hpeek h_depth h_dispatch
+  have h_nodir' : s'.allowDirectives = false :=
+    (L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ h_dispatch).trans h_nd
+  exact ⟨false, _, sp_a, _, _, _, ⟨hS.stream, by rw [hpt.goOut_at [], hS_ad.events]; simp⟩,
+    .pendingContent _ _ sp_a _ (ev ++ ev_n) (fun _ sp_mid h => absurd h (h_no sp_a hcorr' sp_mid))
+      (GStar.nil _) (fun _ => content_end_gate hcorr_ad hpeek (.inr (.inr (.inr (.inr rfl)))) h_dispatch)
+      (content_offset_pos hpeek h_not_doc h_dispatch) h_nodir' h_fin,
+    hcorr', nofun, (fun hd => by rw [h_nodir'] at hd; cases hd),
+    L4YAML.Proofs.IndentStackBase.dispatchContent_base h_dispatch
+      ((L4YAML.Proofs.IndentStackBase.preprocess_base h_pre h_base).of_indents_eq h_ind),
+    L4YAML.Proofs.IndentStackMono.dispatchContent_mono h_dispatch
+      ((L4YAML.Proofs.IndentStackMono.preprocess_mono h_pre h_mono).of_indents_eq h_ind),
+    h_lsc⟩
+
 /-- **The content step at an open level's column behind a finished node** (item 705; `a: b⏎c: d`'s
 `c`): the scanner holds a dangling node behind it (`danglingPark_of_dispatch`), so the content park
 owes no close; the rest is `ContentStayResidue`. -/
@@ -5761,9 +5987,15 @@ lemma contentOwed_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} 
             (dispatchContent_prop_flags h_pk h_dispatch hc).1.trans h_nic,
             (dispatchContent_prop_flags h_pk h_dispatch hc).2⟩⟩
         · exact ⟨h_dang, .inl (nodeLast_of_content h_dispatch (fun h => hc (.inl h)) fun h => hc (.inr h))⟩)
+  by_cases h_ap : AliasOnProp sc s_prep c
+  · obtain ⟨h_dir, rfl, h_prop⟩ := h_ap
+    exact .inl (contentPark_of_unclosable hT h0 h_pre h_c (by rw [h_dir]; nofun)
+      fun s_ad h_tok _ _ _ _ h_pk h_dispatch h_fl' =>
+        ⟨⟨rfl, fun _ hc => noClose_of_aliasOnProp h_dispatch h_pk (by rw [h_tok]; exact h_prop) h_fl' hc⟩,
+          .inl (nodeLast_of_content h_dispatch (by decide) (by decide))⟩)
   · rcases content_of_frames0 hT h0 h_pre h_c with h | h | h
     · exact .inl h
-    · exact .inr (.inl ⟨by omega, h, h_sb, h_pd, h_po⟩)
+    · exact .inr (.inl ⟨by omega, h, h_sb, h_pd, h_po, h_ap⟩)
     · exact absurd h h_left
 
 /-- The frames' state gives the fold's back: every level closed (`TResumeFrames.close`). -/
