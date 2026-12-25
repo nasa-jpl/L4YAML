@@ -69713,3 +69713,85 @@ Both restored: hash `1106c5ce294d4b95` on both sides, identical, the rebuild on 
 **Gates.**  On the base at item 926 (`abdd73c8`, Lean v4.37.1): a full build of the base, exit 0, 2983 jobs, 118 lines beginning `warning`.  After: `lake build` exit 0, 2986 jobs (the new module), 118 lines beginning `warning`.  No pin moved: no guard file is touched and no library declaration is added.  `Tests/AdversarialInstantiation/Runner.lean` imports the new module in `ContentLeftPrice`'s place (it imports `ContentLeftPrice`), which `check-build-closure` asked for.  `declaredGaps`: untouched; 925 stays declared.  `check-theorem-keyword` (27 sites), `check-import-closure` (307 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..927, 15 gaps declared), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22201 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests`, `check-build-closure` (1172 tracked files), `dead-census -- --check` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  No library declaration is touched or added, so there is no axiom census to take.  25 / 19 / 6 unmoved.
 
 **NEXT — item 929: the `full` producer, built.**  `PropExcess` as a negated conjunct of the right-of-level arm of `ContentOwed`, `stayProp_of_full`, the arm of `contentOwed_of_frames0`, `P918.Classes`'s `full` restated.  Stop at 100 net library lines or 3 declarations beyond `contentOwed_of_frames0`, and report.  Item 930 is reserved for the scanner lane.  Item 931: the `alias` producer, after item 928 merges; its first step is a skeleton that BUILDS the `pendingContent` closability acceptance, and rows for the exact text of `noClose_of_aliasOnProp`; it uses a NEW lemma `contentPark_of_unclosable` beside `contentPark_of_dangling`, which stays as it is.
+
+### Item 928 (2026-12-24)
+
+**The left-of-level producer, BUILT: `CrossedProp` is restated as `PropAbove` (the last real token is a property on an earlier line, whether or not its run crossed a line), and the fold parks a content step there with no close owed.**  The 315 accepted and 882 refused `noRealPrev` steps of `P918.pop2` clear, and the 2450 and 2800 of `P926.pop`; `a: &x⏎  !t⏎b: c` walks clear.  Library: +101 / −29, 72 net against the stop of 200; 4 lemmas added, 2 producers restated without a premise, 1 definition restated, 1 caller repaired, nothing else broken.  No side and no leaf is paid: `TraceSidesCensus` 25 / 19 / 6 unmoved.
+
+**The mandate.**  Item 926's NEXT: "item 928: the producer, built.  Rows first, for the exact texts of `prevProp_of_runLineCross` and `bodyLineCrossPos?_push_body_crossed`; then the two producers without `runLineCrossPos? s.tokens = none`, `CrossedProp` narrowed to its first conjunct, `P918.Classes`'s `noRealPrev` restated.  Stop at 200 net library lines or 5 declarations beyond the two flipped producers, and report."  The coordinator added: rows on both sides, runs that never crossed and flow context included; every consumer of the restated definition listed; no payment claimed.
+
+**Predictions**, written before any instrument of this item ran (item 926 was faulted for none).
+
+- P1. `prevProp_of_runLineCross` holds at every row.  Its hypotheses are reached at depth 0 at every content step item 926 read behind a crossing: at least 5250 steps of `P926.pop` (2450 + 2800) and 1197 of `P918.pop2` (315 + 882), both sides.  A run that never crossed does not reach it, and there the conclusion fails at a single property.
+- P2. `bodyLineCrossPos?_push_body_crossed` holds at every row, whether or not the run crossed: at least 3375 steps of `P926.pop` at depth 0 (2625 crossed, 750 not).  The conclusion fails at a body on the property's own line.
+- P3. Neither statement reads the flow level: in a flow context both are reached, on both sides, and hold.
+- P4. Net library lines: 60 to 100, under item 926's 100 to 140 (the push kit of `StreamAccum` already holds the index lemmas the body's crossing needs).
+- P5. The restatement breaks no declaration of the library beyond the two producers and their one caller, `contentStay_of_frames0`, whose destructuring follows the definition; `sideContentNode` reads `ContentStayResidue` and does not break.
+- P6. Every `left: no-real-prev` stop clears, accepted and refused: `P918.pop2` 315 and 882 to none, `P918.pop 3` 4 and 114, `P917.pop 3` 65, `P926.pop` 2450 and 2800, `P918.crossed`'s six.  `alias` 99, `full` 77 and refused `run-full` 2480 do not move.
+- P7. In `Tests/Guards/Proofs` only the dead census moves (population +3, one per added lemma); `TraceSidesCensus` 25 / 19 / 6 does not.
+- P8. No verdict moves: `P922.tally` identical, `suiterunner` 869 / 0 / 151, `eventscore` 347 / 358.
+- P9. No side becomes provable: `directives` and `noLevel` still have no proof, `alias` and `full` are still false at accepted inputs.
+
+**The rows** (`Tests/AdversarialInstantiation/ContentLeftBuild.lean`, every count a `#guard`; committed before the library edit).  Lemma 1, `prevProp_of_runLineCross`, is read at every preprocessed token array of the scan; lemma 2, `bodyLineCrossPos?_push_body_crossed`, at every content step that pushes a body, on the token the scanner pushed.  Steps that reach the hypotheses, accepted / refused:
+
+| population | lemma 1 | lemma 2, the run crossed a line | lemma 2, it crossed none |
+|---|---|---|---|
+| `P926.pop` | 12600 / 22335 | 4200 / 1225 | 1200 / 350 |
+| `P918.pop2` | 1930 / 6008 | 903 / 679 | 258 / 194 |
+| `P928.flowPop`, inside a flow collection (17640 inputs, 1725 accepted) | 1365 / 10135 | 1085 / 1155 | 310 / 330 |
+
+No row holds the hypotheses without the conclusion.  Neither does any token array, reachable or not: up to four tokens of a 14-token alphabet for lemma 1 (1516 at the hypotheses), up to three and a pushed body for lemma 2 (980).  So neither goal is refuted and neither is vacuous.  The hypotheses are needed: the conclusion of lemma 1 fails behind a single property, that of lemma 2 at a body on its property's line.  The two lemmas between them and the producers have rows too, read AFTER their proofs: `prevProp_of_lineCrossLoop` on the same arrays, `runLineCrossDanglingPos?_push_body_crossed` at 1400 / 1225 and 266 / 546 steps behind a crossing.  The last needs an open level at the body's column, and no flow row reaches it.
+
+**What is built** (`L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean`).
+
+- ADDED: `prevProp_of_lineCrossLoop` (a crossing below an index leaves a property as its real predecessor), `prevProp_of_runLineCross`, `bodyLineCrossPos?_push_body_crossed`, `runLineCrossDanglingPos?_push_body_crossed` (at an open level's column the clause reads the run's crossing, or the body's where that one stands at no level).
+- RESTATED, stronger (a premise dropped): `danglingPark_of_dispatch_crossed`, `stayProp_of_crossed`, each without `runLineCrossPos? s.tokens = none`.  Behind a run that crossed, the first reads the body's own crossing, the second the third adjacent property (`crossedPropsExcessPos?_push_prop_three`).
+- RESTATED, renamed: `CrossedProp` → `PropAbove`, its first conjunct alone.  `PropAbove` is weaker, so `¬ PropAbove` is stronger: `ContentStayResidue`, `ContentOwed` and what they stand in hold at fewer steps.  No hypothesis is added to any statement.
+- REPAIRED, statement text kept: `contentStay_of_frames0` (its destructuring of the definition).
+
+**Every consumer of the restated definition.**  Read off the built environment (the constants whose type or value names it), not off a grep.
+
+- Direct, library: `ContentStayResidue` (its second disjunct), `contentStay_of_frames0` (repaired), `sideContentNode` (its proof term names it; its source does not change).
+- Direct, test tree: `P287.propAbove_of` (the decider's soundness, was `crossedProp_of`), `P287.contentClear_sound`, `P918.Classes.noRealPrev`, `P918.sides_of_classes`.
+- Through `ContentStayResidue`: `ContentOwed`, `contentStay_of_frames0`, `contentOwed_of_frames0`, `sideContentNode`.
+- Through `ContentOwed`: the `block` fields of `FramesGap`, `FramesFlowGap`, `FramesKeyGap` and `FramesColonGap`, `SideContentNode`, `SideContentRest`, `framesColonGap_of_sides`, `FramesColonGap.framesKeyGap`, `FramesGap.gap`.  Their text is unchanged; each now speaks of fewer steps, since `ContentOwed` holds at fewer, so the two sides' statements mean less than before by exactly the class this item produces.
+- The two producers have one caller, `contentStay_of_frames0`.
+
+**Moved pins, by cause.**  One cause for all but the last row: `PropAbove` holds behind a run that crossed a line.
+
+| file | pin | was → now |
+|---|---|---|
+| `ContentRestSkeleton.lean` | `P914.hist pop2`, `no-real-prev` | 315 accepted and 882 refused → none; `alias` 99, `full` 77 and refused `run-full` 2480 unmoved |
+| `ContentRestSkeleton.lean` | `P914.hist (pop 3)`, `no-real-prev` | 4 accepted and 114 refused → none; `run-full` 1022 unmoved |
+| `ContentRestSkeleton.lean` | `P914.hist (P917.pop 3)`, `no-real-prev` | 65 refused → none; `run-full` 135 unmoved |
+| `ContentRestSkeleton.lean` | `P918.crossed`, six inputs | one stop each → clear |
+| `ContentLeftPrice.lean` | `histA pop`, the eight rows behind a crossing | `left: no-real-prev` → `clear`, counts unmoved (2450 / 2800) |
+| `ContentLeftPrice.lean` | `histA P918.pop2`, (315, 882) | the filter reads "behind a crossing" where it read "stops"; `clear` at every one is now part of the guard |
+| `AdversarialInstantiation.lean` | `P287.stop "a: &x⏎  !t⏎b: c"` | `content: at or left of the top level` → `clear` |
+| `DeadDeclarationCensus.lean` | `expectedDeadCensus` | population 16901 → 16905 (thm +4), unreached 8493 → 8497, A-campaign 2716 → 2720: the 4 added lemmas, called by the fold, reached by no root |
+
+`PropAcrossLine.lean` and `ContentDedent.lean` read the wider decider and no count of theirs moves.  The test tree's three copies of the decider are one, `P287.propAboveB`.  The spec `item926_prop_above.json` is pinned to `abdd73c8`, the last tree its anchors match.
+
+**`P918.Classes`.**  `noRealPrev` reads `¬ PropAbove p`.  Two fields are false at accepted inputs, `alias` and `full`, so `Classes` still holds of no such input.  `noRealPrev` is at no step of `P918.pop2`, `P918.pop 3`, `P917.pop 3` or `P926.pop`: empty BY SEARCH ONLY, not proved.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| P1 | HELD | 34935 steps of `P926.pop` and 7938 of `P918.pop2`, over the 5250 and 1197 predicted: the reading is at every step, not at the landing alone |
+| P2 | HELD | 6975 steps of `P926.pop` (5425 behind a crossing, 1550 not) |
+| P3 | HELD | both reached inside a flow collection, both sides |
+| P4 | HELD | 72 net; item 926's 100 to 140 REFUTED, high |
+| P5 | HELD | the two producers and `contentStay_of_frames0`; no other declaration of the library |
+| P6 | HELD | every count as predicted |
+| P7 | REFUTED on the count | only the dead census moves, by 4 lemmas and not 3: the loop's own lemma was not counted |
+| P8 | HELD | `P922.tally` on its three populations and on `P926.pop` unchanged by `#guard`; `suiterunner` 869 / 0 / 151, `eventscore` 347 / 358; the scanner is not touched |
+| P9 | HELD | `directives` and `noLevel` have no proof; `alias` and `full` are false at accepted inputs |
+
+**What is not covered.**  `noRealPrev` empty by search only.  `alias` and `full` (items 929 and 931).  `directives`, `noLevel` and the five other right-of-level classes: no proof.  Tabs, CR, depth past 3, runs past three properties.  The two goals' flow rows say nothing of the fold, whose content step is at depth 0.
+
+**No payment.**  `sideContentNode` was paid by item 814 and stays paid, its source unchanged; nothing else is paid; `SideContentRest` stays open; `TraceSidesCensus` 25 / 19 / 6 unmoved.
+
+**Gates.**  Before: a full build of `abdd73c8` (Lean v4.37.1), exit 0, 2983 jobs, 118 lines beginning `warning`.  After, on the base at item 925 (`e6aedb49`): `lake build` exit 0, 2991 jobs, 118 lines beginning `warning`.  `check-theorem-keyword` (27 sites), `check-import-closure` (307 library modules), `check-build-closure` (1174 tracked files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..928, 14 gaps declared, none added), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22213 theorems, 0 sorries, 0 unvalidated axioms), `dead-census -- --check`, `run-all-tests` pass; `adversarialinstantiation` 65971 / 65971; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axiom census: the 4 added lemmas, the 2 restated producers, `PropAbove` and `ContentStayResidue` hold the standard three at most; `contentStay_of_frames0` holds them and `native_decide` call sites of the scalar and structure production lemmas, every one of them already in the untouched `contentPark_of_dangling` it applies.  No `sorry`.
+
+**NEXT — item 931: the right-of-level `alias` producer, once items 928 and 929 are both in.**  Item 927 set its first step: a skeleton that BUILDS the `pendingContent` closability acceptance, and rows for the exact text of `noClose_of_aliasOnProp`; a NEW lemma `contentPark_of_unclosable` beside `contentPark_of_dangling`, which stays as it is.  Item 929 (`PropExcess`, the `full` producer) is being built on its own branch.  Left of the level what is left of `P918.Classes` is `directives`, `noLevel` and the empty-by-search `noRealPrev`: none is priced.
