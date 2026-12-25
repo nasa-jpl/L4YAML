@@ -1,12 +1,13 @@
 import Tests.Guards.Proofs.BlockBareWalk
 
 /-!
-# `FlowWalk` behind three named open goals (item 934): PRICED, nothing proved toward it
+# `FlowWalk` behind three named goals (item 934): PRICED; the three since proved (item 936)
 
-`flowWalk_of` derives `FlowWalk` from `WholeOpens`, `PartOpens` and `CloseClash`; none is proved here, `FlowWalk` stays an
-open `Prop` and no leaf is paid.  Inside flow the head is the innermost open collection's entry at the cursor, then its rest
-and the enclosing ones; the walk stops in the entry, so the levels' tails and the rest of the stream are not read.  The head
-reads at `floor s` by its own text, so no goal has a scanner premise and `flowWalk_of` does not use `ScanPrefix`.
+`flowWalk_of` derives `FlowWalk` from `WholeOpens`, `PartOpens` and `CloseClash`; none is proved here (they are in
+`FlowWalkProof.lean`) and no leaf is paid.  Inside flow the head is the innermost open collection's entry at the cursor,
+then its rest and the enclosing ones; the walk stops in the entry, so the levels' tails and the rest of the stream are not
+read.  The head reads at `floor s` by its own text, so no goal has a scanner premise and `flowWalk_of` does not use
+`ScanPrefix`.
 
 The indices (Rule 8): `a`, `m`, `b` are surface positions; `e`, `e'` the reading's events and `n`, `c` the production's own
 indentation and context (obligations); `i`, `s` the input and the scanner state; `top` the innermost collection's kind, read
@@ -26,16 +27,16 @@ open L4YAML.Tests.Guards.OwedHere
 def atOpen (s : ScannerState) : Bool := (realToks s).head?.any fun t =>
   t.val == .flowSequenceStart || t.val == .flowMappingStart || t.val == .flowEntry
 
-/-- OPEN: a whole entry behind its separation opens a node at a quote -/
+/-- PROVED (`wholeOpens`, item 936): a whole entry behind its separation opens a node at a quote -/
 def WholeOpens : Prop := ∀ (n : Nat) (c : YamlContext) (top : Bool) (a m : SurfPos) (e : List Event),
   TSeq (OSep n c) (if top then TFlowSeqEntry n c else TFlowMapEntry n c) a m e → Hd Q (skipSep a) → Opens n (skipSep a)
 
-/-- OPEN: the entry behind any other token, with its collection's rest behind it, opens a node at a quote -/
+/-- PROVED (`partOpens`, item 936): the entry behind any other token, its collection's rest behind it, opens a node there -/
 def PartOpens : Prop := ∀ (n : Nat) (c : YamlContext) (i : String) (s : ScannerState) (top : Bool) (a m b : SurfPos)
   (e e' : List Event), atOpen s = false → (FlowEntry n c i s top).1 a m e → FlowTail n c top m b e' →
   Hd Q (skipSep a) → Opens n (skipSep a)
 
-/-- OPEN: a collection closed with no entry does not stand at a quote -/
+/-- PROVED (`closeClash`, item 936): a collection closed with no entry does not stand at a quote -/
 def CloseClash : Prop := ∀ (n : Nat) (c : YamlContext) (i : String) (s : ScannerState) (top : Bool) (a b : SurfPos)
   (e : List Event), (FlowEntry n c i s top).2 a b e → ¬ Hd Q (skipSep a)
 

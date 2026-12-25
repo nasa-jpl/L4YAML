@@ -67820,7 +67820,7 @@ Sum: 4,240 to 8,660 lines for 15 leaves, beside 952 spent on three.  The band di
 | P2 | 100 to 200 | 196 | HELD |
 | P3 | 250 to 450, half shared | 465, 218 shared | REFUTED by 15 lines; the half HELD, nearly (47%) |
 | P4 | past the stop | not started: what was left under 1,500 could not hold it | not scored |
-| P5 | 44 → 47 | 47 | HELD |
+| P5 | 44 → 47 | 47 | HELD, but the three whole cases close in three lines together, under one `iterate 3`, not one line each |
 
 **What is not shown.**  No content arm and no block-side arm is proved, so every row above that rests on one is an estimate.  The sweeps read a Bool twin of `Cursor` that is not proved against it.  `P895`'s instances for the markers and `flowExplicitOpen` were built before their proofs; those for the `,` were built after `cursor_flowEntry`, which item 885's sweep of the arm had read before.
 
@@ -70467,11 +70467,87 @@ In flow (`P928.flowPop`, the bare text): full (0, 7980), alias (0, 1890), 0 refu
 
 **NEXT — item 937 (936 is the scanner lane's `FlowWalk` proof): the two transports, PROVED, each stated with the right-of-level premise**: `PropFull sc` → `PropExcess sc s_prep c` first, then `PropLast sc` → `AliasOnProp sc s_prep '*'` with the trailing-placeholder fact proved off the preprocess; stop and report if that fact needs a new carrier or a scanner edit; stop at 130 net library lines; no restatement of `ContentOwed`, `PropExcess`, `AliasOnProp`; `SideContentRest` NOT claimed, no side or leaf pin moved; if a new module is needed, the three closure censuses re-pinned with the cause.  After it, one PRICED item that orders the eight classes by reach from the pins above and names which already have a producer on the tree.
 
+
+### Item 936 (2026-12-25)
+
+**`FlowWalk` PROVED, and with it `QuoteReadingAt`, stated with no premise; nothing paid.**  `flowWalk : FlowWalk` and `quoteReadingAt : QuoteReadingAt` (`Tests/Guards/Proofs/FlowWalkProof.lean`), by the texts items 925 and 934 left on the tree, unchanged: 102 net proof lines measured against item 934's 115 (90 to 180) and the stop of 180; library 0.  `WholeOpens`, `PartOpens` and `CloseClash` are proved (`wholeOpens`, `partOpens`, `closeClash`), so no open `Prop` is left behind `QuoteReadingAt`.  No site and no leaf is closed, no reading site is connected, and no `expectedLeaves`, `OwedStepSplit` or `leafPayers` pin moved.  No library edit, no existing statement changed, no new open `Prop`, no scanner fact: one new test module (155 lines with its header), one new row module (`Tests/AdversarialInstantiation/FlowWalkProof.lean`), one import line in `Tests/Guards.lean`, one root in `lakefile.lean`, and five docstrings corrected where they live (`FlowWalk` in `QuoteReadingAt.lean` and the three goals in `FlowWalkPrice.lean` said `OPEN:`; the two module headers said the walks were open).  Capstone 7.7 (`parse_iff_grammar`), the `scans` leaves.
+
+**The mandate.**  Item 934's NEXT, quoted: "the proof of `FlowWalk` as ONE item, not started: the four helpers stated and rowed by their text first; `CloseClash` proved FIRST, as a contradiction, and a stop if it is not one; then `WholeOpens`, then `PartOpens`; a stop at 180 net lines, library 0, no scanner fact, no change to `FlowWalk`'s text, no new open `Prop`.  On `flowWalk : FlowWalk`, `QuoteReadingAt` is stated with no premise and `FlowWalk`'s `OPEN:` docstring is corrected where it lives; no leaf is paid and no reading site connected in that item."  The number 935 is another lane's.
+
+**Predictions**, written before any row or proof line of this item.  P1 the helpers by their text: no refuter; `jsonNode_opens` 100 readings or more on G, `sepNode_opens` 500 or more; the three clashes have their hypotheses and a quote together at 0 states of every population, each reading alone at 50 or more on G.  P2 `CloseClash` is a contradiction, proved in 12 net lines or fewer.  P3 net lines: helpers 30, `CloseClash` 8, `WholeOpens` 25, `PartOpens` 40, `flowWalk` and `quoteReadingAt` 6: 109 (90 to 150); library 0.  P4 axioms: the standard three for every helper and goal; `quoteReadingAt` also the 20 inherited `native_decide` sites of `blockBare` and `blockProp`, none added.  P5 no pin moves; the dead census by 0.  P6 neither `ScanPrefix` nor `Cursor` is needed by the three goals; no new open `Prop`; no statement changed.  P7 `FlowEntry` splits into the six cases of `flowEntry_here`; the three whole cases close against `atOpen s = false`.
+
+**The statements** (namespace `L4YAML.Tests.Guards.QuoteReadingAt`; all `lemma`).
+
+- `lit_clash : GLit ch x y → ch ≠ '"' → ch ≠ '\'' → ¬ Hd Q x`.
+- `jsonNode_opens : TCFlowJsonNode n c a b e → Hd Q a → Opens n a`.
+- `sepNode_opens : GOpt (SSeparate n c) a x → TFlowNode n c x y e → Opens n (skipSep a)`.
+- `tail_clash : FlowTail n c top m b e → ¬ Hd Q (skipSep m)`.
+- `sepColon_clash : TSeq (OSep n c) (TSeq (Lift (GLit ':')) P) a b e → ¬ Hd Q (skipSep a)`.
+- `inlineColon_clash : TSeq (Lift (RSeq (GOpt SSeparateInLine) (GLit ':'))) P a b e → ¬ Hd Q (skipSep a)`.
+- `closeClash : CloseClash`, `wholeOpens : WholeOpens`, `partOpens : PartOpens`, `flowWalk : FlowWalk`, `quoteReadingAt : QuoteReadingAt`.
+
+Item 934 named four helpers; there are six statements.  The `:` helper is two, one for each form of the `:` in `FlowEntry` (behind an optional separation, which is also `FlowColonVal`'s form, and behind blanks of its line), and `lit_clash` is a fifth helper that item 934 did not name: every clash ends in it.  All six were stated and rowed before any was proved.  Indices (Rule 8): `a`, `b`, `m`, `x`, `y` are surface positions; `e` the reading's events and `n`, `c` the production's own indentation and context, obligations; `top` the innermost collection's kind; `ch` a character of the grammar; `P` the relation behind a `:`.  No index over the scan's history, no `TraceOf` premise, no scanner state in any helper.
+
+**The rows** (`P936`), each helper by its text, at every state of the scan, member or not, at the cursor `a` and where its separations end, `q`.  The readings are the grammar mirror's searches and `Opens` is `P932.opens`, NOT PROVED EQUAL TO THEIR `Prop`s.  `n`, `c`, `top` as in item 934; `P` is taken as `Here`, which reads wherever any `P` does.  Populations G, F, A, S, T of item 934.  The goals' own rows are item 934's (`P934`), unchanged.
+
+| statement | G | F | A | S | T |
+|---|---|---|---|---|---|
+| `jsonNode_opens` (readings at a quote : refuters) | 5392 : 0 | 262 : 0 | 8448 : 0 | 1884 : 0 | 4348 : 0 |
+| `sepNode_opens` at a quote | 5210 : 0 | 248 : 0 | 7766 : 0 | 1586 : 0 | 4124 : 0 |
+| `sepNode_opens` where no quote stands (its text has no quote) | 15460 : 0 | 48 : 0 | 18696 : 0 | 85158 : 0 | 71488 : 0 |
+| `tail_clash` (`FlowTail` reads, no quote : at a quote) | 8914 : 0 | 48 : 0 | 5268 : 0 | 0 | 19186 : 0 |
+| `sepColon_clash` | 5756 : 0 | 102 : 0 | 7590 : 0 | 26664 : 0 | 36902 : 0 |
+| `inlineColon_clash` | 451 : 0 | 8 : 0 | 553 : 0 | 2222 : 0 | 2743 : 0 |
+| `lit_clash` at `:` `,` `]` `}` `?` | 1451 : 0 | 12 : 0 | 1088 : 0 | 2222 : 0 | 5725 : 0 |
+| off `lit_clash`'s premises: the literal a quote, read at a quote | 784 | 32 | 1216 | 949 | 2650 |
+
+Nothing is refuted.  The four clashes conclude that no quote stands there, so their antecedent and a quote hold together at no state; each is PROVED, as a contradiction between a character read (`:`, `,`, `]`, `}`) and a quote, and each antecedent is populated where no quote stands.  `tail_clash` has no reading on S, knowingly: the rest rests on G, A and T.
+
+**The two sides item 934 left as claims are now proved contradictions.**  `closeClash` was proved first: a collection closed with no entry reads a separation and its bracket (`flowEntry_close`), the separations end at the bracket (`close_start`, `gopt_sep_det`), and a bracket is no quote (`lit_clash`).  `PartOpens` behind a finished node: the entry is empty, and then the collection's rest starts where the separations end (`tail_clash`), or it is a `:` in one of two forms (`sepColon_clash`, `inlineColon_clash`).  Neither is carried on an empty side.
+
+**The measure.**  Net lines, statement and proof, without docstrings and blank lines.
+
+| declaration | lines | axioms |
+|---|---|---|
+| `lit_clash` | 4 | none |
+| `jsonNode_opens` | 12 | the standard three |
+| `sepNode_opens` | 4 | the standard three |
+| `tail_clash` | 11 | the standard three |
+| `sepColon_clash` | 7 | the standard three |
+| `inlineColon_clash` | 11 | `propext` |
+| `closeClash` | 6 | the standard three |
+| `wholeOpens` | 15 | the standard three |
+| `partOpens` | 30 | the standard three |
+| `flowWalk` | 1 | the standard three |
+| `quoteReadingAt` | 1 | the standard three and 20 `native_decide` sites of the library |
+| **total** | **102** | |
+
+102 against 115 priced (90 to 180), a rate of 0.89; with item 934's 38 glue lines `FlowWalk` cost 140 against item 925's 250, a rate of 0.56, and against the 420 of item 933's NEXT, 0.33.  By goal, against item 934's table: `CloseClash` 6 against 8; `WholeOpens` with `jsonNode_opens` 27 against 35; `PartOpens` with its four helpers and `lit_clash` 67 against 62.  The helpers are 49 against the 37 item 934 counted for four: `inlineColon_clash` repeats 6 lines of `flowEntry_here`'s inner `hin`, which is not a lemma of its own on the tree.  `partOpens` is 30 against `flowEntry_here`'s 45 for the same split, because the two open branches share one `have`.  The 20 sites of `quoteReadingAt` are those of `blockBare` and `blockProp` (items 932 and 933), reached through the scanner's step facts; `flowWalk` and everything under it read no scanner fact and carry none.
+
+**Predictions, scored.**
+
+| | said | result |
+|---|---|---|
+| P1 | no refuter; 100 and 500; clashes at 0, each reading alone 50 or more on G | HELD: 5392 and 5210; 0; 8914, 5756, 451 |
+| P2 | `CloseClash` a contradiction, 12 lines or fewer | HELD: 6 |
+| P3 | 109 (90 to 150): helpers 30, 8, 25, 40, 6 | HELD on the total: 102.  REFUTED on the split: helpers 49, `WholeOpens` 15, `PartOpens` 30.  The work is in the helpers, and one more was needed than named |
+| P4 | the standard three; `quoteReadingAt` the 20 inherited sites | HELD; `lit_clash` has none and `inlineColon_clash` `propext` alone |
+| P5 | no pin; the dead census by 0 | HELD: 0 directed, 0 population; the dead census agrees, unmoved |
+| P6 | no `ScanPrefix`, no `Cursor`, no new open `Prop`, no statement changed | HELD |
+| P7 | six cases, the three whole ones against `atOpen s = false` | HELD |
+
+**What is not shown.**  Any leaf: `QuoteReadingAt` is proved and no payer reads it; `Site20`, `Site14`, `NoMarkerInQuote` and the four sites of leaves 14 and 20 are as they were.  That the Bool twin equals `Cursor` or `Owed`, or the grammar mirror the formal relations: the rows rest on both, the proofs on neither.  `Reads`' single-quoted half carries no indentation, so `floor s` is only shown to matter for `"`.
+
+**Gates.**  Built from scratch (`lake clean`, then `lake build`) on Lean v4.37.1, on the base at item 935 (`79a20f6a`), merged: exit 0, 3027 jobs, 118 lines beginning `warning`, none in the two new modules.  Pins: none moved, in any guard file; `census-dashboard -- --diff` against the base: 0 directed, 0 population.  Row counts: the five `P936` tallies were read twice on this tree and are identical; `adversarialinstantiation` 66002 / 66002, item 934's 65997 and this item's five `check` lines.  The rows run from `P936.collect`, which is `P934.collect` followed by this item's five; both callers call it (`Tests/AdversarialInstantiation/Runner.lean` and `Tests/SuiteRunner/Main.lean`).  `declaredGaps`: none added, none dropped (14 declared); item 935 is on the base.  `check-theorem-keyword` (27 sites), `check-import-closure` (307 library modules), `check-build-closure` (1185 tracked files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..936), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22220 theorems, 0 sorries, 0 unvalidated axioms), `dead-census -- --check` (agrees, unmoved) and `run-all-tests` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axiom census, off `#print axioms`: the table above; no `sorry`, no custom axiom.
+
+
+**NEXT — item 938, a separate PRICED item, not started: what `QuoteReadingAt` pays.**  Which leaf or leaves it pays, which sites read it, and what else each of those sites still owes (`NoMarkerInQuote`, which needs membership that no walk has (item 925) and stays its own statement; the leaves at the sites of 14 and 20), with a line price per site.  No proof in that item, and no `expectedLeaves`, `OwedStepSplit` or `leafPayers` pin moves before its price is ruled on.
+
 ### Item 937 (2026-12-25)
 
 **The two transports into the right-of-level producers, PROVED at 130 net library lines: `propExcess_of_propFull` and `aliasOnProp_of_propLast` (`L4YAML/Proofs/Serialization/TraceOf/ContentTransports.lean`), each with the right-of-level premise.  No new carrier, no scanner edit, no declaration restated.  `SideContentRest` is NOT claimed: the eight classes of item 935 stay owed, nothing is paid, `TraceSidesCensus` 25 / 19 / 6.**
 
-**The mandate.**  Item 935 ends: "NEXT — item 937 (936 is the scanner lane's `FlowWalk` proof): the two transports, PROVED, each stated with the right-of-level premise: `PropFull sc` → `PropExcess sc s_prep c` first, then `PropLast sc` → `AliasOnProp sc s_prep '*'` with the trailing-placeholder fact proved off the preprocess; stop and report if that fact needs a new carrier or a scanner edit; stop at 130 net library lines; no restatement of `ContentOwed`, `PropExcess`, `AliasOnProp`; `SideContentRest` NOT claimed, no side or leaf pin moved; if a new module is needed, the three closure censuses re-pinned with the cause."  Followed.  Capstone: 7.7 (the `parse_iff_grammar` converse), leg `scans`, through `SideContentRest`.
+**The mandate.**  Item 935 ends: "NEXT — item 937 (936 is the scanner lane's `FlowWalk` proof): the two transports, PROVED, each stated with the right-of-level premise: `PropFull sc` → `PropExcess sc s_prep c` first, then `PropLast sc` → `AliasOnProp sc s_prep '*'` with the trailing-placeholder fact proved off the preprocess; stop and report if that fact needs a new carrier or a scanner edit; stop at 130 net library lines; no restatement of `ContentOwed`, `PropExcess`, `AliasOnProp`; `SideContentRest` NOT claimed, no side or leaf pin moved; if a new module is needed, the three closure censuses re-pinned with the cause."  Followed.  Item 936, the scanner lane's, landed between; its own NEXT (item 938, what `QuoteReadingAt` pays) is that lane's and is not answered here.  Capstone: 7.7 (the `parse_iff_grammar` converse), leg `scans`, through `SideContentRest`.
 
 **Predictions** (written before any row).
 
@@ -70544,7 +70620,7 @@ Where the 60 over the prediction went: the 70 had no walk lemma and counted no f
 
 **A directed pin moved away, temporarily.**  `DeadDeclarationCensus` `A-orphan` 137 → 139 (shrink-only, goal 0), accepted under the owner's delegation as temporary: the two transports are campaign declarations no constant of the library or of the census's test roots references.  That is the mandate's own shape: their caller is the proof of `SideContentRest`, which this item must not claim; `P937`'s skeleton uses them, but it sits behind the runner, outside the census's roots.  What removes it: the item that proves `SideContentRest`, whose `full` and `alias` classes call both transports; 139 → 137 there.  The module stays under `Proofs/Serialization/TraceOf`: under `Proofs/Scanner` the same five lemmas would enter the shrink-only roster (B) at +5 and the orphan count would not show.
 
-**Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory, on the base at item 935 (`79a20f6a`), merged: exit 0, 3028 jobs (3022 + 6: two module files), 118 lines beginning `warning`, none in the new modules.  Pins moved, by cause:
+**Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory, on the base at item 936 (`26a1d881`), merged: exit 0, 3033 jobs (3028 on the base at item 935, where the two module files added 6 to 3022), 118 lines beginning `warning`, none in the new modules.  Pins moved, by cause:
 
 | guard file | pin | move | cause |
 |---|---|---|---|
@@ -70555,6 +70631,6 @@ Where the 60 over the prediction went: the 70 had no walk lemma and counted no f
 | `ParkGapWidth.lean` | the ladder | `scanNextToken_preprocess` holders 455 → 458 | the same three |
 | `DeadDeclarationCensus.lean` | `expectedDeadCensus` | population 16912 → 16917, thm 12467 → 12472, unreached 8504 → 8509, A-campaign 2727 → 2732, A-orphan 137 → 139 | the five lemmas; the two transports uncalled |
 
-`census-dashboard -- --diff`: 1 directed (`A-orphan`, away), 8 population.  `TraceSidesCensus` 25 / 19 / 6, unmoved; no side or leaf pin moved.  Axioms (`#print axioms`, scratch file): `allow_false_of_propLast`, `indents_eq_of_right`, `prevRealIdx?_behind`, `propExcess_of_propFull`, `aliasOnProp_of_propLast` each on `propext`, `Classical.choice`, `Quot.sound`.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules), `check-build-closure` (1185 tracked files, every root reached), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (912 entries, 15 gaps: 936 declared, the scanner lane's), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (22226 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests` exit 0, `suiterunner` 869 passed / 0 failed / 151 skipped, `eventscore` 347/358.
+`census-dashboard -- --diff`: 1 directed (`A-orphan`, away), 8 population.  `TraceSidesCensus` 25 / 19 / 6, unmoved; no side or leaf pin moved.  Axioms (`#print axioms`, scratch file): `allow_false_of_propLast`, `indents_eq_of_right`, `prevRealIdx?_behind`, `propExcess_of_propFull`, `aliasOnProp_of_propLast` each on `propext`, `Classical.choice`, `Quot.sound`.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules), `check-build-closure` (1187 tracked files, every root reached), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (913 entries, 14 gaps: item 936 landed first, its gap row dropped), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (22226 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests` exit 0, `suiterunner` 869 passed / 0 failed / 151 skipped, `eventscore` 347/358.
 
 **NEXT — the eight classes left of `SideContentRest`, PRICED, not proved**: one item that orders `stayProp`, `underRun`, `anchor`, `tag`, `propUnderRun`, `directives`, `noRealPrev`, `noLevel` by reach from item 935's per-class pins and names which already have a producer on the tree; no proof, nothing claimed paid.
