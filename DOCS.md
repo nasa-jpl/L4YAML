@@ -69867,7 +69867,7 @@ The flip specs `scripts/flips/item927_full.json` and `item927_alias.json` patch 
 | P5 | HELD | 1 declaration, 0 beyond; 41 net lines |
 | P6 | REFUTED | 3, not 2: the `BlockProducer` example of `FrameSource.lean` constructs the arm.  A grep for the predicate's name misses a site that builds it by anonymous constructor; the build found it |
 | P7 | REFUTED in part | the histograms and the dead census moved as said (the census by 2: the definition counts), no directed census moved, the sides held; NOT predicted: the two holder counts of `DispatchPrice.lean` and `ParkGapWidth.lean`, which any new lemma holding a dispatch moves |
-| P8 | HELD but for the job count | 869 / 0 / 151, 347 / 358, 118; 2994 jobs against item 928's 2991: three more, not one |
+| P8 | HELD but for the job count | 869 / 0 / 151, 347 / 358, 118; on item 928's base 2994 jobs against its 2991: three more, not one |
 
 **What is not covered.**  The transport is a search over three populations, not a lemma.  `allowDirectives = true` at a `PropFull sc` step: never observed, not refuted; `PropExcess` requires the flag down, so such a step would stay owed.  Tabs inside a run, CR, depth past 3, runs past four properties.
 
