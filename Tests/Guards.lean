@@ -295,6 +295,7 @@ import Tests.Guards.Proofs.OwedStart
 import Tests.Guards.Proofs.OwedStepFacts
 import Tests.Guards.Proofs.OwedAliasBridges
 import Tests.Guards.Proofs.OwedAliasStep
+import Tests.Guards.Proofs.OwedAliasRest
 import Tests.Guards.Proofs.DirectiveReplayAxioms
 import Tests.Guards.Proofs.ParseStops
 import Tests.Guards.Proofs.ContentOnDocStartLineUnraised
