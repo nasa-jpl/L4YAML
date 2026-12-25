@@ -19,6 +19,7 @@ public import Tests.AdversarialGrammarTests
 public import Tests.AdversarialInstantiation
 public import Tests.AdversarialInstantiation.FlowWalkPrice
 public import Tests.AdversarialInstantiation.FlowWalkProof
+public import Tests.AdversarialInstantiation.OwedSeedPrice
 public import Tests.MutationSuiteTests
 public import Tests.PropertyTests
 public import Tests.ProductionCoverage
@@ -543,7 +544,7 @@ def main (args : List String) : IO UInt32 := do
       Tests.ScannerTests.collectTests,
       Tests.ScannerSpecExamples.collectTests,
       Tests.AdversarialGrammar.collectTests,
-      Tests.AdversarialInstantiation.P936.collect,
+      Tests.AdversarialInstantiation.P940.collect,
       Tests.MutationSuite.collectTests,
       Tests.PropertyTests.collectTests,
       Tests.ProdCoverage.collectTests,
