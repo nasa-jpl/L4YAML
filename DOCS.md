@@ -70634,3 +70634,116 @@ Where the 60 over the prediction went: the 70 had no walk lemma and counted no f
 `census-dashboard -- --diff`: 1 directed (`A-orphan`, away), 8 population.  `TraceSidesCensus` 25 / 19 / 6, unmoved; no side or leaf pin moved.  Axioms (`#print axioms`, scratch file): `allow_false_of_propLast`, `indents_eq_of_right`, `prevRealIdx?_behind`, `propExcess_of_propFull`, `aliasOnProp_of_propLast` each on `propext`, `Classical.choice`, `Quot.sound`.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules), `check-build-closure` (1187 tracked files, every root reached), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (913 entries, 14 gaps: item 936 landed first, its gap row dropped), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (22226 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests` exit 0, `suiterunner` 869 passed / 0 failed / 151 skipped, `eventscore` 347/358.
 
 **NEXT — the eight classes left of `SideContentRest`, PRICED, not proved**: one item that orders `stayProp`, `underRun`, `anchor`, `tag`, `propUnderRun`, `directives`, `noRealPrev`, `noLevel` by reach from item 935's per-class pins and names which already have a producer on the tree; no proof, nothing claimed paid.
+
+### Item 945 (2026-12-25)
+
+**The eight classes left of `SideContentRest`, PRICED: five have a route that compiles in the test tree off lemmas already in the library (`stayProp`, `underRun`, `propUnderRun`, `directives`, `noLevel`); three goals are named OPEN (`DupAnchor`, `DupTag`, `AboveLeft`).  The four classes no row reaches are empty by proof under their route's premises, not only by search.  End to end about 205 net library lines (170 to 260).  Tests only, no library line, nothing paid; `TraceSidesCensus` 25 / 19 / 6.**
+
+**The mandate.**  Item 937 ends: "NEXT — the eight classes left of `SideContentRest`, PRICED, not proved: one item that orders `stayProp`, `underRun`, `anchor`, `tag`, `propUnderRun`, `directives`, `noRealPrev`, `noLevel` by reach from item 935's per-class pins and names which already have a producer on the tree; no proof, nothing claimed paid."  The coordinator's words: "order them, rows before text, compiling skeleton with named open goals, which of the four never-met conditions (`underRun`, `propUnderRun`, `directives`, `noLevel`) can be shown empty by proof rather than search, line price per class, and what the side's proof then costs end to end including the call that removes the two orphans."  And, on the report: "KEEP the five closing derivations in the test tree as compiled routes, labelled 'route compiles, not a payment'".  Items 938 to 944 are the scanner lane's; none is on the base, each is declared a gap here.  Capstone: 7.7 (the `parse_iff_grammar` converse), leg `scans`, through `SideContentRest`.
+
+**Predictions** (written before any row or skeleton ran).
+
+| | prediction |
+|---|---|
+| P0 | the base builds: exit 0, 3033 jobs, 118 warning lines, no pin moved |
+| P1 | order by accepted text reach on `P918.pop2` and `P926.pop`: `stayProp`, `noRealPrev`, `tag`, `anchor`, then the four never met |
+| P2 | `PropDup` stands behind every second anchor and every second tag right of the level: reach (22, 812), (320, 2980), (0, 273) and (0, 922), (560, 3380), (24, 1617); 0 refuters |
+| P3 | every `StayProp` landing is on the park's line and `PropOpen` with the flag down stands behind it: reach (225, 340), (6400, 4015), (0, 1135), (9, 0), (4, 0); 0 refuters; `StayBody` behind at least half of the accepted ones |
+| P4 | at or left of the level with no `RealPrev`, `PropAbove` holds: reach (405, 1134), (3150, 3600), (44, 690); 0 refuters; a real token is always there |
+| P5 | the four never-met classes are provably empty off lemmas on the tree, with at most one residual hypothesis (`c ≠ '#'`) |
+| P6 | the skeleton compiles with no `sorry` and leaves three named open goals |
+| P7 | 180 net library lines end to end, range 140 to 260; 0 declarations break, 0 restated, no new module |
+| P8 | new rows aimed at the four never-met texts leave them at (0, 0) |
+| P9 | this item: 3033 → 3036 jobs, 118 warning lines, 0 pins moved, 25 / 19 / 6 |
+| P10 | once the eight classes are lemmas, paying the side is automatic: one assembly lemma and one payer row |
+
+**The rows** (`Tests/AdversarialInstantiation/ContentRestClassesPrice.lean`, namespace `P945`; tracked `#guard`s).  A step of the side is depth 0 on both ends, behind no node, taken by the scanner.  THIS IS A SEARCH OVER THESE POPULATIONS AND NOT A PROOF.  Cells: (accepted, refused) steps reaching the class's text.  `P945.extra` is 91 new rows (43 accepted) aimed at the four never-met texts and at the edges of the four reached ones: a tab under a floor, content behind a directive or a marker, a landing with no level at its column, a property on the landing's line, a landing behind a dangling property, a second property of the kind.
+
+| # | class | `P918.pop2` | `P926.pop` | `P918.pop 3` | `P931.extra` | `P929.dedent` | `P945.extra` |
+|---|---|---|---|---|---|---|---|
+| 1 | `stayProp` | (225, 340) | (6400, 4015) | (0, 1135) | (9, 0) | (4, 0) | (5, 12) |
+| 2 | `noRealPrev` | (405, 1134) | (3150, 3600) | (44, 690) | (0, 0) vacuous | (0, 0) vacuous | (0, 2) |
+| 3 | `tag` | (0, 922) | (560, 3380) | (24, 1617) | (0, 0) vacuous | (0, 0) vacuous | (2, 2) |
+| 4 | `anchor` | (22, 812) | (320, 2980) | (0, 273) | (0, 0) vacuous | (0, 0) vacuous | (2, 5) |
+| 5–8 | `underRun`, `propUnderRun`, `directives`, `noLevel` | (0, 0) vacuous | (0, 0) vacuous | (0, 0) vacuous | (0, 0) vacuous | (0, 0) vacuous | (0, 0) vacuous |
+
+`P928.flowPop` holds no step of the side: vacuous for all eight.  The candidate statements, each with (0, 0) refuters in every cell:
+
+- `stayProp`: the landing is on the park's line (0 crossed) and `PropOpen` with the directives flag down stands behind every step.  `StayBody` stands behind (63, 117) and (1800, 1755) of them, `PropDup` behind none; (1620, 495) steps of `P926.pop` are at a property's character.
+- `anchor`, `tag`: `PropDup` stands behind every step, and behind every state right of the level, the refusing state and the flow collections included: (22, 944), (320, 3940), (0, 553), flow (0, 1740) for `&`; (0, 944), (560, 3540), (24, 1848), flow (0, 2380) for `!`.
+- `noRealPrev`: `PropAbove` holds at every step; at each a real token is there, the park's last token is a property, the landing crossed a line and the preprocess popped no level (0 exceptions each).
+- No step of a reached right-of-level text is behind none of the five producers (reading 31, seven populations).
+- The premises the four routes read never fail at a step: the park is armed, the indent check is down behind the preprocess, the level is not right of the landing, the directives flag is not up with a level open, the character is no `#` (readings 25 to 29).
+
+**Per class: the producer on the tree and the missing premise.**
+
+| class | producer on the tree | missing | in the skeleton |
+|---|---|---|---|
+| `stayProp` | `PropOpen`, by `propOpen_of_stayProp` (item 810), with `allow_false_of_propLast` (item 937) | nothing | route compiles |
+| `noRealPrev` | none: `PropAbove` (item 928) has no producer lemma | a property park's token is on the park's line and left of its column; a landing at or left of the level behind it crossed a line | OPEN, `AboveLeft`; the glue gives `PropLast sc` |
+| `tag` | `PropDup`, consumed by `stayProp_of_dup` (item 837) | the transport `TagLast sc` → `PropDup sc p '!'` across the preprocess | OPEN, `DupTag` |
+| `anchor` | `PropDup`, the same | the transport `AnchorLast sc` → `PropDup sc p '&'` | OPEN, `DupAnchor` |
+| `underRun`, `propUnderRun`, `directives`, `noLevel` | none needed: the class is empty | nothing | route compiles |
+
+**The four never-met classes are empty by proof, under these premises** (each route is a lemma of the test tree; route compiles, not a payment).
+
+| class | route | premises it reads |
+|---|---|---|
+| `underRun`, `propUnderRun` (`P945.underRun_closed`, `P945.noHash`) | `armed_of_prefix` → `underRun_col` puts the landing left of the floor; `preprocess_indents_or_underIndent` keeps the level right of the level; `c ≠ '#'` unfolds from `ContentStep` | the step's `ScanPrefix` and depth 0; `ContentStep` (no document marker, the dispatch took the character); the landing right of the level; the under-run's own witnesses (`IndentFloor`, the two `ScannerSurfCorr`, `SSLComments`, column 0, `WhiteRunUnderRun`) |
+| `directives` (`P945.directives_closed`) | the frames' level fact → `preprocess_indents_of_size_le_one` → `SentinelBase.currentIndent_of_size_le_one`: the level is −1 | `TFrames0` of the step (the flag up leaves no level open; `SentinelBase`); the preprocess equation; the landing at or left of the level |
+| `noLevel` (`P945.noLevel_closed`) | `bundle_of_prefix` → `preprocess_colfloor` and `preprocess_some_needIndentCheck_false` put the level at or left of the landing, so at it; `currentIndent_eq_last` | the step's `ScanPrefix` (`ColFloor`, `SentinelBase`) and depth 0; the preprocess equation; the landing at or left of the level |
+
+`P945.stayProp_closed` reads the step's `ScanPrefix`, its `ScannerSurfCorr` and line-start fact (`TFrames0`), and `P918.Right`'s `¬ (PropOpen ∧ flag down)`.  `P945.propLast_of_noRealPrev` reads `lastReal_of_prefix` and `preprocess_realPrev`.
+
+**The skeleton** (`P945.sides_of_goals`, same file; compiles, no `sorry`): `DupAnchor input → DupTag input → AboveLeft input → SideContentRest input`, through `P937.sides_of_rest`.
+
+| open goal | statement | at the rows |
+|---|---|---|
+| `DupAnchor` | a step at `&` right of the level with `AnchorLast sc` has `PropDup sc p '&'` | true at every step, accepted and refused |
+| `DupTag` | the same at `!` with `TagLast sc` | true at every step |
+| `AboveLeft` | a step at or left of the level with `PropLast sc` and no `RealPrev p` has `PropAbove p` | true at every step |
+
+Axioms (`#print axioms`, scratch file): `stayProp_closed`, `underRun_closed`, `directives_closed`, `propLast_of_noRealPrev` on `propext`, `Classical.choice`, `Quot.sound`; `noLevel_closed` and `sides_of_goals` on those and the library's `native_decide` sites that `bundle_of_prefix` carries; no `sorryAx`.
+
+**The line price** (net library lines).  The closed classes are the skeleton's lemmas as written; the rest is an estimate.  No flip was run: the change is additive and deletes nothing.
+
+| part | lines | confidence |
+|---|---:|---|
+| `stayProp` | 6 | high |
+| `underRun`, `propUnderRun` (one lemma, with `c ≠ '#'`) | 26 | high |
+| `directives` | 15 | high |
+| `noLevel` | 19 | high |
+| `anchor`, `tag` (one transport, the twin of `aliasOnProp_of_propLast`) | 22 (18 to 26) | medium |
+| `noRealPrev` | 12 as written and 75 (50 to 100) | low to medium |
+| the assembly `sideContentRest`, calling both transports | 30 | medium |
+| end to end | 205 (170 to 260) | medium; `noRealPrev` carries the spread |
+
+0 declarations expected to break, 0 restated.  No new module if the lemmas go in `ContentTransports.lean` (`sideContentRest` cannot sit in `StreamBridge.lean`, upstream of the transports), so the three closure pins would not move.  **The call that removes the two orphans** is inside `sideContentRest`: the `PropFull` arm ends in `propExcess_of_propFull`, the alias arm in `aliasOnProp_of_propLast`; the payer row has to land with it, or `sideContentRest` is an orphan itself.  Paying the side is then automatic: the three goals hold of every input with no parse premise.  The `trace` leaf still owes its five other sides.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| P0 | HELD | exit 0, 3033 jobs, 118 warning lines, no pin moved; in two runs (below) |
+| P1 | HELD | 6625, 3555, 560, 342 accepted steps |
+| P2 | HELD | the reach as predicted, 0 refuters |
+| P3 | HELD on the line and on `PropOpen`, REFUTED on the share | `StayBody` is behind 63 of 225 and 1800 of 6400 accepted steps: `PropOpen` is the class's producer, `StayBody` a part of it |
+| P4 | HELD | 0 refuters, a real token at every step |
+| P5 | HELD, with no residual | `c ≠ '#'` comes off `ContentStep` |
+| P6 | HELD | `DupAnchor`, `DupTag`, `AboveLeft` |
+| P7 | not scoreable before the payment | revised to 205: the closed classes measure 66 where 59 was predicted, `noRealPrev` 87 where 60 |
+| P8 | HELD | (0, 0) on the 91 new rows |
+| P9 | HELD | 3036 jobs, 118 warning lines, no pin moved |
+| P10 | HELD by the skeleton's type only | no payment was built |
+
+**What could not be checked.**
+
+- The base build took two runs: `Runner.lean` and `lakefile.lean` were touched and reverted while it ran, and Lake failed the last module with "changed since build began".  The rerun on the clean base tree is the exit 0, 3033 jobs reading; the 118 warning lines were counted on the first log.
+- `noRealPrev`: the line lemmas are on the tree (`dispatchContent_anchor_line_nic`, `dispatchContent_tag_line_nic`); no lemma was found by name that a property step moves the cursor strictly right, nor that a crossed landing is on a strictly later line.  A search of names, not a build.
+- `DupAnchor` and `DupTag` were not attempted; their 22 lines are by analogy with item 937's second transport.
+
+Also not covered: the under-run texts are read by the decider's tab conjunct and no row reaches them, so the rows say nothing of those two classes and only the compiled route does.  Flow context holds no step of the side.  Depth past 2, CR line breaks and runs past three properties are outside the populations.  The pin moves at payment are predictions from item 937's record.
+
+**Gates.**  @@GATES@@
+
+**NEXT — item 947 (946 is the scanner lane's): the five closed classes and the two `PropDup` transports as library lemmas in `ContentTransports.lean`**, rows by exact text first; price 88, stop at 130 net library lines; no restatement of `SideContentRest` or `ContentOwed`, no side claimed.  Then item 948, `AboveLeft` (price 87, stop at 150): first find or refute by build the two missing facts, rows with depth past 2, CR breaks and runs past three properties before the proof; stop and report if `PropAbove` needs a new carrier or a scanner edit.  Then item 949, the assembly `sideContentRest` and its payer row in one PR (price 30, stop at 60), the only item that claims the side.
