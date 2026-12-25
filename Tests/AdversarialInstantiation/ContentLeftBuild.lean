@@ -7,7 +7,8 @@ public meta import Tests.AdversarialInstantiation.ContentRightPrice
 # Item 928: the two goals of the left-of-level producer, by their exact texts
 
 Rows for `prevProp_of_runLineCross` and `bodyLineCrossPos?_push_body_crossed`, taken before either was
-proved, and for the two lemmas between them and the producers: at depth 0 (items 918 and 926's populations), in a flow collection, and at every short array.
+proved: at depth 0 (items 918 and 926's populations), in a flow collection, and at every short array.
+The same for the two lemmas between them and the producers (`loopProp`, `dangle`), read after the proof.
 -/
 
 @[expose] public section
@@ -125,4 +126,5 @@ def verdict (rs : List String) : Bool × List (Nat × Nat) :=
 -- body on its property's line crosses nothing.
 #guard (rows "a: &x\nb: c").any fun x => x == (1, false, false, false, false)
 #guard (rows "a: &x b").any fun x => x == (2, false, false, false, false)
+
 end Tests.AdversarialInstantiation.P928
