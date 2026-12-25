@@ -70544,7 +70544,7 @@ Where the 60 over the prediction went: the 70 had no walk lemma and counted no f
 
 **A directed pin moved away, temporarily.**  `DeadDeclarationCensus` `A-orphan` 137 → 139 (shrink-only, goal 0), accepted under the owner's delegation as temporary: the two transports are campaign declarations no constant of the library or of the census's test roots references.  That is the mandate's own shape: their caller is the proof of `SideContentRest`, which this item must not claim; `P937`'s skeleton uses them, but it sits behind the runner, outside the census's roots.  What removes it: the item that proves `SideContentRest`, whose `full` and `alias` classes call both transports; 139 → 137 there.  The module stays under `Proofs/Serialization/TraceOf`: under `Proofs/Scanner` the same five lemmas would enter the shrink-only roster (B) at +5 and the orphan count would not show.
 
-**Gates.**  Full `lake build` on Lean v4.37.1, on item 935's branch over the base at item 934 (`430da4d9`): exit 0, 3028 jobs (3022 + 6: two module files), 118 lines beginning `warning`, none in the new modules.  Pins moved, by cause:
+**Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory, on the base at item 935 (`79a20f6a`), merged: exit 0, 3028 jobs (3022 + 6: two module files), 118 lines beginning `warning`, none in the new modules.  Pins moved, by cause:
 
 | guard file | pin | move | cause |
 |---|---|---|---|
