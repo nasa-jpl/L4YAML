@@ -1,0 +1,24 @@
+{
+ "item": 931,
+ "tag": "RIGHT-ALIAS-NEAR",
+ "rev": "5c64f7d1",
+ "file": "L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean",
+ "target": "L4YAML",
+ "log": "scratch/931-alias-flip.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "patches": [
+  {
+   "name": "OWED-ALIAS",
+   "old": [
+    "      ¬ (PropOpen s_prep ∧ sc.allowDirectives = false)) ∨"
+   ],
+   "new": [
+    "      ¬ (PropOpen s_prep ∧ sc.allowDirectives = false) ∧",
+    "      ¬ (sc.allowDirectives = false ∧ c = '*' ∧ ∃ t,",
+    "        lastRealTokenBefore? s_prep.tokens s_prep.tokens.size = some t ∧ t.val.isNodeProperty = true)) ∨"
+   ],
+   "count": 1
+  }
+ ]
+}
