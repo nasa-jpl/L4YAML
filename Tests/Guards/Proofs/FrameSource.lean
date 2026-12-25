@@ -770,8 +770,12 @@ example {KR KS : ScannerState → Prop} {input : String} (g : FramesColonGap KR 
   refine (g.block sc next h z z' d t (.inr k) path).1
     (fun p hp _ _ => by cases quote p '%' hp) (fun p c hp => nm p c hp)
     (fun p c hp _ => .inl ⟨right p c hp, .inl f, fun hs => not_stayRun_of (noProp p c hp) hs.1,
-      not_propDup_of (noProp p c hp), fun hs => by
+      not_propDup_of (noProp p c hp), (fun hs => by
         obtain ⟨⟨k, hk, hkp⟩, -⟩ := hs.1
+        have := noProp p c hp
+        simp only [propPrevB, hk, hkp] at this
+        cases this), fun hs => by
+        obtain ⟨-, -, k, j, hk, hkp, -⟩ := hs
         have := noProp p c hp
         simp only [propPrevB, hk, hkp] at this
         cases this⟩) ?_ ?_

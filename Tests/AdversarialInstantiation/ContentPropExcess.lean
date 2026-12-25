@@ -17,8 +17,8 @@ namespace Tests.AdversarialInstantiation.P929
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 
-/-- The conjunct's text: the directives flag down, an anchor or tag, the last two real tokens of the
-preprocessed state properties. -/
+/-- The conjunct's text, as the rows read it before the library line; `P287.propExcessB` is the copy
+the walk's decider holds (`P287.propExcess_of`). -/
 def excessB (sc p : ScannerState) (c : Char) : Bool :=
   !sc.allowDirectives && (c == '&' || c == '!') &&
     match prevRealIdx? p.tokens p.tokens.size with
@@ -47,6 +47,9 @@ def rows (r : String) : List (Bool × String × Bool × Bool) := Id.run do
     | _ => fuel := 0
   return out
 
+/-- The rows' text is the decider's. -/
+lemma excessB_eq : excessB = P287.propExcessB := rfl
+
 /-- (accepted, refused) rows that satisfy `f`. -/
 def count (rs : List String) (f : Bool × String × Bool × Bool → Bool) : Nat × Nat :=
   rs.foldl (fun a r => let n := ((rows r).filter f).length
@@ -63,12 +66,13 @@ def dedent : List String :=
 -- How many steps reach the conjunct (accepted, refused).
 #guard count P918.pop2 (·.1) == (88, 2656)
 #guard count P926.pop (·.1) == (3090, 9965)
--- Every `run-full` stop is at the conjunct; the stops it clears.
-#guard count P918.pop2 (fun x => x.2.1 == "right: run-full") == (77, 2480)
-#guard count P926.pop (fun x => x.2.1 == "right: run-full") == (1200, 9100)
-#guard count P918.pop2 (fun x => x.2.1 == "right: run-full" && !x.1) == (0, 0)
-#guard count P926.pop (fun x => x.2.1 == "right: run-full" && !x.1) == (0, 0)
--- The refused side of the conjunct: steps right of the level it does not hold at.
+-- Before the conjunct joined the walk's decider (this file's first commit) the `run-full` stops were
+-- (77, 2480) and (1200, 9100), every one at the conjunct.  With it: none, and no stop at the conjunct.
+#guard count P918.pop2 (fun x => x.2.1 == "right: run-full") == (0, 0)
+#guard count P926.pop (fun x => x.2.1 == "right: run-full") == (0, 0)
+#guard count P918.pop2 (fun x => x.1 && x.2.1 != "") == (0, 0)
+#guard count P926.pop (fun x => x.1 && x.2.1 != "") == (0, 0)
+-- The other side of the conjunct: steps right of the level it does not hold at.
 #guard count P918.pop2 (!·.1) == (13988, 23366)
 #guard count P926.pop (!·.1) == (66630, 81850)
 

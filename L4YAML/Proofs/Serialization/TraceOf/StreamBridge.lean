@@ -5394,6 +5394,42 @@ lemma stayProp_of_crossed {s s' : ScannerState} {c : Char}
   exact ⟨h_d, .inr ⟨propLast_of_prop hok hc, h_d, (dispatchContent_prop_flags h_pk hok hc).1.trans h_nic,
     (dispatchContent_prop_flags h_pk hok hc).2⟩⟩
 
+/-- A property behind two (item 929; `a: &x !t⏎  &y b: c`): no `[96]` run holds three, so the third
+starts a key and the scanner reads the run as dangling.  Reads the token array. -/
+@[expose] def PropExcess (sc s_prep : ScannerState) (c : Char) : Prop :=
+  sc.allowDirectives = false ∧ (c = '&' ∨ c = '!') ∧
+    ∃ k j, prevRealIdx? s_prep.tokens s_prep.tokens.size = some k ∧ s_prep.tokens[k]!.val.isNodeProperty = true ∧
+      prevRealIdx? s_prep.tokens k = some j ∧ s_prep.tokens[j]!.val.isNodeProperty = true
+
+/-- **A property pushed behind two is the scanner's dangling node** (item 929): the block's excess
+(`crossedPropsExcessPos?_push_prop_three`), as `stayProp_of_dup` reads a same-kind pair. -/
+lemma stayProp_of_full {s s' : ScannerState} {c : Char}
+    (hok : scanNextToken_dispatchContent s c = .ok s') (h_noflow : s'.inFlow = false)
+    (hc : c = '&' ∨ c = '!')
+    (h_ex : ∃ k j, prevRealIdx? s.tokens s.tokens.size = some k ∧ s.tokens[k]!.val.isNodeProperty = true ∧
+      prevRealIdx? s.tokens k = some j ∧ s.tokens[j]!.val.isNodeProperty = true)
+    (h_nic : s.needIndentCheck = false) (h_pk : s.peek? = some c) :
+    danglingNodePos? s' ≠ none ∧ FinishedLast s' := by
+  obtain ⟨k, j, hk, hkp, hj, hjp⟩ := h_ex
+  obtain ⟨t, ht, h_tok⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tokens_push_prop hok hc
+  have h_x := L4YAML.Proofs.StreamAccum.crossedPropsExcessPos?_push_prop_three
+    (p := { pos := s.currentPos, val := t }) ht hk hkp hj hjp
+  have h_run := L4YAML.Proofs.StreamAccum.trailingNodeRun?_push_prop_onProp
+    (p := { pos := s.currentPos, val := t }) ht hk hkp
+  have h_get : (s.tokens.push { pos := s.currentPos, val := t })[k]! = s.tokens[k]! :=
+    L4YAML.Proofs.StreamAccum.push_getElem!_below k (L4YAML.Proofs.StreamAccum.prevRealIdx?_lt hk)
+  have h_d : danglingNodePos? s' ≠ none := by
+    unfold danglingNodePos?
+    rw [h_noflow, h_tok, h_run]
+    simp only [Bool.false_eq_true, ↓reduceIte, h_get, hkp, Bool.not_true, Bool.and_false]
+    split
+    · nofun
+    · cases hx : crossedPropsExcessPos? (s.tokens.push { pos := s.currentPos, val := t }) with
+      | none => exact absurd hx h_x
+      | some q => simp
+  exact ⟨h_d, .inr ⟨propLast_of_prop hok hc, h_d, (dispatchContent_prop_flags h_pk hok hc).1.trans h_nic,
+    (dispatchContent_prop_flags h_pk hok hc).2⟩⟩
+
 /-- **The base open stands behind a property the scanner reads as dangling** (item 810;
 `a: b⏎&x [c]: d`), mid-line: `AnchorHeld.ofOpen`'s premises, read off the landing. -/
 @[expose] def PropOpen (s_prep : ScannerState) : Prop :=
@@ -5505,12 +5541,12 @@ lemma dangling_of_push_onProp {s s' : ScannerState} {p : Positioned YamlToken} {
     · exact .inr (.inr (h_cross h))
 
 /-- **What a content step is owed on** (item 705): right of the top level `ContentResidue` off
-`StayBody` (item 769), `PropDup` (item 837) and the landing behind a dangling property (item 917),
-at or left of it `ContentStayResidue`. -/
+`StayBody` (item 769), `PropDup` (item 837), the landing behind a dangling property (item 917) and
+`PropExcess` (item 929), at or left of it `ContentStayResidue`. -/
 @[expose] def ContentOwed (sp_start : SurfPos) (sc s_prep : ScannerState) (c : Char) : Prop :=
   (s_prep.currentIndent < (s_prep.col : Int) ∧ ContentResidue sp_start sc s_prep c ∧
       ¬ StayBody sc s_prep c ∧ ¬ PropDup sc s_prep c ∧
-      ¬ (PropOpen s_prep ∧ sc.allowDirectives = false)) ∨
+      ¬ (PropOpen s_prep ∧ sc.allowDirectives = false) ∧ ¬ PropExcess sc s_prep c) ∨
     ((s_prep.col : Int) ≤ s_prep.currentIndent ∧ ContentStayResidue sc s_prep c)
 
 /-- **A content step whose node the scanner reads as dangling parks with no close owed** (items
@@ -5689,9 +5725,14 @@ lemma contentOwed_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} 
             (dispatchContent_prop_flags h_pk h_dispatch hc).1.trans h_nic,
             (dispatchContent_prop_flags h_pk h_dispatch hc).2⟩⟩
         · exact ⟨h_dang, .inl (nodeLast_of_content h_dispatch (fun h => hc (.inl h)) fun h => hc (.inr h))⟩)
+  by_cases h_pe : PropExcess sc s_prep c
+  · obtain ⟨h_dir, hc, h_ex⟩ := h_pe
+    exact .inl (contentPark_of_dangling hT h0 h_pre h_c (by rw [h_dir]; nofun)
+      fun s_ad h_tok _ _ _ h_nic h_pk h_dispatch h_fl' =>
+        stayProp_of_full h_dispatch h_fl' hc (by rw [h_tok]; exact h_ex) h_nic h_pk)
   · rcases content_of_frames0 hT h0 h_pre h_c with h | h | h
     · exact .inl h
-    · exact .inr (.inl ⟨by omega, h, h_sb, h_pd, h_po⟩)
+    · exact .inr (.inl ⟨by omega, h, h_sb, h_pd, h_po, h_pe⟩)
     · exact absurd h h_left
 
 /-- The frames' state gives the fold's back: every level closed (`TResumeFrames.close`). -/
