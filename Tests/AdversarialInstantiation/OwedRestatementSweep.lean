@@ -23,6 +23,7 @@ public def main (args : List String) : IO Unit := do
   | ["twinDiff", fx, pop] =>
     let ts := (parts (popOf pop) 8).map fun p => Task.spawn fun _ => twinDiff (fxOf fx) p
     IO.println s!"twinDiff {fx} {pop} {(ts.map (·.get)).sum}"
+  | ["deep941"] => IO.println s!"deep941 {((List.range 18).map fun a => P941.armSum P941.deep.1 a)} {P941.deep.2}"
   | ["close", pop] => IO.println s!"close {pop} {closeRow (popOf pop)}"
   | ["closeLost", pop] => IO.println s!"closeLost {pop} {repr (closeLost (popOf pop) 12)}"
   | _ => IO.println "owedsweep (row|newOn|twinDiff) (old|docEnd|comment|sep|wide|narrow) (w2|w3|flow|prop|lost) | (close|closeLost) POP"

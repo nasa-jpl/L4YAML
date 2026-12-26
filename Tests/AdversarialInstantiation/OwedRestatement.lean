@@ -207,8 +207,8 @@ def admitted : List (String × Nat) :=
     [(s!"&x a: [{w} # c{b}\n]", 5), (s!"- &x a\n- \{{w} # c{b}\n}", 6)]) ++
   [("a\n...\n&x &x |\n", 3), ("a\n...\n!t !t |\n", 3)]
 
-/-- the twin in `OwedTwin` against the mirror: the old text everywhere here (the twin is not yet restated) -/
-def twinIs : Fix := {}
+/-- the twin in `OwedTwin` against the mirror: the restated text -/
+def twinIs : Fix := narrow
 
 -- members: one trace each; the first four off both twins at one state as the text stood, at none restated
 #guard members.map (witness narrow) ==
@@ -223,6 +223,29 @@ def twinIs : Fix := {}
 #guard (newOn narrow (admitted.map (·.1))).length == 14
 #guard twinDiff twinIs (separating :: members ++ admitted.map (·.1)) == 0
 
+/-- `flowEntry_here` restated, by the twin, at the cursor of every state inside flow with `,` `]` `}` behind the
+separations, in both contexts: such states; ends of the open entry; ends off the cursor (the old conclusion's
+failures); ends whose separations stop elsewhere (the restated conclusion's failures). -/
+def entryRow (rows : List String) : List Nat := Id.run do
+  let mut t : Array Nat := Array.replicate 4 0
+  for i in rows do
+    for s in states i do
+      if let some top := s.flowStack.toList.reverse.head? then
+        let a := surf i s
+        let q := skipSep a
+        if q.chars.head?.any fun l => l == ',' || l == ']' || l == '}' then
+          let n := if (levelsOf s).isEmpty then 0 else topWidth s + 1
+          t := t.modify 0 (· + 1)
+          for c in [YamlContext.flowIn, .flowKey] do
+            for (b, _) in (P868B.flowEntry n c i s top).1 a do
+              t := t.modify 1 (· + 1)
+              if b != a then t := t.modify 2 (· + 1)
+              if skipSep b != q then t := t.modify 3 (· + 1)
+  return t.toList
+
+#guard entryRow ["[a # c\n]", "{a: b # c\n}", "[a # c\n, b]", "[a, b]", "[\"a\" # c\n# d\n\n]"] == [7, 20, 6, 0]
+def rowEntry : Bool := entryRow (sweep 2) == [3298, 3932, 0, 0]
+
 def rowSmall : Bool := row narrow (sweep 2) ==
   [18432, 2, 0, 0, 2, 0, 0, 33708, 33480, 33480, 0, 33706, 33706, 0, 0, 0]
 def rowTwin : Bool := twinDiff twinIs (sweep 2) == 0
@@ -232,6 +255,7 @@ def collect : IO Tests.VerifiedSuiteResult := do
   let r ← P941.collect
   let state ← IO.mkRef ({ category := "P943" } : Tests.TestCollector)
   check state "P943 S the restated cursor on the two-word sweep, 12719 inputs: 18432 member states, 2 off the cursor twin and off `Owed`'s as the text stood, none restated, none kept and lost; 33708 non-member states, 33480 off the cursor twin before and after" rowSmall
+  check state "P943 E `flowEntry_here` as restated, on the two-word sweep: 3298 states in flow in front of `,`, `]` or `}`, 3932 ends of the entry read there, none moving the position behind its separations" rowEntry
   check state "P943 T the twin in `OwedTwin` and this file's mirror of the text agree at every state of the two-word sweep" rowTwin
   return { r with tests := r.tests ++ (← Tests.finish state) }
 
