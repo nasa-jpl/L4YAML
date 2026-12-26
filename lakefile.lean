@@ -242,7 +242,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.AliasRest,
     `Tests.AdversarialInstantiation.FlowWalkPrice,
     `Tests.AdversarialInstantiation.FlowWalkProof,
-    `Tests.AdversarialInstantiation.OwedSeedPrice]
+    `Tests.AdversarialInstantiation.OwedSeedPrice,
+    `Tests.AdversarialInstantiation.OwedSeedProof]
 
 @[default_target]
 lean_exe adversarialinstantiation where
