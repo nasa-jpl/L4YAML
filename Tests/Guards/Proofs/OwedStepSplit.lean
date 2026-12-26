@@ -485,9 +485,9 @@ def paidBy (a : Arm) : Nat := (Field.all.filter fun f => payment f a != .open).l
 directive and `FlowEntry` behind a flow `?` (item 885 held one, item 888 proved a second before the repair). -/
 def refuted : List (Field × Arm) := []
 
-/-- Cursor leaves the sweep's twin reads false and no lemma refutes (`scansweep --owed-arms-at`).  None
-on the sweeps of item 888.  Counted open. -/
-def twinFalse : List (Field × Arm) := []
+/-- Cursor leaves a sweep's twin reads false at a member and no lemma refutes.  Hand-written, not computed:
+item 941's wider sweep found three (`P941.lostProp`, `lostTag`, `lostPlain`).  Counted open. -/
+def twinFalse : List (Field × Arm) := [(.here, .anchor), (.here, .tag), (.here, .plain)]
 
 def short (f : Std.Format) : String := ((toString f).splitOn ".").getLastD ""
 
@@ -502,10 +502,10 @@ def leafCount : String :=
 
 /-- The count: `leaf_of_paid` proves every leaf `payment` marks paid, and `owedStepFree_of_open` takes
 the rest as hypotheses, so a leaf moves from open to paid here only with its proof.  The premise-free
-step is neither proved nor refuted: no unpaid leaf is refuted or read false by the sweeps.
+step is neither proved nor refuted: no unpaid leaf is refuted by a lemma; three are read false by the twin.
 Item 895 moved `here` 0 → 3: the cursor behind `---` and `...` is `cursor_marker`, behind `,` `cursor_flowEntry`. -/
 def expectedLeaves : String :=
-  "leaves=72 paid=48 refuted=0 open=24 (twin-false=0) | indents=18/18 flow=18/18 here=3/18 start=9/18 | docStart=4/4 docEnd=4/4 " ++
+  "leaves=72 paid=48 refuted=0 open=24 (twin-false=3) | indents=18/18 flow=18/18 here=3/18 start=9/18 | docStart=4/4 docEnd=4/4 " ++
   "directive=3/4 seqStart=3/4 seqEnd=2/4 mapStart=3/4 mapEnd=2/4 flowEntry=4/4 blockEntry=3/4 key=3/4 " ++
   "value=3/4 anchor=2/4 alias=2/4 tag=2/4 blockScalar=2/4 doubleQuoted=2/4 singleQuoted=2/4 plain=2/4"
 

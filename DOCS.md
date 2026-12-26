@@ -70850,6 +70850,86 @@ The lane's past ratios of cost to price, 0.56, 0.89, 1.49 and 1.69, put 40 at 22
 
 **NEXT — item 942: `OwedSeed` proved.**  `SeedSurf`, `SeedHead`, then `SeedMark`, each by the text above, rows by exact text first, then `owedSeed : OwedSeed` with no premise; a stop at 62 net lines; library 0, no change to `OwedSeed` or `Owed`, no new open `Prop`, no scanner edit; a stop if a goal needs membership beyond `OwedSeed`'s own premise.  No leaf, payer or pin moves with it.
 
+### Item 941 (2026-12-25)
+
+**The 24 open leaves of the `Owed` step, PRICED — and three `here` leaves REFUTED at members by the twin: `here × anchor`, `here × tag`, `here × plain`.  The twin is not proved equal to `Owed`.**  The pin `expectedLeaves` of `OwedStepSplit` said `twin-false=0`; its `twinFalse` list is hand-written, not computed, and was written off item 888's narrower sweeps; it is corrected to the three leaves, `twin-false=3`, with the cause in its docstring.  Nothing else in that pin moves: 72 leaves, 48 paid, 24 open (`here` 15, `start` 9), 0 refuted by a lemma.  No directed pin improved.  Tests only: library 0, no statement changed, no leaf paid, no open statement proved, no `leafPayers` entry.  4,600 to 8,550 lines for the 24, of which 960 to 1,970 sit behind a restatement of `Owed` that is not made here.  Capstone 7.7 (`parse_iff_grammar`), the `scans` leaves.
+
+**The mandate.**  The coordinator's words: "item 941 PRICED — fresh census of the 24 `OwedStepFree` leaves on the current base (here 15, start 9): per leaf, what KeySlot / ColonAtIndent / the walks now supply, what is still missing, refuters searched, line price, and a proposed proof order with the cheapest payable leaf first ... stop with a report before any PR and before any proof. Searches are measurements, not proofs; say which sides are empty."  Added: the lemma that carries `Owed` along `ScanPrefix` at a member, priced.  After the report: "both member refuters as `#guard`s by exact input [...], the 82/312,448 and 80/75,033 counts pinned, the stale `twin-false=0` named at the top of the entry and re-pinned only if the pin is computed and the build moves it (if it is hand-written, say so and correct it with the cause [...]), the `start` close-arm non-member losses pinned, remaining gates, gap rows."  This departs from item 940's `**NEXT —` (item 942, `OwedSeed` proved), which is the seed's lane and runs beside this item.
+
+**Predictions** (written before any instrument ran).
+
+- P1 — 72 leaves, 48 paid, 24 open, 0 refuted; `here` 15, `start` 9.
+- P2 — at members, from a state on `Owed`'s twin, no step into a state with the cursor or start twin false, at all 24 leaves.
+- P3 — off membership the cursor twin is lost at `seqEnd`, `mapEnd`, `plain`, `alias`, `doubleQuoted`, `singleQuoted` and at no other arm.
+- P4 — every one of the 24 has member steps with the twin in front.
+- P5 — a node is pending behind every step of the nine open `start` arms.
+- P6 — at the seven content `start` arms the two unproved cases (behind the stream's start, behind a finished node) are 10 to 20% of the member steps.
+- P7 — the seven content `start` leaves follow from two open `Prop`s in 90 lines or fewer.
+- P8 — no `leafPayers` entry of the 57 reads `Leaf`, `Owed` or `Cursor`.
+- P9 — 3,300 to 5,600 lines for the 15 `here` leaves, 450 to 900 for the 9 `start` leaves.
+- P10 — the content `start` family heads the order; it is not payable one leaf at a time.
+- P11 — full build exit 0, 3027 jobs and two per new module.
+
+**The instrument.**  `Tests/AdversarialInstantiation/OwedLeafCensus.lean` (`P941`): every step of a scan gets its arm (`armOf`) and a class of the state in front (inside flow or not, and the last real token); `Cursor`, `Owed` and the pending start are read by `P868B.cursorB`, `owedB`, `startB`, a trace's existence by `Tests.TraceEnum.traces`.  None of the four is proved against its `Prop`: every count below is a search over the grammar's mirror.  The population is every concatenation of up to two (12,719 inputs) or three (292,560 inputs) of 23 words behind 17 fronts, each flow front also closed.  The three-word counts were read twice, identical, and are pinned by rows D, E, F of the suite.
+
+**The leaves.**  Each is `Leaf f a` of `OwedStepSplit.lean`, whose text is unchanged; the conclusion is `Cursor i s'` for `here` and `Pending s' → ∃ s₀, rewind i s' = some s₀ ∧ Cursor i s₀` for `start`.  Readings are member steps from a state on `Owed`'s twin / the twin false behind, three-word sweep.  E = extrapolated, M = measured off a compiled analog.
+
+| leaf | readings / lost | on the tree | still missing | kind | lines |
+|---|---|---|---|---|---|
+| `here × directive` | 5,505 / 0; no non-member step | `cursor_marker`'s shape, `doc_levels` | the directive read at the head | grammar | 200–400 E (the marker family is about 330, M) |
+| `here × seqStart` | 15,170 / 0 | `BlockArm`, `kept_along`, `explicitOpen_append` | the new level's tail read | grammar | 220–400 E |
+| `here × mapStart` | 9,301 / 0; no non-member step | `seqStart`'s walk | its residue | grammar | 60–120 E |
+| `here × seqEnd` | 13,570 / 0 | `park_finished`, the paid `indents` leaf | the popped level's tail closes | grammar | 350–700 E |
+| `here × mapEnd` | 8,375 / 0 | `seqEnd`'s walk | its residue | grammar | 60–120 E |
+| `here × blockEntry` | 22,008 / 0; no non-member step | `BlockArm`, `park_cols` | the entry read at `-` | grammar | 300–550 E |
+| `here × key` | 9,511 / 0 | `KeySlot`, `Kept`, `flowExplicitOpen_step` | `?` read, block and flow | grammar | 250–450 E |
+| `here × value` | 29,503 / 0 | `colonAtIndent_of_prefix`, `kept_along` | the saved node re-read as an implicit key | grammar, and the saved key (scanner) | 500–1,000 E |
+| `here × anchor` | 19,326 / **28** | `BlockProp`, `levels_docProp` | REFUTED by the twin; else the property read | statement | 300–550 E, behind the restatement |
+| `here × tag` | 5,023 / **28** | `anchor`'s walk | REFUTED by the twin; its residue | statement | 60–120 E, behind the restatement |
+| `here × alias` | 201 / 0 | `cursor_alias_block_of_prefix`, `leaf_here_alias_of` | item 930's six statements; the class behind a flow `?` is not provable under `FlowEntry` | grammar; statement for that class | 40–80 E beyond the shared walks |
+| `here × blockScalar` | 4,659 / 0 | `dispatchContent_blockScalar_prod`, `blockScalar_det` | the scalar read, behind a property too | grammar | 330–600 E |
+| `here × doubleQuoted` | 2,346 / 0 | `cursor_node` (premises true at 1,124 of 1,124), `quoteReadingAt`, `dq_down` | the saved key in front of `"` | scanner | 110–170 E |
+| `here × singleQuoted` | 2,563 / 0 | `cursor_node`, `sq_det` | `cursor_node`'s premises fail at 113 of 1,237: a case of its own | grammar | 100–200 E |
+| `here × plain` | 72,054 / **24** | `cursor_node`, `plain_det` | REFUTED by the twin; `cursor_node`'s premises fail at 28,380 and 22,849 of 39,577 | statement | 300–600 E, behind the restatement |
+| `start × anchor`, `alias`, `tag`, `blockScalar`, `doubleQuoted`, `singleQuoted`, `plain` | 19,326, 201, 5,023, 4,659, 2,346, 2,563, 72,054; 0 lost | `start_behind_property`, `start_behind_indicator_of_prefix`, `leaf_start_content_of` (25 lines, M) | `StartRest a`, whose hypotheses hold at 12,282, **0**, 535, 1,214, 150, 168, 18,326 steps: the alias side is empty | scanner (the rewound offset), grammar (the read there) | 320–560 E for the seven |
+| `start × seqEnd`, `start × mapEnd` | 13,570 and 8,375; 0 lost | none | at non-members `Owed`'s twin is false behind all 71 and all 15 steps from a state on it: the leaf spends membership | undecided | 300–700 E for the two, behind a decision |
+
+The four node arms share walks priced once: outside flow with no property in front, 320–450 (M: `cursor_node` 110 lines, the alias's pieces about 315); behind a property 180–260, inside flow 150–220, behind a flow `?` 150–300 (E, off item 930).
+
+**The refuters, by the twin** (findings; nothing is restated around them).
+
+- `here × anchor`, `here × tag`: a property behind `...` with a block scalar on its line, `a⏎...⏎&x |⏎ b` (`lostProp`, `lostTag`).  A member with one trace; the state behind `...` is on `Owed`'s twin, the state behind the property is off the cursor twin, the state behind the scalar is on it again.  The same node behind the stream's start, `---`, `-`, `?`, `:`, or with a flow node, keeps the twin (`keptProp`).  As read off `OwedStatement`'s text, not proved: behind a property the head's node alternative at the document end's park reads comments and a document, and none of its alternatives reads the scalar's header.
+- `here × plain`: inside flow, a plain scalar, a blank and a comment, `[a # c⏎]`, `{a: b # c⏎}` (`lostPlain`).  A member; the state behind the plain scalar is off the cursor twin.  A quoted scalar there, no comment, or a comment behind `,` keeps it (`keptPlain`).  As read off the text: the scanner stands behind the blank, where no separation of the entry's tail starts at `#`.
+- Both are `#guard`s by exact input in the census module, and rows P, C of the suite.  `scansweep --owed-prop-at` reads the same on the same inputs.
+
+**`Owed` along the scan.**  `OwedAlong : Prop := ∀ i s, (∃ ev, TraceOf i ev) → ScanPrefix i s → Owed i s` (`OwedLeafOrder.lean`).  `owedAlong_of : OwedSeed → OwedStepFree → OwedAlong` compiles, 5 lines, an induction on `ScanPrefix`; `owedAlong_of_open` takes the 24 leaves instead, 2 lines.  It needs nothing beyond the seed and the leaves: 5 to 7 lines, measured.  By the twin the statement is false as it stands: 82 of 312,448 scan states, in 80 of 75,033 members, are off `Owed`'s twin (2 of 18,432 in 2 of 4,432 on the two-word sweep); the 80 are the refuters' members (28 + 28 + 24).
+
+**No payment becomes automatic.**  0 of the 57 `leafPayers` entries reach `Leaf`, `Owed`, `Cursor`, `OwedStepFree` or `OwedSeed` (read off the environment by a scratch `run_cmd`).  A reader needs the seed, all 24 leaves, the carry and its own site's premise; one leaf alone opens nothing.
+
+**The order proposed.**  (1) the content `start` family, seven leaves, 320–560: cheapest per leaf; (2) `here × directive`, 200–400: the cheapest leaf that stands alone; (3) the node walks, then `doubleQuoted`, `singleQuoted`, `alias`: 1,050–1,680; (4) `seqStart` and `mapStart`: 280–520; (5) `blockEntry`, `key`: 550–1,000; (6) `blockScalar`: 330–600; (7) `value`: 500–1,000; (8) `here × seqEnd`, `mapEnd`: 410–820.  Stop line: `anchor`, `tag`, `plain` (660–1,270), the two `start` close arms (300–700) and the alias behind a flow `?` wait for the restatement.  Total 4,600 to 8,550; with this lane's cost to price ratios (0.56, 0.89, 1.49, 1.69) about 2,600 to 14,400.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| P1 | HELD | 72 / 48 / 24 / 0; 15 and 9, by `#guard` against `payment` |
+| P2 | REFUTED | anchor 28, tag 28, plain 24 member steps lose the cursor twin: the directed inputs of item 888 had no property behind `...` and no comment inside flow |
+| P3 | REFUTED but for `plain` | `plain` 43 of 291; `seqEnd`, `mapEnd`, the quotes and the alias lose none here (`--cursor-local` reads 2 and 2 at the closers) |
+| P4 | HELD | every leaf has member steps; `StartRest` at the alias has none |
+| P5 | HELD | every step |
+| P6 | REFUTED | about 31% overall: the sweep's fronts lean to the stream's start |
+| P7 | HELD | one open `Prop`, 25 lines |
+| P8 | HELD | 0 of 57 |
+| P9 | REFUTED upward | 4,600 to 8,550 |
+| P10 | HELD | the family is first; no leaf of it stands alone |
+| P11 | exit HELD, jobs REFUTED by one | exit 0; on the base the prediction was written against, 3027 jobs became 3032, five and not four: the census module is built for the suite runner as well.  On the merged base the build counts 3054 |
+
+**What is not shown.**  The twins (`cursorB`, `startB`, `owedB`) and the enumerator are not proved equal to `Cursor`, `Owed` and `TraceOf`: the three leaves are refuted by the twin, not by a lemma, and `refuted` stays empty.  No open leaf, `StartRest` or `OwedAlong` is proved (`OwedSeed` is, on the base, by item 942); `leaf_start_content_of`, `cursor_node` and `owedAlong_of` are conditional.  The causes given for the two refuters are a reading of the text.  Three prices touch a measured analog; the rest are extrapolated.  The sweep is three words deep: a zero there is not absence.
+
+**Gates.**  Pins moved: one, `OwedStepSplit.expectedLeaves`, `twin-false=0` to `twin-false=3`.  Cause: the `twinFalse` list behind it is hand-written and was written off item 888's sweeps, which had no property behind `...` and no comment inside flow; this item's sweep reads three leaves false at members.  It is a population reading, not a directed one: `census-dashboard -- --diff` against the base reports 0 directed pins and this 1.  `refuted=0`, `paid=48`, `open=24` and every `leafPayers` pin are unmoved.  `declaredGaps`: 941's row, declared by item 942 which landed first, is dropped (16 declared, 943 and 944 added by item 945).  The rows run from `P941.collect`, which is `P942.collect` followed by this item's eleven; both callers call it (`Tests/AdversarialInstantiation/Runner.lean` and `Tests/SuiteRunner/Main.lean`).  The three-word rows D, E, F read 292,560 inputs and add about ten minutes to `adversarialinstantiation` on one core, and the same to `suiterunner`.  `lake build` from scratch (`.lake/build` removed first) on the merged base: exit 0, 3054 jobs, 118 warning lines (the log's lines that begin with `warning`), none in a file of this item.  `adversarialinstantiation` 66020 / 66020, the base's 66009 and this item's eleven.  `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules), `check-build-closure` (1195 tracked files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (919 entries, items 11..945, 16 gaps), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22226 theorems, 0 sorries, 0 unvalidated axioms), `dead-census -- --check` (agrees, unmoved) and `run-all-tests` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axiom census, by `#guard_msgs` on `#print axioms` in `OwedLeafOrder.lean`: `owedAlong_of`, `leaf_start_content_of` and `cursor_node` each on `propext`, `Classical.choice`, `Quot.sound`; `owedAlong_of_open` adds the `native_decide` axioms of `owedStepFree_of_open`'s paid cases, which it calls (read once in a scratch file, not guarded).  No `sorry`, no custom axiom.
+
+**NEXT — item 943 (942 is the seed's lane), rows and a proposed restatement only, a report before any edit of `OwedStatement`.**  Locate each refusal in `Owed`'s text: the property behind `...` with a block scalar, the comment behind a plain scalar inside flow, the two `start` close arms, and item 930's alias behind a flow `?`.  For each, first decide which side is wrong, the relation's text or the scanner and grammar, by a membership check of the witnesses; then the smallest restatement, rowed on every population with no member loss and no ghost index; and the list of proved lemmas that take `Owed i s`, with which of them break under the restated text, by flip or build.  Say whether `Owed` at the seed is touched.  No leaf proof.
+
 ### Item 942 (2026-12-25)
 
 **`owedSeed : OwedSeed` PROVED with no premise, in 46 net lines against a price of 40 (26 to 62) and a stop at 62; 0 declarations read it, `scans` moves by 0, no leaf, payer or pin moved.**  `seedSurf : SeedSurf` 23, `seedHead : SeedHead` 11, `seedMark : SeedMark` 11, `owedSeed` 1 (`Tests/Guards/Proofs/OwedSeedProof.lean`), over the 20 lines of glue item 940 wrote, which are not in the 46.  Cost over price 1.15; `seedSurf` is one line over its range (10 to 22).  No library edit, `OwedSeed` and `Owed` as item 868 left them, no new open `Prop`: one proof module (79 lines), one row module (`Tests/AdversarialInstantiation/OwedSeedProof.lean`, 62 lines), one import line in `Tests/Guards.lean`, one root in `lakefile.lean`, the two callers of the adversarial rows on `P942.collect`, and the docstrings of `OwedSeedPrice.lean` that called the three goals open.  Capstone 7.7 (`parse_iff_grammar`), the `scans` leaves.
