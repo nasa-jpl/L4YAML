@@ -17,6 +17,7 @@ public import Tests.AdversarialInstantiation.OwedLeafCensus
 public import Tests.AdversarialInstantiation.ContentTransportsPrice
 public import Tests.AdversarialInstantiation.ContentTransportsRows
 public import Tests.AdversarialInstantiation.ContentRestClassesPrice
+public import Tests.AdversarialInstantiation.ContentRestClassesRows
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket

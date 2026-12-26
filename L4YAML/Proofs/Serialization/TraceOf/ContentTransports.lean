@@ -20,7 +20,7 @@ set_option autoImplicit false
 
 namespace L4YAML.Proofs.Serialization.TraceOf.ContentTransports
 
-open L4YAML L4YAML.Scanner
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.CouplingBridge
 open L4YAML.Proofs.StreamAccum L4YAML.Proofs.DirectiveRuns L4YAML.Proofs.DirectiveReplay
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 
@@ -123,6 +123,107 @@ lemma aliasOnProp_of_propLast {input : String} {sc p : ScannerState}
   · rw [h, hts]; simp [lastRealTokenBefore?, hne]
   · rw [h, hts]; simp [lastRealTokenBefore?, Array.getElem_push, getElem!_pos, hq]
     rw [push_getElem!_below _ (by simp; omega), push_getElem!_below _ (by simp), push_getElem!_top]
+
+/-- **A second property of the kind is `PropDup` behind the preprocess, right of the level.** -/
+lemma propDup_of_last {input : String} {sc p : ScannerState} {c : Char}
+    (path : ScanPrefix input sc) (hpre : scanNextToken_preprocess sc = .ok (some (p, c)))
+    (hr : p.currentIndent < (p.col : Int))
+    (h : (c = '&' ∧ AnchorLast sc) ∨ (c = '!' ∧ TagLast sc)) : PropDup sc p c := by
+  obtain ⟨t, hb, hp, hk⟩ : ∃ t, sc.tokens.back? = some t ∧ t.val.isNodeProperty = true ∧
+      ((c = '&' ∧ t.val.isAnchorProperty = true) ∨ (c = '!' ∧ t.val.isTagProperty = true)) := by
+    rcases h with ⟨rfl, t, hb, ht⟩ | ⟨rfl, t, hb, ht⟩
+    · exact ⟨t, hb, by cases hv : t.val <;> simp_all [YamlToken.isAnchorProperty, YamlToken.isNodeProperty],
+        .inl ⟨rfl, ht⟩⟩
+    · exact ⟨t, hb, by cases hv : t.val <;> simp_all [YamlToken.isTagProperty, YamlToken.isNodeProperty],
+        .inr ⟨rfl, ht⟩⟩
+  obtain ⟨ts, t', hts⟩ := Array.eq_push_of_size_ne_zero (xs := sc.tokens) (by
+    intro h; rw [Array.eq_empty_of_size_eq_zero h] at hb; cases hb)
+  rw [hts, Array.back?_push] at hb
+  obtain rfl := Option.some.inj hb
+  have hc : c = '&' ∨ c = '!' ∨ c = '*' := by rcases hk with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> simp
+  obtain ⟨tl, htl, hpt⟩ : ∃ tl : List (Positioned YamlToken), (∀ m ∈ tl, m.val = .placeholder) ∧
+      p.tokens.toList = ts.toList ++ t' :: tl := by
+    rcases preprocess_tokens_of_indents_eq hpre (indents_eq_of_right hpre hr hc) with h | ⟨q, hq, h⟩
+    · exact ⟨[], by simp, by rw [h, hts]; simp⟩
+    · exact ⟨[q, q], by simp [hq], by rw [h, hts]; simp⟩
+  obtain ⟨ha, ha'⟩ := prevRealIdx?_behind (a := p.tokens) (pre := ts.toList)
+    (fun h' => by rw [h'] at hp; cases hp) tl.reverse [] (by rw [hpt]; simp) (by simpa using htl)
+  have hsz : p.tokens.size = ts.toList.length + 1 + tl.length := by
+    rw [← Array.length_toList, hpt]; simp; omega
+  rw [List.length_reverse] at ha
+  exact ⟨allow_false_of_propLast path ⟨t', by rw [hts, Array.back?_push], hp⟩, _, by rw [hsz]; exact ha,
+    by rw [ha']; exact hk⟩
+
+/-- **The landing behind a dangling property is `PropOpen` with the directives flag down.** -/
+lemma propOpen_down_of_stayProp {input : String} {sc s' p : ScannerState} {c : Char}
+    (B : BaseStep input sc s') (hpre : scanNextToken_preprocess sc = .ok (some (p, c)))
+    (h : StayProp sc) : PropOpen p ∧ sc.allowDirectives = false := by
+  obtain ⟨_, _, sp, _, _, _, _, _, h_corr, _, _, _, _, h_ls⟩ := id B.2.2.2.2.1
+  exact ⟨propOpen_of_stayProp B.1 B.2.1 hpre h_corr h_ls h, allow_false_of_propLast B.2.2.1 h.1⟩
+
+/-- A content step's character is no `#`. -/
+lemma contentStep_ne_hash {p s' : ScannerState} {c : Char} (h_c : ContentStep p s' c) : c ≠ '#' := by
+  rintro rfl
+  have h := h_c.2.2
+  unfold scanNextToken_dispatchContent at h
+  simp [CharPredicates.canStartPlainScalarBool, CharPredicates.isIndicatorBool] at h
+
+/-- **No content step right of the level under-runs a floor**: the park is armed, so the landing is
+left of the floor (`underRun_col`). -/
+lemma not_underRun_of_right {input : String} {sc s' p : ScannerState} {c : Char} {m : Nat}
+    {sp_scan sp_prep sp_mid : SurfPos} (path : ScanPrefix input sc) (h0 : sc.flowLevel = 0)
+    (hpre : scanNextToken_preprocess sc = .ok (some (p, c))) (h_c : ContentStep p s' c)
+    (hr : p.currentIndent < (p.col : Int))
+    (hfl : L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m) (h₁ : ScannerSurfCorr sc sp_scan)
+    (h₂ : ScannerSurfCorr p sp_prep) (hssl : SSLComments sp_scan sp_mid) (hz : sp_mid.col = 0)
+    (hu : L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep) : False := by
+  have h_arm : 0 < sc.col ∨ sc.currentIndent < 0 := by
+    rcases armed_of_prefix path h0 with h | h | h
+    · rw [hfl.1] at h; cases h
+    · exact .inl h
+    · exact .inr h
+  have h_lt := underRun_col hfl h₁ h₂ hssl hz hu hpre (contentStep_ne_hash h_c) h_arm
+  rcases preprocess_indents_or_underIndent hpre
+      (fun ⟨h, hb⟩ => by rw [h_c.not_boundary h] at hb; cases hb) with h | h
+  · have := L4YAML.Proofs.PreprocessIndentStable.currentIndent_of_indents_eq h
+    unfold L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf at h_lt
+    omega
+  · omega
+
+/-- **With the directives flag up the landing is right of the level**: no level is open. -/
+lemma right_of_directives {input : String} {sc s' p : ScannerState} {c : Char}
+    (B : BaseStep input sc s') (hpre : scanNextToken_preprocess sc = .ok (some (p, c)))
+    (h_dir : sc.allowDirectives = true) : p.currentIndent < (p.col : Int) := by
+  obtain ⟨_, _, sp, _, _, _, _, _, _, _, h_e, h_base, _, _⟩ := id B.2.2.2.2.1
+  have h_nil := levelsOf_eq_nil_iff.mp (h_e h_dir)
+  have h_sz : sc.indents.size ≤ 1 := by
+    have := congrArg List.length h_nil
+    simp only [List.length_drop, Array.length_toList, List.length_nil] at this
+    omega
+  have := (L4YAML.Proofs.IndentStackBase.preprocess_base hpre h_base).currentIndent_of_size_le_one
+    (by rw [preprocess_indents_of_size_le_one h_sz hpre]; exact h_sz)
+  omega
+
+/-- **A landing at or left of the level stands on a level's column**: behind the preprocess the
+level is at or left of the landing (`preprocess_colfloor`). -/
+lemma level_of_left {input : String} {sc p : ScannerState} {c : Char}
+    (path : ScanPrefix input sc) (h0 : sc.flowLevel = 0)
+    (hpre : scanNextToken_preprocess sc = .ok (some (p, c)))
+    (h_left : (p.col : Int) ≤ p.currentIndent) :
+    (p.indents.any fun e => e.column == (p.col : Int)) = true := by
+  have b := bundle_of_prefix path
+  have h_le := (L4YAML.Proofs.ColFloor.preprocess_colfloor hpre b.cf b.base).floor
+    (L4YAML.Proofs.PropsRunLineCoupling.preprocess_some_needIndentCheck_false
+      (by unfold ScannerState.inFlow; rw [h0]; rfl) hpre)
+  have h_eq : p.currentIndent = (p.col : Int) := by omega
+  have h_pos : 0 < p.indents.size := by
+    rcases Nat.eq_zero_or_pos p.indents.size with h | h
+    · have : p.currentIndent = -1 := by
+        unfold ScannerState.currentIndent; rw [Array.eq_empty_of_size_eq_zero h]; rfl
+      omega
+    · exact h
+  rw [L4YAML.Proofs.IndentStackMono.currentIndent_eq_last h_pos] at h_eq
+  exact Array.any_eq_true.mpr ⟨p.indents.size - 1, by omega, by simp [h_eq]⟩
 
 end L4YAML.Proofs.Serialization.TraceOf.ContentTransports
 

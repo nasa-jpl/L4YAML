@@ -71088,3 +71088,103 @@ Also not covered: the under-run texts are read by the decider's tab conjunct and
 **Gates.**  Full `lake build` on Lean v4.37.1, with the module registered, on the base at item 942 (`00ab3b2b`), merged, from scratch (`lake clean` first): exit 0, 3049 jobs, 118 lines beginning `warning`, none in the new module; no `expected:` / `got:` pair, so no pin moved in any guard file (`census-dashboard -- --diff`: 0 directed, 0 population).  The same tree on the base at item 937 (`03550e5d`) built at exit 0, 3036 jobs, 118 warnings, against 3033 on that base alone.  `TraceSidesCensus` 25 / 19 / 6, unmoved.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules), `check-build-closure` (1193 tracked files, every root reached), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (918 entries, 17 gaps: 943 and 944 declared here, 941 kept), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (22226 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests` exit 0, `suiterunner` 869 passed / 0 failed / 151 skipped, `eventscore` 347/358.  No library declaration is added; the axiom census above is of the test tree's routes.  No flip was run.
 
 **NEXT — item 947 (946 is the scanner lane's): the five closed classes and the two `PropDup` transports as library lemmas in `ContentTransports.lean`**, rows by exact text first; price 88, stop at 130 net library lines; no restatement of `SideContentRest` or `ContentOwed`, no side claimed.  Then item 948, `AboveLeft` (price 87, stop at 150): first find or refute by build the two missing facts, rows with depth past 2, CR breaks and runs past three properties before the proof; stop and report if `PropAbove` needs a new carrier or a scanner edit.  Then item 949, the assembly `sideContentRest` and its payer row in one PR (price 30, stop at 60), the only item that claims the side.
+
+### Item 947 (2026-12-25)
+
+**The five closed classes of `SideContentRest` and the two `PropDup` transports, PROVED as six library lemmas at 101 net library lines (`L4YAML/Proofs/Serialization/TraceOf/ContentTransports.lean`; price 88, stop 130).  A DIRECTED PIN MOVED AWAY FROM ITS GOAL: `DeadDeclarationCensus` `A-orphan` 139 → 144, temporary until item 949 calls the five lemmas.  No new module, no carrier, no scanner edit, no declaration restated.  `SideContentRest` is NOT claimed: `AboveLeft` stays open, nothing is paid, `TraceSidesCensus` 25 / 19 / 6.**
+
+**The mandate.**  Item 945 ends: "NEXT — item 947 (946 is the scanner lane's): the five closed classes and the two `PropDup` transports as library lemmas in `ContentTransports.lean`, rows by exact text first; price 88, stop at 130 net library lines; no restatement of `SideContentRest` or `ContentOwed`, no side claimed."  Followed.  Capstone: 7.7 (the `parse_iff_grammar` converse), leg `scans`, through `SideContentRest`.
+
+**Predictions** (written before any row, lemma or build).
+
+| | prediction |
+|---|---|
+| Q1 | `propDup_of_last` at every state right of the level: reach at `&` (22, 944), (320, 3940), (0, 553), in flow (0, 1740); at `!` (0, 944), (560, 3540), (24, 1848), in flow (0, 2380); 0 refuters on seven populations |
+| Q2 | `StayProp sc` at every depth-0 taken step gives `PropOpen p` with the flag down: 0 refuters; reach at least (225, 340) on `P918.pop2`, (6400, 4015) on `P926.pop` |
+| Q3 | flag up at a depth-0 taken step puts the landing right of the level: 0 refuters; reach on every population |
+| Q4 | a depth-0 taken step at or left of the level stands on a level's column: 0 refuters; reach at least (1071, 2394) on `P918.pop2` |
+| Q5 | no content step is at a `#`: 0 refuters |
+| Q6 | the under-run text right of the level has reach (0, 0) everywhere, by necessity (the lemma concludes `False`); its premise, the park armed, holds at every depth-0 state |
+| Q7 | 92 net library lines; no new library module |
+| Q8 | the three closure pins unmoved; `DispatchPrice` stepHolders 2726 → 2731 and `scanNextToken_preprocess` decls 458 → 463; `ParkGapWidth` holders 458 → 463; `DeadDeclarationCensus` population +6, A-campaign +6, A-orphan 139 → 144, a directed pin moving away |
+| Q9 | the standard three axioms for all but the level lemma, which carries the library's `native_decide` sites through `bundle_of_prefix` |
+| Q10 | 0 declarations break, 0 restated; 25 / 19 / 6; no side payable |
+
+**The final texts.**  `DupAnchor` and `DupTag` of item 945 are one lemma.
+
+- `propDup_of_last : ScanPrefix input sc → scanNextToken_preprocess sc = .ok (some (p, c)) → p.currentIndent < (p.col : Int) → (c = '&' ∧ AnchorLast sc) ∨ (c = '!' ∧ TagLast sc) → PropDup sc p c`
+- `propOpen_down_of_stayProp : BaseStep input sc s' → scanNextToken_preprocess sc = .ok (some (p, c)) → StayProp sc → PropOpen p ∧ sc.allowDirectives = false`
+- `contentStep_ne_hash : ContentStep p s' c → c ≠ '#'`
+- `not_underRun_of_right`: a content step at depth 0, right of the level, under a floor `m` whose white run under-runs it (`IndentFloor sc m`, the two correspondences, `SSLComments`, column 0, `WhiteRunUnderRun`) → `False`
+- `right_of_directives : BaseStep input sc s' → scanNextToken_preprocess sc = .ok (some (p, c)) → sc.allowDirectives = true → p.currentIndent < (p.col : Int)`
+- `level_of_left : ScanPrefix input sc → sc.flowLevel = 0 → scanNextToken_preprocess sc = .ok (some (p, c)) → (p.col : Int) ≤ p.currentIndent → (p.indents.any fun e => e.column == (p.col : Int)) = true`
+
+**The rows, before the proof** (`Tests/AdversarialInstantiation/ContentRestClassesRows.lean`, namespace `P947`; tracked `#guard`s; (accepted, refused) rows at every state of every scan whose preprocess reads a character; a search, not a proof).  Reach per text; refuters are (0, 0) in every cell of every population.
+
+| population | `propDup` at `&` | at `!` | `propOpen_down` | `right_of_directives` | `level_of_left` | content steps (none at `#`) | depth-0 states (all armed) |
+|---|---|---|---|---|---|---|---|
+| `P918.pop2` | (22, 944) | (0, 944) | (225, 340) | (3307, 7445) | (1773, 2835) | (15147, 28416) | (24945, 49638) |
+| `P926.pop` | (320, 3940) | (560, 3540) | (6400, 4015) | (13760, 25720) | (7970, 9775) | (76020, 100185) | (121000, 178775) |
+| `P918.pop 3` | (0, 553) | (24, 1848) | (24, 1135) | (8597, 11401) | (385, 3026) | (26616, 32886) | (36559, 50239) |
+| `P931.extra` | (0, 0) vacuous | (0, 0) vacuous | (9, 0) | (28, 27) | (5, 0) | (112, 43) | (179, 91) |
+| `P929.dedent` | (0, 0) vacuous | (0, 0) vacuous | (4, 0) | (3, 5) | (0, 0) vacuous | (18, 19) | (24, 31) |
+| `P928.flowPop` | (0, 1740) | (0, 2380) | (0, 0) vacuous | (1725, 15915) | (0, 0) vacuous | (250, 7310) | (2745, 35055) |
+| `P945.extra` | (2, 9) | (2, 3) | (6, 12) | (58, 47) | (9, 14) | (114, 118) | (169, 185) |
+
+The two transports inside a flow collection are reached on `P928.flowPop` alone, (0, 4120), at refused inputs, 0 refuters.  The text of `not_underRun_of_right` is (0, 0) on every population, by necessity: it concludes `False`, so no row can reach it; the rows carry its premise instead (every depth-0 state is armed) and only the proof carries the lemma.
+
+**The proof** (six lemmas, in the existing module).
+
+| lemma | what | off | lines |
+|---|---|---|---:|
+| `propDup_of_last` | a second anchor, or a second tag, is `PropDup` behind the preprocess | `allow_false_of_propLast`, `indents_eq_of_right`, `preprocess_tokens_of_indents_eq` (item 937's route) | 30 |
+| `propOpen_down_of_stayProp` | the `stayProp` class | `propOpen_of_stayProp` (item 810), `allow_false_of_propLast` | 7 |
+| `contentStep_ne_hash` | the `#` conjunct of the two under-run classes | `ContentStep` unfolded | 7 |
+| `not_underRun_of_right` | the `underRun` and `propUnderRun` classes | `armed_of_prefix`, `underRun_col`, `preprocess_indents_or_underIndent` | 22 |
+| `right_of_directives` | the `directives` class | the frames' level fact, `preprocess_indents_of_size_le_one`, `SentinelBase.currentIndent_of_size_le_one` | 14 |
+| `level_of_left` | the `noLevel` class | `bundle_of_prefix`, `preprocess_colfloor`, `preprocess_some_needIndentCheck_false`, `currentIndent_eq_last` | 21 |
+
+101 net library lines: 102 added (the six lemmas with their docstrings and blank lines, 101, and one `open` line), one `open` line removed.  0 declarations broke, 0 restated; `SideContentRest`, `ContentOwed`, `PropDup`, `PropOpen` keep their text.
+
+**At the skeleton** (`P947.sides_of_aboveLeft`, in the rows module; a reduction in the test tree, no `sorry`): `P945.AboveLeft input → SideContentRest input`, through the six lemmas and item 937's two transports.  Eight classes are one: `noRealPrev`, behind `AboveLeft`, which is item 948's.  The side is not payable and is claimed by no census row.
+
+**A directed pin moved away, temporarily.**  `DeadDeclarationCensus` `A-orphan` 139 → 144 (shrink-only, goal 0).  Five of the six lemmas are campaign declarations no constant of the library or of the census's test roots references; the sixth, `contentStep_ne_hash`, is called by `not_underRun_of_right`.  Their only other use is `P947`'s skeleton, behind the runner and outside the census's roots.  Each waits for one caller, the proof of `SideContentRest` (item 949), in the class named:
+
+| lemma | waits for |
+|---|---|
+| `propDup_of_last` | `sideContentRest`, classes `anchor` and `tag` |
+| `propOpen_down_of_stayProp` | `sideContentRest`, class `stayProp` |
+| `not_underRun_of_right` | `sideContentRest`, classes `underRun` and `propUnderRun` |
+| `right_of_directives` | `sideContentRest`, class `directives` |
+| `level_of_left` | `sideContentRest`, class `noLevel` |
+
+With item 937's two transports that is seven orphans the one proof removes: 144 → 137 at item 949, read off its build.  If `AboveLeft` were false as stated, the five lemmas would be dead library code; item 948's rows and audit answer that before its proof.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| Q1 | HELD | the reach as predicted, 0 refuters on seven populations |
+| Q2 | HELD | (225, 340), (6400, 4015), 0 refuters |
+| Q3 | HELD | reach on all seven populations, 0 refuters |
+| Q4 | HELD | (1773, 2835) on `P918.pop2`, 0 refuters; no reach on `P929.dedent` and `P928.flowPop` |
+| Q5 | HELD | 0 refuters |
+| Q6 | HELD | (0, 0) everywhere; every depth-0 state armed |
+| Q7 | REFUTED on the lines | 101, not 92: the transport is 30 where 22 was priced; no new module |
+| Q8 | HELD on what it named, REFUTED on "no other pin" | the ladder's `TYPED` edge and chain +1 and `ProducerDerivation` corrHyp +1 were not predicted: `not_underRun_of_right` reads both correspondences |
+| Q9 | HELD | below |
+| Q10 | HELD | 0 broke, 0 restated; 25 / 19 / 6 |
+
+**Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory (`lake clean` first), on the base at item 945 (`826d181a`), merged: exit 0, 3052 jobs, 118 lines beginning `warning`, none in the changed modules.  Pins moved, by cause:
+
+| guard file | pin | move | cause |
+|---|---|---|---|
+| `DeadDeclarationCensus.lean` | `expectedDeadCensus` | population 16917 → 16923, thm 12472 → 12478, unreached 8509 → 8515, A-campaign 2732 → 2738, A-orphan 139 → 144 | the six lemmas; five uncalled until item 949 |
+| `DispatchPrice.lean` | `expectedSteps`, per-function | stepHolders 2726 → 2731; `scanNextToken_preprocess` decls 458 → 463 | the five lemmas that read the preprocess step |
+| `DispatchPrice.lean` | the ladder | `TYPED` edge 53 → 54, chain 24 → 25 | `not_underRun_of_right` reads the preprocess and both correspondences |
+| `ParkGapWidth.lean` | the ladder | `scanNextToken_preprocess` holders 458 → 463 | the same five |
+| `ProducerDerivation.lean` | `expectedCensus` | corrHyp 825 → 826 | `not_underRun_of_right` reads the two correspondences; it concludes `False`, not a stream |
+
+`census-dashboard -- --diff`: 1 directed (`A-orphan`, away), 6 population.  `TraceSidesCensus` 25 / 19 / 6, unmoved; no side or leaf pin moved; the three closure pins unmoved (no new library module).  Axioms (`#print axioms`, scratch file): `propDup_of_last`, `propOpen_down_of_stayProp`, `contentStep_ne_hash`, `not_underRun_of_right`, `right_of_directives` each on `propext`, `Classical.choice`, `Quot.sound`; `level_of_left` on those and the library's `native_decide` sites, through `bundle_of_prefix`; no `sorryAx`.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules), `check-build-closure` (1194 tracked files, every root reached), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (919 entries, 18 gaps: 946 declared here; 941, 943, 944 kept), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (22232 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests` exit 0, `suiterunner` 869 passed / 0 failed / 151 skipped, `eventscore` 347/358.
+
+**NEXT — item 948, `AboveLeft`** (price 87, stop at 150 net library lines): the two missing facts found or refuted by build (a property step moves the cursor strictly right; a crossed landing is on a strictly later line), rows with depth past 2, CR breaks and runs past three properties before the proof; stop and report if `PropAbove` needs a new carrier or a scanner edit.  Then item 949, the assembly `sideContentRest` and its payer row in one PR (price 30, stop at 60), the only item that claims the side: `TraceSidesCensus` open 6 → 5 and `A-orphan` 144 → 137, both read off its build.
