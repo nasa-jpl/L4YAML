@@ -152,4 +152,18 @@ lemma flowWalk : FlowWalk := flowWalk_of wholeOpens partOpens closeClash
 /-- **`QuoteReadingAt`**, with no premise. -/
 lemma quoteReadingAt : QuoteReadingAt := quoteReadingAt_of_walks blockBare blockProp flowWalk
 
+/-! ### The six proved sites, with no reading premise (item 939)
+
+Constructors 2, 3, 4, 5, 6 and 23 are not raised at a `"` of a member's scan, behind `Owed i s` (still a HYPOTHESIS).
+No leaf: nothing says that a refused scan stopped there (`QuoteSiteOf`, OPEN), and no scan has `Owed`. -/
+open L4YAML.Tests.Guards.DoubleQuotedWalk (SiteUnraised site_2 site_3 site_5 site_6 site_23)
+open L4YAML.Tests.Guards.QuotedSites (site_4)
+
+lemma unraised_2 : SiteUnraised 2 := site_2 quoteReadingAt.reading
+lemma unraised_3 : SiteUnraised 3 := site_3 quoteReadingAt.reading
+lemma unraised_4 : SiteUnraised 4 := site_4 quoteReadingAt.reading
+lemma unraised_5 : SiteUnraised 5 := site_5 quoteReadingAt.reading
+lemma unraised_6 : SiteUnraised 6 := site_6 quoteReadingAt.reading
+lemma unraised_23 : SiteUnraised 23 := site_23 quoteReadingAt.reading
+
 end L4YAML.Tests.Guards.QuoteReadingAt
