@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 public import Tests.Guards.Proofs.OwedHereBlock
 public import Tests.Guards.Proofs.PrologReading
+public import L4YAML.Proofs.Scanner.StepFacts
 
 /-!
 # The cursor behind a directive's step (item 952)
@@ -465,3 +466,52 @@ lemma park_vals {s : ScannerState} (h : AllowVals s) :
   rw [hd, hv, show l.map Positioned.val ++ t.val :: List.map Positioned.val [] = l.map Positioned.val ++ [t.val] by simp,
     L4YAML.Proofs.DirectiveReplay.dpRun_snoc] at hdp
   rcases hvv with h | h <;> rw [h] at hdp <;> cases hdp
+
+/-- **The cursor behind a directive's step**, off membership, the scan's path and the cursor in front. -/
+lemma cursor_directive {i : String} {s p s' : ScannerState} {c : Char} (_m : ∃ ev, TraceOf i ev) (path : ScanPrefix i s)
+    (hc : Cursor i s) (h : scanNextToken s = .ok (some s')) (hpre : scanNextToken_preprocess s = .ok (some (p, c)))
+    (ha : scanDirective p = .ok s') : Cursor i s' := by
+  have hap := L4YAML.Proofs.ScannerAllowDirectives.scanDirective_allowDirectives ha
+  have hfs := L4YAML.Proofs.DirectiveRuns.scanDirective_fields p s' ha
+  have has : s.allowDirectives = true := (L4YAML.Proofs.ScannerAllowDirectives.preprocess_preserves_allowDirectives _ _ _ hpre) ▸ hap
+  have has' : s'.allowDirectives = true := hfs.2.2.trans hap
+  obtain ⟨hl, hv⟩ := allow_of_prefix path has
+  obtain ⟨hl', hv'⟩ := allow_of_prefix (.step path h) has'
+  obtain ⟨hp, hk, -⟩ := park_vals hv
+  obtain ⟨hp', -, hk'⟩ := park_vals hv'
+  have hk' := hk' (L4YAML.Proofs.DirectiveReplay.dpReplay_of_prefix (.step path h)) hfs.2.1
+  have hf : s.flowLevel = 0 := ((L4YAML.Proofs.StepFacts.behind_of_prefix path).2 has).1
+  have hf' : s'.flowLevel = 0 := ((L4YAML.Proofs.StepFacts.behind_of_prefix (.step path h)).2 has').1
+  obtain rfl : c = '%' := by
+    obtain ⟨p₁, c₁, hpre₁, hor⟩ := PrologReading.step_up h has'
+    rw [hpre] at hpre₁; cases hpre₁
+    rcases hor with ⟨-, hde⟩ | ⟨rfl, -⟩
+    · exact absurd hfs.2.1 (by rw [L4YAML.Proofs.ScanStrictCoupling.scanDocumentEnd_result_dp hde]; simp)
+    · rfl
+  obtain ⟨sp, hcorr⟩ := L4YAML.Proofs.Serialization.TraceOf.StreamBridge.corr_of_prefix path
+  obtain ⟨sq, hcq, hsk⟩ := land_skip hcorr hpre
+  have hpk := L4YAML.Proofs.StreamAccum.preprocess_some_peek hpre
+  obtain ⟨r, rfl⟩ := L4YAML.Proofs.ScalarProduction.peek_some_sp hcq hpk
+  have hsq : skipSep sp = ⟨'%' :: r, p.col⟩ := hsk.trans (pct_dash_stop ⟨_, _, _, rfl, .inl rfl⟩)
+  have hq : Hd Pct (skipSep sp) := hsq ▸ ⟨_, _, _, rfl, rfl⟩
+  obtain ⟨y, hsd, hcy, hstop⟩ := L4YAML.Proofs.StructureProduction.scanDirective_prod p _ hcq hpk s' ha
+  obtain ⟨fin, ev, hcur, hfin⟩ := hc
+  rw [surf_of_corr (input_of_prefix path) hcorr, hl] at hcur
+  cases hcur; rename_i a e₁ e₂ hh ht
+  cases ht; rename_i a' e₂ e₃ hhere hr
+  obtain ⟨rfl, rfl⟩ := hhere
+  have hnf : parkOf s ≠ .finished := by rcases hk with h | h | h <;> rw [h] <;> decide
+  simp only [OwedStatement.Head, hf, ↓reduceIte, BlockHead, hp, List.isEmpty_nil, hnf] at hh
+  rcases park_pct (by rw [hp]; rfl) hk hh hq with he | ⟨b, a₂, a₃, e₁, e₂, e₃, hd, hds, hend, hbody⟩
+  · have h1 := rest_pct hr (he ▸ hq)
+    obtain ⟨fc, fcol⟩ := fin
+    simp only at hfin; subst hfin
+    rw [he, hsq] at h1
+    simp [skipSep, skip] at h1
+  · rw [hsq] at hd
+    have hcm := tail_line hd.1 hsd (hstop.imp id fun ⟨ch, r, h, hb⟩ => ⟨ch, r, h, by
+      simpa [isLineBreak_iff, isLineBreakProp, isLineFeedProp, isCarriageReturnProp] using hb⟩)
+    have hh' : ∃ e, OwedStatement.Head i s' y a' e := by
+      simp only [OwedStatement.Head, hf', ↓reduceIte, BlockHead, hp', List.isEmpty_nil, hk', reduceCtorEq, Node]
+      exact ⟨_, .mk _ _ _ _ _ ⟨.inr hcm, rfl⟩ (.mk _ _ _ _ _ hds (.mk _ _ _ _ _ ⟨hend, rfl⟩ hbody))⟩
+    exact cursor_of_head (input_of_prefix (.step path h)) hcy hl' hh'.choose_spec hr hfin
