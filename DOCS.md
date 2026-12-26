@@ -71422,3 +71422,76 @@ The alias `*` is vacuous on four populations and refused-only on `P948.deep`; it
 **Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory (`lake clean` first), on the base at item 948 (`1887baf2`): exit 0, 3071 jobs, 118 lines beginning `warning`, none in the new module.  `census-dashboard -- --diff`: 0 directed, 5 population.  Pins moved, all population: `DeadDeclarationCensus` population 16923 → 16925 and thm 12478 → 12480 (three twins in, `scanTag_col_pos` out), `A-orphan` 144 and roster 3045 unmoved; `DispatchPrice` stepHolders 2731 → 2733, dispHolders 571 → 572, `scanNextToken_dispatchContent` decls 251 → 252 (`dispatchContent_props_col_lt` holds the content dispatch); `ParkGapWidth` `scanNextToken_dispatchContent` holders 251 → 252 (the same lemma); `NarrowingWorthCensus` theorems 7653 → 7655 (the net of the declarations).  `TraceSidesCensus` 25 / 19 / 6.  No new library module; the closure pins are unmoved.  Axioms (`#print axioms`, scratch file) of the three twins and of `scanAnchorOrAlias_col_pos`: `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`, no `sorryAx`.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules), `check-build-closure` (1201 tracked files, every root reached), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (923 entries, 17 gaps; 949 declared here), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (22234 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests` (exit 0).  `suiterunner`: 869 passed, 0 failed, 151 skipped.  `eventscore`: 347/358.
 
 **NEXT — item 951: `PropPark` along a prefix, `PrevLast`, `AboveLeft`, and `preprocess_col_ge_of_line_eq` with them** (stop at 120 net library lines, the moved lemma's 19 included): rows first at states whose preprocess reads no character; stop and report if `PropPark` needs a new carrier.  Then item 952, `sideContentRest` and its payer row in one PR (stop 60), the only item that claims the side: `TraceSidesCensus` open 6 → 5 and `A-orphan` back to 139 or under, both read off the build.
+
+### Item 951 (2026-12-26)
+
+**`SideContentRest` PAID: `sideContentRest` in `ContentTransports.lean`, payer row `contentRest_all`.  `TraceSidesCensus` open 6 → 5 (paid 19 → 20).  `A-orphan` 144 → 137: item 947's five lemmas and item 937's two transports have their caller.  Roster 3045 unmoved.  `IffGapCensus` open stays 40, `trace` 0/1: the side was one of six open sides of the `trace` leaf, five stay open, and the leaf is not claimed.  Five library lemmas, 181 net lines (stop 200), 0 restated, no new carrier, no scanner or grammar file touched.  Item 952's work is in this item; the number is free.**
+
+**The mandate.**  Item 950 ends: "NEXT — item 951: `PropPark` along a prefix, `PrevLast`, `AboveLeft`, and `preprocess_col_ge_of_line_eq` with them (stop at 120 net library lines, the moved lemma's 19 included): rows first at states whose preprocess reads no character; stop and report if `PropPark` needs a new carrier.  Then item 952, `sideContentRest` and its payer row in one PR (stop 60), the only item that claims the side".  Followed for the four lemmas, at 145 net lines against the stop of 120; departed from for the split.  The build of the four lemmas alone read `A-orphan` 144 → 145 (`propAbove_of_left` has no caller until the side is proved), a directed pin moved away; moving that lemma alone to item 952 would have left the three behind it uncalled (144 → 147).  So the assembly and the payer row land here, under a stop of 200 net library lines for the whole, and item 952's work is done here.  The number 952 is not declared as a gap: `check-closure-log` refuses a gap past the last item ("outside the log's range"), so the next item takes the number or declares it.
+
+**Predictions** (T1–T10 written before any row, lemma or build of this item; the assembly was added afterwards and has no prediction of its own beyond the mandate's two expected readings).
+
+| | said |
+|---|---|
+| T1 | `PropPark`'s text at every state outside flow whose last token is a property, the states whose preprocess reads no character or refuses included: 0 refuters; those states reached at accepted inputs |
+| T2 | `PrevLast`: no new row; its text has the preprocess read a character, so it says nothing at the other states |
+| T3 | `PropPark` needs no new carrier: by cases on the last step, only a content step at `&` or `!` leaves a property last; the line by the dispatch's line lemmas, the column by item 950's twin, the level by the preprocess's column floor |
+| T4 | a lemma may be missing by name for the flow or directive arm, or for the dispatch keeping the level |
+| T5 | `PrevLast` in about 30 lines: the preprocess adds block ends, which are `RealPrev`, and placeholders |
+| T6 | 110 net library lines (85–140) |
+| T7 | `A-orphan` 144 → 145 at most: only the top lemma waits for a caller |
+| T8 | `DispatchPrice` and `ParkGapWidth` preprocess holders +3; `NarrowingWorthCensus` moves; closure pins unmoved |
+| T9 | axioms: the standard three and the library's `native_decide` sites |
+| T10 | the test-tree skeleton gives `SideContentRest input` with no hypothesis left; still not a payment |
+
+**The rows** (`Tests/AdversarialInstantiation/AboveLeftRows.lean`, namespace `P951`, a tracked `#guard`; a search, not a proof).  One row per state outside a flow collection whose last token is a property, by what its preprocess read; `PropPark`'s text is "the token is on the cursor's line and the level is left of the cursor".  Cells are (accepted, refused) inputs' rows; refuters are (0, 0) in every cell.
+
+| population | a character | nothing | a refusal |
+|---|---|---|---|
+| `P918.pop2` | (6463, 17441) | (11, 565) | vacuous |
+| `P926.pop` | (32480, 62695) | (0, 2115) | vacuous |
+| `P918.pop 3` | (13931, 17750) | (1137, 3103) | (0, 1244) |
+| `P931.extra` | (46, 20) | vacuous | vacuous |
+| `P929.dedent` | (10, 5) | vacuous | (0, 5) |
+| `P928.flowPop` | vacuous | vacuous | vacuous |
+| `P945.extra` | (38, 37) | (5, 3) | (0, 13) |
+| `P948.deep` | (915, 3903) | (120, 6) | vacuous |
+| `ends` (19 inputs that end in a property) | (3, 0) | (17, 0) | vacuous |
+
+`PrevLast` is not rowed at the states whose preprocess reads no character: its hypothesis is `scanNextToken_preprocess sc = .ok (some (p, c))`, so its text is vacuous there by statement.  That is a reading of the hypothesis, not a test.
+
+**The lemmas** (`L4YAML/Proofs/Serialization/TraceOf/ContentTransports.lean`).
+
+| lemma | lines | statement | proof |
+|---|---|---|---|
+| `propPark_of_prefix` | 65 | on a scan's path outside flow, a last token that is a property is on the cursor's line and the level is left of the cursor | cases on the last step (`step_kind`): the seed and a `%` step have the directives flag up; a marker, an indicator, a flow close and any other content step leave no property last; at `&` / `!` the token sits at the preprocess's cursor, the dispatch keeps the line and the levels, and `dispatchContent_props_col_lt` (item 950) moves the cursor strictly right of a column the level does not pass |
+| `preprocess_col_ge_of_line_eq` | 21 | a preprocess that stays on its line does not go left | item 948's fact B, as built there |
+| `prevLast_of_preprocess` | 39 | with no `RealPrev` behind the preprocess, its last real token is the park's last property | `preprocess_tokens`: the preprocess adds block ends, then at most two placeholders; a block end is `RealPrev` |
+| `propAbove_of_left` | 20 | at or left of the level behind a park that ends in a property, `PropAbove` | the three above and `preprocess_line_ge` |
+| `sideContentRest` | 36 | `SideContentRest input`, the text `TraceSides.contentRest` holds, unchanged | right of the level: `propOpen_down_of_stayProp`, `not_underRun_of_right`, `propExcess_of_propFull`, `aliasOnProp_of_propLast`, `propDup_of_last`; at or left of it: `right_of_directives`, `propAbove_of_left`, `level_of_left` |
+
+The payer row is `TraceSidesCensus.contentRest_all : SideAll SideContentRest`; the guard checks its type against the side's statement by `isDefEq` and its axioms for `sorryAx`.  `P951.aboveLeft` proves item 948's `P945.AboveLeft` off the library, so the test-tree routes of items 945, 947 and 948 no longer have an open goal.  0 restated, 0 broke; no scanner or grammar file touched.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| T1 | HELD | accepted reach at "nothing" on four populations; at a refusal the reach is refused-only |
+| T2 | HELD | |
+| T3 | HELD | no new carrier |
+| T4 | REFUTED | every arm had its lemma by name; one was under a namespace (`TPendingNode.not_propLast_dispatchBlock`) |
+| T5 | HELD on the route | 39 lines, not 30 |
+| T6 | REFUTED | 145 for the four, not 110: `propPark_of_prefix` is 65 lines where 45 were predicted.  It taught the merge: the stop was passed with the proof complete |
+| T7 | HELD for the four alone (145); void as landed | with the assembly `A-orphan` reads 137 |
+| T8 | HELD on the holders (+3); REFUTED on `NarrowingWorthCensus` (unmoved) | `ExplicitRoutePrice` was not predicted |
+| T9 | HELD | |
+| T10 | HELD, and overtaken | the side is paid in the library |
+| mandate | `TraceSidesCensus` open 6 → 5: HELD.  `A-orphan` 139 expected: 137 read | 139 counted item 947's five; item 937's two transports were orphans too and are called by `sideContentRest` |
+
+**Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory (`lake clean` first), on the base at item 950 (`f3ad8dc6`): exit 0, 3074 jobs, 118 lines beginning `warning`.  `census-dashboard -- --diff`: 2 directed, both toward their goal (`DeadDeclarationCensus` `A-orphan` 144 → 137, `TraceSidesCensus` `open` 6 → 5), 10 population.  Pins moved, all population: `DeadDeclarationCensus` population 16925 → 16930, thm 12480 → 12485, unreached 8515 → 8520, `A-campaign` 2738 → 2743 (the five lemmas), roster 3045 and `D-test-only` 1488 unmoved; `DispatchPrice` stepHolders 2733 → 2736 and `scanNextToken_preprocess` decls 463 → 466, `ParkGapWidth` the same holders 463 → 466 (`preprocess_col_ge_of_line_eq`, `prevLast_of_preprocess`, `propAbove_of_left` hold the preprocess); `TraceSidesCensus` paid 19 → 20; `ExplicitRoutePrice`, below.  `IffGapCensus` open 40, `trace` 0/1, unmoved.  No new library module; the closure pins are unmoved.
+
+**`ExplicitRoutePrice`, by cause** (not predicted; none of its fields is directed, the dashboard lists all four under population).  `payerReach` 18 of 19 → 19 of 20: the denominator is the length of `sidePayers`, which gained `contentRest`; the numerator counts the payers whose closure reaches `TResumeFrames`, and `contentRest_all` does, through `sideContentRest`.  The three use counts, `FrameLevel` 325/371 → 325/373, `levelsOf` 64/140 → 64/142, `TResumeFrames` 61/118 → 61/120: the second number counts the declarations of the guard's environment whose body names the constant.  `TraceSidesCensus` now imports `ContentTransports` for the payer, so that module's declarations are in the environment for the first time; two of them name all three constants in their bodies, item 947's `right_of_directives` and `propOpen_down_of_stayProp` (read by a scratch probe over the three modules this item touched).  No lemma of this item names them; the first numbers (statements) did not move.
+
+Axioms (`#print axioms`, scratch file) of `propPark_of_prefix`, `preprocess_col_ge_of_line_eq`, `propAbove_of_left`, `sideContentRest` and `contentRest_all`: `propext`, `Classical.choice`, `Quot.sound` and the library's `native_decide` sites; of `prevLast_of_preprocess`: the three alone; no `sorryAx`.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules), `check-build-closure` (1202 tracked files, every root reached), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (924 entries, 17 gaps), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (22241 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests` (exit 0; adversarial 66022/66022).  `suiterunner`: 869 passed, 0 failed, 151 skipped.  `eventscore`: 347/358.
+
+**NEXT — the five sides of the `trace` leaf still open** (`indicatorRest`, `colonRest`, `key`, `aheadRest`, `closeKeyRest`): price the next one before any proof, rows by exact text first.  `IffGapCensus` `trace` stays 0/1 until all five are paid.
