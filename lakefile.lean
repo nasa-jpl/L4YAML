@@ -221,7 +221,8 @@ lean_exe traceenum where
 lean_exe scansweep where
   root := `Tests.TraceEnum.ScanSweep
 
--- Item 943: the restated cursor on the large sweeps; executable only, not a gate.
+/-- Search instrument: the restated cursor twin on the large sweeps, read by hand. Proves nothing. -/
+@[default_target]
 lean_exe owedsweep where
   root := `Tests.AdversarialInstantiation.OwedRestatementSweep
 

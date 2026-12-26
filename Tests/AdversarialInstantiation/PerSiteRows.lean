@@ -15,8 +15,8 @@ grammar's mirror, none proved against its `Prop`.
 
 What the rows say, and no more: no constructor of 2, 3, 4, 5, 6, 14, 20, 23 is raised at a `"` dispatch from a state
 on the cursor twin, member or not; every member's landing on `"` is on the cursor twin and read; no state is on the
-cursor twin and off the whole twin; the cursor twin is lost at member steps of the `anchor` and `plain` arms (item
-941's refuters), so `HereLeaf .anchor` and `HereLeaf .plain` are false by the twin as stated.
+cursor twin and off the whole twin; the cursor twin is lost at no member step since item 943 restated its text
+(it was lost at item 941's refuters, steps of the `anchor` and `plain` arms).
 -/
 
 @[expose] public section
