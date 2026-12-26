@@ -695,13 +695,23 @@ where
   dumpBlockPairsInto (acc : String) (pairs : Array (YamlValue × YamlValue)) (i : Nat)
       (cfg : DumpConfig) (depth : Nat) (first : Bool) : String :=
     if h : i < pairs.size then
+      -- The key is an implicit key: a flow node on one line (§8.2.2,
+      -- `ns-s-block-map-implicit-key` [193]). A collection key takes flow style,
+      -- and a scalar key with line breaks is quoted where block context would
+      -- make it a block scalar. Any other scalar key keeps the block context,
+      -- so its output does not change.
+      let keyCtx : DumpContext :=
+        match pairs[i].1 with
+        | .scalar s => if hasNewlines s.content then .flowKey else .block
+        | .alias _ => .block
+        | _ => .flowKey
       match hp : pairs[i] with
       | (k, v) =>
         if cfg.omitEmpty && isEmptyCollection v then
           dumpBlockPairsInto acc pairs (i + 1) cfg depth first
         else
           let acc := if first then acc else (acc.push '\n').pushn ' ' (depth * cfg.indent)
-          let acc := dumpValueInto acc k cfg depth .block
+          let acc := dumpValueInto acc k cfg depth keyCtx
           let acc :=
             if isInlineValue v then
               dumpValueInto (acc ++ ": ") v cfg (depth + 1) .block
