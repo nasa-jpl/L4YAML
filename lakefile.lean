@@ -240,6 +240,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.ContentTransportsPrice,
     `Tests.AdversarialInstantiation.ContentTransportsRows,
     `Tests.AdversarialInstantiation.ContentRestClassesPrice,
+    `Tests.AdversarialInstantiation.ContentRestClassesRows,
     `Tests.AdversarialInstantiation.AliasRest,
     `Tests.AdversarialInstantiation.FlowWalkPrice,
     `Tests.AdversarialInstantiation.FlowWalkProof,
