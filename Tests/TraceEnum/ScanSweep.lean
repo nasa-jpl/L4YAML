@@ -11,6 +11,7 @@ public import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 public import Tests.Guards.Proofs.OwedStatement
 public import Tests.Guards.Proofs.OwedStepSplit
 public import Tests.TraceEnum.OwedTwin
+public import Tests.TraceEnum.PerSite
 
 /-!
 # `lake exe scansweep` (item 828)
@@ -59,33 +60,10 @@ open Tests.TraceEnum L4YAML L4YAML.Scanner L4YAML.Surface
 open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
 open L4YAML.Proofs.Serialization.TokenEvents (goOut)
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (scanSeed)
+open P944
 
 def unescape (a : String) : String :=
   a.replace "\\n" "\n" |>.replace "\\t" "\t" |>.replace "\\r" "\r"
-
-def strs (alpha : List Char) : Nat → List (List Char)
-  | 0 => [[]]
-  | n + 1 => (strs alpha n).flatMap fun s => alpha.map (· :: s)
-
-def ctorName (e : ScanError) : String := (((toString (repr e)).splitOn " ").headD "").replace "L4YAML.ScanError." ""
-
-/-- the refusal of `scan`: constructor index and name -/
-def refusal (i : String) : Option (Nat × String) :=
-  match scan i with
-  | .error e => some (e.ctorIdx, ctorName e)
-  | .ok _ => none
-
-/-- a member by the mirror: a trace, and every trace well formed -/
-def member (i : String) : Bool := let ts := traces i; !ts.isEmpty && ts.all wf
-
-/-- the states of the scan's loop from the seed -/
-def walk (i : String) : List ScannerState := Id.run do
-  let mut s := scanSeed i; let mut acc := [s]
-  for _ in [0 : 4 * (i.utf8ByteSize + 1)] do
-    match scanNextToken s with
-    | .ok (some s') => s := s'; acc := s' :: acc
-    | _ => return acc.reverse
-  return acc.reverse
 
 /-- the refusal of the indexed twin `scanIx`: constructor index -/
 def refusalIx (i : String) : Option Nat :=
@@ -132,14 +110,6 @@ def sweepInputs : List String → List String
             [String.ofList (cs.take k ++ c :: cs.drop k),
              String.ofList (cs.take k ++ c :: cs.drop (k + 1))]).eraseDups
 
-/-- the surface position at byte offset `off`, at the scanner's column -/
-def posAt (i : String) (off col : Nat) : SurfPos := Id.run do
-  let mut cs := i.toList; let mut b := 0
-  while b < off do
-    match cs with
-    | c :: r => b := b + c.utf8Size; cs := r
-    | [] => b := off
-  return ⟨cs, col⟩
 
 /-- item 847, the twin of `Owed`'s existential, one row per case: its name, its indentation when it
 has one, and every (end, events) it reads at `sp` -/
@@ -510,28 +480,6 @@ def rewindDiff (i : String) (s : ScannerState) : List String :=
   | _, _ => ["defined"]
 end P868B
 
-/-- Item 885: the directed inputs for the arms the sweeps reach thinly (directives, document markers, aliases,
-block scalars, tags, quoted scalars) and for the explicit `?` in flow, item 884's forms among them. -/
-def owedDirected : List String :=
-  ["%YAML 1.2\n---\na", "%TAG !e! tag:e,2000:\n---\n!e!x a\n...\n", "%YAML 1.2\n---\n",
-   "%YAML 1.2\n%TAG !e! tag:e,2000:\n---\na", "%YAML 1.2 # c\n---\na", "%YAML 1.2\n# c\n---\na",
-   "a\n...\n%YAML 1.2\n---\nb", "--- !t &x a\n...\n%YAML 1.2\n---\n*x", "--- a\n...\n--- b\n...\n",
-   "---\n- a\n...\n", "a\n...\n", "--- |\n a\n...\n", "--- >\n a\n", "- |\n a\n- >-\n b\n", "a: |+\n b\n",
-   "&a b\n", "- &a b\n- *a\n", "&a x: *a\n", "a: &b c\nd: *b\n", "[&a b, *a]", "{&a b: *a}", "- &a\n  - b\n- *a\n",
-   "!t a", "- !t a\n- !!str b\n", "!t\n- a\n", "a: !t b\n", "\"a\"", "- \"a\"\n- 'b'\n", "\"a\": 'b'\n",
-   "['a', \"b\"]", "{\"a\": 'b'}", "'a': b\n", "[a, b]", "[[a], [b]]", "{a: b, c: d}", "{a: [b, c]}",
-   "[{a: b}, {c: d}]", "[a: b, c: d]", "[]", "{}", "? a\n: b\n", "? - a\n: - b\n", "- ? a\n  : b\n",
-   "? |\n a\n: b\n", "[? a]", "{? a: b}", "{? a}", "[? : b]", "[? &x : b]", "[? !t : b]", "[a, ? b]", "[? a: b]",
-   "[?\na: b]", "[? \"a\": b]", "[? 'a': b]", "[? [a]: b]", "[? {a: b}: c]", "[? &x a: b]", "[? !t a: b]",
-   "[&a b, ? *a : c]", "[a, ? b: c]", "{a: [? b: c]}", "[? []:a]", "{? []:a}", "{? \"a\"\n:b}", "[? \"a\":b]",
-   "[? {}:a]",
-   -- item 888: a reserved directive, `?` entries on two lines and nested, and the members of `P887`'s rows
-   "%FOO x\n---\na", "%YAML 1.2\n--- [? a: b]", "[? a\n: b]", "[? a]", "[? a, b]", "[a, ? b: c, d]", "[[? a: b]]",
-   "[? [? a: b]: c]", "{a: {? b: c}}", "[? a: [b]]", "[? a : b]", "[&x ,]", "{\"a\"\n:b}", "{\"a\"\n: b}", "[\"a\" :b]",
-   "{\"a\" :b}", "{[a]\n:b}", "[\"a\":b]", "{\"a\":b}",
-   -- item 889's `%TAG` forms that scan
-   "%TAG ! a #%\n---", "%TAG ! a # a\n---", "%TAG !\n---", "%TAG ! #a\n---", "%TAG ! #%41\n---"]
-
 /-- Item 885: the leaves of the premise-free step, one field behind one arm, on every step of an input
 with a trace: the steps from a state in `Owed`'s twin, the fields that fail behind them, and the steps
 from a state off it. -/
@@ -867,6 +815,19 @@ public def main (args : List String) : IO UInt32 := do
     let alpha := (unescape alpha).toList.eraseDups
     owedArms ((List.range (n.toNat! + 1)).flatMap fun len => (strs alpha len).map String.ofList)
       ((rest.head?.map String.toNat!).getD 3)
+    return 0
+  | "--plain-raise" :: n :: alpha :: _ =>
+    -- item 944: where the refusals of 20 away from a quote raise, on every string up to the length over the alphabet
+    IO.println (plainRaise (perSitePop n.toNat! (unescape alpha).toList.eraseDups))
+    return 0
+  | "--per-site-at" :: rest =>
+    -- item 944: the per-site route's rows on the inputs given (none: `perSiteDirected`)
+    for l in perSiteRows (if rest.isEmpty then perSiteDirected else rest.map unescape) 6 do IO.println l
+    return 0
+  | "--per-site" :: n :: alpha :: rest =>
+    -- item 944: the same on every string up to the length over the alphabet
+    let alpha := (unescape alpha).toList.eraseDups
+    for l in perSiteRows (perSitePop n.toNat! alpha) ((rest.head?.map String.toNat!).getD 3) do IO.println l
     return 0
   | "--dump" :: rest =>
     for a in rest do

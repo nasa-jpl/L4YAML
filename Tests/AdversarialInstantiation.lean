@@ -12,6 +12,7 @@ public import L4YAML.Proofs.Parser.StreamShapeScan
 public import Tests.AdversarialInstantiation.KeySlot
 public import Tests.AdversarialInstantiation.KeySlotStep
 public import Tests.AdversarialInstantiation.AliasRest
+public import Tests.AdversarialInstantiation.PerSiteRows
 public import Tests.Guards.Proofs.TagDirectiveRepair
 public import Tests.Guards.Proofs.PositionalStepFacts
 public import Tests.Guards.Proofs.OwedStatement
@@ -57873,6 +57874,11 @@ def testAliasRest (state : IO.Ref TestCollector) : IO Unit := do
   check state "P930 X `AliasFlowExplicit`: 684 alias steps behind a flow `?` of a member with `Owed`'s twin in front, the twin lost behind none" P930.rowExplicit
   check state "P930 P `AliasPropAllowed` and `AliasPropRead`: 254 alias steps outside flow behind a property (none inside flow), a key allowed, `PropFront` and `PropFacts` at each; the twin in front at 66 (the alias right of the top level at 33, at it at 27, left of it at 6; a `:` behind the alias at all 66), lost behind none" P930.rowProp
   check state "P930 O `AliasPropFront`: 853247 states outside flow with a property in front, false at none; off its premise false at 1067363 states with none in front" P930.rowFront
+/-- Item 944's rows: the per-site route's reading on one generated population, line for line, and where constructor 20 raises away from a quote (searches over the Bool twins). -/
+def testPerSite (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P944 D length ≤ 6 over `a\".&|⏎ `, 137257 inputs, 77999 members: 3593 member landings on `\"`, all on the cursor twin and read; no member state off the cursor twin" P944.rowD
+  check state "P944 length ≤ 6 over `a\"\\ ⏎[,]:`, the 92 refusals of 20 away from a quote: no member, each on a plain scalar's first character, each raised by `collectPlainScalarLoop` as `underIndentedScalar .plain`" P944.rowPlainA
+
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
   check state "P815 G2 11 boundary token arrays with every premise: accepted and paid" P815.g2
@@ -58077,6 +58083,7 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P919 G the same from hand-built states, which the text does not speak of: 505943 steps, `Ready` at 360177, `Kept` fails behind none" (P919.arm P915.small true == [574, 431, 0, 42, 52, 337] && P919.arm P915.explicit true == [14040, 12135, 0, 1550, 3600, 6985] && P919.arm (P915.grid.take 4000) true == [115781, 79845, 0, 26680, 12954, 40211] && P919.arm (P915.aliased.take 4000) true == [165526, 115036, 0, 9179, 18766, 87091] && P919.arm P915.deep true == [61201, 46425, 0, 11938, 12782, 21705] && P919.arm (P915.broken.take 4000) true == [148821, 106305, 0, 28673, 21856, 55776])
   testKeySlotArms state
   testAliasRest state
+  testPerSite state
   check state "P877 G1 each of the four arms fires and leaves the replayed stack, depths 0 to 3" P877.g1
   check state "P877 G2 the arms off the scan: a close at level 0 and a mismatched close keep the replay" P877.g2
   check state "P877 G3 the bare step is false off the scan: a saved key whose second slot is the `[` loses the open at `:`; `FlowInv` refuses that state" P877.g3

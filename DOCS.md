@@ -70976,6 +70976,89 @@ Item 940's P6, the proof at 45 (30 to 70), left open there: HELD at 46.
 
 **NEXT — `Owed` along a member's scan, PRICED once `Owed`'s text is settled**: item 943, on another branch, takes up that text.  Then a price, rows first and no proof, of the lemma that carries `Owed` along `ScanPrefix` at a member from `owedSeed` and `OwedStepFree`; no declaration states it.  Nothing in `scans` is claimed before it.
 
+### Item 944 (2026-12-25)
+
+**The per-site route to `scans.3`, `4`, `5`, `6`, PRICED: not a cheap alternative; first payable leaf `scans.3` at 4,130 to 7,600 lines, mostly extrapolated.**  The four double-quoted sites read one field of `Owed`, `here`, so the relation to carry is `Cursor`; carrying `Cursor` along a member's scan needs all 15 open `here` leaves and none of the 9 open `start` leaves, and it is refuted by the twin at the same members as `Owed` (item 941's `anchor` and `plain` steps).  Against the full lane's 4,600 to 8,550 the route saves the `start` share, 620 to 1,260, and gives four leaves instead of `Owed` along the scan.  No separate lane is opened.  Tests only: library 0, no statement changed, no open statement proved, no leaf paid, no pin of `expectedLeaves`, `OwedStepSplit` or `leafPayers` moved.  Capstone 7.7 (`parse_iff_grammar`), the `scans` leaves.
+
+**The mandate.**  The coordinator's words: "NEW item 944, PRICED only, separate child, in parallel with 943: the per-site alternative. For the leaves scans.3,4,5,6 first (all raise sites double-quoted), then 2,14,20,23: what is the narrowest relation at the raising state that each site actually reads, can it be carried along `ScanPrefix` at a member without the full `Owed` (which of the 24 step cases does it really need), rows, a compiling skeleton with named open goals, line price per leaf, and the first leaf that could be PAID end to end with its total. Compare against 4,600–8,550 for the full lane. No proof."  After the report: "each [`here` leaf stated on `Cursor i s`] must still give `Leaf .here a` — show that implication compiles in the skeleton, not in prose [...] re-price the `here` share per arm from 941's table (drop the 15/24 proportion), rows pinned as `#guard`s, check-hygiene run, the 5-line `flowEntry` retype priced not done".  This departs from item 942's `**NEXT —`, which is the leaves' lane; this item prices a route beside it.
+
+**Predictions** (written before any instrument ran).
+
+- P1 — 0 raises of 2, 3, 4, 5, 6, 23 at a dispatch on `"` from a state on the cursor twin.
+- P2 — 3, 4, 5, 6 are refused away from `"` 0 times; 2, 14, 20, 23 at least once each.
+- P3 — 0 losses of the cursor twin at a step from a state on it and off `Owed`'s twin.
+- P4 — each of item 941's refuters has at least one member state off the cursor twin.
+- P5 — at least one member's landing on `"` is off the cursor twin, on the directed rows.
+- P6 — 18 of 18 arms stand in front of some member's landing on `"`.
+- P7 — the skeleton is 120 lines or fewer.
+- P8 — the first payable leaf costs 2,800 lines or more.
+
+**What the sites read.**  `site_3`, `site_4`, `site_5`, `site_6` (and `site_2`, `site_23`) take `Owed i s` and hand it only to their reading premise; `quoteReadingAt_of_walks` projects `hO.here` three times and reads no other field.  The narrowest relation at the raising state is `DqAt s`: a double-quoted reading exists at the landing on `"`; for constructor 20 the reading is pinned to the scanner's indent (`DqPinnedAt s`).  It is fed by `Cursor i s`.  Neither has an index over the scan's history: `s` is the scanner state, `p` and `q` are its projection and a surface position.  `Site14` needs `NoMarkerInQuote` and `Site20` is open, as item 938 found; 2, 14 and 23 are also raised by `collectSingleQuotedLoop`, 20 by that loop and by `collectPlainScalarLoop`.
+
+**Carrying it.**  `Tests/Guards/Proofs/PerSitePrice.lean`, statements by exact text there: the seed `HereSeed : Prop := ∀ i, (∃ ev, TraceOf i ev) → Cursor i (scanSeed i)`, and per arm `HereLeaf a`, which is `Leaf .here a` with `Cursor i s` in place of `Owed i s`.  Of the 72 cases of the step it needs the 18 `here` cases, of the 24 open ones the 15 `here` and none of `start`.  `flowEntry`'s paid `here` proof (`cursor_flowEntry`) reads `hO.flow` as well, so that arm would be retyped with `FlowReplay s` kept: 5 lines touched, measured by a flip that was restored, priced and not done.  `leaf_of_hereLeaf : HereLeaf a → Leaf .here a` compiles, uniform in the arm, so a `here` leaf proved on `Cursor i s` pays the split's leaf; the converse does not hold by typing.  `hereSeed_of : OwedSeed → HereSeed` and `raisedAtQuote_of : QuoteSiteOf ks → k ∈ ks → RaisedAtQuote k` compile: the seed is item 942's, the stop is item 938's statement at one constructor.  `scansAt_of` and `scansAt_pinned_of` end in `ScansAt k` from the named OPEN statements `HereSeed`, `HereLeaf a` for the 16 arms of `openArms`, `PinnedOfHere`, `SiteAt k` or `SitePinnedAt k`, and `RaisedAtQuote k`.
+
+**The rows** (searches over the grammar's mirror and the Bool twins `P868B.cursorB`, `owedB`; none proved against its `Prop`).  `Tests/TraceEnum/PerSite.lean` (`P944.perSiteRows`), printed by `scansweep --per-site-at` and `--per-site N ALPHABET`.
+
+| population | inputs | members | member states off the cursor twin | on it, off `Owed`'s twin | member landings on `"`: on the cursor twin / read / raising | off the cursor twin | pinned by |
+|---|---|---|---|---|---|---|---|
+| directed | 150 | 117 | 6 of 706 | 0 | 40 / 40 / 0 | 0 | `#guard`, 35 lines |
+| D, length ≤ 6 over `a".&\|⏎ ` | 137,257 | 77,999 | 0 | 0 | 3,593 / 3,593 / 0 | 0 | a row of the adversarial runner |
+| A, length ≤ 6 over `a"\ ⏎[,]:` | 597,871 | 232,736 | 0 | 0 | 7,820 / 7,820 / 0 | 0 | executable only, not pinned |
+| B, length ≤ 6 over `a"#⏎[ ,]` | 299,593 | 96,258 | 1 (`[a #⏎]`) | 0 | 6,397 / 6,397 / 0 | 0 | executable only, not pinned |
+| C, length ≤ 6 over `"\qx'a⏎-` | 299,593 | 215,531 | 0 | 0 | 2,854 / 2,854 / 0 | 0 | executable only, not pinned |
+| D, length ≤ 7 | 960,800 | 530,950 | 0 | 0 | 22,801 / 22,801 / 0 | 0 | executable only, not pinned |
+
+Empty sides, on every population: a raise of any of the eight constructors at a dispatch on `"` from a state on the cursor twin, member or not; a member's landing on `"` off the cursor twin; a state on the cursor twin and off `Owed`'s twin, so the rows cannot tell a step on `Cursor` from the step on `Owed`.  The six member states off the cursor twin are item 941's refuters and their extensions with a quote behind: the cursor twin is lost at 2 member `anchor` steps and 4 member `plain` steps, and is back on before the quote.  All 18 arms stand in front of some member's landing on `"`.  3, 4, 5 and 6 are refused only on `"`; 2, 14 and 20 also on `'`.
+
+**Constructor 20 away from a quote.**  Over population A's strings, 92 scans are refused with 20 from a last state that dispatches on neither quote; none is a member; all 92 dispatch on a plain scalar's first character, and for all 92 `collectPlainScalarLoop`, called on the dispatched state with `scanPlainScalar`'s arguments, returns `underIndentedScalar .plain`, the one `throw` of that loop (`P944.plainRaise`, `scansweep --plain-raise`).  The shape is a flow plain scalar continued at or under the block floor: `: [a⏎`, `a: [a⏎]`.  B, C and D have none.  Pinned by a `#guard` on three inputs and a row of the runner.
+
+**How the rows are pinned: a departure.**  The mandate asked for `#guard`s.  The directed rows and the three plain-raise inputs are `#guard`s.  Population D at length ≤ 6 and the 92 are rows of the adversarial runner (`Tests/AdversarialInstantiation/PerSiteRows.lean`, called from `testPerSite`), compared line for line, because a `#guard` on the 137,257 inputs did not finish in 260 seconds.  They add about 20 and 2 seconds to the runner (20.35 and 20.42; 1.77 and 1.88, two readings each, taken in `scansweep` on the same compiled functions; there is no reading of the runner without them).  The row of the 92 enumerates population A's strings itself and does not run the per-site walk, so it stays at 2 seconds without a row for A.  A, B and C would add 72, 36 and 41 seconds; every later item pays the runner and these rows pin a price, so they are executable only, not pinned: two runs each of `scansweep --per-site 6 ALPHABET 0` on the binary of the build below, 72.05 and 72.25, 35.57 and 36.05, 41.05 and 41.69 seconds, the two outputs of each byte for byte equal, and equal to the readings taken on three earlier bases.  D at length ≤ 7 is executable only as well and is never a pin: read twice on that binary, equal outputs.
+
+**The price.**  M = measured, E = extrapolated.
+
+| part | lines | basis |
+|---|---|---|
+| the carry and the payer (`hereStep`, `hereAlong`, `scansAt_of`) | 25, written | M, the skeleton |
+| the six sites and the reading retyped on `Cursor` | 17 touched, 0 net | M, a flip built on targets on an earlier base and restored |
+| `flowEntry` retyped | 5 touched | M, the same flip; not done |
+| `HereSeed` | 1 | M, `hereSeed_of` on item 942's `owedSeed` |
+| the 15 open `here` leaves | 3,980 to 7,290 | E, item 941's table: the arms 3,180 to 6,060 (directive 200–400, seqStart 220–400, mapStart 60–120, seqEnd 350–700, mapEnd 60–120, blockEntry 300–550, key 250–450, value 500–1,000, anchor 300–550, tag 60–120, alias 40–80, blockScalar 330–600, doubleQuoted 110–170, singleQuoted 100–200, plain 300–600) and the four shared node walks 800 to 1,230 |
+| from the scan's refusal to the raising state, shared | 80 to 200 | E |
+| `RaisedAtQuote k`, each of 3, 4, 5, 6 | 20 to 60 | E |
+| leaf 2, the site on `'` | 60 to 130 | E, off `site_2` (64 lines) |
+| leaf 23, the site on `'` | 20 to 60 | E, off `site_23` |
+| leaf 14, `NoMarkerInQuote` and the site on `'` | 150 to 400 | E, no analog |
+| leaf 20, `Site20`, the site on `'`, the plain loop's site | 300 to 800 | E, no analog |
+
+The first leaf payable end to end is `scans.3` (4, 5 and 6 are equal candidates; each needs the whole carrier): 4,130 to 7,600 lines, of which 48 are measured.  Each of the other three then costs 20 to 60: 4,190 to 7,780 for the four.  2, 14, 20 and 23 add 530 to 1,390 and a stop statement over two or three sites, since `RaisedAtQuote k` is false for them.  `anchor`, `tag` and `plain` (660 to 1,270 of the `here` share) stand behind the restatement of `Owed`, as in item 941.
+
+| route | lines | gives |
+|---|---|---|
+| the full lane (item 941) | 4,600 to 8,550, the seed paid by item 942, 5 for `OwedAlong` | `Owed` along a member's scan |
+| per site, `scans.3` to `6` | 4,190 to 7,780 | four leaves |
+| per site, with 2, 14, 20, 23 | 530 to 1,390 more | eight leaves |
+
+The route saves the nine `start` leaves, 620 to 1,260, and nothing else.  It does not give `OwedStop`, nor any site that reads `start`, `indents` or `flow`; the other unpaid `scans` leaves were not examined.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| P1 | HELD | 0 on every population, and for 14 and 20 as well |
+| P2 | HELD | 23 is refused away from `"` only on a directed row |
+| P3 | VACUOUS | no state is on the cursor twin and off `Owed`'s twin |
+| P4 | HELD | 6 states |
+| P5 | REFUTED | 0: the twin is back on before the quote, so the refuters do not reach a quote site by these rows |
+| P6 | HELD after four directed rows were added | 14 of 18 on the first run |
+| P7 | REFUTED | 128 lines at the report, 145 with the three implications added after it |
+| P8 | HELD | 4,130 on the lower bound; 3,000 by the 15/24 proportion first used, which the per-arm table replaces |
+
+**What is not shown.**  The twins and the enumerator are not proved equal to `Cursor`, `Owed` and `TraceOf`; every count is a search, and a zero is not absence.  No open statement of the skeleton is proved; `HereLeaf .anchor` and `HereLeaf .plain` are false by the twin as stated.  The retype of the sites and of `flowEntry` was built on targets on an earlier base and restored, not on this one.  All prices but 48 lines are extrapolated, the `here` share from item 941's table.  A first version of this item's report said no row reached the plain scalar's raise of 20; population A reaches it 92 times, as above.
+
+**Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory, on the base at item 941 (`c23d15a1`), merged: exit 0, 3065 jobs, 118 lines beginning `warning`, none in the new modules; no `expected:` / `got:` pair, so no pin moved in any guard file (`census-dashboard -- --diff`: 0 directed, 0 population).  New modules: `Tests/Guards/Proofs/PerSitePrice.lean` (145 lines), `Tests/TraceEnum/PerSite.lean` (233), `Tests/AdversarialInstantiation/PerSiteRows.lean` (115), the last registered as a root in `lakefile.lean`; `scansweep` gains `--per-site-at`, `--per-site` and `--plain-raise`.  `declaredGaps` drops 944 and keeps 943.  Axioms: `leaf_of_hereLeaf`, `raisedAtQuote_of`, `hereSeed_of` on `propext`, `Classical.choice`, `Quot.sound`; `hereAlong`, `scansAt_of`, `scansAt_pinned_of` on those and inherited `native_decide` call sites; no `sorryAx`, no custom axiom.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules), `check-build-closure` (1199 tracked files, every root reached), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (921 entries, 16 gaps), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (22232 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests` exit 0 (the adversarial runner 66022/66022, with the two rows of this item), `suiterunner` 869 passed / 0 failed / 151 skipped, `eventscore` 347/358.  Library 0.  No flip was run on this tree.
+
+**NEXT — the main lane, in this order, once item 943 has reported**: the 15 open `here` leaves, each stated on `Cursor i s` wherever its proof allows and handed to the split by `leaf_of_hereLeaf`; then `QuoteSiteOf [3, 4, 5, 6]` and the passage from the scan's refusal to the raising state, which pay `scans.3` to `6`; the `start` leaves last.  No `here` proof starts before the restatement of `Owed` is settled.
+
 ### Item 945 (2026-12-25)
 
 **The eight classes left of `SideContentRest`, PRICED: five have a route that compiles in the test tree off lemmas already in the library (`stayProp`, `underRun`, `propUnderRun`, `directives`, `noLevel`); three goals are named OPEN (`DupAnchor`, `DupTag`, `AboveLeft`).  The four classes no row reaches are empty by proof under their route's premises, not only by search.  End to end about 205 net library lines (170 to 260).  Tests only, no library line, nothing paid; `TraceSidesCensus` 25 / 19 / 6.**

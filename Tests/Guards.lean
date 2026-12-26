@@ -305,6 +305,7 @@ import Tests.Guards.Proofs.QuoteSitesPrice
 import Tests.Guards.Proofs.OwedSeedPrice
 import Tests.Guards.Proofs.OwedSeedProof
 import Tests.Guards.Proofs.OwedLeafOrder
+import Tests.Guards.Proofs.PerSitePrice
 import Tests.Guards.Proofs.DirectiveReplayAxioms
 import Tests.Guards.Proofs.ParseStops
 import Tests.Guards.Proofs.ContentOnDocStartLineUnraised
