@@ -20,6 +20,7 @@ public import Tests.AdversarialInstantiation.ContentRestClassesPrice
 public import Tests.AdversarialInstantiation.ContentRestClassesRows
 public import Tests.AdversarialInstantiation.AboveLeftPrice
 public import Tests.AdversarialInstantiation.StrictRightRows
+public import Tests.AdversarialInstantiation.AboveLeftRows
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket

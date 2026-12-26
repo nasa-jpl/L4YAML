@@ -243,6 +243,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.ContentRestClassesRows,
     `Tests.AdversarialInstantiation.AboveLeftPrice,
     `Tests.AdversarialInstantiation.StrictRightRows,
+    `Tests.AdversarialInstantiation.AboveLeftRows,
     `Tests.AdversarialInstantiation.AliasRest,
     `Tests.AdversarialInstantiation.PerSiteRows,
     `Tests.AdversarialInstantiation.FlowWalkPrice,
