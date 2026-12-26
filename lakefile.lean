@@ -226,6 +226,11 @@ lean_exe scansweep where
 lean_exe owedsweep where
   root := `Tests.AdversarialInstantiation.OwedRestatementSweep
 
+/-- Search instrument: item 953's node-walk rows on the large sweeps, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe nodewalksweep where
+  root := `Tests.AdversarialInstantiation.NodeWalkSweep
+
 lean_lib «Tests.AdversarialInstantiation» where
   roots := #[`Tests.AdversarialInstantiation, `Tests.AdversarialInstantiation.FoldStep,
     `Tests.AdversarialInstantiation.ContentRest,
@@ -255,7 +260,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.OwedSeedPrice,
     `Tests.AdversarialInstantiation.OwedSeedProof,
     `Tests.AdversarialInstantiation.OwedLeafCensus,
-    `Tests.AdversarialInstantiation.OwedRestatement]
+    `Tests.AdversarialInstantiation.OwedRestatement,
+    `Tests.AdversarialInstantiation.NodeWalkRows]
 
 @[default_target]
 lean_exe adversarialinstantiation where

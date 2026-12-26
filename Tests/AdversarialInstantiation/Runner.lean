@@ -15,6 +15,7 @@ public import Tests.AdversarialInstantiation.FlowWalkProof
 public import Tests.AdversarialInstantiation.OwedSeedProof
 public import Tests.AdversarialInstantiation.OwedLeafCensus
 public import Tests.AdversarialInstantiation.OwedRestatement
+public import Tests.AdversarialInstantiation.NodeWalkRows
 public import Tests.AdversarialInstantiation.ContentTransportsPrice
 public import Tests.AdversarialInstantiation.ContentTransportsRows
 public import Tests.AdversarialInstantiation.ContentRestClassesPrice
@@ -27,6 +28,6 @@ public import Tests.VerifiedResult
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P943.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P953.collect >>= reportSuite
 
 end Blanket
