@@ -8,7 +8,7 @@ public meta import Tests.AdversarialInstantiation.NodeWalkRows
 
 Rows by the two statements' text (`Tests/Guards/Proofs/NodeWalkPrice.lean`), at the double-quoted steps outside flow
 with no property in front, from a state on the cursor twin; neither statement takes membership, so members and
-non-members are read alike.  A tracked `#guard`, not in the runner's chain.  The columns are `P953.bareAt`'s: the scanner's facts, the flow node with comments
+non-members are read alike.  The population is a compile-time `#guard` and a row of the runner's chain.  The columns are `P953.bareAt`'s: the scanner's facts, the flow node with comments
 behind, the key a `:` follows, the key saved.  Searches over the grammar's mirror, none proved against its `Prop`.
 -/
 
@@ -57,5 +57,14 @@ def expected : List Nat := [990, 0, 0, 0, 0, 0]
 
 #guard pop.length == 2652
 #guard row pop == expected
+
+open Tests
+
+/-- item 953's rows and those before, then this item's -/
+def collect : IO Tests.VerifiedSuiteResult := do
+  let r ← P953.collect
+  let state ← IO.mkRef ({ category := "P956" } : Tests.TestCollector)
+  check state "P956 B the double-quoted bare step on 2,652 directed inputs: 990 member steps from the cursor twin, the facts, the node's stop, the key's blanks and the key saved fail at none; no non-member step" (row pop == expected)
+  return { r with tests := r.tests ++ (← Tests.finish state) }
 
 end Tests.AdversarialInstantiation.P956
