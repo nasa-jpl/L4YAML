@@ -71188,3 +71188,89 @@ With item 937's two transports that is seven orphans the one proof removes: 144 
 `census-dashboard -- --diff`: 1 directed (`A-orphan`, away), 6 population.  `TraceSidesCensus` 25 / 19 / 6, unmoved; no side or leaf pin moved; the three closure pins unmoved (no new library module).  Axioms (`#print axioms`, scratch file): `propDup_of_last`, `propOpen_down_of_stayProp`, `contentStep_ne_hash`, `not_underRun_of_right`, `right_of_directives` each on `propext`, `Classical.choice`, `Quot.sound`; `level_of_left` on those and the library's `native_decide` sites, through `bundle_of_prefix`; no `sorryAx`.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules), `check-build-closure` (1194 tracked files, every root reached), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (919 entries, 18 gaps: 946 declared here; 941, 943, 944 kept), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (22232 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests` exit 0, `suiterunner` 869 passed / 0 failed / 151 skipped, `eventscore` 347/358.
 
 **NEXT — item 948, `AboveLeft`** (price 87, stop at 150 net library lines): the two missing facts found or refuted by build (a property step moves the cursor strictly right; a crossed landing is on a strictly later line), rows with depth past 2, CR breaks and runs past three properties before the proof; stop and report if `PropAbove` needs a new carrier or a scanner edit.  Then item 949, the assembly `sideContentRest` and its payer row in one PR (price 30, stop at 60), the only item that claims the side: `TraceSidesCensus` open 6 → 5 and `A-orphan` 144 → 137, both read off its build.
+
+### Item 948 (2026-12-25)
+
+**`AboveLeft`, the one goal left of `SideContentRest`, PRICED: rows at every state of every scan with no refuter, depth past 2 and CR breaks included; the two missing facts audited by build; the route compiles in the test tree off two named OPEN goals, `PropPark` and `PrevLast`.  Runs of four properties and more are VACUOUS.  Fresh price about 150 net library lines (120–190), on the stop line of 150, so the proof is split in three items (950, 951, 952).  No library line, no carrier, no scanner edit, nothing paid: `TraceSidesCensus` 25 / 19 / 6.**
+
+**The mandate.**  Item 947 ends: "NEXT — item 948, `AboveLeft` (price 87, stop at 150 net library lines): the two missing facts found or refuted by build (a property step moves the cursor strictly right; a crossed landing is on a strictly later line), rows with depth past 2, CR breaks and runs past three properties before the proof; stop and report if `PropAbove` needs a new carrier or a scanner edit."  Followed up to the proof, and departed from there: the fresh price reached the stop before any library line, so this item is the rows, the audit and the route only, tests-only.  Capstone: 7.7 (the `parse_iff_grammar` converse), leg `scans`, through `SideContentRest`.
+
+**Predictions** (written before any row, instrument or build).
+
+| | prediction |
+|---|---|
+| R1 | `AboveLeft`'s text at every state of every scan: 0 refuters on the seven old populations and on a new one; reach at least (405, 1134) on `P918.pop2`, (3150, 3600) on `P926.pop`, (44, 690) on `P918.pop 3` |
+| R2 | the new population reaches the text at accepted inputs at depth 3 and 4 and behind CR and CRLF breaks; behind runs of four properties and more at refused inputs only |
+| R3 | fact A: at every park that ends in a property, the token is on the cursor's line and left of the cursor, and the level is left of the cursor; 0 refuters, the level conjunct possibly failing in flow |
+| R4 | fact B: no preprocess goes back a line, none goes left on its line; 0 refuters; the first half is `preprocess_line_ge`, the second is not on the tree by name |
+| R5 | fact C: with a property last and no `RealPrev`, the preprocess's last real token is the park's last token; 0 refuters |
+| R6 | no library lemma states fact A; its single-step form compiles in the test tree in at most 60 lines; the form along a prefix stays open |
+| R7 | the skeleton leaves at most three named open goals, no `sorry` |
+| R8 | `PropAbove` needs no new carrier and no scanner edit |
+| R9 | 120 net library lines (90–170) against the stop of 150 |
+| R10 | one test module more, 3053 jobs, 118 warnings, 0 pins moved |
+
+**The rows** (`Tests/AdversarialInstantiation/AboveLeftPrice.lean`, namespace `P948`; tracked `#guard`s; (accepted, refused) rows at every state of every scan whose preprocess reads a character, the refusing state included; a search, not a proof).  The text is `AboveLeft`'s hypotheses: at or left of the level, a property last, no `RealPrev`.  Refuters (the text without `PropAbove`) are (0, 0) in every cell.
+
+| population | text | at base steps | three levels open and more | behind a run of 1 / 2 / 3 and more properties |
+|---|---|---|---|---|
+| `P918.pop2` | (747, 2935) | (747, 1368) | (90, 526) | (83, 243) / (664, 1882) / (0, 810) |
+| `P926.pop` | (3600, 9000) | (3600, 3825) | (1080, 3120) | (400, 500) / (3200, 5800) / (0, 2700) |
+| `P918.pop 3` | (276, 1278) | (276, 690) | (0, 0) vacuous | (115, 473) / (161, 749) / (0, 56) |
+| `P928.flowPop` | (0, 2700) | (0, 0) vacuous | (0, 0) vacuous | (0, 300) / (0, 2400) / (0, 0) vacuous |
+| `P945.extra` | (3, 2) | (3, 2) | (0, 0) vacuous | not read |
+| `P931.extra`, `P929.dedent` | (0, 0) vacuous | (0, 0) vacuous | (0, 0) vacuous | not read |
+| `deep` (new) | (63, 381) | (63, 207) | (63, 381) | (36, 249) / (27, 132) / (0, 0) vacuous |
+
+`deep` is new: 2772 inputs, 666 accepted; depth 3 and 4, runs of one to five properties, every dedent, then the same with CR and with CRLF breaks.  Its LF, CR and CRLF thirds read the same, (21, 127) each.  **Runs of four properties and more: VACUOUS.**  Parks behind such a run exist ((1040, 200) on `P926.pop`, one accepted on `P931.extra` and on `P929.dedent`), but the text is reached behind none, on any population, accepted or refused; behind three and more it is reached at refused inputs only.
+
+**The two missing facts.**
+
+| fact | rows | on the tree | by build |
+|---|---|---|---|
+| A: a property step moves the cursor strictly right | at every park that ends in a property, (6463, 17441) on `P918.pop2`, (32480, 62695) on `P926.pop`, (3270, 28390) in flow: the token is on the cursor's line, left of the cursor, and at depth 0 the level is left of the cursor; 0 refuters | not as stated: `scanAnchorOrAlias_col_pos`, `scanTag_col_pos` and the private `dispatchContent_props_col_pos` (`LineOpenGuard.lean`) prove `0 < col` only, off private walks | the anchor's half at one step, `P948.anchor_col_lt`, off a copy of the private name walk; the tag's half is NOT built, its three walks are private |
+| B: a crossed landing is on a strictly later line | at every state, (25989, 50898) on `P918.pop2`, (124240, 179765) on `P926.pop`: no preprocess goes back a line, none goes left on its line; 0 refuters | the first half is `preprocess_line_ge`; the second holds for `skipToContent` alone (`skipToContent_col_ge_of_line_eq`) | lifted to the preprocess, `P948.preprocess_col_ge_of_line_eq`, off `preprocess_save_elim` and the column lemmas of `unwindIndents`, `saveSimpleKey`, `closeStaleExplicitKey` |
+
+A third fact came out of the route, C: with no `RealPrev` behind the preprocess, its last real token is the park's last token.  0 refuters wherever the text is reached; at each such row the landing crossed a line.
+
+**The route** (route, not a payment; in the test tree, no `sorry`).  `P948.aboveLeft_of_goals : PropPark input → PrevLast → P945.AboveLeft input`, and through item 947's library lemmas `P948.sides_of_goals : PropPark input → PrevLast → SideContentRest input`.  Two goals are OPEN, as hypotheses:
+
+- **`PropPark input`** — fact A along a scan: at depth 0, a park whose last token is a property has it on the cursor's line, and the cursor right of the level.
+- **`PrevLast`** — fact C.
+
+`PropAbove` needs no new carrier and no scanner edit: its three conjuncts come off `PrevLast` (the index and the property), `PropPark` and `P948.preprocess_col_ge_of_line_eq` (a landing at or left of the level behind a cursor right of it cannot be on the park's line, since the level only shrinks there) and `preprocess_line_ge`.
+
+**Fresh price** (net library lines).
+
+| part | lines | confidence |
+|---|---:|---|
+| strict-right twins in `LineOpenGuard.lean` (anchor, tag, dispatch) | 40 | medium |
+| fact B lifted to the preprocess | 19 | high, measured in the test tree |
+| `PropPark` along a prefix (a split over the step's kinds) | 45 (30–70) | low |
+| `PrevLast` | 30 (20–45) | low to medium |
+| `AboveLeft` off the two | 17 | high, measured in the test tree |
+| total | about 150 (120–190) | medium |
+
+Item 945's 87 counted neither the twins nor `PrevLast`.  The total is on item 948's stop line, so the proof is split: item 950, the twins and fact B (stop 80); item 951, `PropPark`, `PrevLast` and `AboveLeft` (stop 120); item 952, the assembly `sideContentRest` and its payer row (stop 60).  Item 949 is not used.
+
+**Could not check.**  The tag's half of fact A by build (item 950 settles it).  Whether the twins, under `Proofs/Scanner`, enter the dead census's shrink-only roster.  `PropPark` at states whose preprocess reads no character: the rows do not visit them (item 951 rows them first).
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| R1 | HELD | 0 refuters on eight populations; reach above the three floors |
+| R2 | HELD on depth and breaks, REFUTED on the runs | behind four properties and more the text is reached nowhere, not even at refused inputs: the row is vacuous, not one-sided |
+| R3 | HELD | 0 refuters; the level conjunct holds in flow too |
+| R4 | HELD | the second half is on the tree for `skipToContent` alone |
+| R5 | HELD | 0 refuters |
+| R6 | HELD on the anchor, NOT SETTLED on the tag | the tag's walks are private; nothing along a prefix was tried |
+| R7 | HELD | two goals |
+| R8 | HELD by the route's type | |
+| R9 | REFUTED | about 150, not 120: the twins were not in the count |
+| R10 | REFUTED on the jobs | one test module more, but 3055 where 3053 was predicted on that tree (3060 on the base at item 941); 118 warnings, 0 pins moved |
+
+**Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory (`lake clean` first), on the base at item 941 (`c23d15a1`), merged: exit 0, 3060 jobs, 118 lines beginning `warning`, none in the new module.  No pin moved: `census-dashboard -- --diff`: 0 directed, 0 population; `TraceSidesCensus` 25 / 19 / 6; `DeadDeclarationCensus` `A-orphan` 144, as item 947 left it.  Tests only: one new module (`AboveLeftPrice.lean`), one line each in `lakefile.lean` and `Runner.lean`; no library line.  Axioms (`#print axioms`, scratch file) of `P948.preprocess_col_ge_of_line_eq`, `P948.aboveLeft_of_goals`, `P948.sides_of_goals`: `propext`, `Classical.choice`, `Quot.sound` and the library's `native_decide` sites; no `sorryAx`.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules), `check-build-closure` (1197 tracked files, every root reached), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (921 entries, 17 gaps, none added: 949 is declared by the item that follows it), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (22232 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests` (exit 0).  `suiterunner`: 869 passed, 0 failed, 151 skipped.  `eventscore`: 347/358.
+
+
+**NEXT — item 950 (949 is not used): the strict-right twins and fact B as library lemmas** (anchor, tag and dispatch in `LineOpenGuard.lean`; `preprocess_col_ge_of_line_eq`), stop at 80 net library lines, 0 restatements, no scanner edit; it settles the tag's half by build and reads off the dead census whether the twins enter the roster or stay orphans until item 951.  Then item 951, `PropPark` along a prefix, `PrevLast` and `AboveLeft` (stop 120), rows first at states whose preprocess reads no character; then item 952, `sideContentRest` and its payer row in one PR (stop 60), the only item that claims the side.
