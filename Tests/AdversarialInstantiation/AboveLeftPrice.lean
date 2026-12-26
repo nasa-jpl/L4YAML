@@ -152,7 +152,8 @@ def tally (rs : List String) : List (Nat × Nat) :=
   [(21, 127), (0, 0), (21, 69), (0, 0), (21, 127), (0, 0), (0, 0), (0, 0), (305, 1301), (0, 0), (0, 0), (0, 0),
   (2227, 6469), (0, 0), (0, 0), (21, 127), (0, 0), (0, 0), (0, 0), (0, 56), (0, 0)]
 
-/-- The text by the length of the run behind the park: one, two, three and more properties. -/
+/-- The text by the length of the run behind the park: one, two, three and more properties.  Behind four
+and more it is VACUOUS on every population (reading 6 of `preds`). -/
 def byRun (rs : List String) : List (Nat × Nat) :=
   [1, 2, 3].map fun k => rs.foldl (fun a r =>
     let n := ((rows r).filter fun x => T x && (if k == 3 then x.props ≥ 3 else x.props == k)).length
@@ -234,7 +235,7 @@ def PrevLast : Prop :=
     sc.tokens.back? = some t → t.val.isNodeProperty = true → ¬ RealPrev p →
     ∃ i, prevRealIdx? p.tokens p.tokens.size = some i ∧ p.tokens[i]! = t
 
-/-- `AboveLeft` off the two open goals: a reduction, the two hypotheses unproved. -/
+/-- `AboveLeft` off the two open goals: route, not a payment; `PropPark` and `PrevLast` are unproved. -/
 lemma aboveLeft_of_goals {input : String} (hA : PropPark input) (hC : PrevLast) :
     P945.AboveLeft input := by
   intro sc s' p c A h_left ⟨t, hb, hp⟩ h_nr
@@ -251,7 +252,7 @@ lemma aboveLeft_of_goals {input : String} (hA : PropPark input) (hC : PrevLast) 
   obtain ⟨i, h_i, h_t⟩ := hC sc p c t h_pre hb hp h_nr
   exact ⟨i, h_i, by rw [h_t]; exact hp, by rw [h_t, h_tl]; exact h_lt⟩
 
-/-- The side off the two open goals, through item 947's library lemmas. -/
+/-- The side off the two open goals, through item 947's library lemmas: route, not a payment. -/
 lemma sides_of_goals {input : String} (hA : PropPark input) (hC : PrevLast) : SideContentRest input :=
   P947.sides_of_aboveLeft (aboveLeft_of_goals hA hC)
 
