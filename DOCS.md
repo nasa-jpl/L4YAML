@@ -71633,3 +71633,88 @@ Axioms (`#print axioms`, scratch file) of `propPark_of_prefix`, `preprocess_col_
 **Gates.**  GATES
 
 **NEXT — the remaining 14 `here` leaves, in item 943's order**: items 953 (the four node walks with `doubleQuoted`, `singleQuoted`, `alias`, `plain`) and 954 (`anchor`, `tag`) are priced in their own files and do not edit `payment`; item 955 restates `BlockHead` behind two properties before a leaf that reads `k'` is paid.  Each payment flips its own row in `OwedStepSplit.payment` and reports measured lines against item 941's estimate.
+
+### Item 953 (2026-12-26)
+
+**The four node walks and the `here` leaves of `doubleQuoted`, `singleQuoted`, `alias`, `plain`, PRICED: rows with no refuter of a `HereLeaf` at a member, a compiling skeleton that derives the four leaves from named open walks, and one new proved lemma, `cursor_node_stop`.  Every per-leaf price is EXTRAPOLATED: 2,200 to 3,850 lines for the four, against item 941's 1,350 to 2,280.  Nothing paid: `expectedLeaves` is unmoved (48 paid / 24 open), `payment` and `leafPayers` untouched, 0 restated, no library line.**
+
+**The mandate.**  The coordinator's words: "Row 12 closure-log item 953. It is a PRICING item: rows + a compiling skeleton + a MEASURED re-price, then STOP and report before any proof. […] Your group (group 2 of 941's order): the four node walks plus the `here` leaves `doubleQuoted`, `singleQuoted`, `alias`, `plain`. 941's extrapolated price for the group: 1,350–2,280 lines."  Added while the item ran: "add a directed multi-line, two-property population per arm […]: two properties across 1–3 lines, in block key, block value, sequence entry and flow, behind `...`/`---`, with comments and blank lines between. Report whether any of your arms' `HereLeaf` statements is refuted at a member on it", after item 954's refuter `k: &a⏎&b :⏎ c⏎` at `anchor`.  Followed.  Items 951 and 952 are other branches' (gaps declared here).
+
+**Predictions.**  None of this item's own were written before its instruments ran; that is a departure from the protocol.  What stood before the rows were item 941's readings and prices, scored below as R1 to R5.
+
+**The statements** (`Tests/Guards/Proofs/NodeWalkPrice.lean`, by exact text there).  A step of a node arm is read by the state in front, `Front.At`: `bare` (`s.flowLevel = 0 ∧ (propsOf s).isEmpty = true`), `prop` (outside flow behind a property), `flow` (inside flow, the last real token not a `?`), `flowKey` (inside flow behind a `?`).  `Walk k a` is `HereLeaf a` restricted to class `k` without its membership hypothesis, on `Cursor i s` alone; `WalkM k a` is the same with `(∃ ev, TraceOf i ev)` in front, so membership is in the hypotheses wherever it is spent.  No statement has an index over the scan's history.
+
+| lemma | statement | state |
+|---|---|---|
+| `hereLeaf_of_walks` | `WalkM .bare a → WalkM .prop a → WalkM .flow a → WalkM .flowKey a → HereLeaf a` | proved |
+| `bareFront` | `cursor_node`'s `hv`, `hi`, `hD` from `ScanPrefix i s` at a `bare` state | proved, off `park_cols` and `doc_levels` |
+| `cursor_node_stop` | `cursor_node`'s conclusion with `hN` asked only of a flow node with comments behind it and `hY` only of a key a `:` follows | proved, 111 lines; a NEW lemma |
+| `walk_bare_of` | `BareFacts a → BareRead a → Walk .bare a` | proved, through `cursor_node_stop` |
+| `walk_bare_alias` | `Walk .bare .alias` | proved, off `cursor_alias_block_of_prefix` |
+| `hereLeaf_doubleQuoted_of`, `hereLeaf_singleQuoted_of` | `BareFacts a → BareRead a → Walk .prop a → WalkM .flow a → WalkM .flowKey a → HereLeaf a` | proved glue; the five premises OPEN |
+| `hereLeaf_alias_of` | from item 930's six open statements | proved glue; the six OPEN |
+| `hereLeaf_plain_of` | from the four `WalkM k .plain` | proved glue; the four OPEN |
+
+`BareFacts a` is the scanner's half of `cursor_node`'s premises (`hcp`, the state behind, the `?` states kept, the levels cut, `hK`); `BareRead a` is the grammar's half as `cursor_node_stop` spends it (`ReadStop`).
+
+**`cursor_node` keeps its statement; its `hN` and `hY` fail at members.**  `hN` asks every flow node the grammar reads at the content to stop where the scanner does, `hY` every implicit key there to be the scanner's span and blanks.  At a single-quoted scalar with a `''` the grammar also reads the shorter node that stops at the first quote of the pair: `'q''q'` and its like, 10 of 113 member steps on the two-word sweep (pinned, `P941 N` and `P953 B`), 113 of 1,237 on the three-word sweep (executable only); at `plain`, 1,200 and 896 of 1,911 (pinned).  The proof of `cursor_node` spends `hN` only behind `SSLComments` and `hY` only at a key a `:` follows.  `cursor_node_stop` is the same proof with those two hypotheses weakened to what it spends; it is a new lemma in a new file, not a restatement, and `cursor_node` is not edited.  `cursor_node` had no caller before this item and has none after it (its only mentions are the census rows of item 941); it is a test-tree lemma, outside the dead census's library roster, and it is left in place.  On the weakened readings `doubleQuoted` and `singleQuoted` fail at no step of either sweep; `plain` fails `hN` so weakened at 508 of 1,911 (pinned; 12,105 of 39,577 on three words), e.g. `a⏎...⏎`, so `BareRead .plain` is refuted at members and is NOT a premise of `hereLeaf_plain_of`: `plain`'s bare walk needs its own statement, not written here.
+
+**The rows** (`Tests/AdversarialInstantiation/NodeWalkRows.lean`, namespace `P953`; searches over the grammar's mirror and the Bool twin `P868B.cursorB`, none proved against its `Prop`).  Cells: member steps of the arm from a state on the cursor twin / of those, the cursor twin false behind; then the same at non-members.
+
+| population | arm | `bare` | `prop` | `flow` | `flowKey` | pinned by |
+|---|---|---|---|---|---|---|
+| two-word sweep, 12,719 inputs | `alias` | none | none | 14/0; 0/0 | 2/0; 0/0 | a row of the adversarial runner (`P953 C`) |
+| | `doubleQuoted` | 103/0; 0/0 | 20/0; 0/0 | 72/0; 0/0 | 6/0; 0/0 | |
+| | `singleQuoted` | 113/0; 0/0 | 20/0; 0/0 | 78/0; 0/0 | 6/0; 0/0 | |
+| | `plain` | 1,911/0; 0/0 | 901/0; 4/0 | 836/0; 0/0 | 24/0; 0/0 | |
+| two properties across one to three lines, 18,620 inputs per arm | `alias` | none | none | none | none | every ninth input: a row of the runner (`P953 P`); the whole: executable only |
+| | `doubleQuoted`, `singleQuoted` | none | 3,582/0; 344/0 | 1,084/0; 876/576 | none | |
+| | `plain` | 3,190/0; 0/0 | 3,582/0; 344/0 | 1,776/0; 876/576 | none | |
+| three-word sweep, 292,560 inputs | `alias` | 17/0; 0/0 | none | 172/0; 2/0 | 12/0; 0/0 | executable only, not pinned |
+| | `doubleQuoted` | 1,124/0; 0/0 | 256/0; 28/0 | 908/0; 2/0 | 58/0; 0/0 | |
+| | `singleQuoted` | 1,237/0; 0/0 | 276/0; 28/0 | 986/0; 2/0 | 64/0; 0/0 | |
+| | `plain` | 39,577/0; 0/0 | 16,833/0; 249/37 | 15,060/0; 42/6 | 584/0; 0/0 | |
+| item 930's flow sweep | `alias` | 9/0; 0/0 | none | 4,147/0; 13/0 | 684/0; 22/19 | executable only, not pinned |
+| | `doubleQuoted` | 10/0; 0/0 | 0/0; 2/0 | 7,432/0; 34/16 | 922/0; 3/0 | |
+| | `plain` | 29/0; 0/0 | 11,988/0; 6/0 | 75,573/0; 43/12 | 2,219/0; 3/0 | |
+| item 930's property sweep | `alias` | 10,967/0; 0/0 | 66/0; 0/0 | none | none | executable only, not pinned |
+| | `plain` | 78,609/0; 0/0 | 207,280/0; 24,178/20,428 | none | none | |
+
+The executable-only rows are `lake exe nodewalksweep (cells|bare|cause) POP`, read twice with identical output, by hand; they are not gates.  Directed rows are compile-time `#guard`s: `rowDirected` (members per arm and class, and item 954's shape with a node of the arm behind, e.g. `k: &a⏎&b "q" :⏎ c⏎`: every step of the arm keeps the cursor twin) and `rowLost` (non-members that lose it inside flow, e.g. `[&a !t⏎ "q": c]`).
+
+- **No `HereLeaf` of the four arms is refuted at a member** on any population: the second number of every member cell is 0.  On the two-property population no member step of ANY arm loses the cursor twin (`causeRow`, both causes 0), so item 954's cause does not show there; item 954's own input does lose it at the second `anchor` step, which is not an arm of this item and is not touched.
+- **Membership is spent** where a non-member cell loses: `flow` for `doubleQuoted`, `singleQuoted`, `plain`; `flowKey` for `alias` (item 930's class); `prop` for `plain`.  Hence `WalkM` there.  `flowKey` for the quoted arms loses at no non-member (3 steps); it is stated `WalkM` all the same, the weaker premise.
+- **Empty sides.**  `alias` has no step on the two-property population (vacuous there), none in `bare` or `prop` on the two-word sweep, none in `prop` on the three-word sweep; its `prop` class is reached only on item 930's property sweep (66) and three directed rows.  `flowKey` is empty for every arm on the two-property population.  `singleQuoted` has no step on item 930's two sweeps, `doubleQuoted` none on its property sweep.  The non-member side is empty in `bare` for every arm on every population: a state on the cursor twin in front of a bare node step was found only at members.
+
+**The bare walk's inputs** (`bareRow`, at `bare` member steps from the cursor twin; failures).
+
+| arm | steps (two words / three) | `BareFront` | `BareFacts` less `hcp` | `hN` | `hN` as spent | `hY` | `hY` as spent | `hK` |
+|---|---|---|---|---|---|---|---|---|
+| `doubleQuoted` | 103 / 1,124 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `singleQuoted` | 113 / 1,237 | 0 / 0 | 0 / 0 | 10 / 113 | 0 / 0 | 10 / 113 | 0 / 0 | 0 / 0 |
+| `plain` | 1,911 / 39,577 | 0 / 0 | 0 / 0 | 1,200 / 28,380 | 508 / 12,105 | 896 / 22,849 | 0 / 776 | 0 / 0 |
+
+The two-word column is pinned (`P953 B`), the three-word one is executable only.  The row's `hcp` column reads the first character only (none of `-.?:%`, a byte-order mark, `&`, `!`), which is stricter than `CP`: 0 failures for the quoted arms, 714 of 1,911 for `plain` (e.g. `- ---`), where it says nothing about `CP`.
+
+**The price.**  Measured: `NodeWalkPrice.lean` 307 lines, of which `cursor_node_stop` 111 and complete; `NodeWalkRows.lean` 240; `NodeWalkSweep.lean` 42.  Everything below is EXTRAPOLATED from the neighbouring proved walks (items 923, 932, 933, 936) and item 952's measured 460 against 200 to 400; no line of it compiles.
+
+| leaf | open | reads, proved | EXTRAPOLATED lines |
+|---|---|---|---|
+| `doubleQuoted` | `BareFacts`, `BareRead`, `Walk .prop`, `WalkM .flow`, `WalkM .flowKey` | the double-quoted walk (923), `BlockBare` (932), `BlockProp` (933), `FlowWalk` / `quoteReadingAt` (936), `cursor_node_stop` | 450 to 800 |
+| `singleQuoted` | the same five | `cursor_node_stop`; no single-quoted reading lemma exists | 550 to 950 |
+| `alias` | item 930's `AliasFlowStep`, `AliasFlowRead`, `AliasFlowExplicit`, `AliasPropAllowed`, `AliasPropFront`, `AliasPropRead` | `cursor_alias_block_of_prefix`, `leaf_here_alias_of` | 400 to 700 |
+| `plain` | four `WalkM`, with a bare reading of its own still to state | parts of 932, 933, 936 | 800 to 1,400 |
+
+**Readings, scored.**
+
+| | item 941 said | result |
+|---|---|---|
+| R1 | `cursor_node`'s premises fail for `plain` at 1,200 and 896 of 1,911, `singleQuoted` at 10 of 113, `doubleQuoted` at 0 of 103 | HELD on this tree |
+| R2 | no `here` leaf of the four refuted at a member | HELD, on longer inputs too |
+| R3 | `plain` loses the cursor twin at 43 of 291 non-member steps on the two-word row | NOT REPEATED by this item's row, which counts a step only from a state on the cursor twin: 0 of 4 there; the loss is at 37 of 249 (three words) and 20,428 of 24,178 (item 930's property sweep) |
+| R4 | the quoted arms spend no membership | REFUTED: inside flow behind two properties and a break the cursor twin is lost at non-members, 576 of 876 |
+| R5 | the group costs 1,350 to 2,280 lines | REFUTED upward, by extrapolation only: 2,200 to 3,850.  The causes are R4, `cursor_node`'s premises being unusable as stated for `singleQuoted` and `plain`, and `plain` failing the weakened reading too |
+
+**Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory (`lake clean` first), on the base at item 951 (`091ba85f`, merged once): exit 0 read off the command itself, 3092 jobs (3082 on the base: the rows module, the skeleton, the sweep executable), 118 lines beginning `warning`, none from the new files.  `census-dashboard -- --diff`: 0 directed, 0 population; `-- --check` agrees.  No pin of another file moved; no library line, so the closure pins are unmoved.  New pins, all population, in `NodeWalkRows.lean`: `expectedCells`, `expectedBare`, `expectedProp`.  `adversarialinstantiation` 66030/66030; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `run-all-tests` exit 0.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 modules), `check-build-closure` (1207 files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (gap 952 declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (0 sorries, 0 unvalidated axioms).  Dead census: it reads the library's declarations; `cursor_node` is a test-tree lemma and is not on it.  By search, `cursor_node` has no caller, on the base as here (`#print axioms` and docstrings only); it is kept, statement unchanged.  Axioms (`#print axioms`, in the file): `hereLeaf_of_walks`, `cursor_node_stop`, `hereLeaf_plain_of`, `leaves_of` the standard three; the `doubleQuoted`, `singleQuoted` and `alias` glue the standard three and the call-site `native_decide` axioms of the proved lemmas they call (`park_cols`, `cursor_alias_block_of_prefix`); no `sorryAx`.  `OwedStepSplit.lean` untouched: `expectedLeaves` 48 paid / 24 open.
+
+**NEXT — item 956: the pilot, `BareFacts .doubleQuoted` and `BareRead .doubleQuoted`,** in its own file and PR, rows first, stop at 350 net proof lines, no `payment` edit; its measured figure re-prices `singleQuoted` and `alias`, which wait for it.  `plain` is not started: its bare reading gets its own pricing item (statement and rows).  Item 955 (another branch) restates `BlockHead`'s empty-key column; item 956 rebuilds on it.

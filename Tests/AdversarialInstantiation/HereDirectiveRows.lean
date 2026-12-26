@@ -1,7 +1,7 @@
 module
 
-public import Tests.AdversarialInstantiation.OwedRestatement
-public meta import Tests.AdversarialInstantiation.OwedRestatement
+public import Tests.AdversarialInstantiation.NodeWalkRows
+public meta import Tests.AdversarialInstantiation.NodeWalkRows
 
 /-!
 # Item 952 — `here × directive`, rowed before its proof
@@ -95,9 +95,9 @@ def directed (i : String) : List Nat := ((row [i]).map (·.take 5)).foldl (fun a
 #guard (Tests.TraceEnum.traces "%YAML 1.2\n%YAML 1.2\n---\n").isEmpty && (Tests.TraceEnum.traces "%YAML 1.2\na\n").isEmpty
 #guard rowPop
 
-/-- item 943's rows, then this item's -/
+/-- item 953's rows (and item 943's behind them), then this item's -/
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P943.collect
+  let r ← P953.collect
   let state ← IO.mkRef ({ category := "P952" } : Tests.TestCollector)
   check state "P952 S the directive population: 2400 inputs, 20 fronts by 10 directives by 12 tails, 1308 members" rowSize
   check state "P952 D the directive steps at members by park and kind, 1472 in all: the cursor twin false in front of none and behind none; no property, flow level or open block level in front; a directive's park behind every one; no directive step at a non-member from a state on the cursor twin" rowPop
