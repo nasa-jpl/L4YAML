@@ -158,7 +158,9 @@ def byRun (rs : List String) : List (Nat × Nat) :=
     let n := ((rows r).filter fun x => T x && (if k == 3 then x.props ≥ 3 else x.props == k)).length
     if P869.cls r == 0 then (a.1 + n, a.2) else (a.1, a.2 + n)) (0, 0)
 
-#eval [P918.pop2, P926.pop, P918.pop 3, P928.flowPop, deep].map byRun
+#guard [P918.pop2, P926.pop, P918.pop 3, P928.flowPop, deep].map byRun ==
+  [[(83, 243), (664, 1882), (0, 810)], [(400, 500), (3200, 5800), (0, 2700)], [(115, 473), (161, 749), (0, 56)],
+  [(0, 300), (0, 2400), (0, 0)], [(36, 249), (27, 132), (0, 0)]]
 
 /-! ## The two missing facts and the route
 
@@ -185,6 +187,40 @@ lemma preprocess_col_ge_of_line_eq {sc p : ScannerState} {c : Char}
   rw [h_save, L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_col,
     L4YAML.Proofs.PreprocessIndentStable.saveSimpleKey_col, hc_u]
   exact this
+
+/-- The name walk never moves left (the library's copy is private). -/
+lemma nameLoop_col_ge (fuel : Nat) : ∀ (s : ScannerState) (name : String),
+    s.col ≤ (collectAnchorNameLoop s name fuel).2.col := by
+  induction fuel with
+  | zero => intro s name; exact Nat.le_refl _
+  | succ fuel' ih =>
+    intro s name
+    unfold collectAnchorNameLoop
+    split
+    · rename_i c hpk
+      split
+      · rename_i hchar
+        simp only [Bool.and_eq_true, Bool.not_eq_true'] at hchar
+        have := ih s.advance (name.push c)
+        rw [L4YAML.Proofs.ScalarWalkColFloor.advance_col_succ_of_peek hpk hchar.1.1.2] at this
+        omega
+      · exact Nat.le_refl _
+    · exact Nat.le_refl _
+
+/-- Fact A, the anchor's half at one step: the scan moves the cursor strictly right.  Route compiles,
+not a payment; the tag's half reads three private walks of `LineOpenGuard.lean` and is not built here. -/
+lemma anchor_col_lt {s s' : ScannerState} {c : Char} {b : Bool}
+    (hpk : s.peek? = some c) (hnb : CharPredicates.isLineBreakBool c = false)
+    (hok : scanAnchorOrAlias s b = .ok s') : s.col < s'.col := by
+  unfold scanAnchorOrAlias at hok
+  simp only [] at hok
+  split at hok
+  · cases hok
+  · injection hok with h_eq; subst h_eq
+    have h1 := L4YAML.Proofs.ScalarWalkColFloor.advance_col_succ_of_peek hpk hnb
+    have h2 := nameLoop_col_ge (s.inputEnd - s.advance.offset) s.advance ""
+    show s.col < (collectAnchorNameLoop s.advance "" (s.inputEnd - s.advance.offset)).2.col
+    omega
 
 /-- OPEN, fact A along a scan: a park that ends in a property has it on the cursor's line, and the
 cursor right of the level. -/
