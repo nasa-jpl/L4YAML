@@ -221,6 +221,11 @@ lean_exe traceenum where
 lean_exe scansweep where
   root := `Tests.TraceEnum.ScanSweep
 
+/-- Search instrument: the restated cursor twin on the large sweeps, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe owedsweep where
+  root := `Tests.AdversarialInstantiation.OwedRestatementSweep
+
 lean_lib «Tests.AdversarialInstantiation» where
   roots := #[`Tests.AdversarialInstantiation, `Tests.AdversarialInstantiation.FoldStep,
     `Tests.AdversarialInstantiation.ContentRest,
@@ -249,7 +254,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.FlowWalkProof,
     `Tests.AdversarialInstantiation.OwedSeedPrice,
     `Tests.AdversarialInstantiation.OwedSeedProof,
-    `Tests.AdversarialInstantiation.OwedLeafCensus]
+    `Tests.AdversarialInstantiation.OwedLeafCensus,
+    `Tests.AdversarialInstantiation.OwedRestatement]
 
 @[default_target]
 lean_exe adversarialinstantiation where

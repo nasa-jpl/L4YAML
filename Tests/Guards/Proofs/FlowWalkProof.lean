@@ -136,8 +136,18 @@ lemma partOpens : PartOpens := by
     | left _ _ _ h => exact hHere h
     | right _ _ _ h => cases h; rename_i hs h; exact sepNode_opens hs.1 h
   · split at h
-    · cases h with
-      | left _ _ _ h => exact hHere h
+    · cases h; rename_i x _ _ hl h
+      have hx : skipSep x = skipSep a := by
+        split at hl
+        · cases hl with
+          | left _ _ _ hl => rw [hl.1]
+          | right _ _ _ hl =>
+            obtain ⟨⟨y, hy, z, hz, hw⟩, -⟩ := hl
+            rw [optText_comment_skip (.some _ _ hy) hz, gstar_slComment_skip hw]
+        · rw [hl.1]
+      rw [← hx] at hq
+      cases h with
+      | left _ _ _ h => exact (tail_clash (h.1 ▸ ht) hq).elim
       | right _ _ _ h =>
         split at h
         · exact (inlineColon_clash h.2 hq).elim
