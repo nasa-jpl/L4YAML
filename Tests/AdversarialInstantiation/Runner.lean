@@ -15,6 +15,7 @@ public import Tests.AdversarialInstantiation.FlowWalkProof
 public import Tests.AdversarialInstantiation.OwedSeedProof
 public import Tests.AdversarialInstantiation.ContentTransportsPrice
 public import Tests.AdversarialInstantiation.ContentTransportsRows
+public import Tests.AdversarialInstantiation.ContentRestClassesPrice
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
