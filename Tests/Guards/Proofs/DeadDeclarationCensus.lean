@@ -587,8 +587,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Item 929: `PropExcess` (def +1) and `stayProp_of_full` (thm +1), called by the fold: population +2, unreached +2, A-campaign +2.
 -- Item 937: the five lemmas of `Proofs/Serialization/TraceOf/ContentTransports.lean`: population +5 (thm +5), unreached +5,
 -- A-campaign +5, A-orphan +2: the two transports have no caller until `SideContentRest` is proved (their only use is `P937`'s skeleton).
+-- Item 947: six lemmas added to `Proofs/Serialization/TraceOf/ContentTransports.lean`: population +6 (thm +6), unreached +6,
+-- A-campaign +6, A-orphan 139 → 144, AWAY from the goal and temporary: `propDup_of_last`, `propOpen_down_of_stayProp`,
+-- `not_underRun_of_right`, `right_of_directives`, `level_of_left` have no caller until item 949 proves `SideContentRest`.
 def expectedDeadCensus : String :=
-  "population=16917 thm=12472 def=2993 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8509 thm=6310 A-campaign=2732 A-orphan=139 C-api=1244 D-test-only=1488 B-roster=3045 thm=2779 cluster-roots=1448"
+  "population=16923 thm=12478 def=2993 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8515 thm=6316 A-campaign=2738 A-orphan=144 C-api=1244 D-test-only=1488 B-roster=3045 thm=2779 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
