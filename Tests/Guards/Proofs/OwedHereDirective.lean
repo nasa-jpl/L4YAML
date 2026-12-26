@@ -330,3 +330,78 @@ lemma tail_line {q x y : SurfPos} (hg : SLDirective q x) (hs : L4YAML.Proofs.Str
           cases ht with
           | mk rest col _ hcc => exact (Line.one (by decide)).trans (line_star (fun _ _ => line_commentChar) hcc)
       exact fin (h1.trans h2) hb hstar
+
+/-! ## The tokens where a directive may stand -/
+
+/-- Behind the stream's start or a `...`, with directives and key slots only since: no property, one of the three
+parks, and the directive's park where anything stands behind the start. -/
+lemma park_allow {s : ScannerState} {R X : List (Positioned YamlToken)} {t : Positioned YamlToken} (h : s.tokens.toList.reverse = R ++ t :: X)
+    (hR : ∀ x ∈ R, isDirective x.val = true ∨ x.val = .placeholder) (ht : t.val = .streamStart ∨ t.val = .documentEnd) :
+    propsOf s = [] ∧ (parkOf s = .streamStart ∨ parkOf s = .documentEnd ∨ parkOf s = .directive) ∧
+      (R ≠ [] → parkOf s = .directive) := by
+  have np : ∀ x ∈ R, x.val.isNodeProperty = false := fun x hx => by
+    rcases hR x hx with h | h
+    · cases hv : x.val <;> simp_all [isDirective, YamlToken.isNodeProperty]
+    · rw [h]; rfl
+  have tp : t.val.isNodeProperty = false ∧ (t.val == .placeholder) = false ∧ isDirective t.val = false := by
+    rcases ht with h | h <;> rw [h] <;> exact ⟨rfl, rfl, rfl⟩
+  have hp : propsOf s = [] := by
+    unfold propsOf; rw [h]
+    refine List.filter_eq_nil_iff.2 fun x hx => ?_
+    have tw : ∀ R : List (Positioned YamlToken), (R ++ t :: X).takeWhile (fun t => t.val.isNodeProperty || t.val == .placeholder) =
+        R.takeWhile (fun t => t.val.isNodeProperty || t.val == .placeholder) := by
+      intro R; induction R with
+      | nil => simp [tp.1, tp.2.1]
+      | cons a R ih => simp only [List.cons_append, List.takeWhile_cons, ih]
+    rw [tw] at hx
+    simp [np x ((List.takeWhile_sublist _).subset hx)]
+  have hb : (R ++ t :: X).dropWhile (fun t => t.val.isNodeProperty || (t.val == .placeholder && !(propsOf s).isEmpty)) =
+      R ++ t :: X := by
+    cases R with
+    | nil => simp [tp.1, hp]
+    | cons a R => simp [np a (by simp), hp]
+  obtain ⟨D, hD, hDd⟩ : ∃ D, R.filter (·.val != .placeholder) = D ∧ ∀ x ∈ D, isDirective x.val = true :=
+    ⟨_, rfl, fun x hx => by
+      obtain ⟨h1, h2⟩ := List.mem_filter.1 hx
+      exact (hR x h1).resolve_right (by simpa using h2)⟩
+  have hreal : ((R ++ t :: X).filter (·.val != .placeholder)) = D ++ t :: X.filter (·.val != .placeholder) := by
+    simp [List.filter_append, hD, show ¬ t.val = .placeholder from by simpa using tp.2.1]
+  have hk : parkOf s = .directive ∨ (D = [] ∧ (R = [] → parkOf s = .streamStart ∨ parkOf s = .documentEnd) ∧
+      (R ≠ [] → parkOf s = .directive)) := by
+    unfold parkOf
+    simp only [h, hb, hreal]
+    simp only [hp]
+    cases D with
+    | nil =>
+      refine .inr ⟨rfl, ?_, ?_⟩
+      · rintro rfl; rcases ht with h | h <;> simp [h, isDirective]
+      · intro hne
+        obtain ⟨a, R', rfl⟩ := List.exists_cons_of_ne_nil hne
+        have ha : a.val = .placeholder := by
+          have : a ∉ (a :: R').filter (·.val != .placeholder) := by rw [hD]; simp
+          simpa using this
+        rcases ht with h | h <;> simp [h, ha, isDirective]
+    | cons d D' =>
+      left
+      have dw : ∀ D : List (Positioned YamlToken), (∀ x ∈ D, isDirective x.val = true) →
+          (D ++ t :: X.filter (·.val != .placeholder)).dropWhile (isDirective ·.val) = t :: X.filter (·.val != .placeholder) := by
+        intro D; induction D with
+        | nil => intro _; simp [tp.2.2]
+        | cons a D ih => intro h; simp [h a (by simp), ih fun x hx => h x (by simp [hx])]
+      simp only [List.cons_append, List.head?_cons, Option.map_some, hDd d (by simp), Option.getD_some, ↓reduceIte]
+      have := dw _ hDd
+      simp only [List.cons_append] at this
+      simp only [this]
+      rcases ht with h | h <;> simp [h]
+  refine ⟨hp, ?_, ?_⟩
+  · rcases hk with h | ⟨-, h1, h2⟩
+    · exact .inr (.inr h)
+    · by_cases hR0 : R = []
+      · rcases h1 hR0 with h | h
+        · exact .inl h
+        · exact .inr (.inl h)
+      · exact .inr (.inr (h2 hR0))
+  · intro hne
+    rcases hk with h | ⟨-, -, h2⟩
+    · exact h
+    · exact h2 hne
