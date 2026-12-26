@@ -370,6 +370,42 @@ lemma propAbove_of_left {input : String} {sc p : ScannerState} {c : Char}
   obtain ⟨i, h_i, h_t⟩ := prevLast_of_preprocess hpre hb hp hnr
   exact ⟨i, h_i, by rw [h_t]; exact hp, by rw [h_t, h_tl]; exact h_lt⟩
 
+/-- **`SideContentRest` at every input** (item 951): a content step behind no node is owed nothing.
+Right of the level each class is one of the fold's producers; at or left of it, `PropAbove`. -/
+lemma sideContentRest (input : String) : SideContentRest input := by
+  intro sc s' p c B h0' h_pre hG _ h_c h_nl hO
+  have path := B.2.2.1
+  rcases hO with ⟨h_right, hR, -, h_npd, h_npo, h_npe, h_nap⟩ | ⟨h_left, h_dir | ⟨h_nr, h_ncp⟩ | h_no⟩
+  · rcases hR with ⟨_, _, _, _, _, _, hn | hsp⟩ | hU' | ⟨hc, hpl, hx⟩
+    · exact h_nl hn
+    · exact h_npo (propOpen_down_of_stayProp B h_pre hsp)
+    · obtain ⟨m, sp_scan, sp_prep, sp_mid, -, -, -, hfl, -, h₁, h₂, hssl, h0, hu⟩ := id hU'
+      exact not_underRun_of_right path B.2.1 h_pre h_c h_right hfl h₁ h₂ hssl h0 hu
+    · have h_al : c = '*' → False := fun h => by
+        subst h; exact h_nap (aliasOnProp_of_propLast path h_pre h_right hpl)
+      rcases hx with rfl | hfull | ⟨rfl, ha⟩ | ⟨rfl, ht⟩ | hle | hpu
+      · exact h_al rfl
+      · rcases hc with hc | hc | hc
+        · exact h_npe (propExcess_of_propFull path h_pre h_right (.inl hc) hfull)
+        · exact h_npe (propExcess_of_propFull path h_pre h_right (.inr hc) hfull)
+        · exact h_al hc
+      · exact h_npd (propDup_of_last path h_pre h_right (.inl ⟨rfl, ha⟩))
+      · exact h_npd (propDup_of_last path h_pre h_right (.inr ⟨rfl, ht⟩))
+      · omega
+      · obtain ⟨m, sp_scan, sp_prep, sp_mid, hfl, h₁, h₂, hssl, h0, hu⟩ := id hpu
+        exact not_underRun_of_right path B.2.1 h_pre h_c h_right hfl h₁ h₂ hssl h0 hu
+  · have := right_of_directives B h_pre h_dir
+    omega
+  · obtain ⟨h_sz, h_ph⟩ := lastReal_of_prefix path
+      ((L4YAML.Proofs.ScanStrictCoupling.preprocess_some_directivesPresent h_pre).symm.trans h_c.1)
+    have hb : sc.tokens.back? = some sc.tokens[sc.tokens.size - 1]! := by
+      rw [Array.back?_eq_getElem?, getElem!_pos _ _ (by omega), Array.getElem?_eq_getElem (by omega)]
+    cases h : sc.tokens[sc.tokens.size - 1]!.val.isNodeProperty with
+    | true => exact h_ncp (propAbove_of_left path B.2.1 h_pre h_left ⟨_, hb, h⟩ h_nr)
+    | false => exact h_nr (preprocess_realPrev (RealLast.prev ⟨_, hb, h_ph, h⟩) h_pre)
+  · rw [level_of_left path B.2.1 h_pre h_left] at h_no
+    cases h_no
+
 end L4YAML.Proofs.Serialization.TraceOf.ContentTransports
 
 end Blanket

@@ -65,11 +65,8 @@ def ends : List String :=
   [(38, 37), (5, 3), (0, 13), (0, 0), (0, 0), (0, 0)], [(915, 3903), (120, 6), (0, 0), (0, 0), (0, 0), (0, 0)],
   [(3, 0), (17, 0), (0, 0), (0, 0), (0, 0), (0, 0)]]
 
-/-- `AboveLeft` off the library (item 951), no goal left open. -/
+/-- `P945.AboveLeft`, item 948's open goal, off the library (item 951). -/
 lemma aboveLeft (input : String) : P945.AboveLeft input := fun _ _ _ _ A h_left h_l h_nr =>
   L4YAML.Proofs.Serialization.TraceOf.ContentTransports.propAbove_of_left A.1.2.2.1 A.1.2.1 A.2.2.1 h_left h_l h_nr
-
-/-- The side through items 947 and 951: route compiles, not a payment (the payer row is item 952's). -/
-lemma sides (input : String) : SideContentRest input := P947.sides_of_aboveLeft (aboveLeft input)
 
 end Tests.AdversarialInstantiation.P951

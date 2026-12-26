@@ -1,5 +1,6 @@
 import Lean
 import Tests.Guards.Proofs.IffGapCensus
+import L4YAML.Proofs.Serialization.TraceOf.ContentTransports
 
 /-!
 # The sides of the `trace` leaf (item 790)
@@ -121,6 +122,9 @@ lemma flowOpenReal_all : SideAll SideOpenReal := fun input _ _ _ => sideOpenReal
 /-- `SideOpenRest` at every input (item 866): the base open under its park's floor behind a property is a key only. -/
 lemma flowOpenRest_all : SideAll SideOpenRest := fun input _ _ _ => sideOpenRest input
 
+/-- `SideContentRest` at every input (item 951): the content step behind no node is owed nothing. -/
+lemma contentRest_all : SideAll SideContentRest := fun input _ _ _ => ContentTransports.sideContentRest input
+
 /-- `(side, the declaration whose type is `SideAll` of the side's statement)`. -/
 def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all), ("directive", ``directive_all),
   ("closeAhead", ``closeAhead_all), ("closeKeyValue", ``closeKeyValue_all), ("flowOpenProp", ``flowOpenProp_all),
@@ -129,10 +133,11 @@ def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all), ("dir
   ("colonKeySide", ``colonKeySide_all), ("colonExplicit", ``colonExplicit_all),
   ("colonLine", ``colonLine_all), ("colonNoKey", ``colonNoKey_all),
   ("keyStay", ``keyStay_all), ("aheadValue", ``aheadValue_all), ("aheadSeq", ``aheadSeq_all), ("closeKeySeq", ``closeKeySeq_all),
-  ("flowOpenReal", ``flowOpenReal_all), ("flowOpenRest", ``flowOpenRest_all)]
+  ("flowOpenReal", ``flowOpenReal_all), ("flowOpenRest", ``flowOpenRest_all),
+  ("contentRest", ``contentRest_all)]
 
 def expectedSides : String :=
-  "sides=25 paid=19 open=6 [directive,contentNode,contentRest,indicatorNode,indicatorRest,colonNodeBreak,colonKeySide,colonExplicit,colonLine,colonNoKey,colonRest,key,keyStay,aheadValue,aheadSeq,aheadRest,flowOpenProp,flowOpenNode,flowOpenReal,flowOpenRest,closeLine,closeKeyValue,closeKeySeq,closeKeyRest,closeAhead]"
+  "sides=25 paid=20 open=5 [directive,contentNode,contentRest,indicatorNode,indicatorRest,colonNodeBreak,colonKeySide,colonExplicit,colonLine,colonNoKey,colonRest,key,keyStay,aheadValue,aheadSeq,aheadRest,flowOpenProp,flowOpenNode,flowOpenReal,flowOpenRest,closeLine,closeKeyValue,closeKeySeq,closeKeyRest,closeAhead]"
 
 run_cmd do
   let env ← getEnv
