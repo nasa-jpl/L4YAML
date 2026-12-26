@@ -51,7 +51,9 @@ def node (i : String) (s : ScannerState) : T :=
   | .streamStart =>
     if (L4YAML.Tests.Guards.OwedStatement.propsOf s).isEmpty then tseq (lift sDocumentPrefix) (topt tAnyDocument) else tBareDocument
   | .documentStart => tExplicitBody
-  | .documentEnd => tseq (lift sSLComments) (tseq (lift (gstar sLComment)) (topt tAnyDocument))
+  | .documentEnd =>
+    if (L4YAML.Tests.Guards.OwedStatement.propsOf s).isEmpty then tseq (lift sSLComments) (tseq (lift (gstar sLComment)) (topt tAnyDocument))
+    else tBareDocument
   | .directive =>
     tseq (lift fun a => (gstar sLComment a ++ sSLComments a).eraseDups) (tseq (tstar tDirective)
       (tseq (lift sDirectivesEnd) tExplicitBody))
@@ -101,11 +103,15 @@ def flowEntry (i : String) (s : ScannerState) (top : Bool) : T × T :=
     if top && !L4YAML.Tests.Guards.OwedStatement.flowExplicitOpen i s then gd (L4YAML.Tests.Guards.OwedStatement.keyOk s) (tseq (lift (gseq (gopt sSepInLine) (glit ':'))) val)
     else tseq (oSep n c) (tseq (lift (glit ':')) val)
   let open_ := talt here (talt (tseq (oSep n c) (tseq node (optT (flowColonVal n c)))) (flowColonVal n c))
+  let lead : T :=
+    if (L4YAML.Tests.Guards.OwedStatement.charBefore i s.offset).any fun c => c == ' ' || c == '\t' then
+      optT (lift (gseq sCommentText (gseq sBComment (gstar sLComment))))
+    else here
   match (((L4YAML.Tests.Guards.OwedStatement.realToks s).head?.map (·.val)) : Option YamlToken) with
   | some YamlToken.flowSequenceStart | some YamlToken.flowMappingStart | some YamlToken.flowEntry =>
     (whole, tseq (oSep n c) (close top))
   | some YamlToken.value => (optT (tseq (oSep n c) node), nope)
-  | some v => if L4YAML.Tests.Guards.OwedStatement.finished v then (optT colonHere, nope) else (open_, nope)
+  | some v => if L4YAML.Tests.Guards.OwedStatement.finished v then (tseq lead (optT colonHere), nope) else (open_, nope)
   | none => (open_, nope)
 def flowInner (i : String) (s : ScannerState) : List Bool → T
   | [] => nope

@@ -54,15 +54,15 @@ lemma colon_start {P : TRel} {x y : SurfPos} {e : List Event} (h : TSeq (Lift (G
     SepStop x ∧ ¬ EStop x := by
   cases h; rename_i h _; exact ⟨colon_sepStop h.1, colon_not_estop h.1⟩
 
-/-- **In front of `,` `]` `}` the open entry is at its end.** -/
+/-- **In front of `,` `]` `}` the open entry ends within the separations**: at most a comment is read. -/
 lemma flowEntry_here {n : Nat} {c : YamlContext} {i : String} {s : ScannerState} {top : Bool} {a b q : SurfPos}
-    {e : List Event} (hq : skipSep a = q) (he : EStop q) (h : (FlowEntry n c i s top).1 a b e) : b = a := by
+    {e : List Event} (hq : skipSep a = q) (he : EStop q) (h : (FlowEntry n c i s top).1 a b e) : skipSep b = q := by
   have hcv : ∀ {b e}, ¬ FlowColonVal n c a b e := fun h => not_start hq he colon_start h
   have hnd : ∀ {P : TRel} {b e}, ¬ TSeq (OSep n c) (TSeq (TFlowNode n c) P) a b e := fun h =>
     not_start hq he (fun h => by cases h; rename_i h _; exact node_start h) h
-  have hin : ∀ {p : Prop} {P : TRel} {b e},
+  have hin : ∀ {a : SurfPos}, skipSep a = q → ∀ {p : Prop} {P : TRel} {b e},
       ¬ Guard p (TSeq (Lift (RSeq (GOpt SSeparateInLine) (GLit ':'))) P) a b e := by
-    rintro p P b e ⟨-, h⟩
+    rintro a hq p P b e ⟨-, h⟩
     cases h; rename_i h _
     obtain ⟨⟨m, h1, h2⟩, -⟩ := h
     have : skipSep a = m := by
@@ -80,22 +80,31 @@ lemma flowEntry_here {n : Nat} {c : YamlContext} {i : String} {s : ScannerState}
       · exact ⟨eshape_sepStop (mapEntry_shape h), eshape_not_estop (mapEntry_shape h)⟩
       · exact ⟨eshape_sepStop (seqEntry_shape h), eshape_not_estop (seqEntry_shape h)⟩
   · cases h with
-    | left _ _ _ h => exact h.1
+    | left _ _ _ h => exact (congrArg skipSep h.1).trans hq
     | right _ _ _ h => exact absurd h (not_start hq he node_start)
   · split at h
-    · cases h with
-      | left _ _ _ h => exact h.1
+    · cases h; rename_i m _ _ hl h
+      have hm : skipSep m = q := by
+        split at hl
+        · cases hl with
+          | left _ _ _ hl => exact (congrArg skipSep hl.1).trans hq
+          | right _ _ _ hl =>
+            obtain ⟨⟨x, hx, y, hy, hz⟩, -⟩ := hl
+            rw [← hq, optText_comment_skip (.some _ _ hx) hy, gstar_slComment_skip hz]
+        · exact (congrArg skipSep hl.1).trans hq
+      cases h with
+      | left _ _ _ h => exact (congrArg skipSep h.1).trans hm
       | right _ _ _ h =>
         split at h
-        · exact absurd h hin
-        · exact absurd h (not_start hq he colon_start)
+        · exact absurd h (hin hm)
+        · exact absurd h (not_start hm he colon_start)
     · cases h with
-      | left _ _ _ h => exact h.1
+      | left _ _ _ h => exact (congrArg skipSep h.1).trans hq
       | right _ _ _ h => cases h with
         | left _ _ _ h => exact absurd h hnd
         | right _ _ _ h => exact absurd h hcv
   · cases h with
-    | left _ _ _ h => exact h.1
+    | left _ _ _ h => exact (congrArg skipSep h.1).trans hq
     | right _ _ _ h => cases h with
       | left _ _ _ h => exact absurd h hnd
       | right _ _ _ h => exact absurd h hcv
@@ -126,8 +135,8 @@ lemma flowInner_comma {n : Nat} {c : YamlContext} {i : String} {s s' : ScannerSt
     (hl : (realToks s').head?.map (·.val) = some .flowEntry) (h : FlowInner n c i s st a b e) :
     ∃ e', FlowInner n c i s' st ⟨r, k + 1⟩ b e' := by
   have he : EStop ⟨',' :: r, k⟩ := by simp [EStop]
-  have ncl : ∀ {top x}, OSep n c a x [] → ∀ {y e}, ¬ Close top x y e := by
-    intro top x hx y e h
+  have ncl : ∀ {a : SurfPos}, skipSep a = ⟨',' :: r, k⟩ → ∀ {top x}, OSep n c a x [] → ∀ {y e}, ¬ Close top x y e := by
+    intro a hq top x hx y e h
     obtain ⟨h1, h2⟩ := close_start h
     rw [gopt_sep_det hx.1 (estop_sepStop h1), hq] at h2; simp at h2
   cases st with
@@ -141,14 +150,14 @@ lemma flowInner_comma {n : Nat} {c : YamlContext} {i : String} {s s' : ScannerSt
     | right _ _ _ h =>
       generalize hx : e₁ ++ e₂ = e' at *
       cases flowEntry_close h with
-      | mk _ _ _ _ _ h1 h2 => obtain ⟨h1, rfl⟩ := h1; exact absurd h2 (ncl ⟨h1, rfl⟩)
+      | mk _ _ _ _ _ h1 h2 => obtain ⟨h1, rfl⟩ := h1; exact absurd h2 (ncl hq ⟨h1, rfl⟩)
     | left _ _ _ h =>
       cases h; rename_i h h'
-      cases flowEntry_here hq he h
+      have hq := flowEntry_here hq he h
       cases h'; rename_i h h'
       obtain ⟨h, rfl⟩ := h
       cases h' with
-      | left _ _ _ h' => exact absurd h' (ncl ⟨h, rfl⟩)
+      | left _ _ _ h' => exact absurd h' (ncl hq ⟨h, rfl⟩)
       | right _ _ _ h' =>
         cases h'; rename_i hc h'
         have := gopt_sep_det h (lit_sepStop hc.1 (by decide) (by decide) (by decide))

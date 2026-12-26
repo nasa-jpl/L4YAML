@@ -70976,6 +70976,80 @@ Item 940's P6, the proof at 45 (30 to 70), left open there: HELD at 46.
 
 **NEXT — `Owed` along a member's scan, PRICED once `Owed`'s text is settled**: item 943, on another branch, takes up that text.  Then a price, rows first and no proof, of the lemma that carries `Owed` along `ScanPrefix` at a member from `owedSeed` and `OwedStepFree`; no declaration states it.  Nothing in `scans` is claimed before it.
 
+### Item 943 (2026-12-25)
+
+**The relation's text was wrong at members, corrected: `Node` at the document's end behind a property and `FlowEntry` behind a finished node are restated, and the three `here` leaves item 941 read false at members (`anchor`, `tag`, `plain`) are no longer read false on any row.  BUILT; the twin is not proved equal to `Cursor` or `Owed`.**  Tests only: library 0, no scanner, grammar or parser edit, no `OwedStepFree` leaf proved or paid; `expectedLeaves` keeps `paid=48 open=24`, its `twin-false` returns 3 → 0 off the rows below.  One statement changes, `flowEntry_here`; five proofs are redone.  Capstone 7.7 (`parse_iff_grammar`), the `scans` leaves.
+
+**The mandate.**  The coordinator's words: "GO as item 943, rows-and-restatement only, report before editing `OwedStatement`: locate each refusal in the `Owed` text; for each, FIRST decide which side is wrong (the relation's text, or the scanner/grammar accepting something it should not) with a direct `TraceOf` membership check of the witness inputs — cheaper side corrected, no accepted→refused change; then the minimal restatement with rows on all populations, 0 member losses, no ghost index; list every proved lemma that takes `Owed i s` [...] and say by flip or build which break under the restated text. Include the two `start` close arms and the 930 flow-`?` alias class."  Added: "every candidate restatement is checked on `Cursor` alone as well as on `Owed` (rows on both, 0 member losses on both), and it reports which of the 15 `here` leaves' statements change."  After the report: "NARROW A + B [...] rows first as `#guard`s / bounded runner rows; `OwedStatement` and the Bool twin edited together; `flowEntry_here` restated `skipSep b = q` with rows on the new text before its proof; re-prove the broken proofs; stop 300 net lines [...] no scanner/grammar edit."
+
+**Predictions** (written before any instrument ran).
+
+- P1 — the document-end candidate alone cuts the member losses and loses no member.
+- P2 — the comment candidate alone cuts the member losses and loses no member.
+- P3 — both together: 0 member states off the cursor twin on the three-word sweep.
+- P4 — the narrower document-end text (the bare document instead of, not beside, the old production) loses a member.
+- P5 — both together lose no member on item 930's flow and property sweeps.
+- P6 — a third candidate, the separation behind a flow `?`, repairs item 930's 19 lost inputs.
+- P7 — the close arms' losses of `start` are behind a pending node only.
+- P8 — no `here` leaf's own text changes, and `Owed i (scanSeed i)` does not change.
+- P9 — at most 5 proofs break.
+
+**Which side is wrong.**  By the trace enumerator and `parseYamlRaw`, on the witnesses themselves (`P943.members`, a `#guard`):
+
+| class | witnesses | traces, parser | wrong side |
+|---|---|---|---|
+| a property behind `...`, a block scalar on its line | `a⏎...⏎&x |⏎ b`, `a⏎...⏎!t |⏎ b` | 1, accepts | the relation: `Node` at `.documentEnd` |
+| in flow a plain scalar, a blank, a comment | `[a # c⏎]`, `{a: b # c⏎}` | 1, accepts | the relation: `FlowEntry` behind a finished node |
+| `start` at `seqEnd` and `mapEnd` | `&x a: []:`, `&x a: [a]:`, `- ⏎[]`, `k: ⏎[]` | 0, refuses | neither: only non-members lose it |
+| item 930's alias behind a flow `?` | `[&a x, ? *a :b]` (0, refuses); `[&a x, ? *a : b]` (1, accepts) | | neither: all 19 lost inputs are non-members |
+
+The scanner and the grammar agree on the first two classes, so correcting them would refuse accepted inputs; the text is corrected.
+
+**The restatement** (`Tests/Guards/Proofs/OwedStatement.lean`, mirrored in `Tests/TraceEnum/OwedTwin.lean` in the same commit).
+
+- A — `Node` at `.documentEnd`: `if (propsOf s).isEmpty then` the production as it stood `else TLBareDocument`.  Behind a property the scanner is inside a bare document's node; the old production read comments and then a whole document from there.
+- B — `FlowEntry` behind a finished node: `(OptT colonHere, Nope)` becomes `(TSeq lead (OptT colonHere), Nope)`, where `lead` is `OptT` of a comment's text, its break and further comment lines when the character in front of `s.offset` is a blank or a tab, and `Here` otherwise.  The plain scalar's scan stops behind the blank, where no separation of the entry's tail starts at `#`.
+- No ghost index: both read `propsOf s`, `s.offset` and the input.
+
+A wider A (`TAlt` of the old production and `TLBareDocument`) was rowed first.  No member row separates the two; the directed non-member `a⏎...⏎&x⏎%YAML 1.2⏎---⏎` (0 traces) does: at its state 3 the cursor twin is true as the text stood and under the wide form, false under the narrow one (`#guard`).  The narrower text was taken.
+
+**The rows** (`Tests/AdversarialInstantiation/OwedRestatement.lean`: a mirror of the twin with each candidate switchable, compared with `P868B` itself by `twinDiff`; searches, none proved against its `Prop`).  Member states off the twin before → after; "lost" is on before and off after.
+
+| candidate | population | member states | off `Cursor` | off `Owed` | members lost | non-member states newly on `Cursor` | pinned by |
+|---|---|---|---|---|---|---|---|
+| A + B | two-word sweep, 12,719 inputs | 18,432 | 2 → 0 | 2 → 0 | 0 | 0 of 33,708 | runner row `P943 S` |
+| A + B | three-word sweep, 292,560 inputs | 312,448 | 82 → 0 | 82 → 0 | 0 | 14 of 906,920 | executable only, two runs |
+| A only (wide and narrow alike) | three-word | 312,448 | 82 → 24 | 82 → 24 | 0 | | executable only |
+| B only | three-word | 312,448 | 82 → 58 | 82 → 58 | 0 | | executable only |
+| A + B | item 930's flow sweep | 438,482 | 0 → 0 | 0 → 0 | 0 | 0 | executable only, two runs |
+| A + B | item 930's property sweep | 1,198,688 | 0 → 0 | 0 → 0 | 0 | 0 | executable only, two runs |
+
+`Owed`'s twin at non-members is unchanged on every population (906,776 of 906,920 off on the three-word sweep, before and after).  The 14 non-member states newly on the cursor twin are a `#guard` (`P943.admitted`): twelve in flow behind a plain scalar, a blank and a comment (`&x a: [W # c⏎]` and `- &x a⏎- {W # c⏎}`, W one of `a`, `---`, `...`, the comment with and without a trailing `|`), from B; two behind a doubled property at `...` (`a⏎...⏎&x &x |⏎`, `a⏎...⏎!t !t |⏎`), from A.  All have 0 traces and stay off `Owed`'s twin.  So the text is narrower at one directed non-member state and wider at 14.
+
+The third candidate, the separation behind a flow `?`, repairs none of item 930's 19 inputs and takes 28 non-member states off; rejected.  The close arms: members lose `start` at 0 of 21,969 steps on the three-word sweep (13,588 `seqEnd`, 8,381 `mapEnd` — 24 more than item 941 counted, the steps from states the old text held off); non-members at 71 of 71 and 15 of 15.  Both stay as item 941 left them and wait for the `start` phase.
+
+**`flowEntry_here`.**  It concluded `b = a`: in front of `,`, `]` or `}` the open entry reads nothing.  With `lead` it may read a comment, so it now concludes `skipSep b = q` under the same hypotheses.  Rows on the new text, before the proof: on five directed inputs 7 states, 20 ends of the entry, 6 with `b ≠ a`, 0 with `skipSep b ≠ q` (`#guard`); on the two-word sweep 3,298 states, 3,932 ends, 0 and 0 (runner row `P943 E`).  Its one reader is `flowInner_comma`, whose statement and whose two readers' statements are unchanged by the text of the diff; its proof now carries the equation instead of substituting.
+
+**What broke, by build.**  Five proofs, the five the flip of the wide form named: `flowEntry_here` (restated), `park_land`, `not_flowInner_at_colon`, `parkProp_opens`, `partOpens` (statements unchanged).  `parkProp_opens` is 7 lines shorter: behind a property the document's end is now the stream's start case.  Not moved: the six quoted sites, `site_walk`, the 48 paid cases, item 942's `owedSeed`, `cursor_alias*`, `start_behind_*`; no line of their statements or proofs is in the diff, and the build is green.  The 15 open `here` leaves: no leaf's own text changes; all 15 change meaning through `Cursor`, in hypothesis and conclusion.  `Owed i (scanSeed i)`: both twins agree, before and after, at the first state of each of the 292,560 inputs, and `owedSeed` built unchanged.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| P1, P2 | HELD | 82 → 24 and 82 → 58, none lost |
+| P3, P5 | HELD | 0 on the three sweeps |
+| P4 | REFUTED | the narrower text loses no member on any row; it was taken |
+| P6 | REFUTED | repairs 0 of 19: they are non-members, and `AliasFlowExplicit` already carries membership |
+| P7 | REFUTED | a node is pending in front of 16 of the 71 |
+| P8 | HELD | |
+| P9 | HELD | 5, the same five under the narrow form |
+
+**What is not shown.**  The twin is not proved equal to `Cursor` or `Owed`, nor the enumerator to `TraceOf`: every row is a search, three words deep at most, and a zero is not absence.  That the three leaves are true: they are open, no longer read false.  The 14 newly admitted states say the restated `Cursor` holds, by the twin, at states of inputs that are not members; `Owed`'s twin does not.  The `start` close arms and item 930's class are not corrected here: by these rows their leaves need membership in the proof, not a change of text.
+
+**Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory, on the base at item 950 (`f3ad8dc6`), merged: exit 0, 3079 jobs, 118 lines beginning `warning`, none in a file of this item; no `expected:` / `got:` pair.  Pins, `census-dashboard -- --diff`: 0 directed, 1 population, `OwedStepSplit.expectedLeaves` `twin-false` 3 → 0; the list behind it is hand-written and is emptied off the rows above, not computed.  Twin rows of earlier items re-pinned by their evaluated values, cause the restated twin: item 941's (`OwedLeafCensus.lean`: the three exact-input `#guard`s now read no loss; row H `anchor` 1130/1 → 1130/0, `tag` 305/1 → 305/0, `blockScalar` 229 → 231 steps; A 2 → 0 states off; D 19326/28, 5023/28, 72054/24 → 19327/0, 5024/0, 72054/0; E 13570 and 8375 → 13588 and 8381 member steps, the non-member losses 71 and 15 unchanged; F 82 → 0), two runs of the three-word rows; item 944's directed row (`PerSiteRows.expectedDirected`, 7 lines: member states off the cursor twin 6 → 0, `anchor` lost 2 → 0, `plain` lost 4 → 0, steps from off the twin at four arms 6 → 0).  None moved away from its goal; none came from the base, whose own re-pins merged unchanged.  The mirror in `OwedRestatement.lean` and `P868B` disagree at 0 states of the three-word, flow and property sweeps (`owedsweep twinDiff`, executable only).  New modules: `Tests/AdversarialInstantiation/OwedRestatement.lean` (262 lines), `OwedRestatementSweep.lean` (29, the root of `owedsweep`).  Statements and proofs: +36 net lines in six files; the diff is 479 added, 72 removed with the rows and this entry.  `declaredGaps` drops 943.  Axioms (`#print axioms`, scratch file): `flowEntry_here`, `flowInner_comma`, `park_land`, `not_flowInner_at_colon`, `parkProp_opens`, `partOpens` each on `propext`, `Classical.choice`, `Quot.sound`.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules), `check-build-closure` (1203 tracked files, every root reached), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (924 entries, 16 gaps), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (22234 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests` exit 0 (the adversarial runner 66025/66025, with the three rows of this item), `suiterunner` 869 passed / 0 failed / 151 skipped, `eventscore` 347/358.  Library 0.  The flip of the wide form was run on an earlier base and restored; none on this tree.
+
+**NEXT — the main lane, as item 944 ordered it**: the 15 open `here` leaves, each stated on `Cursor i s` where its proof allows and handed to the split by `leaf_of_hereLeaf`, cheapest first by item 941's table re-read on this text (`anchor`, `tag` and `plain` are back in the order); then `QuoteSiteOf [3, 4, 5, 6]`; the `start` leaves last, the two close arms and item 930's alias class with membership priced in the leaf's statement.
+
 ### Item 944 (2026-12-25)
 
 **The per-site route to `scans.3`, `4`, `5`, `6`, PRICED: not a cheap alternative; first payable leaf `scans.3` at 4,130 to 7,600 lines, mostly extrapolated.**  The four double-quoted sites read one field of `Owed`, `here`, so the relation to carry is `Cursor`; carrying `Cursor` along a member's scan needs all 15 open `here` leaves and none of the 9 open `start` leaves, and it is refuted by the twin at the same members as `Owed` (item 941's `anchor` and `plain` steps).  Against the full lane's 4,600 to 8,550 the route saves the `start` share, 620 to 1,260, and gives four leaves instead of `Owed` along the scan.  No separate lane is opened.  Tests only: library 0, no statement changed, no open statement proved, no leaf paid, no pin of `expectedLeaves`, `OwedStepSplit` or `leafPayers` moved.  Capstone 7.7 (`parse_iff_grammar`), the `scans` leaves.

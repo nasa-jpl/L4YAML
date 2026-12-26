@@ -158,14 +158,7 @@ lemma parkProp_opens {i : String} {s : ScannerState} {a b : SurfPos} {e : List E
     · exact doc (.inr (.inl hpk)) (bare_land hb hcp)
     · exact doc (.inr (.inl hpk)) (.inl hc)
   case documentEnd =>
-    cases h; rename_i a₁ e₁ e₂ hc h
-    obtain ⟨hc, rfl⟩ := hc
-    cases h; rename_i a₂ e₂ e₃ hc' hdoc
-    obtain ⟨hc', rfl⟩ := hc'
-    have hs : skipSep a₂ = skipSep a := ((sslComments_skip hc).trans (gstar_slComment_skip hc')).symm
-    rcases optAny_land hdoc (hs ▸ hcp) with ⟨h1, rfl⟩ | hl
-    · exact .inl ⟨h1.trans hs, rfl⟩
-    · exact .inr ((land_opens (hl.of_skip hs) hq).mono (by simp [floor, hd (.inr (.inr hpk))]))
+    simp only [hp, Bool.false_eq_true, ↓reduceIte] at h; exact doc (.inr (.inr hpk)) (bare_land h hcp)
   case directive => exact (hdir hpk).elim
   case value =>
     split at h

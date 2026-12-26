@@ -15,8 +15,8 @@ grammar's mirror, none proved against its `Prop`.
 
 What the rows say, and no more: no constructor of 2, 3, 4, 5, 6, 14, 20, 23 is raised at a `"` dispatch from a state
 on the cursor twin, member or not; every member's landing on `"` is on the cursor twin and read; no state is on the
-cursor twin and off the whole twin; the cursor twin is lost at member steps of the `anchor` and `plain` arms (item
-941's refuters), so `HereLeaf .anchor` and `HereLeaf .plain` are false by the twin as stated.
+cursor twin and off the whole twin; the cursor twin is lost at no member step since item 943 restated its text
+(it was lost at item 941's refuters, steps of the `anchor` and `plain` arms).
 -/
 
 @[expose] public section
@@ -28,7 +28,7 @@ open _root_.P944
 def expectedDirected : List String :=
   ["inputs 150, members 117",
    "seed: member on 117 off 0 []; non-member on 1 off 32",
-   "states: member 706, off the cursor twin 6 [\"a\\n...\\n&x |\\n b\", \"[a # c\\n]\", \"{a: b # c\\n}\", \"[a # c\\n, \\\"b\\\"]\", \"{a: b # c\\n, \\\"c\\\": d}\", \"a\\n...\\n&x |\\n b\\n...\\n\\\"c\\\"\"], on it and off the whole twin 0 []; non-member 86, on the cursor twin 9",
+   "states: member 706, off the cursor twin 0 [], on it and off the whole twin 0 []; non-member 86, on the cursor twin 9",
    "  `\"` landings, member, cursor on: 40, read by the mirror 40, raising 0 []",
    "  `\"` landings, member, cursor off: 0, read by the mirror 0, raising 0 []",
    "  `\"` landings, non-member, cursor on: 0, read by the mirror 0, raising 0 []",
@@ -46,20 +46,20 @@ def expectedDirected : List String :=
    "  docEnd: member steps from the whole twin, cursor kept 11 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 1 []",
    "  directive: member steps from the whole twin, cursor kept 16 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 1 []",
    "  seqStart: member steps from the whole twin, cursor kept 56 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 11 []",
-   "  seqEnd: member steps from the whole twin, cursor kept 55 lost 0; from the cursor twin only, kept 0 lost 0; from off it 1; in front of a member's `\"` landing 1 []",
+   "  seqEnd: member steps from the whole twin, cursor kept 56 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 1 []",
    "  mapStart: member steps from the whole twin, cursor kept 25 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 10 []",
-   "  mapEnd: member steps from the whole twin, cursor kept 24 lost 0; from the cursor twin only, kept 0 lost 0; from off it 1; in front of a member's `\"` landing 1 []",
-   "  flowEntry: member steps from the whole twin, cursor kept 21 lost 0; from the cursor twin only, kept 0 lost 0; from off it 2; in front of a member's `\"` landing 8 []",
+   "  mapEnd: member steps from the whole twin, cursor kept 25 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 1 []",
+   "  flowEntry: member steps from the whole twin, cursor kept 23 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 8 []",
    "  blockEntry: member steps from the whole twin, cursor kept 19 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 3 []",
    "  key: member steps from the whole twin, cursor kept 39 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 5 []",
    "  value: member steps from the whole twin, cursor kept 69 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 8 []",
-   "  anchor: member steps from the whole twin, cursor kept 13 lost 2; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 3 [\"a\\n...\\n&x |\\n b\", \"a\\n...\\n&x |\\n b\\n...\\n\\\"c\\\"\"]",
+   "  anchor: member steps from the whole twin, cursor kept 15 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 3 []",
    "  alias: member steps from the whole twin, cursor kept 8 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 1 []",
    "  tag: member steps from the whole twin, cursor kept 9 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 1 []",
-   "  blockScalar: member steps from the whole twin, cursor kept 6 lost 0; from the cursor twin only, kept 0 lost 0; from off it 2; in front of a member's `\"` landing 1 []",
+   "  blockScalar: member steps from the whole twin, cursor kept 8 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 1 []",
    "  doubleQuoted: member steps from the whole twin, cursor kept 40 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 5 []",
    "  singleQuoted: member steps from the whole twin, cursor kept 7 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 1 []",
-   "  plain: member steps from the whole twin, cursor kept 138 lost 4; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 10 [\"[a # c\\n]\", \"{a: b # c\\n}\", \"[a # c\\n, \\\"b\\\"]\", \"{a: b # c\\n, \\\"c\\\": d}\"]",
+   "  plain: member steps from the whole twin, cursor kept 142 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 10 []",
    "arms in front of a member's `\"` landing: 18 of 18"]
 #guard perSiteRows perSiteDirected 6 == expectedDirected
 
