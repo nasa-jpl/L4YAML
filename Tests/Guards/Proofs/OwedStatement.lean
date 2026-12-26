@@ -217,7 +217,9 @@ def Node (i : String) (s : ScannerState) : TRel :=
   | .streamStart =>
     if (propsOf s).isEmpty then TSeq (Lift SLDocumentPrefix) (TOpt TLAnyDocument) else TLBareDocument
   | .documentStart => TLExplicitBody
-  | .documentEnd => TSeq (Lift SSLComments) (TSeq (Lift (GStar SLComment)) (TOpt TLAnyDocument))
+  | .documentEnd =>
+    if (propsOf s).isEmpty then TSeq (Lift SSLComments) (TSeq (Lift (GStar SLComment)) (TOpt TLAnyDocument))
+    else TLBareDocument
   | .directive =>
     TSeq (Lift fun a b => GStar SLComment a b ∨ SSLComments a b) (TSeq (TStar TLDirective)
       (TSeq (Lift SCDirectivesEnd) TLExplicitBody))
@@ -326,12 +328,17 @@ def FlowEntry (i : String) (s : ScannerState) (top : Bool) : TRel × TRel :=
   let colonHere : TRel :=
     if top && !flowExplicitOpen i s then Guard (keyOk s = true) (TSeq (Lift (RSeq (GOpt SSeparateInLine) (GLit ':'))) val)
     else TSeq (OSep n c) (TSeq (Lift (GLit ':')) val)
+  -- behind a finished node and a blank, a comment may run to the line's end in front of the tail
+  let lead : TRel :=
+    if (charBefore i s.offset).any fun c => c == ' ' || c == '\t' then
+      OptT (Lift (RSeq SCNbCommentText (RSeq SBComment (GStar SLComment))))
+    else Here
   match (((realToks s).head?.map (·.val)) : Option YamlToken) with
   | some YamlToken.flowSequenceStart | some YamlToken.flowMappingStart | some YamlToken.flowEntry =>
     (whole, TSeq (OSep n c) (Close top))
   | some YamlToken.value => (OptT (TSeq (OSep n c) node), Nope)
   | some v =>
-    if finished v then (OptT colonHere, Nope)
+    if finished v then (TSeq lead (OptT colonHere), Nope)
     else (TAlt Here (TAlt (TSeq (OSep n c) (TSeq node (OptT (FlowColonVal n c)))) (FlowColonVal n c)), Nope)
   | none => (TAlt Here (TAlt (TSeq (OSep n c) (TSeq node (OptT (FlowColonVal n c)))) (FlowColonVal n c)), Nope)
 

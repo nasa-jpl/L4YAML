@@ -189,7 +189,8 @@ lemma park_land {i : String} {s : ScannerState} {a b : SurfPos} {e : List Event}
   · rcases body_cases h with hb | hc
     · exact fromC (bare_land hb hq)
     · exact fromC (.inl hc)
-  · cases h; rename_i a₁ e₁ e₂ hc h
+  · simp only [hp, ↓reduceIte] at h
+    cases h; rename_i a₁ e₁ e₂ hc h
     obtain ⟨hc, rfl⟩ := hc
     cases h; rename_i a₂ e₂ e₃ hc' hdoc
     obtain ⟨hc', rfl⟩ := hc'

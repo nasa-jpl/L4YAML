@@ -425,14 +425,23 @@ lemma not_flowInner_at_colon {n : Nat} {c : YamlContext} {i : String} {s : Scann
     cases h' : (realToks s).head?.map (·.val) with
     | none => simp [h'] at hr
     | some v => exact ⟨v, rfl, by simpa [h'] using hr⟩
-  have hE : (FlowEntry n c i s true).1 = OptT (Guard (keyOk s = true) (TSeq (Lift (RSeq (GOpt SSeparateInLine) (GLit ':')))
-      (OptT (TSeq (if jsonLast i s then OSep n c else Lift (SSeparate n c)) (TFlowNode n c))))) ∧
+  have hE : (FlowEntry n c i s true).1 = TSeq (if (charBefore i s.offset).any fun c => c == ' ' || c == '\t' then
+        OptT (Lift (RSeq SCNbCommentText (RSeq SBComment (GStar SLComment)))) else Here)
+      (OptT (Guard (keyOk s = true) (TSeq (Lift (RSeq (GOpt SSeparateInLine) (GLit ':')))
+      (OptT (TSeq (if jsonLast i s then OSep n c else Lift (SSeparate n c)) (TFlowNode n c)))))) ∧
       (FlowEntry n c i s true).2 = Nope := by
     cases v <;> simp [finished] at hv <;> simp [FlowEntry, hr, finished, hx]
   cases h; rename_i h _
   cases h
   · rename_i h; cases h; rename_i h h'
     rw [hE.1] at h
+    cases h; rename_i hl h
+    obtain rfl : _ = a := by
+      split at hl
+      · cases hl with
+        | left _ _ _ hl => exact hl.1
+        | right _ _ _ hl => obtain ⟨⟨x, hx, -⟩, -⟩ := hl; cases hx; simp at hc
+      · exact hl.1
     cases h
     · rename_i h; cases h.1; exact not_flowTail_at_colon hc h0 h'
     · rename_i h; have := h.1; simp [hk] at this
@@ -486,8 +495,9 @@ directive and `FlowEntry` behind a flow `?` (item 885 held one, item 888 proved 
 def refuted : List (Field × Arm) := []
 
 /-- Cursor leaves a sweep's twin reads false at a member and no lemma refutes.  Hand-written, not computed:
-item 941's wider sweep found three (`P941.lostProp`, `lostTag`, `lostPlain`).  Counted open. -/
-def twinFalse : List (Field × Arm) := [(.here, .anchor), (.here, .tag), (.here, .plain)]
+item 941's wider sweep found three (`P941.lostProp`, `lostTag`, `lostPlain`); item 943 restated `Node` at the
+document's end and `FlowEntry` behind a finished node, and the rows read none.  Counted open. -/
+def twinFalse : List (Field × Arm) := []
 
 def short (f : Std.Format) : String := ((toString f).splitOn ".").getLastD ""
 
@@ -502,10 +512,10 @@ def leafCount : String :=
 
 /-- The count: `leaf_of_paid` proves every leaf `payment` marks paid, and `owedStepFree_of_open` takes
 the rest as hypotheses, so a leaf moves from open to paid here only with its proof.  The premise-free
-step is neither proved nor refuted: no unpaid leaf is refuted by a lemma; three are read false by the twin.
+step is neither proved nor refuted: no unpaid leaf is refuted by a lemma, and the twin reads none false on its rows.
 Item 895 moved `here` 0 → 3: the cursor behind `---` and `...` is `cursor_marker`, behind `,` `cursor_flowEntry`. -/
 def expectedLeaves : String :=
-  "leaves=72 paid=48 refuted=0 open=24 (twin-false=3) | indents=18/18 flow=18/18 here=3/18 start=9/18 | docStart=4/4 docEnd=4/4 " ++
+  "leaves=72 paid=48 refuted=0 open=24 (twin-false=0) | indents=18/18 flow=18/18 here=3/18 start=9/18 | docStart=4/4 docEnd=4/4 " ++
   "directive=3/4 seqStart=3/4 seqEnd=2/4 mapStart=3/4 mapEnd=2/4 flowEntry=4/4 blockEntry=3/4 key=3/4 " ++
   "value=3/4 anchor=2/4 alias=2/4 tag=2/4 blockScalar=2/4 doubleQuoted=2/4 singleQuoted=2/4 plain=2/4"
 

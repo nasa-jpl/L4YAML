@@ -202,7 +202,7 @@ def losesAt (a : Arm) (i : String) : Bool :=
   !(Tests.TraceEnum.traces i).isEmpty && (steps i).1.any fun (s, s') =>
     armOf s == some a && P868B.owedB i s && !P868B.cursorB i s'
 
-/-- **Refuter, by the twin.**  A property behind `...` with a block scalar on its line: the park is the document
+/-- **Refuter by the twin until item 943 restated the document end's park.**  A property behind `...` with a block scalar on its line: the park is the document
 end's, whose production reads comments and then a document, and no alternative of the head behind a property reads
 the scalar's header. -/
 def lostProp : List String :=
@@ -212,7 +212,7 @@ def lostTag : List String := ["a\n...\n!t |\n b\n", "a\n...\n!t |\n", "a\n...\n!
 def keptProp : List String :=
   ["&x |\n b\n", "--- &x |\n b\n", "- &x |\n  b\n", "? &x |\n  b\n", "k: &x |\n  b\n", "a\n...\n&x b\n", "a\n...\n--- &x |\n b\n"]
 
-/-- **Refuter, by the twin.**  Inside flow, a plain scalar, a blank and a comment: the scanner stands behind the
+/-- **Refuter by the twin until item 943 restated the finished node's entry.**  Inside flow, a plain scalar, a blank and a comment: the scanner stands behind the
 blank, where no separation of the entry's tail starts at `#`. -/
 def lostPlain : List String :=
   ["[a # c\n]", "{a: b # c\n}", "[a, b # c\n]", "{a # c\n}", "- [a # c\n  ]", "[[a # c\n]]", "[a #c\n]"]
@@ -221,21 +221,21 @@ def keptPlain : List String := ["[\"q\" # c\n]", "['q' # c\n]", "[a ]", "[a\n]",
 
 def rowSize : Bool := (sweep 2).length == 12719
 def rowHere : Bool := (openAt .here).map (fun a => (armSum (census (sweep 2)) ((Arm.all.idxOf? a).getD 0)).take 2) ==
-  [[304, 0], [1059, 0], [953, 0], [645, 0], [585, 0], [1394, 0], [564, 0], [1753, 0], [1130, 1], [16, 0], [305, 1],
-   [229, 0], [201, 0], [217, 0], [3672, 0]]
+  [[304, 0], [1059, 0], [953, 0], [645, 0], [585, 0], [1394, 0], [564, 0], [1753, 0], [1130, 0], [16, 0], [305, 0],
+   [231, 0], [201, 0], [217, 0], [3672, 0]]
 def rowStart : Bool := (openAt .start).map (fun a =>
     let r := armSum (census (sweep 2)) ((Arm.all.idxOf? a).getD 0); [r.getD 0 0, r.getD 2 0, r.getD 3 0]) ==
-  [[953, 953, 0], [585, 585, 0], [1130, 1130, 0], [16, 16, 0], [305, 305, 0], [229, 229, 0], [201, 201, 0],
+  [[953, 953, 0], [585, 585, 0], [1130, 1130, 0], [16, 16, 0], [305, 305, 0], [231, 231, 0], [201, 201, 0],
    [217, 217, 0], [3672, 3672, 0]]
 def rowStartRest : Bool := startRestRow (sweep 2) == [[664, 664, 0, 0, 0, 664, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0],
   [32, 32, 0, 0, 0, 32, 0, 0, 0], [52, 52, 0, 0, 0, 52, 0, 0, 0], [16, 16, 0, 0, 0, 16, 0, 0, 0],
   [18, 18, 0, 0, 0, 18, 0, 0, 0], [986, 986, 0, 0, 0, 983, 3, 0, 0]]
 def rowNode : Bool := nodeRow (sweep 2) == [[0, 0, 0, 0], [103, 0, 0, 0], [113, 10, 10, 0], [1911, 1200, 896, 0]]
-def rowLostProp : Bool := lostProp.all (losesAt .anchor) && lostTag.all (losesAt .tag) &&
+def rowLostProp : Bool := !lostProp.any (losesAt .anchor) && !lostTag.any (losesAt .tag) &&
   keptProp.all fun i => !losesAt .anchor i && !losesAt .tag i && !(Tests.TraceEnum.traces i).isEmpty
-def rowLostPlain : Bool := lostPlain.all (losesAt .plain) &&
+def rowLostPlain : Bool := !lostPlain.any (losesAt .plain) &&
   keptPlain.all fun i => !Arm.all.any (losesAt · i)
-def rowAlong : Bool := alongRow (sweep 2) == [4432, 18432, 2, 2]
+def rowAlong : Bool := alongRow (sweep 2) == [4432, 18432, 0, 0]
 
 /-- the three-word sweep in eight parts: the census and `alongRow`, summed -/
 def deep : Tab × List Nat :=
@@ -244,17 +244,17 @@ def deep : Tab × List Nat :=
 
 /-- member steps from a state on `Owed`'s twin and the cursor twin false behind, at the three refuted `here` leaves -/
 def rowDeepHere : Bool := ([Arm.anchor, .tag, .plain].map fun a =>
-    (armSum deep.1 ((Arm.all.idxOf? a).getD 0)).take 2) == [[19326, 28], [5023, 28], [72054, 24]]
+    (armSum deep.1 ((Arm.all.idxOf? a).getD 0)).take 2) == [[19327, 0], [5024, 0], [72054, 0]]
 /-- the `start` close arms: member steps and the start twin false behind; non-member steps from a state on `Owed`'s
 twin and `Owed`'s twin false behind -/
 def rowDeepClose : Bool := ([Arm.seqEnd, .mapEnd].map fun a =>
     let r := armSum deep.1 ((Arm.all.idxOf? a).getD 0); [r.getD 0 0, r.getD 3 0, r.getD 6 0, r.getD 7 0]) ==
-  [[13570, 0, 71, 71], [8375, 0, 15, 15]]
-def rowDeepAlong : Bool := deep.2 == [75033, 312448, 82, 80]
+  [[13588, 0, 71, 71], [8381, 0, 15, 15]]
+def rowDeepAlong : Bool := deep.2 == [75033, 312448, 0, 0]
 
-#guard losesAt .anchor "a\n...\n&x |\n b\n" && losesAt .tag "a\n...\n!t |\n b\n"
-#guard losesAt .plain "[a # c\n]" && losesAt .plain "{a: b # c\n}"
-#guard alongRow ["a\n...\n&x |\n b\n", "[a # c\n]", "{a: b # c\n}"] == [3, 15, 3, 3]
+#guard !losesAt .anchor "a\n...\n&x |\n b\n" && !losesAt .tag "a\n...\n!t |\n b\n"
+#guard !losesAt .plain "[a # c\n]" && !losesAt .plain "{a: b # c\n}"
+#guard alongRow ["a\n...\n&x |\n b\n", "[a # c\n]", "{a: b # c\n}"] == [3, 15, 0, 0]
 
 end Tests.AdversarialInstantiation.P941
 
@@ -266,16 +266,16 @@ def collect : IO Tests.VerifiedSuiteResult := do
   let r ← P942.collect
   let state ← IO.mkRef ({ category := "P941" } : Tests.TestCollector)
   check state "P941 S the sweep: 12719 inputs, every concatenation of up to 2 of 23 words behind 17 fronts, the flow fronts also closed" rowSize
-  check state "P941 H the 15 open `here` leaves, member steps from a state on `Owed`'s twin and the cursor twin false behind: directive 304/0, seqStart 1059/0, seqEnd 953/0, mapStart 645/0, mapEnd 585/0, blockEntry 1394/0, key 564/0, value 1753/0, anchor 1130/1, alias 16/0, tag 305/1, blockScalar 229/0, doubleQuoted 201/0, singleQuoted 217/0, plain 3672/0" rowHere
+  check state "P941 H the 15 open `here` leaves, member steps from a state on `Owed`'s twin and the cursor twin false behind: directive 304/0, seqStart 1059/0, seqEnd 953/0, mapStart 645/0, mapEnd 585/0, blockEntry 1394/0, key 564/0, value 1753/0, anchor 1130/0, alias 16/0, tag 305/0, blockScalar 231/0, doubleQuoted 201/0, singleQuoted 217/0, plain 3672/0" rowHere
   check state "P941 T the 9 open `start` leaves: a node pending behind every such step, the start twin false behind none" rowStart
   check state "P941 R `StartRest` by its text, per content arm: its hypotheses hold at 664, 0, 32, 52, 16, 18 and 986 member steps, behind the stream's start, a marker or a directive at all but 3 (a finished node); the start twin false behind none; the alias arm is empty" rowStartRest
   check state "P941 N `cursor_node`'s `hN` and `hY` by the enumerator, outside flow with no property in front: alias no step, doubleQuoted 103 and no failure, singleQuoted 113 with 10 and 10 failures, plain 1911 with 1200 and 896: the premises are false at a plain scalar" rowNode
-  check state "P941 P refuter by the twin, `here` at `anchor` and `tag`: a property behind `...` with a block scalar on its line (`a⏎...⏎&x |⏎ b`), a member, on `Owed`'s twin in front and off the cursor twin behind; kept behind the stream's start, `---`, `-`, `?`, `:` and with a flow node" rowLostProp
-  check state "P941 C refuter by the twin, `here` at `plain`: inside flow a plain scalar, a blank and a comment (`[a # c⏎]`), a member, on `Owed`'s twin in front and off the cursor twin behind; kept at a quoted scalar, with no comment, and behind a `,`" rowLostPlain
-  check state "P941 A `OwedAlong` by the twin: 4432 members, 18432 scan states, 2 off `Owed`'s twin, in 2 members (row P)" rowAlong
-  check state "P941 D the three-word sweep, 292560 inputs: member steps from a state on `Owed`'s twin and the cursor twin false behind, anchor 19326/28, tag 5023/28, plain 72054/24" rowDeepHere
-  check state "P941 E the `start` close arms on the three-word sweep: the start twin false behind no member step of 13570 and 8375; `Owed`'s twin false behind all 71 and all 15 non-member steps from a state on it" rowDeepClose
-  check state "P941 F `OwedAlong` on the three-word sweep: 75033 members, 312448 scan states, 82 off `Owed`'s twin, in 80 members" rowDeepAlong
+  check state "P941 P item 941's refuter of `here` at `anchor` and `tag`, a property behind `...` with a block scalar on its line (`a⏎...⏎&x |⏎ b`), a member: on the cursor twin behind since item 943; kept behind the stream's start, `---`, `-`, `?`, `:` and with a flow node" rowLostProp
+  check state "P941 C item 941's refuter of `here` at `plain`, inside flow a plain scalar, a blank and a comment (`[a # c⏎]`), a member: on the cursor twin behind since item 943; kept at a quoted scalar, with no comment, and behind a `,`" rowLostPlain
+  check state "P941 A `OwedAlong` by the twin: 4432 members, 18432 scan states, none off `Owed`'s twin" rowAlong
+  check state "P941 D the three-word sweep, 292560 inputs: member steps from a state on `Owed`'s twin and the cursor twin false behind, anchor 19327/0, tag 5024/0, plain 72054/0" rowDeepHere
+  check state "P941 E the `start` close arms on the three-word sweep: the start twin false behind no member step of 13588 and 8381; `Owed`'s twin false behind all 71 and all 15 non-member steps from a state on it" rowDeepClose
+  check state "P941 F `OwedAlong` on the three-word sweep: 75033 members, 312448 scan states, none off `Owed`'s twin" rowDeepAlong
   return { r with tests := r.tests ++ (← Tests.finish state) }
 
 end Tests.AdversarialInstantiation.P941
