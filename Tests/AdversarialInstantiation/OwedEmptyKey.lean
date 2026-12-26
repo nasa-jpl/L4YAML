@@ -1,7 +1,7 @@
 module
 
-public import Tests.AdversarialInstantiation.OwedRestatement
-public meta import Tests.AdversarialInstantiation.OwedRestatement
+public import Tests.AdversarialInstantiation.NodeWalkRows
+public meta import Tests.AdversarialInstantiation.NodeWalkRows
 public import L4YAML.Parser.Composition
 public meta import L4YAML.Parser.Composition
 
@@ -159,9 +159,9 @@ def rowTabs : Bool := tablePar saved (popTabs ()) ==
 def rowNewly : Bool :=
   (pops.map fun (_, p) => newlyRow saved (p ())).foldl addL [0, 0, 0, 0] == [888, 413, 475, 0]
 
-/-- item 943's rows, then this item's -/
+/-- item 953's rows and those before, then this item's -/
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P943.collect
+  let r ← P953.collect
   let state ← IO.mkRef ({ category := "P955" } : Tests.TestCollector)
   check state "P955 M the empty key at the saved key's column, 25500 directed inputs: 43268 member states, 350 off the cursor twin and off `Owed`'s as the text stood, none restated, none kept and lost; 80 of 70643 non-member states newly on the cursor twin, 16 newly off, none moved on `Owed`'s" rowTabs
   check state "P955 A the non-member states newly on the cursor twin over the five directed populations, 632188 inputs: 888, behind `anchor` 413, behind `tag` 475, none on `Owed`'s" rowNewly
