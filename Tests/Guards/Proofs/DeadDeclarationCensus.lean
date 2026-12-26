@@ -592,8 +592,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `not_underRun_of_right`, `right_of_directives`, `level_of_left` have no caller until item 949 proves `SideContentRest`.
 -- Item 950: the strict-right twins `scanAnchorOrAlias_col_lt`, `scanTag_col_lt`, `dispatchContent_props_col_lt` in
 -- `Proofs/Scanner/LineOpenGuard.lean`, `scanTag_col_pos` deleted: population +2 (thm +2); all reached, no directed count moves.
+-- Item 951: `propPark_of_prefix`, `preprocess_col_ge_of_line_eq`, `prevLast_of_preprocess`, `propAbove_of_left` and
+-- `sideContentRest` (ContentTransports), the last called by `TraceSidesCensus.contentRest_all`: population +5 (thm +5),
+-- unreached +5, A-campaign +5, A-orphan 144 → 137: items 937's two and 947's five lemmas have their caller.
 def expectedDeadCensus : String :=
-  "population=16925 thm=12480 def=2993 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8515 thm=6316 A-campaign=2738 A-orphan=144 C-api=1244 D-test-only=1488 B-roster=3045 thm=2779 cluster-roots=1448"
+  "population=16930 thm=12485 def=2993 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8520 thm=6321 A-campaign=2743 A-orphan=137 C-api=1244 D-test-only=1488 B-roster=3045 thm=2779 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
