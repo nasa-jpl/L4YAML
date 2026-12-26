@@ -101,3 +101,86 @@ lemma optAny_pct {a b : SurfPos} {e : List Event} (h : TOpt TLAnyDocument a b e)
     | bare _ _ _ h =>
       cases h with
       | mk _ _ _ hn _ => exact .inl (sslComments_skip (node_pct (Nat.zero_le _) hn hq).1).symm
+
+/-- **The rest of the stream does not read a `%`.** -/
+lemma rest_pct {a b : SurfPos} {e : List Event} (h : Rest a b e) (hq : Hd Pct (skipSep a)) : skipSep b = skipSep a := by
+  have suf : ∀ {a b : SurfPos} {e : List Event}, TStar TLDocumentSuffix a b e → Hd Pct (skipSep a) → b = a := by
+    intro a b e h hq
+    cases h with
+    | nil => rfl
+    | cons _ _ _ _ _ hs =>
+      have hd := (suffix_hd hs).2
+      have hst : skipSep a = a := by
+        obtain ⟨ch, r, col, rfl, rfl⟩ := hd
+        exact skipSep_stop (by simp [SepStop])
+      rw [hst] at hq
+      exact (hq.clash hd fun _ _ p q => by subst p; cases q).elim
+  cases h; rename_i a₁ e₁ e₂ hs ht
+  obtain rfl := suf hs hq
+  clear hs
+  induction ht with
+  | nil => rfl
+  | cons s₁ s₂ s₃ _ _ hstep _ ih =>
+    have h12 : skipSep s₂ = skipSep s₁ := by
+      cases hstep with
+      | left _ _ _ h =>
+        cases h; rename_i hp _
+        cases hp; rename_i hs _
+        have hd := (suffix_hd hs).2
+        have hst : skipSep s₁ = s₁ := by
+          obtain ⟨ch, r, col, rfl, rfl⟩ := hd
+          exact skipSep_stop (by simp [SepStop])
+        rw [hst] at hq
+        exact (hq.clash hd fun _ _ p q => by subst p; cases q).elim
+      | right _ _ _ h =>
+        cases h; rename_i x _ _ hc h
+        cases h; rename_i y _ _ ho hs
+        have hx : skipSep x = skipSep s₁ := (gstar_slComment_skip hc.1).symm
+        have hy : y = x := by
+          cases ho with
+          | none => rfl
+          | some _ _ _ he =>
+            have hd := (explicit_hd he).2
+            rw [← pct_dash_stop (hd.mono fun _ _ => Or.inr), hx] at hd
+            exact (hq.clash hd fun _ _ p q => by subst p; cases q).elim
+        subst hy
+        rw [suf hs (hx ▸ hq), hx]
+    rw [ih (h12 ▸ hq), h12]
+
+/-- **The park's production where the separations end at a `%`**, directives allowed and no property in front:
+nothing read, or a directive document. -/
+lemma park_pct {i : String} {s : ScannerState} {a b : SurfPos} {e : List Event} (hp : (propsOf s).isEmpty = true)
+    (hk : parkOf s = .streamStart ∨ parkOf s = .documentEnd ∨ parkOf s = .directive) (h : Node i s a b e)
+    (hq : Hd Pct (skipSep a)) : skipSep b = skipSep a ∨ Dir (skipSep a) b := by
+  have opt : ∀ {a₁ : SurfPos} {e : List Event}, skipSep a₁ = skipSep a → TOpt TLAnyDocument a₁ b e →
+      skipSep b = skipSep a ∨ Dir (skipSep a) b := fun hs hdoc => by
+    rcases optAny_pct hdoc (hs ▸ hq) with h1 | hl
+    · exact .inl (h1.trans hs)
+    · exact .inr (hs ▸ hl)
+  rcases hk with hk | hk | hk <;> simp only [Node, hk, hp, ↓reduceIte] at h
+  · cases h; rename_i a₁ e₁ e₂ hpre hdoc
+    refine opt ?_ hdoc
+    cases hpre.1 with
+    | comments _ _ hc => exact (gstar_slComment_skip hc).symm
+    | bom rest col _ hc =>
+      rw [skipSep_stop (by simp [SepStop])] at hq
+      obtain ⟨_, _, _, heq, hcp⟩ := hq
+      cases heq; cases hcp
+  · cases h; rename_i a₁ e₁ e₂ hc h
+    cases h; rename_i a₂ e₂ e₃ hc' hdoc
+    exact opt ((sslComments_skip hc.1).trans (gstar_slComment_skip hc'.1)).symm hdoc
+  · cases h; rename_i a₁ e₁ e₂ hc h
+    cases h; rename_i a₂ e₂ e₃ hd h
+    cases h; rename_i a₃ e₃ e₄ he hb
+    have hs : skipSep a₁ = skipSep a := by
+      rcases hc.1 with hc | hc
+      · exact (gstar_slComment_skip hc).symm
+      · exact (sslComments_skip hc).symm
+    have hd' := dirs_head hd (by cases he.1; exact ⟨_, _, _, rfl, rfl⟩)
+    have h1 := pct_dash_stop hd'
+    cases hd with
+    | nil =>
+      rw [← hs, h1] at hq
+      exact (hq.clash (by cases he.1; exact ⟨_, _, _, rfl, rfl⟩ : Hd (fun ch _ => ch = '-') a₁) fun _ _ p q => by
+        subst p; cases q).elim
+    | cons _ _ _ _ _ h₁ h₂ => exact .inr (hs ▸ h1.symm ▸ ⟨_, _, _, _, _, _, h₁, h₂, he.1, hb⟩)
