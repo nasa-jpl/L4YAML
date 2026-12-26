@@ -71357,3 +71357,68 @@ Item 945's 87 counted neither the twins nor `PrevLast`.  The total is on item 94
 
 
 **NEXT — item 950 (949 is not used): the strict-right twins and fact B as library lemmas** (anchor, tag and dispatch in `LineOpenGuard.lean`; `preprocess_col_ge_of_line_eq`), stop at 80 net library lines, 0 restatements, no scanner edit; it settles the tag's half by build and reads off the dead census whether the twins enter the roster or stay orphans until item 951.  Then item 951, `PropPark` along a prefix, `PrevLast` and `AboveLeft` (stop 120), rows first at states whose preprocess reads no character; then item 952, `sideContentRest` and its payer row in one PR (stop 60), the only item that claims the side.
+
+### Item 950 (2026-12-26)
+
+**The strict-right twins, BUILT: `scanAnchorOrAlias_col_lt`, `scanTag_col_lt` and `dispatchContent_props_col_lt` in `LineOpenGuard.lean`: an anchor, an alias, a tag and the content dispatch at `&` or `!` end strictly right of the cursor they started at.  The tag's half is settled by build, with no scanner edit.  `scanTag_col_pos` is DELETED (no caller left; the twin is strictly stronger).  12 net library lines (stop 80), 0 restated, 0 directed pins moved: `A-orphan` 144, roster 3045.  Fact B (`preprocess_col_ge_of_line_eq`) is NOT in this item: it lands in item 951 with its caller.  Nothing paid: `TraceSidesCensus` 25 / 19 / 6.**
+
+**The mandate.**  Item 948 ends: "NEXT — item 950 (949 is not used): the strict-right twins and fact B as library lemmas (anchor, tag and dispatch in `LineOpenGuard.lean`; `preprocess_col_ge_of_line_eq`), stop at 80 net library lines, 0 restatements, no scanner edit; it settles the tag's half by build and reads off the dead census whether the twins enter the roster or stay orphans until item 951."  Followed for the twins; departed from for fact B.  The first build with fact B in the library read `A-orphan` 144 → 145 (the lemma has no caller until item 951) and the shrink-only roster 3045 → 3046 (`scanTag_col_pos`, whose only caller, the private `dispatchContent_props_col_pos`, now goes through the twins).  Both are directed counts moving away from their goal, so the item stopped there; the two were then removed at the cause: `scanTag_col_pos` is deleted, and fact B moves to item 951, whose stop of 120 includes its 19 measured lines.  Item 949 is not used; this item declares the gap.  Capstone: 7.7 (the `parse_iff_grammar` converse), leg `scans`, through `SideContentRest`; the chain is twin → `PropPark` (item 951) → `AboveLeft` → `SideContentRest` (item 952).
+
+**Predictions** (written before any row, lemma or build of this item).
+
+| | said |
+|---|---|
+| S1 | rows by exact text: wherever the preprocess reads `&`, `!` or `*` and the content dispatch succeeds, the cursor ends strictly right and on its line; 0 refuters on eight populations; accepted reach on `pop2`, `P926.pop`, `pop 3`, `deep`; refused-only in flow |
+| S2 | fact B's text is already rowed by item 948; nothing new to row |
+| S3 | the tag's half settles by build with no scanner edit |
+| S4 | three public twins; the three `*_col_pos` lemmas keep their statements and take a two-line proof off their twin; 0 restated, 0 broke |
+| S5 | `preprocess_col_ge_of_line_eq` in `ContentTransports.lean`, 19 lines and a docstring |
+| S6 | 45 net library lines (30–65) |
+| S7 | the twins are reached through the `*_col_pos` lemmas: roster unmoved; population +4; fact B an orphan until item 951, `A-orphan` 144 → 145 |
+| S8 | `DispatchPrice` and `ParkGapWidth` holders of the preprocess +1; a holder of the content dispatch possibly +1; closure pins unmoved |
+| S9 | axioms: the standard three for all; no `native_decide` |
+| S10 | one test module more; 118 warnings |
+
+**The rows** (`Tests/AdversarialInstantiation/StrictRightRows.lean`, namespace `P950`, a tracked `#guard`; a search, not a proof).  One row per state whose preprocess reads `&`, `!` or `*` and whose content dispatch succeeds; cells are (accepted, refused) inputs' rows.
+
+| population | `&` | `!` | `*` | left its line | not strictly right |
+|---|---|---|---|---|---|
+| `P918.pop2` | (3532, 10868) | (2942, 8226) | (225, 321) | (0, 0) | (0, 0) |
+| `P926.pop` | (17000, 40810) | (15480, 29875) | (1620, 2475) | (0, 0) | (0, 0) |
+| `P918.pop 3` | (8056, 12504) | (7012, 10095) | vacuous | (0, 0) | (0, 0) |
+| `P931.extra` | (36, 27) | (10, 3) | (21, 4) | (0, 0) | (0, 0) |
+| `P929.dedent` | (6, 5) | (4, 5) | vacuous | (0, 0) | (0, 0) |
+| `P928.flowPop` | (1725, 14655) | (1545, 13785) | vacuous | (0, 0) | (0, 0) |
+| `P945.extra` | (31, 42) | (12, 13) | vacuous | (0, 0) | (0, 0) |
+| `P948.deep` | (567, 2331) | (468, 1842) | (0, 144) | (0, 0) | (0, 0) |
+
+The alias `*` is vacuous on four populations and refused-only on `P948.deep`; it shares `scanAnchorOrAlias_col_lt` with the anchor, which is reached everywhere.
+
+**The lemmas** (`L4YAML/Proofs/Scanner/LineOpenGuard.lean`).
+
+| lemma | statement | proof |
+|---|---|---|
+| `scanAnchorOrAlias_col_lt` | cursor at a non-break character, the scan succeeds: `s.col < s'.col` | the old proof of `scanAnchorOrAlias_col_pos`, concluding the strict bound it already had in hand |
+| `scanTag_col_lt` | the same for `scanTag` | the same, off the three private walks (`scanVerbatimTag_col_ge`, `scanSecondaryTag_col_ge`, `scanNamedTag_col_ge`) behind the `!` step |
+| `dispatchContent_props_col_lt` | the content dispatch at `&` or `!` succeeds: `s.col < s'.col` | the two above |
+
+`scanAnchorOrAlias_col_pos` (called by `StreamBridge.lean`) and the private `dispatchContent_props_col_pos` keep their statements and are now one line off their twin.  `scanTag_col_pos` is deleted: the build confirms nothing in the library, the tests or the scripts names it (the full build is green without it; its one mention is the prose of item 948's entry).  0 restated, 0 broke; 34 lines in, 22 out.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| S1 | HELD | 0 refuters; the alias is refused-only on `deep`, which the prediction did not say |
+| S2 | HELD | |
+| S3 | HELD | `scanTag_col_lt` compiles off the private walks, unchanged |
+| S4 | REFUTED in part | two of the three keep their statement; `scanTag_col_pos` lost its only caller and is deleted |
+| S5 | not in this item | the lemma compiled in the library as predicted (22 lines with its docstring) and moves to item 951 |
+| S6 | REFUTED | 12, not 45: fact B is out and a lemma is deleted |
+| S7 | REFUTED, and it taught the split | the twins are reached, but `scanTag_col_pos` entered the roster, which the prediction missed; `A-orphan` 145 held with fact B in.  As landed: population +2, no directed count moved |
+| S8 | HELD on the content dispatch, void on the preprocess | `dispatchContent` holders +1; the preprocess holders are unmoved without fact B.  `NarrowingWorthCensus` was not predicted |
+| S9 | HELD | |
+| S10 | HELD | 3071 jobs on the base at item 948 (3068), 118 warnings |
+
+**Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory (`lake clean` first), on the base at item 948 (`1887baf2`): exit 0, 3071 jobs, 118 lines beginning `warning`, none in the new module.  `census-dashboard -- --diff`: 0 directed, 5 population.  Pins moved, all population: `DeadDeclarationCensus` population 16923 → 16925 and thm 12478 → 12480 (three twins in, `scanTag_col_pos` out), `A-orphan` 144 and roster 3045 unmoved; `DispatchPrice` stepHolders 2731 → 2733, dispHolders 571 → 572, `scanNextToken_dispatchContent` decls 251 → 252 (`dispatchContent_props_col_lt` holds the content dispatch); `ParkGapWidth` `scanNextToken_dispatchContent` holders 251 → 252 (the same lemma); `NarrowingWorthCensus` theorems 7653 → 7655 (the net of the declarations).  `TraceSidesCensus` 25 / 19 / 6.  No new library module; the closure pins are unmoved.  Axioms (`#print axioms`, scratch file) of the three twins and of `scanAnchorOrAlias_col_pos`: `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`, no `sorryAx`.  GATES_PARA
+
+**NEXT — item 951: `PropPark` along a prefix, `PrevLast`, `AboveLeft`, and `preprocess_col_ge_of_line_eq` with them** (stop at 120 net library lines, the moved lemma's 19 included): rows first at states whose preprocess reads no character; stop and report if `PropPark` needs a new carrier.  Then item 952, `sideContentRest` and its payer row in one PR (stop 60), the only item that claims the side: `TraceSidesCensus` open 6 → 5 and `A-orphan` back to 139 or under, both read off the build.
