@@ -70733,6 +70733,30 @@ Calibration: cost over price was 0.56 (`FlowWalk`, 140 / 250), 0.89 (item 936, 1
 
 **NEXT — item 939, the premise drop, and then the lane turns to `Owed`.**  Item 939: the six proved sites (`site_2`, `site_3`, `site_4`, `site_5`, `site_6`, `site_23`) restated with no reading premise, discharged by `quoteReadingAt`; a stop at 30 net lines; test tree only; no leaf, payer or pin claimed.  Then `Owed`, which is what every site waits on: item 940, `OwedSeed` PRICED; item 941, a census of the 24 open leaves of `OwedStepFree`.  `QuoteSiteOf [3, 4, 5, 6]`, `Site20`, `NoMarkerInQuote` with `Site14`, and the single-quoted and plain sites are NOT being spent: nothing they buy can be read by a payer before `Owed` is.
 
+### Item 939 (2026-12-25)
+
+**The six proved quoted sites, with no reading premise: PROVED in 14 net lines, by `quoteReadingAt`; no leaf, no payer, no pin.**  `unraised_2`, `unraised_3`, `unraised_4`, `unraised_5`, `unraised_6` and `unraised_23`, each `SiteUnraised k`, each one application of the existing `site_k` to `quoteReadingAt.reading` (`Tests/Guards/Proofs/FlowWalkProof.lean`).  `Owed i s` is still a hypothesis of every one, no scan has it, and nothing says a refused scan stopped at a `"` (`QuoteSiteOf`, OPEN), so nothing is paid.  Test tree only; library 0; no statement changed; no new open `Prop`.
+
+**The mandate.**  Item 938's NEXT, quoted: "Item 939: the six proved sites (`site_2`, `site_3`, `site_4`, `site_5`, `site_6`, `site_23`) restated with no reading premise, discharged by `quoteReadingAt`; a stop at 30 net lines; test tree only; no leaf, payer or pin claimed."  Item 940 was taken beside this one and is on the base; this entry stands before it by number.
+
+**Predictions.**  Item 938's price table is the prediction, written before this item: P1 15 net lines (10 to 30), one application each; P2 no site needs more than the premise drop.  No prediction was written of what else would move, and something did (P3 below, scored as unpredicted).
+
+**The reading.**  The text is not new: each lemma's type is the existing `SiteUnraised k` (`DoubleQuotedWalk.lean`), which is the text of `site_k` with `QuoteReading` removed, at k = 2, 3, 4, 5, 6, 23.  So no row was added.  The rows that read it are item 923's and item 913's, which count the raises at members' states with no reading premise: `P923 F`, `P923 A` and `P923 S` for the sites of 2, 3, 5, 6 and 23 ("none at a member's state"), and item 913's rows for `site_4`.  They rest on the Bool twin of `Owed` and the grammar's mirror, neither proved equal to the formal relations.  The six `site_k` are untouched and still take the premise; they stand upstream of `quoteReadingAt` in the import order, which is why the premise-free form is six new names beside it and not a change of theirs.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | 15 net lines (10 to 30) | 14: six lemmas, two `open`s, a four-line comment, two blank lines | HELD |
+| P2 | the premise drop and nothing else | each proof is `site_k quoteReadingAt.reading` | HELD |
+| P3 | not predicted | item 938's `expectedQuoteSites` moved in two rows | unpredicted: an instrument that pins "nothing reads `quoteReadingAt`" moves when something does |
+
+**Gates.**  Base `74c99b08` merged (items 937, 938 and 940 are on it).  Pins moved: one, in two rows, both this item's own effect: `expectedQuoteSites` (`Tests/Guards/Proofs/QuoteSitesPrice.lean`, item 938's) — `quoteReadingAt` goes from 0 readers to 6 (the six lemmas' proofs), and `SiteUnraised` from 0 types naming it to 6 (their statements); its row `payers … reaching a target` stays 0 of 57.  `expectedLeaves`, `OwedStepSplit` and `leafPayers` are unmoved; `scans` stays 13/47.  The 939 row of `declaredGaps` is dropped (14 declared); nothing is declared or dropped for 942.  From-scratch `lake build` (after `lake clean`): exit 0, 3040 jobs, 118 warning lines.  `check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check`, `check-hygiene` and `run-all-tests` exit 0; `census-dashboard -- --diff` against the base: 0 directed, 0 population.  `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `adversarialinstantiation` 66006 / 66006.  Axioms (`#print axioms`, the six identical): the standard three and 20 `native_decide` sites, all inherited from `quoteReadingAt`; the six `site_k` behind the premise have the standard three only.  No `sorryAx`, no custom axiom.
+
+**What is not shown.**  Any leaf.  `Owed` at any state of any scan.  `QuoteSiteOf [3, 4, 5, 6]`.  `Site20`, `Site14`, `NoMarkerInQuote`, and any single-quoted or plain site: as they were.
+
+**NEXT — the lane is `Owed`'s.**  Item 941, the census of the 24 open leaves of `OwedStepFree`, and item 942, `OwedSeed` proved (item 940's NEXT), are other branches'.  Nothing further is spent on the quoted sites until a scan has `Owed`: `QuoteSiteOf [3, 4, 5, 6]`, `Site20`, `NoMarkerInQuote` with `Site14`, and the single-quoted and plain sites stay priced by item 938 and unstarted.
+
 ### Item 940 (2026-12-25)
 
 **`OwedSeed` PRICED at 40 net lines (26 to 62) behind three named OPEN `Prop`s, `SeedSurf`, `SeedMark` and `SeedHead`; 0 declarations read `OwedSeed`, `scans` moves by 0, nothing paid.**  `owedSeed_of : SeedSurf → SeedMark → SeedHead → OwedSeed` (`Tests/Guards/Proofs/OwedSeedPrice.lean`) is glue, 20 net lines; none of the three is proved and `OwedSeed` stays an open `Prop`, its text as item 868 left it.  No row refutes it, and three of the four fields of `Owed` have an EMPTY informative side at the seed.  No library edit, no statement changed, no `expectedLeaves`, `OwedStepSplit` or `leafPayers` pin moved: one new test module (73 lines), one new row module (`Tests/AdversarialInstantiation/OwedSeedPrice.lean`, 170 lines), one import line in `Tests/Guards.lean`, one root in `lakefile.lean`, and the two callers of the adversarial rows now call `P940.collect`.  Capstone 7.7 (`parse_iff_grammar`), the `scans` leaves.
@@ -70825,6 +70849,52 @@ The lane's past ratios of cost to price, 0.56, 0.89, 1.49 and 1.69, put 40 at 22
 **Gates.**  No pin moved: `census-dashboard -- --diff` reads 0 directed, 0 population against the base, item 937 included.  `lake build` from scratch (`lake clean` first) exit 0, 3038 jobs.  Warnings: 118, counted as the log's lines that begin with `warning`, in 15 modules, counted as its `⚠` lines; none in a file of this item.  A first report of this item gave the 15 as the warning count; it is the count of modules.  Axioms (`#print axioms`, scratch file): `seed_not_pending`, `seed_cursor` and `owedSeed_of` each on `propext`, `Classical.choice`, `Quot.sound`.  Rows executable: 66006 of 66006.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules), `check-build-closure` (1189 tracked files, every root reached), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (914 entries, 16 gaps: 938 and 939 declared here), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (22226 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests` exit 0, `suiterunner` 869 passed / 0 failed / 151 skipped, `eventscore` 347/358.
 
 **NEXT — item 942: `OwedSeed` proved.**  `SeedSurf`, `SeedHead`, then `SeedMark`, each by the text above, rows by exact text first, then `owedSeed : OwedSeed` with no premise; a stop at 62 net lines; library 0, no change to `OwedSeed` or `Owed`, no new open `Prop`, no scanner edit; a stop if a goal needs membership beyond `OwedSeed`'s own premise.  No leaf, payer or pin moves with it.
+
+### Item 942 (2026-12-25)
+
+**`owedSeed : OwedSeed` PROVED with no premise, in 46 net lines against a price of 40 (26 to 62) and a stop at 62; 0 declarations read it, `scans` moves by 0, no leaf, payer or pin moved.**  `seedSurf : SeedSurf` 23, `seedHead : SeedHead` 11, `seedMark : SeedMark` 11, `owedSeed` 1 (`Tests/Guards/Proofs/OwedSeedProof.lean`), over the 20 lines of glue item 940 wrote, which are not in the 46.  Cost over price 1.15; `seedSurf` is one line over its range (10 to 22).  No library edit, `OwedSeed` and `Owed` as item 868 left them, no new open `Prop`: one proof module (79 lines), one row module (`Tests/AdversarialInstantiation/OwedSeedProof.lean`, 62 lines), one import line in `Tests/Guards.lean`, one root in `lakefile.lean`, the two callers of the adversarial rows on `P942.collect`, and the docstrings of `OwedSeedPrice.lean` that called the three goals open.  Capstone 7.7 (`parse_iff_grammar`), the `scans` leaves.
+
+**The mandate**, item 940's NEXT: "`OwedSeed` proved.  `SeedSurf`, `SeedHead`, then `SeedMark`, each by the text above, rows by exact text first, then `owedSeed : OwedSeed` with no premise; a stop at 62 net lines; library 0, no change to `OwedSeed` or `Owed`, no new open `Prop`, no scanner edit; a stop if a goal needs membership beyond `OwedSeed`'s own premise."  One stop more than that text: if the proof rests on `BlockHead` at `.documentEnd` with properties or on the text of the flow tail, which item 943, on another branch, may restate.
+
+**Predictions**, written before any row or proof text.  P1 no refuter of `SeedSurf` or `SeedHead` by their own bodies, nor of `SeedMark`, on item 940's inputs and 30 or more new ones.  P2 `SeedSurf` 14 net lines (10 to 22), `SeedHead` 14 (8 to 22), `SeedMark` 12 (8 to 18), together 40.  P3 library 0, statement changes 0, new open `Prop`s 0.  P4 `SeedSurf` and `SeedHead` for every input; `SeedMark` spends its own premise alone.  P5 nothing rests on `BlockHead` at `.documentEnd` or on the flow tail.  P6 the standard three axioms.  P7 no pin moves.
+
+**The rows**, run before the proof was written.  `P942 H`: `SeedSurf` and `SeedHead` read by the bodies of the imported `Prop`s, decided (`surfAt_iff`, `headAt_iff` say the instrument reads those bodies), at 350 listed inputs and item 940's ten sweeps, 26509 inputs: no refuter.  `P942 M`: `SeedMark` by the grammar mirror on 36 inputs item 940 lacks (characters of two to four bytes and at the ends of the ranges, controls, the other breaks, long runs, two and three marks), each also behind a mark: 44 prefixes with a stream behind them behind a mark, 44 without one, 60 with none, no refuter.  `P942 W`: `OwedSeed` on the same 72: 52 members, no refuter; `here` holds at two non-members, each behind two marks, as in item 940.  In `M` and `W` membership is the mirror's and `here` the Bool twin's: NEITHER IS PROVED EQUAL TO ITS `Prop`.  The proof does not rest on them.
+
+**The proof.**
+
+| lemma | net lines | priced | how |
+|---|---|---|---|
+| `seedSurf` | 23 | 14 (10 to 22) | the seed corresponds to a surface position (`initial_corr`, `consumeBOM_corr`), and that position is `surf` (`OwedHere.surf_of_corr`); the case with no mark at the head is `peek_of_corr`'s |
+| `seedHead` | 11 | 14 (8 to 22) | the seed holds one token, the stream's start (`seed_tokens`); the depth is `scanSeed_depth0`'s, the levels unfold |
+| `seedMark` | 11 | 12 (8 to 18) | a prefix of comments alone that leaves a mark in front of the stream is refused by `chain_noBom` |
+| `owedSeed` | 1 | none | `owedSeed_of seedSurf seedMark seedHead` |
+| **together** | **46** | **40 (26 to 62)** | |
+
+`seedSurf` costs what `PrologReading.seed_fresh` costs for the same correspondence, which that lemma builds inside its proof and does not export; the price took it for shorter.
+
+**What item 943 can move.**  `SeedSurf`, `SeedHead` and `SeedMark` do not mention `Owed`.  Item 940's `seed_cursor` does: it unfolds `Head` and `BlockHead` at `.streamStart` with no property and no flow open.  By its text it uses neither `BlockHead` at `.documentEnd` nor the flow tail.  If `Owed` is restated, `seed_cursor` and `owedSeed_of` have to be built again before `owedSeed` is quoted.
+
+**Predictions, scored.**
+
+| | said | result |
+|---|---|---|
+| P1 | no refuter; 30 new inputs or more | HELD: 36, and 36 behind a mark |
+| P2 | 14, 14, 12; 40 | REFUTED at `SeedSurf`: 23, one over its range.  `SeedHead` and `SeedMark` HELD at 11 and 11; the sum, 46, is in its range |
+| P3 | library 0, statements 0, `Prop`s 0 | HELD |
+| P4 | no membership beyond the text | HELD |
+| P5 | not `.documentEnd`, not the flow tail | HELD, read off the proof's text |
+| P6 | the standard three | HELD |
+| P7 | no pin | HELD |
+
+Item 940's P6, the proof at 45 (30 to 70), left open there: HELD at 46.
+
+**Who reads it.**  No declaration uses `owedSeed`, and 0 of the 57 entries of `leafPayers` reach `Owed`, `Cursor` or `OwedSeed`.  Item 938's `Connect` has `OwedSeed` as its first premise; it is stated, not proved, and still waits on `OwedStepFree`, `QuoteSiteOf` and `SiteUnraised`.
+
+**What is not shown.**  That `Owed` survives a step: `OwedStepFree` keeps its 24 open leaves.  That `Owed` holds along a member's scan, so no `scans` site is readable yet.  That `here` at the seed implies membership: by the twin it does not.  Three of the four fields still have an EMPTY informative side at the seed (item 940), so `owedSeed` says no more than `here`.
+
+**Gates.**  `lake build` from scratch (`lake clean` first) on the base at item 938 (`74c99b08`), merged: exit 0, 3046 jobs, 118 log lines that begin with `warning`, in 15 modules, none in a file of this item.  While the proof was written the build was INCREMENTAL, on item 940's tree: exit 0, 3044 jobs, the same 118.  Pins: none moved, in any guard file; `census-dashboard -- --diff` against the base reads 0 directed and 0 population.  `suiterunner` 869 / 0 / 151, `eventscore` 347 / 358, `run-all-tests` exit 0, `check-hygiene` 22226 theorems, 0 sorries, 0 unvalidated axioms; the rows executable 66009 of 66009; every other gate of §3, `dead-census -- --check` and `census-dashboard -- --check` green.  Axioms (`#print axioms`, scratch file): `seedSurf`, `seedHead`, `seedMark` and `owedSeed` each on `propext`, `Classical.choice`, `Quot.sound`.  `declaredGaps`: 941 added; 939 stands.
+
+**NEXT — `Owed` along a member's scan, PRICED once `Owed`'s text is settled**: item 943, on another branch, takes up that text.  Then a price, rows first and no proof, of the lemma that carries `Owed` along `ScanPrefix` at a member from `owedSeed` and `OwedStepFree`; no declaration states it.  Nothing in `scans` is claimed before it.
 
 ### Item 945 (2026-12-25)
 

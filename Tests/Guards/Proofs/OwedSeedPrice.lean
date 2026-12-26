@@ -6,10 +6,10 @@ module
 public import Tests.Guards.Proofs.OwedStepSplit
 
 /-!
-# Item 940 — `OwedSeed` from three open goals
+# Item 940 — `OwedSeed` from three goals
 
-`SeedSurf`, `SeedMark` and `SeedHead` are STATED, not proved, and `owedSeed_of` derives `OwedSeed` from them; nothing here
-proves `OwedSeed`.  The rows on each text are in `Tests/AdversarialInstantiation/OwedSeedPrice.lean`.
+`SeedSurf`, `SeedMark` and `SeedHead` are stated here and `owedSeed_of` derives `OwedSeed` from them; item 942 proves the
+three in `Tests/Guards/Proofs/OwedSeedProof.lean`.  The rows on each text are in `Tests/AdversarialInstantiation/OwedSeedPrice.lean`.
 
 **Rule 8.**  `cs`, `s₀`, `f` are surface positions; `surf`, `parkOf`, `propsOf`, `levelsOf` and `flowLevel` project the
 scanner state.  No goal ranges over the scan's history.
@@ -30,15 +30,15 @@ def behindMark : List Char → SurfPos
   | '\uFEFF' :: r => ⟨r, 0⟩
   | cs => ⟨cs, 0⟩
 
-/-- OPEN: the seed's cursor stands behind one leading mark, at column 0; every input. -/
+/-- The seed's cursor stands behind one leading mark, at column 0; every input. -/
 def SeedSurf : Prop := ∀ i, surf i (scanSeed i) = behindMark i.toList
 
-/-- OPEN: where a stream follows its prefix, comments alone lead from behind the mark to it (so a prefix that leaves a
+/-- Where a stream follows its prefix, comments alone lead from behind the mark to it (so a prefix that leaves a
 mark in front of the stream is refused). -/
 def SeedMark : Prop := ∀ (cs : List Char) (s₀ f : SurfPos) (ev : List Event), SLDocumentPrefix ⟨cs, 0⟩ s₀ →
   Chain true s₀ f ev → f.chars = [] → GStar SLComment (behindMark cs) s₀
 
-/-- OPEN: the seed is parked behind the stream's start, with no property, no level and no flow collection open; every input. -/
+/-- The seed is parked behind the stream's start, with no property, no level and no flow collection open; every input. -/
 def SeedHead : Prop := ∀ i, parkOf (scanSeed i) = .streamStart ∧ propsOf (scanSeed i) = [] ∧
   levelsOf (scanSeed i) = [] ∧ (scanSeed i).flowLevel = 0
 
@@ -66,7 +66,7 @@ lemma seed_cursor (hS : SeedSurf) (hM : SeedMark) (hH : SeedHead) {i : String} (
       TSeq.mk (P := Lift SLDocumentPrefix) _ _ _ _ _ ⟨.comments _ _ hc.1, rfl⟩ hd
   exact ⟨_, _, by rw [hS i, hl]; exact .mk _ _ _ _ _ hh (.mk _ _ _ _ _ ⟨rfl, rfl⟩ hr), hend⟩
 
-/-- **`OwedSeed` from the three open goals.** -/
+/-- **`OwedSeed` from the three goals.** -/
 lemma owedSeed_of (hS : SeedSurf) (hM : SeedMark) (hH : SeedHead) : OwedSeed := fun i m =>
   ⟨owed_indent .seed, owed_flow .seed, seed_cursor hS hM hH m, fun h => absurd h (seed_not_pending i)⟩
 
