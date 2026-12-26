@@ -29010,7 +29010,7 @@ lemma dashColonA_frames : TFrames0 ⟨dashColonA.toList, 0⟩ (postOf dashColonA
     ⟨.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide)))),
       by native_decide, by native_decide, ⟨['-', ' '], by native_decide⟩, by native_decide,
       lineCol_of (['-', ' ']) (by native_decide) (by native_decide)⟩
-    (.cons _ _ _ (.space _ _) (.nil _)) (by native_decide) (by native_decide) (P879s.sound_of (by native_decide))
+    (.cons _ _ _ (.space _ _) (.nil _)) (by native_decide) (P879s.sound_of (by native_decide))
   rw [P879s.pl_of hl (by native_decide)]
   refine TResumeFrames.imp (P := TFreeStream ⟨['-', ' ', ':', ' ', 'a'], 0⟩ ⟨['-', ' ', ':', ' ', 'a'], 0⟩) (Q := TDocStream _ _) (fun _ _ f _ => f (free_of_noTriple (by decide))) ?_
   simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk [' ', ':', ' ', 'a'] 0)
@@ -29216,22 +29216,18 @@ lemma colonA_seed : TFrames0 ⟨colonA.toList, 0⟩ (scanSeed colonA) := by
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
-/-- **`: a`: `colonOpen_of_frames0` CONSUMED off the hand-built seed**; the two decidable sides (the
-indicator at or left of the top level, a `?` pending on another line) are refuted on the named
-preprocess result. -/
+/-- **`: a`: `colonOpen_of_frames0` consumed at the seed. The prepared colon is strictly
+right of the top level, so only the frame and residue cases remain. -/
 lemma colonA_open {s_prep s' : ScannerState}
     (h_pre : scanNextToken_preprocess (scanSeed colonA) = .ok (some (s_prep, ':')))
     (h_c : IndicatorStep s_prep s' ':') :
     TFrames0At ⟨colonA.toList, 0⟩ (scanSeed colonA) s' ∨ ColonOpenResidue ⟨colonA.toList, 0⟩ (scanSeed colonA) s_prep := by
   have he := prepS_eq h_pre
   rcases colonOpen_of_frames0 colonA_seed (by native_decide)
-    (L4YAML.Proofs.ScannerPlainScalarValid.seed_flow_inv colonA _ rfl).2.2 (P879s.sound_of (by native_decide)) h_pre h_c (P727h.walk_of h_c (by subst he; native_decide)) with h | h | h | ⟨l, h, hne⟩
+    (L4YAML.Proofs.ScannerPlainScalarValid.seed_flow_inv colonA _ rfl).2.2 (P879s.sound_of (by native_decide)) h_pre h_c (P727h.walk_of h_c (by subst he; native_decide)) with h | h | h
   · exact .inl h
   · exact .inr h
   · subst he; exact absurd h (by native_decide)
-  · subst he
-    have : (prepS (scanSeed colonA)).explicitKeyLine = none := by native_decide
-    rw [this] at h; cases h
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
 /-- The `...` side: the frames' state behind the marker of `...⏎: a`, built by hand. -/
@@ -29258,13 +29254,10 @@ lemma endColonA_open {s_prep s' : ScannerState}
       ColonOpenResidue ⟨endColonA.toList, 0⟩ (P182.afterSeedStep endColonA) s_prep := by
   have he := prepS_eq h_pre
   rcases colonOpen_of_frames0 endColonA_frames (by native_decide) (P203.akpi_of (by native_decide)) (P879s.sound_of (by native_decide))
-    h_pre h_c (P727h.walk_of h_c (by subst he; native_decide)) with h | h | h | ⟨l, h, hne⟩
+    h_pre h_c (P727h.walk_of h_c (by subst he; native_decide)) with h | h | h
   · exact .inl h
   · exact .inr h
   · subst he; exact absurd h (by native_decide)
-  · subst he
-    have : (prepS (P182.afterSeedStep endColonA)).explicitKeyLine = none := by native_decide
-    rw [this] at h; cases h
 end P205
 namespace P205Test
 def testColonStep (state : IO.Ref TestCollector) : IO Unit := do
@@ -38092,7 +38085,7 @@ lemma colonClear_sound {sp : SurfPos} {sc p : ScannerState}
       rcases h4 with h4 | ⟨⟨h4a, h4b⟩, h4c⟩
       · exact hne h4
       · rcases hcl with hcl | hcl | hcl
-        · exact h4a hcl
+        · exact h4a hcl.1
         · rw [hcl] at h4b; cases h4b
         · exact h4c hcl
     · rcases h5 with (h5 | h5) | h5
