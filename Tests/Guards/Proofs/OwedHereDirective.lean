@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 public import Tests.Guards.Proofs.OwedHereBlock
+public import Tests.Guards.Proofs.PrologReading
 
 /-!
 # The cursor behind a directive's step (item 952)
@@ -27,7 +28,7 @@ namespace L4YAML.Tests.Guards.OwedHere
 open L4YAML L4YAML.Surface L4YAML.CharPredicates L4YAML.Scanner
 open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
 open L4YAML.Proofs.Serialization.TraceOf
-open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (levelsOf)
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (levelsOf ScanPrefix)
 open L4YAML.Tests.Guards.OwedStatement
 
 /-- A directive's first character. -/
@@ -405,3 +406,62 @@ lemma park_allow {s : ScannerState} {R X : List (Positioned YamlToken)} {t : Pos
     rcases hk with h | ⟨-, -, h2⟩
     · exact h
     · exact h2 hne
+
+/-- The token values where a directive may stand: the stream's start or a `...`, then directives and key slots. -/
+def AllowVals (s : ScannerState) : Prop := ∃ L v M, L4YAML.Proofs.DirectiveRuns.vals s = L ++ v :: M ∧
+  (v = .streamStart ∨ v = .documentEnd) ∧ ∀ x ∈ M, isDirective x = true ∨ x = .placeholder
+
+/-- **Where a directive may stand no level is open and the tokens are `AllowVals`.** -/
+lemma allow_of_prefix {i : String} {s : ScannerState} (path : ScanPrefix i s) (had : s.allowDirectives = true) :
+    levelsOf s = [] ∧ AllowVals s := by
+  induction path with
+  | seed =>
+    obtain ⟨t, ht, hv, -⟩ := L4YAML.Tests.Guards.PositionalStepProofs.seed_tokens i
+    refine ⟨?_, [], .streamStart, [], by simp [L4YAML.Proofs.DirectiveRuns.vals, L4YAML.Proofs.DirectiveRuns.toks, ht, hv], .inl rfl, by simp⟩
+    rw [L4YAML.Proofs.Serialization.TraceOf.StreamBridge.levelsOf_eq_nil_iff]
+    unfold L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scanSeed
+    split <;> simp [L4YAML.Proofs.DirectiveRuns.consumeBOM_indents, ScannerState.mk']
+  | @step s t q h ih =>
+    obtain ⟨p, c, hpre, ⟨hat, hde⟩ | ⟨-, hd⟩⟩ := PrologReading.step_up h had
+    · have hB := L4YAML.Proofs.Serialization.TraceOf.StreamBridge.bundle_of_prefix q
+      exact ⟨L4YAML.Proofs.Serialization.TraceOf.StreamBridge.levelsOf_marker (.inr ⟨hat, hde⟩)
+        (L4YAML.Proofs.IndentStackBase.preprocess_base hpre hB.base) (L4YAML.Proofs.IndentStackMono.preprocess_mono hpre hB.mono),
+        _, .documentEnd, [], by
+          simp [L4YAML.Proofs.DirectiveRuns.vals, L4YAML.Proofs.DirectiveRuns.toks, L4YAML.Proofs.IndentReplay.scanDocumentEnd_tokens p t hde]
+          rfl, .inr rfl, by simp⟩
+    · obtain ⟨h0, L, v, M, hv, hvv, hM⟩ := ih ((L4YAML.Proofs.ScannerAllowDirectives.preprocess_preserves_allowDirectives _ _ _ hpre) ▸
+        L4YAML.Proofs.ScannerAllowDirectives.scanDirective_allowDirectives hd)
+      have h1 := L4YAML.Proofs.Serialization.TraceOf.StreamBridge.levelsOf_eq_nil_iff.1 h0
+      have hi := L4YAML.Proofs.StreamAccum.preprocess_indents_of_size_le_one (by
+        have := congrArg List.length h1; simp at this; omega) hpre
+      refine ⟨by rw [L4YAML.Proofs.Serialization.TraceOf.StreamBridge.levelsOf_eq_nil_iff,
+        L4YAML.Proofs.IndentStackBase.scanDirective_preserves_indents hd, hi]; exact h1, ?_⟩
+      have hp : ∃ P, L4YAML.Proofs.DirectiveRuns.vals p = L4YAML.Proofs.DirectiveRuns.vals s ++ P ∧ ∀ x ∈ P, x = .placeholder := by
+        rcases L4YAML.Proofs.StreamAccum.preprocess_tokens_of_indents_eq hpre hi with e | ⟨x, hx, e⟩
+        · exact ⟨[], by simp [L4YAML.Proofs.DirectiveRuns.vals, e], by simp⟩
+        · exact ⟨[.placeholder, .placeholder], by simp [L4YAML.Proofs.DirectiveRuns.vals, L4YAML.Proofs.DirectiveRuns.toks, e, hx], by simp⟩
+      obtain ⟨P, hP, hPp⟩ := hp
+      rcases (L4YAML.Proofs.DirectiveRuns.scanDirective_fields p t hd).1 with e | ⟨d, e, hdd⟩
+      · exact ⟨L, v, M ++ P, by rw [e, hP, hv]; simp, hvv, fun x hx => (List.mem_append.1 hx).elim (hM x) fun h => .inr (hPp x h)⟩
+      · refine ⟨L, v, M ++ P ++ [d], by rw [e, hP, hv]; simp, hvv, fun x hx => ?_⟩
+        rcases List.mem_append.1 hx with hx | hx
+        · exact (List.mem_append.1 hx).elim (hM x) fun h => .inr (hPp x h)
+        · obtain rfl := List.mem_singleton.1 hx
+          exact .inl (by cases x <;> first | rfl | cases hdd)
+
+/-- `AllowVals` read by the park. -/
+lemma park_vals {s : ScannerState} (h : AllowVals s) :
+    propsOf s = [] ∧ (parkOf s = .streamStart ∨ parkOf s = .documentEnd ∨ parkOf s = .directive) ∧
+      (s.directivesPresent = L4YAML.Proofs.DirectiveReplay.dpRun false (L4YAML.Proofs.DirectiveRuns.vals s) →
+        s.directivesPresent = true → parkOf s = .directive) := by
+  obtain ⟨L, v, M, hv, hvv, hM⟩ := h
+  obtain ⟨l, r, ht, rfl, hr⟩ := List.map_eq_append_iff.1 hv
+  obtain ⟨t, m, rfl, rfl, rfl⟩ := List.map_eq_cons_iff.1 hr
+  obtain ⟨h1, h2, h3⟩ := park_allow (s := s) (R := m.reverse) (t := t) (X := l.reverse) (by simp [ht])
+    (fun x hx => hM x.val (List.mem_map_of_mem (List.mem_reverse.1 hx))) hvv
+  refine ⟨h1, h2, fun hdp hd => h3 ?_⟩
+  rintro hm
+  obtain rfl : m = [] := by simpa using hm
+  rw [hd, hv, show l.map Positioned.val ++ t.val :: List.map Positioned.val [] = l.map Positioned.val ++ [t.val] by simp,
+    L4YAML.Proofs.DirectiveReplay.dpRun_snoc] at hdp
+  rcases hvv with h | h <;> rw [h] at hdp <;> cases hdp
