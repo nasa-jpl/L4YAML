@@ -184,3 +184,149 @@ lemma park_pct {i : String} {s : ScannerState} {a b : SurfPos} {e : List Event} 
       exact (hq.clash (by cases he.1; exact ⟨_, _, _, rfl, rfl⟩ : Hd (fun ch _ => ch = '-') a₁) fun _ _ p q => by
         subst p; cases q).elim
     | cons _ _ _ _ _ h₁ h₂ => exact .inr (hs ▸ h1.symm ▸ ⟨_, _, _, _, _, _, h₁, h₂, he.1, hb⟩)
+
+/-! ## The directive's line: the grammar's and the scanner's cut end at the same break -/
+
+/-- `b` is further along `a`'s line. -/
+def Line (a b : SurfPos) : Prop :=
+  ∃ r, a.chars = r ++ b.chars ∧ b.col = a.col + r.length ∧ ∀ c ∈ r, ¬ (c = '\n' ∨ c = '\r')
+
+/-- At a break or at the end. -/
+def Stop (y : SurfPos) : Prop := y.chars = [] ∨ ∃ ch r, y.chars = ch :: r ∧ (ch = '\n' ∨ ch = '\r')
+
+lemma Line.refl (a : SurfPos) : Line a a := ⟨[], rfl, rfl, by simp⟩
+
+lemma Line.trans {a b c : SurfPos} (h₁ : Line a b) (h₂ : Line b c) : Line a c := by
+  obtain ⟨r, e, k, n⟩ := h₁
+  obtain ⟨r', e', k', n'⟩ := h₂
+  refine ⟨r ++ r', by rw [e, e', List.append_assoc], by rw [k', k, List.length_append]; omega, fun c hc => ?_⟩
+  rcases List.mem_append.1 hc with h | h
+  · exact n c h
+  · exact n' c h
+
+lemma Line.one {c : Char} {rest : List Char} {col : Nat} (h : ¬ (c = '\n' ∨ c = '\r')) :
+    Line ⟨c :: rest, col⟩ ⟨rest, col + 1⟩ := ⟨[c], rfl, rfl, by simpa using h⟩
+
+lemma Line.pre (r : List Char) {rest : List Char} {col : Nat} (h : ∀ c ∈ r, ¬ (c = '\n' ∨ c = '\r')) :
+    Line ⟨r ++ rest, col⟩ ⟨rest, col + r.length⟩ := ⟨r, rfl, rfl, h⟩
+
+lemma line_gchar {p : Char → Prop} (hp : ∀ c, p c → ¬ (c = '\n' ∨ c = '\r')) {a b : SurfPos} (h : GChar p a b) :
+    Line a b := by
+  cases h with
+  | mk c rest col h => exact Line.one (hp c h)
+
+lemma line_white {a b : SurfPos} (h : SSWhite a b) : Line a b := by
+  cases h <;> exact Line.one (by decide)
+
+lemma line_star {R : SurfPos → SurfPos → Prop} (f : ∀ a b, R a b → Line a b) {a b : SurfPos} (h : GStar R a b) :
+    Line a b := by
+  induction h with
+  | nil => exact Line.refl _
+  | cons _ _ _ h₁ _ ih => exact (f _ _ h₁).trans ih
+
+lemma line_plus {R : SurfPos → SurfPos → Prop} (f : ∀ a b, R a b → Line a b) {a b : SurfPos} (h : GPlus R a b) :
+    Line a b := by
+  cases h with
+  | mk _ _ h₁ h₂ => exact (f _ _ h₁).trans (line_star f h₂)
+
+lemma line_commentChar {a b : SurfPos} (h : SCommentChar a b) : Line a b := by
+  obtain ⟨c, rest, col, hc⟩ := h
+  exact Line.one fun hc' => hc (by
+    rcases hc' with h | h <;> simp [h, isLineBreakProp, isLineFeedProp, isCarriageReturnProp])
+
+/-- A line's stop is its end. -/
+lemma line_stop {t y : SurfPos} (h : Line t y) (ht : Stop t) : t = y := by
+  obtain ⟨r, e, k, n⟩ := h
+  obtain ⟨tc, tcol⟩ := t
+  obtain ⟨yc, ycol⟩ := y
+  cases r with
+  | nil => simp only [List.nil_append, List.length_nil, Nat.add_zero] at e k; subst e k; rfl
+  | cons c r' =>
+    rcases ht with ht | ⟨ch, r₀, ht, hb⟩
+    · simp only at ht e; rw [ht] at e; cases e
+    · simp only at ht e; rw [ht] at e; cases e
+      exact (n c (by simp) hb).elim
+
+/-- Two positions on a line, the second at a stop: the first is in front of it. -/
+lemma line_meet {p a y : SurfPos} (h₁ : Line p a) (h₂ : Line p y) (hy : Stop y) : Line a y := by
+  obtain ⟨r₁, e₁, k₁, n₁⟩ := h₁
+  obtain ⟨r₂, e₂, k₂, n₂⟩ := h₂
+  rcases List.append_eq_append_iff.1 (e₁.symm.trans e₂) with ⟨a', rfl, ha⟩ | ⟨c', rfl, hc⟩
+  · exact ⟨a', ha, by rw [k₂, k₁, List.length_append]; omega, fun c hc => n₂ c (List.mem_append_right _ hc)⟩
+  · cases c' with
+    | nil => exact ⟨[], by simpa using hc.symm, by simpa [k₁] using k₂, by simp⟩
+    | cons ch c'' =>
+      rcases hy with hy | ⟨ch', r₀, hy, hb⟩
+      · rw [hy] at hc; cases hc
+      · rw [hy] at hc; cases hc
+        exact (n₁ ch (by simp) hb).elim
+
+/-- The grammar's directive: its line up to the comments behind it. -/
+lemma sl_line {r : List Char} {col : Nat} {x : SurfPos} (h : SLDirective ⟨'%' :: r, col⟩ x) :
+    ∃ s₄, Line ⟨r, col + 1⟩ s₄ ∧ SSLComments s₄ x := by
+  cases h with
+  | yaml rest _ s₁ s₂ s₃ s₄ _ _ hw hd₁ hdot hd₂ hc =>
+    exact ⟨s₄, (Line.pre ['Y', 'A', 'M', 'L'] (by decide) : Line ⟨'Y' :: 'A' :: 'M' :: 'L' :: rest, col + 1⟩ ⟨rest, col + 5⟩).trans
+      ((line_star (fun _ _ => line_white) hw).trans ((line_plus (fun _ _ => line_gchar digit_nb) hd₁).trans
+        ((by cases hdot; exact Line.one (by decide) : Line s₂ s₃).trans
+          (line_plus (fun _ _ => line_gchar digit_nb) hd₂)))), hc⟩
+  | tag rest _ s₁ s₂ s₃ s₄ _ _ hw hh _ _ hw₂ hu hc _ =>
+    exact ⟨s₄, (Line.pre ['T', 'A', 'G'] (by decide) : Line ⟨'T' :: 'A' :: 'G' :: rest, col + 1⟩ ⟨rest, col + 4⟩).trans
+      ((line_star (fun _ _ => line_white) hw).trans ((line_star (fun _ _ => line_gchar handle_nb) hh).trans
+        ((line_star (fun _ _ => line_white) hw₂).trans (line_star (fun _ _ => line_gchar uri_nb) hu)))), hc⟩
+  | reserved rest _ s₀ s₁ _ hn _ _ _ hcc hc =>
+    exact ⟨s₁, (line_star (fun _ _ => line_gchar ns_nb) hn).trans (line_star (fun _ _ => line_commentChar) hcc), hc⟩
+
+/-- The scanner's directive: the line it cut. -/
+lemma sc_line {r : List Char} {col : Nat} {y : SurfPos}
+    (h : L4YAML.Proofs.StructureProduction.ScannedDirective ⟨'%' :: r, col⟩ y) : Line ⟨r, col + 1⟩ y := by
+  have tail : ∀ {a c : SurfPos}, L4YAML.Proofs.StructureProduction.DirectiveTail a c → Line a c := by
+    rintro a c ⟨b, hw, -, hc⟩
+    exact (line_star (fun _ _ => line_white) hw).trans (line_star (fun _ _ => line_commentChar) hc)
+  cases h with
+  | yaml rest _ s₁ s₂ s₃ s₄ _ _ hw hd₁ hdot hd₂ ht =>
+    exact (Line.pre ['Y', 'A', 'M', 'L'] (by decide) : Line ⟨'Y' :: 'A' :: 'M' :: 'L' :: rest, col + 1⟩ ⟨rest, col + 5⟩).trans
+      ((line_star (fun _ _ => line_white) hw).trans ((line_plus (fun _ _ => line_gchar digit_nb) hd₁).trans
+        ((by cases hdot; exact Line.one (by decide) : Line s₂ s₃).trans
+          ((line_plus (fun _ _ => line_gchar digit_nb) hd₂).trans (tail ht)))))
+  | tag rest _ s₁ s₂ s₃ s₄ _ _ hw hh _ _ hw₂ hu ht _ _ _ =>
+    exact (Line.pre ['T', 'A', 'G'] (by decide) : Line ⟨'T' :: 'A' :: 'G' :: rest, col + 1⟩ ⟨rest, col + 4⟩).trans
+      ((line_star (fun _ _ => line_white) hw).trans ((line_star (fun _ _ => line_gchar handle_nb) hh).trans
+        ((line_star (fun _ _ => line_white) hw₂).trans ((line_star (fun _ _ => line_gchar uri_nb) hu).trans (tail ht)))))
+  | reserved rest _ s₀ _ hn _ _ _ hcc =>
+    exact (line_star (fun _ _ => line_gchar ns_nb) hn).trans (line_star (fun _ _ => line_commentChar) hcc)
+
+/-- **The comments behind a directive start at the break the scanner stops at.** -/
+lemma tail_line {q x y : SurfPos} (hg : SLDirective q x) (hs : L4YAML.Proofs.StructureProduction.ScannedDirective q y)
+    (hy : Stop y) : SSLComments y x := by
+  obtain ⟨ch, r, col, rfl, rfl⟩ := directive_head hg
+  obtain ⟨s₄, hl, hc⟩ := sl_line hg
+  have hm := line_meet hl (sc_line hs) hy
+  have hcol : s₄.col ≠ 0 := by obtain ⟨_, -, k, -⟩ := hl; simp only at k; omega
+  have fin : ∀ {t s₁ : SurfPos}, Line s₄ t → SBComment t s₁ → GStar SLComment s₁ x → SSLComments y x := by
+    intro t s₁ ht hb hstar
+    have hst : Stop t := by
+      cases hb with
+      | «break» _ _ hb => cases hb <;> exact .inr ⟨_, _, rfl, by simp⟩
+      | eof => exact .inl rfl
+    obtain rfl := line_stop (line_meet ht hm hy) hst
+    exact .withComment _ _ _ (.noSep _ _ hb) hstar
+  cases hc with
+  | startOfLine => exact absurd rfl hcol
+  | withComment _ s₁ _ hsb hstar =>
+    cases hsb with
+    | noSep => rename_i hb; exact fin (Line.refl _) hb hstar
+    | withSep =>
+      rename_i m₁ m₂ hsep hopt hb
+      have h1 : Line s₄ m₁ := by
+        cases hsep with
+        | whites _ _ hw => exact line_plus (fun _ _ => line_white) hw
+        | startOfLine => exact Line.refl _
+      have h2 : Line m₁ m₂ := by
+        cases hopt with
+        | none => exact Line.refl _
+        | some =>
+          rename_i ht
+          cases ht with
+          | mk rest col _ hcc => exact (Line.one (by decide)).trans (line_star (fun _ _ => line_commentChar) hcc)
+      exact fin (h1.trans h2) hb hstar
