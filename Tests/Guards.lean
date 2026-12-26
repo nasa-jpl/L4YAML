@@ -290,6 +290,7 @@ import Tests.Guards.Proofs.PositionalStepAssembly
 import Tests.Guards.Proofs.OwedStepSplit
 import Tests.Guards.Proofs.CursorReplayAgreement
 import Tests.Guards.Proofs.OwedHereBlock
+import Tests.Guards.Proofs.OwedHereDirective
 import Tests.Guards.Proofs.OwedHereAlias
 import Tests.Guards.Proofs.OwedStart
 import Tests.Guards.Proofs.OwedStepFacts
