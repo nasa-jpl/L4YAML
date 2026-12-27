@@ -1,7 +1,7 @@
 module
 
-public import Tests.AdversarialInstantiation.SingleQuotedBareRows
-public meta import Tests.AdversarialInstantiation.SingleQuotedBareRows
+public import Tests.AdversarialInstantiation.HeadPeelBareRows
+public meta import Tests.AdversarialInstantiation.HeadPeelBareRows
 
 /-!
 # Item 965 — the quoted arms outside flow behind a property: rows (a price, no proof)
@@ -154,9 +154,9 @@ def rowKey : Bool := (keyAt.map fun i => quoted.map fun a =>
 
 open Tests
 
-/-- item 959's rows and those before, then this item's -/
+/-- item 962's rows and those before, then this item's -/
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P959.collect
+  let r ← P962.collect
   let state ← IO.mkRef ({ category := "P965" } : Tests.TestCollector)
   check state "P965 P the quoted arms outside flow behind a property, every 40th of the two-property and one-property populations and every 20th of the blanks: 674 member steps per arm, the cursor twin kept, the key saved at the column in front where a property is on the text's line and at the text's column otherwise" rowPinned
   check state "P965 L non-members at which the quoted step behind a property loses the cursor twin: two or three blanks in front of the text" rowLost
