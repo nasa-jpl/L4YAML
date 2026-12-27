@@ -71941,3 +71941,75 @@ The arm's own token lemma (`dq_token`, 21 lines) stays in either case.  Item 956
 **Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory (`lake clean` first), on the base at item 956 (`5e2541f9`): exit 0 read off the command itself, 3102 jobs, 118 lines beginning `warning`, none from the new files.  `census-dashboard -- --diff`: 0 directed, 0 population; `-- --check` agrees.  No pin of another file moved; no library line, so the closure pins are unmoved.  New pin, population, in `LeadingCharRows.lean`: `expected`.  `adversarialinstantiation` 66032/66032 (one new row); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `run-all-tests` exit 0.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 modules), `check-build-closure` (1211 files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (gaps 952, 954, 955, 957 declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (0 sorries, 0 unvalidated axioms).  Axioms (`#print axioms`): `content_added`, `content_no_directive`, `content_allowed` the standard three; no `sorryAx`.  `OwedStepSplit.lean` untouched: `expectedLeaves` 48 paid / 24 open.  This paragraph was written after the build; `check-closure-log` and `check-gate-vocab` were run again after it.
 
 **NEXT — item 959: the single-quoted bare walk,** `BareFacts .singleQuoted` and `BareRead .singleQuoted`, on the general lemmas from the start, in its own file: rows first, among them the directed two-property population and the rows of the `''` reading lemma before its proof; stop at 250 net proof lines; no `payment` edit; measured and extrapolated lines reported apart.  The swap of the alias copies and item 956's onto the general lemmas is a later item with its own number, `OwedAliasStep.lean` its only allowed break.  `plain` and `alias` are not started.
+
+### Item 960 (2026-12-26)
+
+**`CloseLine`, the first of `closeKeyRest`'s three open facts, is PROVED on the test tree (`P960.closeLine`, 51 MEASURED lines, no library line); `SavedOff` and `UnsavedOff` are PRICED, each reduced by a 42-line compiling skeleton to its opens with the `:` on the open's own line (`SavedOnLine`, `UnsavedOnLine`, both OPEN; route compiles, not a payment).  Nothing paid: `TraceSidesCensus` is 25 sides / 20 paid / 5 open, unmoved; `IffGapCensus` `trace` stays 0/1; no library line, no scanner or grammar line.  Tests only.**
+
+**The mandate.**  Item 957's NEXT: "item 960: `closeKeyRest`, split, `CloseLine` first (rows first, stop at 100 net lines); `SavedOff` and `UnsavedOff` each get rows and a measured skeleton before any proof and are reported before proof, both being low confidence.  No payment row moves until all three are proved."  Followed, with one departure: `CloseLine`'s lemma is not a library lemma.  It would have no library caller before the payment (`sideCloseKeyValue` and `sideCloseKeySeq` do not read the line), so it would raise the orphan count; it stays on the test tree and moves to `StreamBridge.lean` with its caller in the payment's PR, as item 951 did.  Items 958 and 959 are the scanner lane's (gaps declared here).
+
+**Predictions.**  Written before any instrument or proof: P1 `CloseLine`'s last conjunct (the open's landing line is no later than the close's) has no refuter on any row, a carriage return, both breaks, depth above 2, nested closes and closes across lines included, with reach above 0 in accepted and in refused inputs for each; P2 `CloseLine` is provable with no new carrier, no restatement and no scanner edit, by `line_le_of_corr` along the path and one fact of the open's step, in 45 net lines (30 to 80); P3 the lemma has no library caller before the payment; P4 `SavedOff`: accepted reach under 10, refused only by `tabInIndentation`, `contentOnDocumentStartLine` and `invalidImplicitKey`, no stop, a skeleton of 3 named facts; P5 `UnsavedOff`: accepted reach 0, refused by `trailingContent` (most) and `contentOnDocumentStartLine`, no stop, a skeleton of 2 named facts; P6 the skeleton for both compiles in 40 to 80 test lines, with 150 to 300 lines EXTRAPOLATED for what stays open; P7 `TraceSidesCensus` unmoved, and one more orphan if a library lemma lands.
+
+**The instrument** (`Tests/AdversarialInstantiation/CloseKeyLineRows.lean`, namespace `P960`; all pinned by `#guard`, a search and not a proof).  `pop`, 4,416 inputs, 1,007 accepted: 16 heads (where a flow key lands: a line's start, behind `-`, `a:`, `?`, `---`, one and two properties, a tab, across a break of either kind) × 46 flow keys (depth one to four with the brackets apart by nothing, a space, a line feed, a carriage return, both, a blank line, a comment, a tab; closes across lines, nested, in quoted scalars) × 6 tails (`: b`, none, the value across a break of either kind, the `:` on the next line, behind a space).  `unsaved`, 1,656 inputs: the same keys and tails behind six opens that saved no key off a value's line.  `closes` reads each base close as (the open's landing line, the close's line, whether the open owed the key's state); `tally` counts, in accepted and in refused inputs, (base closes, those of an owed open, those of an owed open on a later line than its landing, those the landing's line is behind).  `off` is `P957.classHist` on `closeKeyRest`'s asked rows.
+
+**The rows for `CloseLine`.**  Each cell: base closes / of an owed open / of an owed open on a later line / landing line ≤ close's line.
+
+| rows | accepted inputs | refused inputs |
+|---|---|---|
+| `pop` | 1007 / 256 / 196 / 1007 | 2677 / 1034 / 794 / 2677 |
+| with a line feed and a space | 622 / 156 / 156 / 622 | 2222 / 794 / 694 / 2222 |
+| with a carriage return and a space | 85 / 30 / 30 / 85 | 335 / 120 / 120 / 335 |
+| with both and a space | 222 / 36 / 36 / 222 | 987 / 329 / 279 / 987 |
+| depth 1, 2, 3, 4 across lines, each | 17 / 6 / 6 / 17 | 67 / 24 / 24 / 67 |
+| `unsaved` | 92 / 92 / 72 / 92 | 700 / 700 / 360 / 700 |
+
+No refuter: the last count is the first in every cell.  By text: `a: [⏎ a⏎ ]: b`, `[[[a]⏎ ]⏎ ]`, `[a␍⏎ ,b]`, `{a:␍ b}`.
+
+**The proof of `CloseLine`** (same file; no `sorry`; no new carrier, no restatement, no scanner edit).
+
+| lemma | says | off | MEASURED lines |
+|---|---|---|---|
+| `open_line` | a base open's result stands on no earlier line than its landing | `step_kind`, `dispatchFlowIndicators_offset_gt`, `scanNextToken_preprocess_corr`, `line_le_of_corr` | 30 |
+| `step_line` | a step of the scan's path returns to no earlier line | `scanNextToken_progress`, `line_le_of_corr` | 6 |
+| `path_line` | the path keeps what its open owed and that its landing is behind every later line | `KeyOpenPathOn.opened`, `.step` | 9 |
+| `closeLine : CloseLine input` | the fact | `KeyOpenPathOn.close` | 6 |
+
+**`SavedOff` and `UnsavedOff`, priced.**  Asked rows by what the mirror reads at the close, (accepted, refused) inputs; `SavedOff` on `pop`, `UnsavedOff` on `unsaved`.  No row is a stop.
+
+| at the close | `SavedOff` (`⇥[a]: b`, `--- [a]: b`) | `UnsavedOff` (`--- &x [a]: b`, `a:⏎  - &x !t b: &y⏎  !u [c]: d`) |
+|---|---|---|
+| no `:` next | (92, 0) | (92, 40) |
+| the `:` refused, `invalidImplicitKey` (the key spans lines) | (0, 288) | (0, 288) |
+| the `:` refused, `tabInIndentation` | (0, 40) | none |
+| the `:` refused, `contentOnDocumentStartLine` | (0, 40) | (0, 80) |
+| the `:` refused, `trailingContent` | none | (0, 160) |
+| the `:` saves its own key (the open on an earlier line) | (0, 92) | (0, 132) |
+
+The skeleton (same file; compiles, no `sorry`; route compiles, not a payment).  `RefusedOnLine P input` is `P957.RefusedOn P input` with the `:` and the restored key both on the open's landing line.  `refusedOn_of_line : RefusedOnLine P input → RefusedOn P input`: the key a base open stacks stands on no later line than its landing (`preprocess_some_savedKey_shape`, `ColFloor.Behind`), `RefusedOn`'s `:` confirms it on its own line and `CloseLine` puts the open's line behind it, so the three lines are one.  That discharges the last row of the table.  `sides_of_lines : SavedOnLine input → UnsavedOnLine input → SideCloseKeyRest input` closes the route on `closeLine`.
+
+| fact | state | reach, asked (accepted, refused) | MEASURED lines | EXTRAPOLATED lines | confidence |
+|---|---|---|---|---|---|
+| `closeLine` and its three lemmas | proved, test tree | every close | 51 | 0 | high |
+| `RefusedOnLine`, `refusedOn_of_line`, `savedOff_of_line`, `unsavedOff_of_line`, `sides_of_lines` | compiles | every close | 42 | 0 | high |
+| `SavedOnLine`: the saved key's `:` on the open's line is refused behind a tab or `---`, or the key spans lines | OPEN | (92, 460) | 0 | 100 (50 to 200) | low to medium |
+| `UnsavedOnLine`: no key saved at the open, so the `:` on its line reads none | OPEN | (92, 700) | 0 | 150 (80 to 300) | low |
+
+End to end, `closeKeyRest`: 161 MEASURED lines (item 957's 68, this item's 93) and about 250 EXTRAPOLATED.
+
+**What was not checked.**  The rows are a search over 6,072 directed inputs through Boolean mirrors.  `SavedOnLine` and `UnsavedOnLine` have no stop and no proof; their prices are extrapolated.  The large populations of item 957 (`two` among them) were not read again for the two facts; each is read by the executable-only sweep, twice, in the item that proves it.
+
+**Predictions, scored.**
+
+| | said | result |
+|---|---|---|
+| P1 | no refuter of `CloseLine`'s line, reach above 0 in each shape | HELD |
+| P2 | provable, no carrier, restatement or scanner edit; 45 lines (30 to 80) | HELD: 51 |
+| P3 | no library caller before the payment | HELD: the lemma stays on the test tree |
+| P4 | `SavedOff`: accepted reach under 10; three refusals; no stop; 3 facts | REFUTED in part: accepted reach 92, all with no `:` next; the three refusals and no stop HELD; the row where the `:` saves its own key was not predicted, and the skeleton leaves one fact, not three |
+| P5 | `UnsavedOff`: accepted reach 0; `trailingContent` most; no stop; 2 facts | REFUTED in part: accepted reach 92 (no `:` next); `invalidImplicitKey` is the largest refusal, on keys that span lines; no stop HELD; one fact |
+| P6 | 40 to 80 skeleton lines; 150 to 300 extrapolated | HELD: 42; 250 |
+| P7 | `TraceSidesCensus` unmoved; one more orphan if a library lemma lands | HELD; none landed |
+
+**Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory (`lake clean` first), on item 957's head (`da719202`): exit 0 read off the command itself, 3108 jobs (item 957: 3105; the module), 118 lines beginning `warning:` (137 lines hold the word), none from the new file; `scripts-repin --check`: no moved pin; `census-dashboard -- --diff`: 0 directed, 0 population.  `TraceSidesCensus` reads `sides=25 paid=20 open=5`, unmoved.  Green: `check-theorem-keyword` (27 sites), `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (21 gaps, 958 and 959 declared here), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `check-hygiene` after `lake exe collect-stats` (0 sorries, 0 unvalidated axioms), `run-all-tests` (exit 0), `suiterunner` 869 passed / 0 failed / 151 skipped, `eventscore` 347/358.  Axioms: `closeLine` and `sides_of_lines` the standard three and the library's `native_decide` call sites they inherit; no `sorryAx`.
+
+**NEXT — `SavedOnLine`, rows first** (stop at 200 net lines), then `UnsavedOnLine` (stop at 300), one item and one PR each, numbers taken when they open; each reads the directed `two` population of item 957 by the executable-only sweep, twice, before any proof, and stops on a mirror stop at an accepted input.  The payment (`sideCloseKeyRest`, `closeLine` moved to `StreamBridge.lean` with its caller, `TraceSidesCensus` open 5 → 4) is its own PR after both.  `key`, `indicatorRest` and `colonRest` are not started; the last two need a check of item 961's kind before any restatement.
