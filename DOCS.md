@@ -72709,6 +72709,101 @@ The change of the relation's text is not priced here.
 
 **NEXT — item 973, pricing only:** the text "behind a property, `-`, `?` and an explicit `:` read a block node or comments, no compact collection", on a copy of the twin, over the full populations, with its break set by build, before any edit of `OwedStatement`.  `HeadPeel .prop` and the `PropStar` exclusion (item 974) wait for that text.  No payment before all the statements of `hereLeaf_prop_of` are proved.
 
+### Item 975 (2026-12-27)
+
+**Candidate B of item 961 (`keyProps_of_props` leaving the key's state on the key's own run, `P975.KeyRunFull`, in place of `PropFull`) PRICED as a statement with rows, a caller skeleton and a model; NOT proved, and by reading NOT provable in place; nothing paid.**  Tests only: `Tests/AdversarialInstantiation/KeyRunRows.lean`, rooted in `suite/lakefile.lean`.  On 5,376 directed inputs no decidable refutation at 7,888 asked steps; the caller `propKey_of_propKey` needs nothing new from the scanner state; the statement's own proof lacks a link between a token's position and the grammar's reading of the key.  OVERRUN: the first part stopped at 181 non-blank lines against a stop of 150; the stop is a halt, and it was passed.
+
+**The mandate.**  The coordinator's ruling on item 968 (this item answers no `**NEXT —`): "CANDIDATE B = ITEM 975, tests-only PRICED PR, no proof: (1) `KeyRunRows.lean` rooted in `suite/lakefile.lean`, directed rows pinned as `#guard`s, sweeps executable-only, each read twice; (2) close the stated limit: on a SAMPLE of `kept` and `kept, gained` rows check the GRAMMAR half of the conclusion too [...] also say how asked is over-counted and by how much (value's own properties); (3) a COMPILING skeleton: `KeyPropsB` as a premise against the caller that loses the step today (`propKey_of_propKey`), showing WHERE `sc.simpleKey.pos.offset ≤ t₁.pos.offset` is supplied from the scanner state — if no caller can supply it, B is unprovable in place and that is the finding; rule 8: say which kind of index `t₁` is; (4) measured lines, stop 150, predictions first, extrapolated proof price separately marked."  Then, on the report: "(b) Counter-model, stop 60 lines, HALT at the line: a concrete `sc` (not a scan prefix) with `PropFull sc`, `¬ KeyRunFull sc`, every hypothesis of `KeyPropsB` true and its conclusion false [...] not decided within 60 lines (then the entry says "unprovable by reading, unmeasured")."
+
+**Predictions** (written before the instruments ran).  Q1 the skeleton compiles in at most 40 lines.  Q2 the offset fact is not supplied by the caller: it sits in the residue.  Q3 `t₁` is a projection of the scanner state.  Q4 no usable enumerator for the grammar half: coverage 0.  Q5 at least 30% of the asked rows at members are a value's own property.  Q6 at most 150 lines in all.
+
+**The statement.**  `P975.KeyRunFull sc` is `PropFull sc` with `sc.simpleKey.pos.offset ≤ t₁.pos.offset`: the run's first property stands at or behind the saved key.  `P975.KeyPropsB : Prop` is `keyProps_of_props` word for word with `KeyRunFull sc` for the bare `PropFull sc` disjunct.  Rule 8: `t₁` is an element of `sc.tokens`, a projection of the scanner state; no ghost index.
+
+**The skeleton (3).**  `P975.propKey_of_propKeyB (B : KeyPropsB) … : PropKey sp_start s' ∨ PropRunOwedB sc s_prep c` compiles: `propKey_of_propKey`'s proof on the narrower rest (`P975.PropRunOwedB`, with `PropRunOwedB.owed` back to `PropRunOwed`).  The caller supplies NOTHING for the offset fact: it stands in the residue, which the caller refutes, and `¬ PropRunOwed` gives `¬ PropRunOwedB`.  The fact is needed inside B's own proof: in `keyProps_of_props`, the `PropFull` arm of `PropsShape` holds `TCNsProperties 0 .blockKey sp_key sp_gram ev_k` (one property or two) and bare `PropFull sc`; with `¬ KeyRunFull sc` the proof must exclude the two-property reading, and `TKeyFramesOn true` ties `sp_key` to the scanner by `sc.simpleKey.pos.col = k` alone, with no conjunct relating a token's `pos` to a grammar position.  Read off the source, not shown by a failing proof.  Narrower, also by reading: `[96]` in `.blockKey` separates in-line only, and the scanner refuses a third property when the run's two tokens stand on the cursor's line (`propertyRunFull`), so the missing link is between a token's LINE and the grammar's position.
+
+**The rows (1), (2).**  Population: 6 openers × 7 previous nodes (no property, one, two, two across a line) × 4 gaps × 2 columns × 16 keys behind a property run = 5,376 inputs, 1,992 members, item 961's two inputs among them.  A row is one step ASKED on the decidable conjuncts of `TKeyFramesOn true` (`keyNec`); `residue` = a side of the candidate holds; `kept` = none holds and the conclusion's decidable conjuncts hold; `gain` = `PropFull` holds and `KeyRunFull` does not.
+
+| class | members | non-members |
+|---|---|---|
+| kept, grammar mark | 896 | 1,168 |
+| kept, gained, grammar mark | 1,092 | 972 |
+| residue | 1,608 | 2,152 |
+| refutation candidate, or kept without the grammar mark | 0 | 0 |
+
+The grammar mark's scope, exactly: the enumerator's `tProperties 0 .blockKey` reads `[96]` from the saved key's position to the new cursor — the `TCNsProperties` conjunct ONLY (the one the step changes), with `sp_key` ASSUMED at the saved key; a search over the grammar's mirror, none proved against its `Prop`.  It holds at all 4,128 kept rows.  Over-count: at members 2,000 of 3,596 asked rows (56%: 392 kept, 1,608 residue) stand at a slot that never becomes a `key` token — a value's own property; all 1,092 gained rows at members are keys.  Item 961's inputs: steps 3 and 4 are the value's, step 5 is `kept gain key gram`.  The index reading `sc.simpleKey.tokenIndex ≤ ts.length` of `KeyRunFull` agrees with the offset reading at all 7,888 rows.  The reading stays "no decidable refutation, `[96]` found from the saved key"; it is not "holds".
+
+**The model (b): unprovable by reading, unmeasured.**  `P975.cm` is the scan of `⏎&y !u &z b: c` behind `!u` with the `&y` token's `pos` moved to offset 0, line 0 — no scan prefix.  Pinned: the real state refuses the third property and `cm` takes it; `PropFull` holds at `cm`, the offset `KeyRunFull` fails, depth 0; its row is `kept gain` with NO grammar mark; the index reading of `KeyRunFull` HOLDS at `cm` (the two readings differ off scan prefixes).  Halted at 51 of 60 lines with `P975.cm_propKey1 : PropKey ⟨cmIn.toList, 0⟩ (stateAt cmIn 1)` proved (the key's birth at the real input).  Not reached: `TFrames0` at that state (a `ContentOwed` refutation; item 968 read 71 lines for one), the step to the second property, carrying `TKeyFramesOn true` to `cm` across the moved token, and the conclusion's falsity for every `sp_key`.  So B is neither shown false as stated nor shown to force a scan-like state.
+
+**Predictions, scored.**
+
+| | said | result |
+|---|---|---|
+| Q1 | skeleton in ≤ 40 lines | compiles; 47 lines — REFUTED on size |
+| Q2 | the caller does not supply the offset fact | HELD |
+| Q3 | `t₁` a scanner-state projection | HELD |
+| Q4 | no enumerator, coverage 0 | REFUTED: `tProperties` covers the `[96]` conjunct at 4,128 rows |
+| Q5 | ≥ 30% value's own | HELD: 56% |
+| Q6 | ≤ 150 lines | REFUTED: 181 at the first report (OVERRUN); 247 non-blank with the model (51) and the pins |
+
+No proof price is extrapolated: the statement changes first.
+
+**Gates.**  On base `3b7fd0bf`: the from-scratch `lake -d suite build` exited 1 at one module (`Tests.AdversarialInstantiation.Runner` lacked the import of this item's module; every other module built); with the import, the build on top is exit 0, 3,104 jobs, 118 lines beginning `warning:` (137 containing it), none from the new file.  `adversarialinstantiation` 66,043/66,043 (this item's sweep row among them, read twice: by `adversarialinstantiation` and by `run-all-tests`, same reading), `suiterunner` 869 / 0 / 151, `eventscore` 347/358, `run-all-tests` exit 0.  Axioms: `propKey_of_propKeyB` the standard three plus 2 `native_decide` sites of the library (`isPlainSafe_not_newline`); `cm_propKey1` the standard three plus 16 of its own; no `sorryAx`.  No pin of `Tests/Guards` moved.  The text gates and hygiene are read on the final head after this entry was closed; their readings are in the PR body.  Closure log: gaps 970–974 declared (other branches' numbers).
+
+**NEXT — item 976, pricing only (the coordinator's ruling):** first the `tokenIndex` lead — whether the library proves, on scan prefixes, an invariant relating `simpleKey.tokenIndex` to the tokens, by build; rows for the index reading against the offset reading at members and non-members; then price the two repairs: (i) `PropsShape`'s third arm carrying the key-run fact from the key's birth, break set by flip; (ii) a scan-prefix premise with a token-position invariant, and which callers of `keyProps_of_props` can supply a scan prefix.  The campaign's mandate is not moved by this item.
+
+### Item 976 (2026-12-27)
+
+**The `tokenIndex` lead of candidate B PRICED-partial: the library already keeps the saved key's slot at every scan prefix (`KeySlot.kept_along`), the offset, index and slot readings of the key's run agree at all 7,888 asked steps, and B′ (B on a scan prefix, the run read by slot) is stated with rows and a caller skeleton — UNREFUTED, UNPRICED; nothing proved, nothing paid.**  Tests only: `Tests/AdversarialInstantiation/KeyRunIndex.lean` (149 non-blank lines against a stop of 150), rooted in `suite/lakefile.lean`.  Repair (i) is NOT PRICED (disk), not rejected.  Three facts B′'s proof lacks are named OPEN.  The slot-run side of B′ is UNTESTED by these rows: it never holds alone.  **No from-scratch build and no full gates were run on the authoring machine (724M free of 124G); every reading below is a single-file `lake -d suite env lean` reading, and the coordinator builds this item.**
+
+**The mandate.**  Item 975's `**NEXT —`, then the coordinator's ruling on its first report: "976: skip the (i) flip, recorded as NOT PRICED (disk), not as rejected. Restate B as B′ = `KeyPropsB` with `ScanPrefix input sc` and `KeyRunFull` in the slot form `tokenIndex + 2 ≤ index of t₁`; ROWS FIRST on B′ (the 7,888 steps + the two 961 inputs, read twice, members and non-members, empty sides named); then a compiling skeleton showing the three `propKey_of_propKey` call sites supply `path` and where `kept_along` is read; stop 150 at the line; no library edit; break set of the eventual library edit estimated by a build of a copy only if disk allows, else stated as read off source. Docstring quotes `kept_along`'s/`SlotOf`'s full conclusion and names what is not used."  Departure: the ruling's last report made it land "PRICED-partial: rows + skeleton, the three lacks named OPEN, repair (i) NOT PRICED (disk), the slot-run side recorded as untested (never holds alone), B′ = 'unrefuted, unpriced'", pushed without a from-scratch build.
+
+**Predictions** (R1–R6 written before the first check; S1–S5 committed before B′'s rows were read, in the local commit that precedes them).  R1 the library has a usable invariant and its corollary takes at most 20 lines.  R2 the converse is not in the library.  R3 the index and offset readings agree at all 7,888 steps, members and non-members, and part only at item 975's model.  R4 flip (i) breaks at most 8 declarations, all in `StreamBridge.lean`.  R5 `keyProps_of_props` has at most three direct callers and none has a scan prefix in scope.  R6 at most 150 lines.  S1 B′'s classes are item 975's row for row: no `REFUTE?`, 4,128 kept each with the grammar mark.  S2 item 961's two inputs are kept and gained with the grammar mark at step 5.  S3 two of B′'s six sides are empty on the asked steps (`sc.col = 0`, `s_prep.offset = sc.offset`) and the other four are inhabited at members and at non-members.  S4 the skeleton compiles in at most 60 lines, with `kept_along` read in one place, not on the caller's side.  S5 at most 150 lines in all.
+
+**The lead: the invariant is in the library.**  `KeySlot.kept_along : ScanPrefix input s → Kept s` has no other premise.  `P976.behind_of_prefix` (14 lines, compiled) reads it at a saved key the cursor has left (`simpleKey.possible = true`, `simpleKeyAllowed = false`): every token from `tokenIndex + 2` on stands at the key's `pos` or `Past` it.  Its docstring quotes the full conclusions of `Kept`, `Filled` and `SlotOf` and names the five parts it does not use (the stacked keys, the size bound, `t.val ≠ .key`, the cursor's `Past`, `u.pos.line ≤ s.line`).  Two limits: the fact is in line and column, not offsets; and the converse (a token in front of the slots is in front of the key) was searched with `exact?` and not found — a search, not a proof that none can be stated.
+
+**The readings agree** (`P976.expectedIx`, read twice, identical).  Over item 975's population (5,376 inputs, 1,992 members), at the 7,888 asked steps (3,596 at members, 4,292 at non-members), the offset reading, `tokenIndex ≤` the index of `t₁`, and `tokenIndex + 2 ≤` that index are all true at 320 member and 448 non-member steps and all false at the rest (1,404 and 1,324 of them with `PropFull`); no step has two readings apart.  They part at item 975's model `P975.cm`, which is not a scan prefix: offset false, both index readings true (`#guard`).
+
+**B′, the rows** (`P976.expectedB'`, read twice, identical; classes as in item 975, the slot run for `KeyRunFull`; sides `L` later-line landing, `R` slot run, `A` / `T` duplicate anchor / tag).
+
+| class | members | non-members |
+|---|---|---|
+| kept, grammar mark | 896 | 1,168 |
+| kept, gained, grammar mark | 1,092 | 972 |
+| residue `L` | 932 | 1,212 |
+| residue `LA` | 280 | 392 |
+| residue `LT` | 76 | 100 |
+| residue `LR` | 280 | 392 |
+| residue `LRT` | 40 | 56 |
+| `REFUTE?` | 0 | 0 |
+
+The sides `sc.col = 0` and `s_prep.offset = sc.offset` hold at no asked step.  **The slot run holds only together with `L`**, so these rows do not test it: B′ without that side has the same table.  Item 961's inputs (`#guard`s): input 1 is `L`, `L`, kept-gained at step 5; input 2 is kept, `LRT`, kept-gained at step 5.  The grammar mark has item 975's scope exactly: the `TCNsProperties` conjunct only, `sp_key` assumed at the saved key, a search.  The reading is "no decidable refutation", not "holds".
+
+**The skeleton.**  `P976.KeyRunSlot` is `PropFull` with `sc.simpleKey.tokenIndex + 2 ≤ ts.length`; by rule 8 the index is a projection of the scanner state.  `P976.KeyPropsB'` is B with `ScanPrefix input sc` as a premise and the slot run in the rest.  `P976.propKey_of_propKeyB' (B : KeyPropsB') (path : ScanPrefix input sc) … (hno : ¬ PropRunOwed sc s_prep c) : PropKey sp_start s'` compiles from exactly what each of the three call sites of `propKey_of_propKey` holds, plus `path`.  That `path` is in scope there is READ OFF THE SOURCE, not compiled: all three sit in `FramesColonGap.framesKeyGap`'s `block`, whose binder is `⟨hK, hA, path, hPK⟩`.  `kept_along` is not read on the caller's side; it would be read inside B′'s own proof, at `PropFull` without the slot run.
+
+**OPEN — what B′'s proof lacks (read off the source, unmeasured).**  (1) Nothing ties a token's `pos` to a grammar position: `kept_along` gives `t.pos = k.pos` for the slot's token, and `TKeyFramesOn true` ties `sp_key` to the scanner by the key's column only — the gap item 975 found in B.  (2) `SlotOf` says the slot's token is not `.key`; it does not say it is not a placeholder, which identifying it with `t₂` needs.  (3) `behind_of_prefix` needs `simpleKeyAllowed = false`, not checked at the asked steps.
+
+**The repairs.**  (i) A third arm of `PropsShape` carrying the key-run fact from the key's birth: NOT PRICED (disk) — no throwaway copy could be made and an in-place flip edits a library file; by grep only, `PropsShape` is read at five places in `StreamBridge.lean` and once in `Tests/AdversarialInstantiation.lean`, which is not a break set.  (ii) A scan-prefix premise: `keyProps_of_props` has one caller, `propKey_of_propKey`, whose three call sites have `path`; read off the source, two signatures gain a premise and three call sites pass it, all in `StreamBridge.lean`.  The restatement of the `PropFull` arm on top is not estimated.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| R1 | invariant in the library, corollary ≤ 20 lines | HELD (14) |
+| R2 | converse not in the library | HELD, as a search |
+| R3 | readings agree at all steps, part only at the model | HELD |
+| R4 | flip (i) breaks ≤ 8 declarations | NOT RUN (disk) |
+| R5 | no caller has a scan prefix in scope | REFUTED: the one caller's three call sites all do — which is what makes (ii) the cheap repair |
+| R6 | ≤ 150 lines | HELD (149) |
+| S1 | classes are item 975's, no `REFUTE?` | HELD |
+| S2 | item 961's inputs kept-gained at step 5 | HELD |
+| S3 | two sides empty, four inhabited | HELD, but the slot run only with `L` — not predicted, and the reason the side is recorded untested |
+| S4 | skeleton ≤ 60 lines, `kept_along` not on the caller's side | HELD (about 45) |
+| S5 | ≤ 150 lines | HELD (149) |
+
+**Gates.**  NOT RUN on the authoring machine: no from-scratch `lake -d suite build`, no `run-all-tests`, `suiterunner`, `eventscore`, `collect-stats` or `check-hygiene`; the P976 sweep rows have not been run as executables.  Checked single-file with `lake -d suite env lean` on item 975's tree, then one three-module build (`KeyRunIndex`, `Runner`, `SuiteRunner.Main`: exit 0, 826 jobs): the module elaborates with no error; both sweep pins evaluated `true` once after the two readings; axioms of `P976.behind_of_prefix` and `P976.propKey_of_propKeyB'` are the standard three plus library `native_decide` sites, no `sorryAx`.  The chain head moves to `P976.collect` in `Tests/AdversarialInstantiation/Runner.lean` and `Tests/SuiteRunner/Main.lean`.  No library file edited; no pin read.
+
+**NEXT — item 983, rows only (the coordinator's ruling):** (1) token position ↔ surface position at every scan prefix with `ScannerSurfCorr`, and a search by build for a library lemma giving a grammar position for a token index; if none, the fact stated once with its rows; (2) a placeholder at the slot's token, constructed and swept; (3) `simpleKeyAllowed = false` at the asked steps; plus the population where the slot run holds without a later-line landing — if empty, the side is proposed for dropping.  Unfiltered, members and non-members, read twice, predictions first, stop 150, no proof, no library edit.
+
 ### Item 979 (2026-12-27)
 
 **`ColonRefused`, the shared consumer of `SavedOnLine`'s four open facts, is NARROWED to a key on the `:`'s line and PROVED on the test tree (`colonRefused`, 60 MEASURED lines against the 120 halt; a sample, not a payment); the marker's refusal it needed, `MarkerRefuses`, is proved beside it (`markerRefuses`) after 6,480 constructed states refused it no counterexample.  `SavedOnLine` is NOT proved: its four producers (`LandingReads`) are open.  `TraceSidesCensus` reads `sides=25 paid=20 open=5`, unmoved; nothing paid.**
@@ -72971,6 +73066,41 @@ So on these rows the bare-document half of `OpenChecks` is what empties the fini
 
 **NEXT — price `OpenChecks` and `FinishedChecked` (the only side the rows reach), predictions first; the line-start and at-or-left sides need a population that reaches them alone, or a statement of why none can.**  Beside them: the four remaining arms of `ParkTokenArms` and `ParkLineAt`.
 
+### Item 983 (2026-12-27)
+
+**Rows for the three facts item 976 left OPEN, and B′ RESTATED without its slot-run side; rows only, nothing proved, nothing paid.**  Tests only: `Tests/AdversarialInstantiation/SlotTokenRows.lean` (129 non-blank lines against a stop of 150), rooted in `suite/lakefile.lean`.  On 5,817 directed inputs: every token stands at a surface position (0 off); the slot's token is never a placeholder; `simpleKeyAllowed` is false at every depth-0 property step behind a property; and the slot run holds at no step that is not also a later-line landing.  **No from-scratch build and no full gates were run on the authoring machine (disk); the readings are single-file `lake -d suite env lean` readings, and the coordinator builds this item.**
+
+**The mandate.**  Item 976's `**NEXT —`.  Then the coordinator's ruling on the rows: "(a) Slot-run side DROPPED from B′ as a restatement with its rows; entry: 'empty on a population built for it; a search'."  Item 976's module is frozen in its PR, so the restatement lives here: `P983.KeyPropsC` restates item 976's `P976.KeyPropsB'`.
+
+**Predictions** (committed before any row was read, in the local commit that precedes them).  T1 every token of every scan prefix stands at a surface position: 0 off.  T2 no library lemma gives a surface position for a token index.  T3 at a filled slot the slot's token is never a placeholder and the two tokens in front of it always are.  T4 `simpleKeyAllowed` is false at every depth-0 property step behind a property with the key possible.  T5 the slot run holds without a later-line landing at non-members only.  T6 at most 150 lines.
+
+**The populations.**  Item 975's 5,376 inputs, plus `P983.popLine`, 441 inputs on the key's own line (78 members): 7 openers × 9 runs of two or three properties (both orders, one with a tab) × 7 keys.  It holds `&a !t x: y`, `!t &a : b`, `- &a !t x: y` and `&a !t [x]: y` (`#guard`).  **Its `[` and `{` openers are unclosed**: those 126 inputs are all rejected and have no asked step; the first report of these rows said the population contained the flow-key variants, which a `#guard` refuted.  The closed variants `[&a !t x: y]`, `{&a !t x: y}`, `[&a !t &b x: y]` are pinned directly: no asked step, because the step is at flow depth 1 and B′ asks at depth 0 only.
+
+**(1) Token position ↔ surface position** (`P983.expectedPos`, read twice).  `surfB`: the token's `offset` is a prefix's byte size, its `line` that prefix's `\n`s, its `col` the characters behind the last one.  Members: 10,988 placeholders, 3,396 `key`, 5,848 properties, 13,929 others; non-members: 17,372, 2,282, 8,200, 15,122; 0 off.  LIMIT: read on each scan's last state, on the unchecked assumption that tokens are only appended or filled in place.  Searched by build: `exact?` closed none of four goals under `ScanPrefix` (a token's offset is a prefix's byte size; `t.pos.offset ≤ sc.offset`; some scan prefix has its cursor at `t.pos`; a `SurfPos` at the saved key's `pos`) — a search.  The nearest library fact read is `ScanInv` (token offsets ascend and stay at or under the cursor's): kept per step, not stated on `ScanPrefix`, not a surface position.  The fact is stated once, unproved, as `P983.TokenSurf` (its offset part).
+
+**(2) The slot's token** (`P983.expectedSlot`, read twice).  At all 24,981 states with the key possible the tokens at `tokenIndex` and `tokenIndex + 1` are placeholders and the slot's token is not: a property at 7,719 member and 9,469 non-member states, another token at 3,816 and 3,977.  The slot is filled at every one.  Swept only; no state with a placeholder at the slot was constructed.
+
+**(3) `simpleKeyAllowed`** (`P983.expectedAllow`, read twice; no filter on the key's flags).  Depth-0 steps at `&` / `!`, by (key possible, last token a property, `simpleKeyAllowed`): (yes, yes, false) 3,674 members / 4,459 non-members; (yes, no, false) 256 / 512; (yes, no, true) 220 / 674; (no, no, true) 1,698 / 2,331.  No step behind a property has it true.  Item 975's asked filter already required it false, so this was never open on the asked steps; the rows show the filter drops no step of that shape.
+
+**(4) The slot run off a later-line landing: empty on a population built for it; a search.**  On `popLine` every asked step is kept with the grammar mark (78 at members, 167 at non-members); no residue.  The slot run needs a third property behind the key's two: on the key's line the scanner refuses that step (`&a !t &b x: y` is rejected and has one asked row, at `!t`), and on a later line the landing side holds.
+
+**B′ restated.**  `P983.KeyPropsC` is `P976.KeyPropsB'` with the rest `sc.line < s_prep.line ∨ sc.col = 0 ∨ s_prep.offset = sc.offset ∨ (c = '&' ∧ AnchorLast sc) ∨ (c = '!' ∧ TagLast sc)`: no run side at all.  Its rows (`P983.expectedC`, both populations): members 1,092 kept-gained, 974 kept, residue `L` 1,212, `LA` 280, `LT` 116; non-members 972, 1,335, 1,604, 392, 156; no `REFUTE?`.  Every kept row carries the grammar mark, with item 975's scope (the `TCNsProperties` conjunct only, `sp_key` assumed at the saved key, a search).  "No decidable refutation", not "holds".
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| T1 | 0 tokens off a surface position | HELD (last states only) |
+| T2 | no library lemma | HELD, as a search |
+| T3 | slot's token never a placeholder | HELD |
+| T4 | `simpleKeyAllowed` false at every such step | HELD |
+| T5 | slot run off a landing at non-members only | REFUTED: empty there too — the scanner refuses the step, so there is no step to ask; this is what lets the side go |
+| T6 | ≤ 150 lines | HELD (129) |
+
+**Gates.**  NOT RUN on the authoring machine: no from-scratch `lake -d suite build`, no test executables, no `collect-stats` or `check-hygiene`; the four P983 sweep rows have not run as executables.  Checked single-file: the module elaborates with no error and each of the four pins evaluated `true`.  The module has no lemma, so no axiom profile.  The chain head moves to `P983.collect` in both runner files.  Gaps 977–982 are declared by this item.  No library file edited.
+
+**NEXT — item 986, a measured sample on `P983.TokenSurf` over `ScanPrefix` (the coordinator's ruling):** (i) the fact read at every prefix state, and the row "tokens only appended or filled in place" between consecutive states; (ii) which scanner steps push a token at a position other than the cursor; (iii) `ScanInv` lifted to `ScanPrefix` and the offset part proved by induction on the path, halting at 150 lines with the goal verbatim; (iv) "the slot's token is not a placeholder" stated from `SlotOf` / `Filled` if they give it, else a constructed state showing `Kept` permits it.
+
 ### Item 984 (2026-12-27)
 
 **`OpenChecks` is PROVED and the finished side of `LandingReads` (`FinishedReads`) is PROVED on the test tree, in 111 lines against the 150 halt; no library lemma is owed; nothing paid.**  Tests tree only; no library edit; `TraceSidesCensus` unmoved.
@@ -73067,6 +73197,119 @@ Total 86 of 150; no goal is left.  Axioms: the standard three for `parkTokenArms
 
 **NEXT — a population built for each of `ParkLineAt`, the line-start side alone and the at-or-left side, predictions first, before any of them is called empty; then `StartReads` and `LeftReads` priced off items 984's `openChecks` and `landing_free`.**  With those, `SavedOnLine` would close on the test tree; the move to the library with its caller is the payment.
 
+### Item 986 (2026-12-27)
+
+**A measured sample on `P983.TokenSurf` over `ScanPrefix`: PRICED; the fact holds at every prefix state of 5,817 scans, and its induction on the path stops at the step case, which two stated, unproved facts close; nothing paid.**  Tests only: `Tests/AdversarialInstantiation/TokenSurfSample.lean` (133 non-blank lines against a stop of 150), rooted in `suite/lakefile.lean`.  OPEN after this item: `P986.PushAt`, `P986.CursorSurf`, and "the slot's token is not a placeholder on scan prefixes".  **No from-scratch build and no full gates were run on the authoring machine (disk); the coordinator builds this item.**
+
+**The mandate.**  Item 983's `**NEXT —`.
+
+**Predictions** (committed before any row was read).  U1 `surfB` at every token of every prefix state: 0 off.  U2 between consecutive states the old tokens are kept or a placeholder is filled in place: 0 other changes.  U3 every appended token stands at the preprocessed cursor; every filled placeholder gets a position that was a token's or the saved key's.  U4 `ScanInv` lifts to `ScanPrefix` in at most 25 lines and gives `t.pos.offset ≤ sc.offset` only; the sample stops at a fact needed per token-pushing step.  U5 `SlotOf` / `Filled` do not give "the slot's token is not a placeholder"; a `Kept` state with a placeholder at the slot is constructed in at most 25 lines.  U6 at most 150 lines.
+
+**(i) Every prefix state** (`P986.expectedSurf`; items 975's and 983's populations, 5,817 inputs; read twice, identical).  Members: 58,286 placeholders, 14,105 `key`, 29,980 properties, 66,477 others; non-members: 55,042, 8,549, 18,567, 63,136; 0 off a surface position.  This lifts item 983's limit (last states only).
+
+**(i), (ii) Per step** (`P986.expectedStep`, read twice): each token of the new state.  Old token unchanged: 129,619 at members, 98,836 at non-members.  Placeholder filled with `key`, position unchanged: 2,966 / 1,753.  Placeholder filled with another token, position unchanged: 2,102 / 1,729.  Appended at the preprocessed cursor: 32,091 / 39,229 (placeholders 16,056 / 20,854, `key` 430 / 529, properties 5,848 / 8,200, others 9,757 / 9,646).  Appended elsewhere, any other change, or fewer tokens: 0.  So no step pushes at a position other than the cursor: key insertion and block-mapping-start insertion are fills of placeholders that were pushed at the cursor when the key was saved, and a fill keeps that position.  The rows do not separate which fills are block-mapping-starts.  The preprocessed cursor is at a surface position at all 31,086 steps (`P986.expectedCur`: 15,171 / 15,915).
+
+**(iii) The sample.**  `scanInv_of_prefix : ScanPrefix input sc → ScanInv sc` compiles in about 20 lines from `scanNextToken_preserves_ScanInv` and `dirInv_of_prefix`; it is NOT what the induction needs (ascending offsets at most the cursor's, not a prefix's byte size).  The induction's seed case is proved; the step case stops at: from `∀ t ∈ s.tokens.toList, ∃ pre suf, input.toList = pre ++ suf ∧ listByteSize pre = t.pos.offset` and `scanNextToken s = .ok (some s')`, the same for `s'.tokens`.  Two facts close it, STATED, not proved: `P986.PushAt` (every token of `s'` has the position of a token of `s`, or stands at the preprocessed cursor; rows: the per-step table) and `P986.CursorSurf` (on a scan prefix the preprocessed cursor's offset is a prefix's byte size; rows: the 31,086 cursors).  `tokenSurf_offset (hP : PushAt) (hC : CursorSurf) : TokenSurf` compiles.  Lead for `CursorSurf`, read off the source: `ScannerSurfCorr.input_prefix` has its shape.
+
+**(iv) `Kept` permits a placeholder at the slot.**  `P986.phSlot` — the scan of `a` behind its scalar, the slot's token made a placeholder — has the key possible and is `Kept` (`#guard`); it is not a scan prefix.  The docstring quotes `SlotOf` / `Filled` in full: the only conjunct on the slot token's value is `≠ .key`.  On scan prefixes the fact is item 983's sweep (24,981 states) and stays OPEN.
+
+**Correction carried from item 983.**  Item 983's first report said its key-line population contained the flow-key variants; its `[` / `{` openers are unclosed.  Item 983's entry and `#guard`s state it; no count changed.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| U1 | 0 off at every prefix state | HELD |
+| U2 | kept, or filled in place | HELD |
+| U3 | pushes at the preprocessed cursor; fills at a token's or the key's position | HELD for pushes; a fill keeps the placeholder's own position, which was not predicted and is the simpler fact |
+| U4 | lift ≤ 25 lines, bound only, stop at a per-step fact | HELD |
+| U5 | not given; constructed in ≤ 25 lines | HELD (about 10) |
+| U6 | ≤ 150 lines | HELD (133) |
+
+**Gates.**  NOT RUN on the authoring machine: no from-scratch `lake -d suite build`, no test executables, no `collect-stats` or `check-hygiene`.  DEPARTURE from "single-file checks only", reported: one targeted build of item 983's module (719 jobs, exit 0), which this module imports; after the coordinator allowed targeted builds of the item's own modules, one of this module and the two runner files.  The three P986 pins evaluated `true` single-file.  Axioms: `scanInv_of_prefix` and `tokenSurf_offset` are the standard three.  The chain head moves to `P986.collect`.  Gaps 984 and 985 are declared by this item.  No library file edited.
+
+**NEXT — item 987 (the coordinator's ruling):** (0) a skeleton with `TokenSurf` as hypothesis showing how it and `t.pos = k.pos` close B′'s first lack, a grammar position for the key's token, in at most 30 lines, before anything else is spent; (a) `CursorSurf` from `corr_of_prefix`, the preprocessing step's correspondence lemma and `ScannerSurfCorr.input_prefix`; (b) constructed non-scan states for `PushAt`, then its proof by dispatch arm, cheapest first; (c) the placeholder-at-slot statement and the invariant that would carry it, price only.
+
+### Item 988 (2026-12-27)
+
+**Is the grammar's `sp_key` the saved key's position?  PRICED: EXCLUDED-by-rows, a search; nothing constructed, nothing paid.**  Tests only: `Tests/AdversarialInstantiation/SpKeyRows.lean` (90 non-blank lines: item 987's step (0), 38 lines, folded in, plus 52 against a stop of 60), rooted in `suite/lakefile.lean`.  Item 987's other steps are on hold; its number is a declared gap.  **No from-scratch build and no full gates were run on the authoring machine (disk); the coordinator builds this item.**
+
+**The mandate.**  Item 986's `**NEXT —`, step (0), then the coordinator's ruling on its stop: a row for an `sp_key` candidate other than the saved key's position at every asked step; a constructed witness on the smallest input the row offers, with exactly one outcome of BUILT / EXCLUDED by a named conjunct / NOT DECIDED, or, if the row offers no candidate, "EXCLUDED-by-rows only as a search"; `sc.input = input` on `ScanPrefix`, searched by build.
+
+**Step (0) of item 987, folded.**  `P988.keySurf (hT : TokenSurf) (path : ScanPrefix input sc)`, with the key possible and `simpleKeyAllowed = false`: the saved key's offset is a prefix's byte size (11 lines; `kept_along`'s slot token, `t.pos = k.pos`, handed to `TokenSurf`).  It does NOT close B′'s first lack: `TKeyFramesOn` holds `sp_key` under an existential, tied to the scanner by `sc.simpleKey.pos.col = k` only, and no conjunct says the surface position `keySurf` gives is `sp_key` (read off the source).  Prediction V0 of item 987 (compiles in at most 30 lines, does not close) HELD.
+
+**Predictions** (committed before the row was read).  W1 a position other than the saved key's from which `[96]` properties read up to the cursor exists wherever two properties stand in line in front of the cursor.  W2 with the column shadow a candidate remains where the saved key is on an earlier line at the same column.  W3 the witness is not decided within 60 lines.  W4 no lemma gives `sc.input = input` on `ScanPrefix`.
+
+**(1) The row** (`P988.expectedCand`; 5,817 inputs, 8,133 asked steps by item 975's filter; read twice, identical).  A candidate is a character boundary in front of the step's cursor, other than the saved key's offset, from which the enumerator's `tProperties 0 .blockKey` reads up to the cursor.
+
+| at the asked step | members | non-members |
+|---|---|---|
+| no candidate, not a landing (B′ speaks; all carry item 975's grammar mark) | 2,066 | 2,307 |
+| no candidate, later-line landing (B′'s rest holds) | 1,288 | 1,704 |
+| one candidate, later-line landing (B′'s rest holds) | 320 | 448 |
+| a candidate at a step that is not a landing | 0 | 0 |
+| a candidate at the saved key's column | 0 | 0 |
+| a candidate in front of the saved key | 0 | 0 |
+
+The saved key's own position reads at all 8,133 steps.  The 768 candidates are each the second property's own position, at steps asking a third property (item 976's slot-run rows).  `&a !t x: y`, `! &x : b`, `- &a !t x: y` have no candidate (`#guard`); item 961's second input has the one candidate at step 4, a landing.
+
+**(2) The witness: the search has no input.**  A witness against B′ needs a step where B′'s rest fails; at all 4,373 such steps no other position passes the shadow.  Outcome: **EXCLUDED-by-rows, a search.**  LIMITS: one conjunct shadowed (`TCNsProperties 0 .blockKey sp_key sp_gram`; "implicit key parses from it" and "entry at the level's column" were not shadowed on their own, the column shadow is its own row); the enumerator's completeness is not proved; nothing constructed — no `TKeyFramesOn true` conjunct was built; two directed populations.  "`sp_key` is at the saved key" is not stated as a lemma: no conjunct was found that forces it.
+
+**(4) `sc.input = input` on `ScanPrefix`: found by build.**  `exact?` returns `Tests.Guards.OwedHere.input_of_prefix`, in the tests tree.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| W1 | candidates wherever two properties stand in line | HELD, but only at third-property steps, all landings: at an asked step the key has one property in front of the cursor |
+| W2 | column-shadow candidates at `&x⏎&y !u b: c` shapes | REFUTED: none at the key's column anywhere |
+| W3 | witness not decided | not reached: no input to try |
+| W4 | no lemma | REFUTED: `input_of_prefix` |
+
+**Gates.**  NOT RUN on the authoring machine: no from-scratch `lake -d suite build`, no test executables, no `collect-stats` or `check-hygiene`.  Checked: single-file elaboration; the sweep pin evaluated `true`; one targeted build of this module and the two runner files.  Axioms: `keySurf` is the standard three plus library `native_decide` sites.  The chain head moves to `P988.collect`.  Gap 987 is declared by this item.  No library file edited.
+
+**NEXT — item 989 (the coordinator's ruling):** two facts stated once each — (S), scanner side: at an asked step outside B′'s rest the tokens from the slot on are exactly one property token, ending at or before the preprocessed cursor; (G), grammar side: a `[96]` reading that ends at `sp_gram` with exactly one property's characters behind a position `q` and a non-property character in front of `q` starts at `q` — FIRST a skeleton of at most 30 lines showing that they and `TokenSurf` close B′'s first lack; then their rows, (G) on constructed grammar readings; then the rest on (G).
+
+### Item 989 (2026-12-27)
+
+**One property behind the saved key: PRICED as a stop.  (G) as worded REFUTED by search; its restatement (G′) not reached, because `sp_key`'s column is not given by any conjunct of `TKeyFramesOn`; nothing paid.**  Tests only: `Tests/AdversarialInstantiation/OnePropertyKey.lean` (61 non-blank lines against a stop of 150), rooted in `suite/lakefile.lean`.  **No from-scratch build and no full gates were run on the authoring machine (disk); the coordinator builds this item.**
+
+**The mandate.**  Item 988's `**NEXT —`.  DEPARTURE, accepted by the coordinator: (G)'s rows were read before the skeleton, because (G) was predicted false before anything was compiled and a skeleton on a false hypothesis shows nothing.
+
+**Predictions** (committed before anything was compiled or read).  X1 (G) as worded is refuted by the enumerator on `&a !t x` (`q` at `!t`, a space in front, `[96]` also reading from `&a`); with white space in front of `q` excluded the row has no refuter.  X2 the refuter is reported before the skeleton is spent.  X3 (S) holds at every asked step outside B′'s rest.  X4 at most 150 lines.  Then, for (G′), committed before its skeleton and rows: Y1 `sp_key.col = k` is NOT given by a conjunct of `TKeyFramesOn`, and the item stops there; Y2, Y3 conditional on Y1 being refuted.
+
+**(G) as worded, REFUTED by search** (`P989.expectedG`; 20 directed inputs; the enumerator's `tProperties 0 .blockKey`, `tAnchor`, `tTag`; read twice, identical; no `TCNsProperties` term was constructed).  (G): a `[96]` reading from `sp` that ends at `sp_gram`, with exactly one property's characters between a position `q` and `sp_gram` and a non-property character in front of `q`, starts at `q`.  Sixteen triples have `sp ≠ q`, in two classes.
+
+| `sp` against `q` | in front of `q` | triples |
+|---|---|---|
+| in front | a space | 9 |
+| in front | a tab | 1 |
+| in front | another character | 3 |
+| behind | the start of the input | 3 |
+
+Class 1, white space in front of `q`: on `&a !t x`, `!t` reads from offset 3 and `[96]` also reads from offset 0.  Class 2, `sp` behind `q`, not predicted: a property's suffix can read as a property — on `!!t &a` one property reads from offset 0 and `[96]` also from offset 1; on `&a!t x` the anchor's name is `a!t` and `[96]` also reads from offset 2.  So excluding white space in front of `q` does not repair (G).  No triple on `&a  x`, `&a⏎!t x`, `!<t> x`, `&a ␁!t x`, `&a⏎  !t x`, `&a &b x`, `!t !u x`.  LIMITS: a search; the boundary list omits the end of the input, so readings ending there are not read, which can only hide triples.
+
+**(G′), not reached.**  The coordinator's restatement by column: two surface positions of one input at the same column, with no line break between either and a common end, are equal; its inputs (a) `sp_key`'s column is `k`, (b) `sc.simpleKey.pos.col = k`, (c) the saved key at a surface position, (d) the saved key on the cursor's line, (e) no line break between `sp_key` and `sp_gram`.
+
+**The finding: (a) is not given by any conjunct of `TKeyFramesOn` — a search.**  With every conjunct of `TKeyFramesOn true` destructured into scope, `sp_key.col = k` is closed by none of `exact?`, `subst_vars; simp_all`, `omega`; `omega` reports `k > sp_key.col` consistent with the hypotheses.  Read off the definition: `k` occurs in `sc.simpleKey.pos.col = k` and as the level of `TBlockMapEntry k sp_key sp_e ev_e`, the premise of an implication; the other conjuncts on `sp_key` name no column.  Whether the producers can supply it is not checked.
+
+**(d), as proposed, is not there.**  The proposal (the coordinator's lane's, not this item's) cited `SavedOnLine`; in `Tests/AdversarialInstantiation/CloseKeyLineRows.lean` that name is an OPEN statement about a refused `:` step on an open's landing line, not "the saved key is on the cursor's line".  The library has lemmas concluding that the saved key's line is the cursor's; their premises were not read here.  (b) is a conjunct; (c) is item 988's `keySurf`, which needs `TokenSurf` (OPEN in item 986); (e) was not examined.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| X1 | refuted on `&a !t x`; no refuter once white space is excluded | first half HELD; second half REFUTED by class 2 |
+| X2 | refuter reported first | HELD |
+| X3 | (S) at 4,373 steps | NOT READ |
+| X4 | ≤ 150 lines | HELD (61) |
+| Y1 | (a) not given; stop | HELD, as a search |
+| Y2, Y3 | conditional | not reached |
+
+**Gates.**  NOT RUN on the authoring machine: no from-scratch `lake -d suite build`, no test executables, no `collect-stats` or `check-hygiene`.  Checked: single-file elaboration; the two `#guard`s; one targeted build of this module and the two runner files.  The module has no lemma and no sweep row; the chain head stays `P988.collect`.  No gap declared.  No library file edited.
+
+**NEXT — item 991 (the coordinator's ruling), price only:** item 988's candidate row on the class-2 shapes as keys (`!!t &a : b`, `&a!t x: y`, `!t&a x: y`, `- !!t &a : b`, flow and later-line variants); a candidate where B′ must hold is followed by an attempt at the full `TKeyFramesOn true` witness; then the conjunct in offset form, every producer of `TKeyFramesOn true` read by source, and the flip, on the coordinator's machine.
+
 ### Item 990 (2026-12-27)
 
 **`ParkLineAt`, `StartReads` and `LeftReads` are PROVED on the test tree in 119 lines against the 150 halt, so `WhiteReads` and `SavedOnLine` are proved there; `closeKeyRest` by build needs ONE more hypothesis, `UnsavedOnLine`; nothing paid.**  Tests tree only; no library edit; `TraceSidesCensus` unmoved.
@@ -73116,6 +73359,54 @@ Total 119 of 150; no goal is left.  No statement was restated in this item.  `St
 **Gates.**  On the author's machine: the rows module and the sweep built by targeted `lake -d suite build` (exit 0, 728 jobs; the rows module takes 157 s), rows read twice; axioms read in a scratch file (above; no `sorryAx`).  `check-closure-log` and `check-gate-vocab`'s script reading run on this head.  NOT run there: the full build from empty, the test runners, the other gates; this branch sits on item 985's and was not merged with a later base.  `declaredGaps` gains 986–989 (other lanes').  No pin moved.
 
 **NEXT — price `UnsavedOnLine`, the one hypothesis left under `closeKeyRest`: rows first on item 960's populations and one built for it, predictions first, then a measured sample.**  After it: the payment price — the chain 979–990 moved to the library beside `SideCloseKeyRest`'s caller, with the census move stated before it is made.
+
+### Item 991 (2026-12-27)
+
+**The conjunct "`sp_key` is the saved key's surface position" PRICED: a second `sp_key` candidate exists where B′ speaks (rows, a search), and one flip reading of the conjunct breaks 4 declarations, all sorried; nothing landed, nothing paid.**  Tests only: `Tests/AdversarialInstantiation/SuffixKeyRows.lean` (39 non-blank lines), rooted in `suite/lakefile.lean`.  **No from-scratch build and no full gates were run on the authoring machine (disk); the coordinator builds this item.  The flip below is one reading, by the parent session's machine, not rebuilt here.**
+
+**The mandate.**  Item 989's `**NEXT —`.  The witness step was ruled out before it was spent (below).
+
+**Predictions** (the row's, committed before the row).  Z1 `!!t &a : b` is accepted and has one asked step, not a landing, with one candidate at offset 1; the same on `- !!t &a : b`.  Z2 `&a!t x: y` and `!t&a x: y` have no asked step.  Z3 no candidate at the saved key's column, none in front of it.  Z4 the full `TKeyFramesOn true` witness is not built and stops at the entry conjunct.  The flip's (the parent session's, stated to the coordinator before the flip).  P1 at most 12 declarations sorried.  P2 0 to 2 restated.  P3 no test pin counted.
+
+**The row** (`P991.expectedSuf`; item 988's `candRows` on 616 inputs — 8 openers × 11 runs × 7 keys — of which 372 are accepted; read twice, identical).  A candidate is a position other than the saved key's from which the enumerator's `[96]` properties read up to the step's cursor.
+
+| at the asked step | members | non-members |
+|---|---|---|
+| one candidate, not a landing (B′ speaks) | 184 | 68 |
+| one candidate, later-line landing | 22 | 20 |
+| no candidate, not a landing | 37 | 5 |
+| a candidate at the saved key's column, or in front of it | 0 | 0 |
+
+The 184 / 68 states, and `!!t &a` as the smallest input, are **a second candidate by the properties shadow where B′ speaks; `TKeyFramesOn true` not proved there; a search**.  The candidate is the start of a property's suffix that itself reads as a property (offset 1, `!t`, in `!!t &a`; also `&a!t !u …`, `&a&b !t …`, `!!t &a!u …`).  Accepted with no asked step: `&a!t x: y`, `!t&a x: y`, and the closed flow form `[!!t &a : b]` (depth 1).  `!!t⏎&a : b` has its candidate at a landing.  The rejected rows are the `!a!b &c …` shapes.
+
+**The witness outcome, as ruled.**  The coordinator's words: "My ruled outcome "BUILT = B′ FALSE" was wrong": `sp_key` is under the premise's existential, a second witness proves the same premise; it would show only that a proof destructuring the premise may not assume `sp_key` is the saved key.  No witness was attempted; no conjunct of `TKeyFramesOn true` was constructed at a candidate.
+
+**The flip — one reading, by the parent session's machine, not rebuilt here** (on a detached `f66dc484`; spec `scripts/flips/item991_key_at_saved.json`, untracked and not part of this item's branch; tag KEY-AT-SAVED, target `L4YAML`).  One anchor in `TKeyFramesOn`: the `pr = true →` block gains as its first conjunct `(∃ pre, sc.input.toList = pre ++ sp_key.chars ∧ listByteSize pre = sc.simpleKey.pos.offset)`.  Working hash 135902b1b73f5095, flipped 6cc716a8b9d97559; `KEY-AT-SAVED exit=1 errors=9 decls=4`; round 2 exit 0, a fixpoint after 2 rounds; restored identical; rebuilt exit 0.  FLOOR: the guard modules behind `L4YAML` are unmeasured.
+
+| declaration | messages | role |
+|---|---|---|
+| `keyContentOn_of_entry` | 6 | PRODUCER: owes the conjunct at `sp_key := sp_prep` |
+| `keyContentOn_of_props` | 1 | consumer pattern |
+| `keyProps_of_props` | 1 | consumer pattern; its producer half is hidden by the sorry and was read off source |
+| `flowKeyOpen_of_props` | 1 | consumer pattern |
+
+All 4 sorried, 0 restated, 0 deleted.  Not broken: `propKey_of_propKey`, `unpend`, `remark`, `keyFrames0_of_right`, the `pr = false` producers.  By build on the copy, then removed: offset twins of `preprocess_saved_key_line_post` and `preprocess_saved_key_line` concluding `s_prep.simpleKey.pos.offset = s_prep.offset` under identical premises (28 lines; the `StreamBridge` module built, exit 0, 300 jobs).  That the five sites feeding `KeyEntry`'s line can feed the offset is an inference from equal signatures.  UNMEASURED: input preservation at the two producers, test-tree users, pins.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| Z1 | candidate where B′ speaks on `!!t &a : b`, `- !!t &a : b` | HELD |
+| Z2 | no asked step on the one-token shapes | HELD |
+| Z3 | none at the key's column, none in front | HELD |
+| Z4 | witness stops at the entry conjunct | NOT TESTED (ruled out; by reading, probably wrong on `!!t &a`, where no entry reads from the candidate) |
+| P1 | ≤ 12 sorried | HELD (4) |
+| P2 | 0–2 restated | HELD (0) |
+| P3 | no test pin counted | HELD trivially, which is the gap |
+
+**Gates.**  NOT RUN on the authoring machine: no from-scratch `lake -d suite build`, no test executables, no `collect-stats` or `check-hygiene`.  Checked: single-file elaboration and the `#guard`s; one targeted build of this module and the two runner files.  Chain head `P991.collect` (one sweep row, not run as an executable).  Gap 990 declared.  No library file edited; no lemma added.
+
+**NEXT — item 993, measurement only:** the same flip repeated with the suite built behind it (a second reading, test-tree users, pins), the five call sites compiled, input preservation by build; the conjunct lands only after the owner rules.
 
 ### Item 996 (2026-12-27)
 
