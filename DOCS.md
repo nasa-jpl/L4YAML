@@ -72030,6 +72030,55 @@ The arm's own token lemma (`dq_token`, 21 lines) stays in either case.  Item 956
 
 **NEXT — item 959: the single-quoted bare walk,** `BareFacts .singleQuoted` and `BareRead .singleQuoted`, on the general lemmas from the start, in its own file: rows first, among them the directed two-property population and the rows of the `''` reading lemma before its proof; stop at 250 net proof lines; no `payment` edit; measured and extrapolated lines reported apart.  The swap of the alias copies and item 956's onto the general lemmas is a later item with its own number, `OwedAliasStep.lean` its only allowed break.  `plain` and `alias` are not started.
 
+### Item 959 (2026-12-26)
+
+**The single-quoted bare walk, PROVED: `bareFacts_singleQuoted : BareFacts .singleQuoted`, `bareRead_singleQuoted : BareRead .singleQuoted`, and from them `walk_bare_singleQuoted : Walk .bare .singleQuoted` with no premise left.  MEASURED: 196 net proof lines against a stop line of 250 (257 lines of file).  One of the four classes of the `singleQuoted` leaf is closed; `prop`, `flow` and `flowKey` stay open and their prices stay EXTRAPOLATED.  Nothing paid: `expectedLeaves` is unmoved by this item (49 paid / 23 open on this base, item 952's), `payment` and `leafPayers` untouched, 0 restated, no library line, no scanner, grammar or `OwedStatement` line.**
+
+**The mandate.**  Item 958's NEXT: "item 959: the single-quoted bare walk, `BareFacts .singleQuoted` and `BareRead .singleQuoted`, on the general lemmas from the start, in its own file: rows first, among them the directed two-property population and the rows of the `''` reading lemma before its proof; stop at 250 net proof lines; no `payment` edit; measured and extrapolated lines reported apart."  Followed.  Item 954 is another branch's (gap declared); items 960 to 963 are other lanes' and lie past the log's last item, so the log gate takes no declaration for them yet.
+
+**Predictions.**  P1, P3, P4 and P5 written before the rows, from items 953, 956 and 958; P2 is not a prediction: it was read off the `''` row, before its two lemmas were stated or proved: P1 the two statements are refuted at no member on a directed single-quoted population with `''` texts; P2 the grammar's reading of a single-quoted scalar stops in front of a `'` at some member step (it has more than one end), but at none where a comment follows the node or blanks and a `:` follow the key; P3 the proof stays under 250 net lines, about 100 under item 956's by the general lemmas; P4 no library line; P5 the standard three and inherited call-site `native_decide`.
+
+**The rows first** (`Tests/AdversarialInstantiation/SingleQuotedBareRows.lean`, namespace `P959`; the Bool twin and the grammar's mirror, a measurement and not a proof).  4,320 directed inputs: 18 quoted texts (empty, blanks, `'a''b'`, `''''`, `'q''q'`, a `''` at either end and across a line, continuation lines, a blank line inside, `#`, `: ` and `---` inside, a backslash, a `"`) under 20 tails (among them a `'` and a second scalar directly behind) and 12 contexts.
+
+| row | reading |
+|---|---|
+| `row pop` | 1,683 member steps of the arm from a `bare` state on the cursor twin; the facts, the node's stop, the key's blanks and the key saved fail at none (`expected = [1683, 0, 0, 0, 0, 0]`) |
+| `quoteRow pop`, the `''` reading | at 687 of the 1,683 steps the grammar reads a node or a key's scalar that stops in front of a `'`; the scanner stops in front of a `'` at none; no such node has comments behind; no such key's scalar has blanks then a `:` behind (`expectedQuote = [1683, 687, 0, 0, 0]`) |
+| `row (propPop .singleQuoted)` | `[0, 0, 0, 0, 0, 0]`: EMPTY, see below |
+
+- Empty sides: no non-member step from a `bare` state on the cursor twin; the two-property population of item 953 has no bare single-quoted step at all (every one is behind a property), so it says nothing about this walk.
+- Executable-only, read twice, identical, not pinned: `lake -d suite exe nodewalksweep bare w3` reads 1,237 member steps of the arm, the facts 0, the node with comments behind 0, the key a `:` follows 0, the key saved 0 (and `cursor_node`'s own `hN` and `hY` 113 each, item 953's reading); `bare singleQuoted` (the full two-property population) reads no step.  `lake -d suite exe nodewalksweep quote w3` (the `''` row on the three-word sweep): 1,237 steps, the grammar stops in front of a `'` at 113, the scanner at none, no such node with comments behind, no such key with blanks then a `:`.
+- Both rows are compile-time `#guard`s and rows of the adversarial runner (`P959 B`, `P959 Q`), chained behind `P952.collect`.
+
+**The proof** (`Tests/Guards/Proofs/SingleQuotedBare.lean`).
+
+| piece | lemmas | reads, proved |
+|---|---|---|
+| the scanner's side | `sq_step`, `sq_read` | `scanSingleQuoted_tokens`, `scanSingleQuoted_follower`, `dispatchContent_singleQuoted_prod`, `QuoteReadingAt.landing` |
+| the `''` reading | `sq_comments_notQuote`, `sq_colon_notQuote` | `sslComments_shape'`, the grammar's `SSeparateInLine` |
+| `BareRead` | `sq_of_node`, `sq_of_key`, `bareRead_singleQuoted` | `sq_end`: a single-quoted scalar that stops in front of no `'` has one end |
+| a key spans no break | `key_span` | the grammar's `SNbSingleChar`; item 956's `lineBreaks_span` |
+| `BareFacts` | `bareFacts_singleQuoted`, `walk_bare_singleQuoted` | `content_added`, `content_no_directive`, `content_allowed` (item 958), `explicitOpen_append`, `levels_content_of_prefix`, `dispatchContent_singleQuoted_key_prod` |
+
+- **The `''` reading.**  The grammar may close a single-quoted scalar at the first `'` of a `''`, so `sq_end` needs the end to stand in front of no `'`.  The scanner's end does (`sq_step`, off the proved follower: end of input, a break, `#` or `:` behind the blanks).  The grammar's does on exactly the two sides `ReadStop` asks: a node with `SSLComments` behind ends at a blank, a break, the end, or a `#` at column 0 (`sq_comments_notQuote`); a key with optional blanks then a `:` ends at a blank or the `:` (`sq_colon_notQuote`).  No lemma about the other readings is needed and none is stated.
+- **The general lemmas** of item 958 are called at `'` from the start: no copy of `alias_added`, `star_no_directive` or `alias_allowed` is made.  The landing fact `content_allowed` takes is `QuoteReadingAt.landing`.
+
+**The price, after this item.**  MEASURED: the `bare` class of `singleQuoted`, 196 net proof lines (257 of file; the same count reads 284 on item 956's file), rows 112.  Against item 956's 294 the difference is the three copies not made (about 100 lines), less the `''` reading (about 25).  EXTRAPOLATED, no line of it compiles: `Walk .prop .singleQuoted` 150 to 250, `WalkM .flow .singleQuoted` 220 to 380 (the `''` reading has more sides inside flow: `,`, `]`, `}` behind), `WalkM .flowKey .singleQuoted` 100 to 200; they reuse `sq_step`, `sq_read`, `sq_of_node` and `key_span` as they stand.  The leaf is then 670 to 1,030 against item 953's 550 to 950, by extrapolation only.
+
+**Predictions, scored.**
+
+| | said | result |
+|---|---|---|
+| P1 | no refuter at a member | HELD: 0 of 1,683 on every column; a measurement |
+| P2 | the grammar stops in front of a `'` somewhere, never on `ReadStop`'s two sides | a reading, not scored: 687 of 1,683, and 0 on either side; then proved |
+| P3 | under 250 net lines, about 100 under item 956 | HELD: 196 |
+| P4 | no library line | HELD |
+| P5 | standard three and inherited `native_decide` | HELD: `bareRead_singleQuoted` the standard three alone |
+
+**Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory (`lake clean` first), on the base at `ef9b512f` (items 952 and 957 on it) merged once: exit 0 read off the command itself, 3124 jobs, 118 lines beginning `warning`, none from the new files.  `census-dashboard -- --diff`: 0 directed, 0 population; `-- --check` agrees.  No pin of another file moved; no library line, so the closure pins are unmoved.  New pins, population, in `SingleQuotedBareRows.lean`: `expected`, `expectedQuote`.  `adversarialinstantiation` 66039/66039 (two new rows); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `run-all-tests` exit 0.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 modules), `check-build-closure` (1218 files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (gap 954 declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` off a fresh `lake exe collect-stats` (0 sorries, 0 unvalidated axioms).  Axioms (`#print axioms`): `bareRead_singleQuoted` and the seven helper lemmas (`sq_step`, `sq_read`, `sq_of_node`, `sq_of_key`, `sq_comments_notQuote`, `sq_colon_notQuote`, `key_span`) the standard three; `bareFacts_singleQuoted` and `walk_bare_singleQuoted` the standard three and the call-site `native_decide` axioms of the proved lemmas they call; no `sorryAx`.  `OwedStepSplit.lean` is not edited by this item.  The runner chain: `P959.collect` reads `P952.collect`; `nodewalksweep` gains the `quote` reading.  This paragraph was written after the build; `check-closure-log` and `check-gate-vocab` were run again after it, the build was not.
+
+**NEXT — item 964: the copy swap,** the alias copies (`alias_added`, `star_no_directive`, `alias_allowed`) and item 956's (`dq_added`, `dq_no_directive`, `dq_allowed`) onto item 958's `content_added`, `content_no_directive`, `content_allowed`, in its own PR; `OwedAliasStep.lean` is the only allowed break, anything else breaking is reported and not absorbed; measured net lines reported.  Then item 965: the `prop` class of both quoted arms as one item, rows first on a directed multi-line, two-property population, PRICED before any proof.  `plain` and `alias` are not started.
+
 ### Item 960 (2026-12-26)
 
 **`CloseLine`, the first of `closeKeyRest`'s three open facts, is PROVED on the test tree (`P960.closeLine`, 143 MEASURED lines, no library line), RESTATED with a seventh conjunct: the close reads the `---` line its open's landing read (`s'.docStartLine = p.docStartLine`); `SavedOff` and `UnsavedOff` are PRICED, each reduced by a 42-line compiling skeleton to its opens with the `:` on the open's own line (`SavedOnLine`, `UnsavedOnLine`, both OPEN; route compiles, not a payment).  Nothing paid: `TraceSidesCensus` is 25 sides / 20 paid / 5 open, unmoved; `IffGapCensus` `trace` stays 0/1; no library line, no scanner or grammar line.  Tests only.**
@@ -72237,6 +72286,48 @@ The second row reads the proof's core outside any scan, at every property of an 
 **Gates.**  Full `lake -d suite build` on Lean v4.37.1, from empty build directories (root and suite), on the base at item 954 (`eeafe2c0`), merged: exit 0 read off the command itself, 3093 jobs, 118 lines beginning `warning`, no `expected:` / `got:` pair.  Pins, `census-dashboard -- --diff`: 0 directed, 0 population.  Exit 0: `check-theorem-keyword` (27 sites), `check-import-closure` (308 modules), `check-build-closure` (1223 files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check`.  `check-hygiene` on a fresh `stats.json`: 22241 theorems, 0 sorries, 0 unvalidated axioms, 733 of 733 raw nonstandard axioms replay-validated.  `run-all-tests` exit 0; `adversarialinstantiation` 66040 / 66040 (two new rows); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358.  Gap 962 dropped.
 
 **NEXT — item 954's order, with the pilot in hand:** rows on `TailPeel`'s own hypotheses, then the coordinator's choice between `HeadPeel .prop` and `TailPeel`, one statement per PR.  Item 963 (another branch) takes `PropFacts` and `PropExtent`.  No payment before all the statements of `hereLeaf_prop_of` are proved.
+
+### Item 964 (2026-12-27)
+
+**The copy swap, BUILT: the alias step and the double-quoted bare walk call item 958's `content_added`, `content_no_directive` and `content_allowed`; the six copies (`alias_added`, `star_no_directive`, `alias_allowed`, `dq_added`, `dq_no_directive`, `dq_allowed`) are deleted.  220 file lines fewer, 205 on the net counter (MEASURED).  One finding: the three general lemmas could not be called from `OwedAliasStep.lean` where they stood, because `LeadingChar.lean` imports it; they are moved into it, unchanged.  Nothing paid: `expectedLeaves`, `payment` and `leafPayers` untouched, no statement of a caller changed, no library line.**
+
+**The mandate.**  The coordinator's, which item 959's NEXT also names: "ITEM 964 = the COPY SWAP: alias + 956's copies onto 958's `content_added`/`content_no_directive`/`content_allowed`; `OwedAliasStep` the ONLY allowed break; anything else breaking is a finding to report, not absorb; report measured net lines; own PR."  Followed, with the finding below reported before the edit.  Items 959, 962, 963 and 965 to 968 are other branches'; their gaps are declared on the base (item 969), and this item drops its own row.
+
+**Predictions.**  Item 958's, written before this item: P1 the break set is `OwedAliasStep.lean` at two sites, later modules not read; P2 a call site costs about 10 lines per arm; P3 replacing both copies nets about −85 lines against the tree before item 958 (117 lines of general lemmas against 221 of copies).
+
+**The finding.**  `LeadingChar.lean` imports `OwedAliasStep.lean`: the general proofs read `armed_of_prefix`, `park_finished`, `unwind_added` and `alias_token` there.  A call from `OwedAliasStep.lean` into `LeadingChar.lean` is an import cycle, so the swap as worded cannot be done by editing call sites alone.  What was done: the three general lemmas are moved into `OwedAliasStep.lean`, each into the slot of the alias copy it replaces, with name, namespace (`OwedStepFacts`), statement and proof unchanged.  `LeadingChar.lean` keeps its header and its instances at `*`, the quotes and the characters where `CP` fails, and still builds unedited below the header.  This is a second edited file beside the one allowed break; it is a move and no caller of `LeadingChar.lean` changes.
+
+**The reading.**  With the six copies deleted and the three lemmas moved, `lake build Tests.Guards` reads:
+
+| module | sites | what the site now does |
+|---|---|---|
+| `OwedAliasStep.lean` | `alias_step`; the saved key in `cursor_alias_block` | `alias_token` then `content_added`; `content_allowed` on `content_no_directive`, `surf_preprocess` and `CP` at `*` |
+| `DoubleQuotedBare.lean` | `bareFacts_doubleQuoted`, twice | `dq_token` then `content_added`; `content_allowed` on `content_no_directive`, the landing from `dq_read`'s correspondence, and `q_cp` |
+
+No third module fails: every module behind these two in `Tests.Guards` builds unedited, read off the build and not off a search.  `DoubleQuotedBare.lean` is item 956's file, whose copies the mandate names; its failing is the swap, not a finding.  Item 959's `SingleQuotedBare.lean` is not on this base; copied onto this tree unedited it builds (exit 0), then removed.  No statement is new, so no row is new: the three statements' rows are item 958's (`P958 B`), unmoved.
+
+**Lines, measured.**
+
+| file | file lines | net counter (no blank, comment, docstring, header) |
+|---|---|---|
+| `OwedAliasStep.lean` | +46 −35 | 353 → 361 |
+| `LeadingChar.lean` | −121 | 142 → 31 |
+| `DoubleQuotedBare.lean` | +6 −116 | 284 → 182 |
+| total | −220 | −205 |
+
+The counter is this session's (item 959's caveat: it reads 284 where item 956 reported 294).  The call sites cost 8 lines at `*` (2 before) and 6 at `"` (2 before).
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | `OwedAliasStep.lean`, two sites; later modules not read | two sites there; behind it, `DoubleQuotedBare.lean` only once its copies go, nothing else | HELD; the import direction was not predicted |
+| P2 | about 10 lines per arm | 8 and 6 | HELD |
+| P3 | about −85 against the tree before 958 | item 958 added a 188-line file, this item removes 220: −32 file lines against that tree, −98 leaving out the 66 lines of instances `LeadingChar.lean` keeps | HELD without the instances, which the prediction did not count |
+
+**Gates.**  Full build on Lean v4.37.1 from empty build directories (`lake clean`, `suite/.lake/build` removed), on the base at item 969 (`ac965db9`, merged once after the base at item 961 had been merged before it): `lake -d suite build`, exit 0 read off the command itself, 3078 jobs; 118 lines beginning `warning:`, 137 containing it, none from the three edited files.  An earlier from-scratch `lake build` on the base at item 961, before the split: exit 0, 3125 jobs.  **No pin moved because of the relocation**: `census-dashboard -- --diff` reads 0 directed, 0 population, `-- --check` agrees, and `dead-census -- --check` agrees with its pins; the three lemmas keep their names and namespace and are test-tree declarations, so no closure census and no library line sees the move.  No new row: `adversarialinstantiation` 66037/66037 (the base's rows; item 959's are not on this base, and the chain head in `Runner.lean` and `Tests/SuiteRunner/Main.lean` is the base's, untouched here); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `run-all-tests` exit 0.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 modules), `check-build-closure` (1218 files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (this item drops its own row from the base's gaps), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` after `lake -d suite exe collect-stats` (22241 theorems, 0 sorries, 0 unvalidated axioms).  Axioms: `content_added`, `content_no_directive`, `content_allowed` the standard three; `alias_step`, `cursor_alias_block`, `cursor_alias_block_of_prefix`, `bareFacts_doubleQuoted` and `walk_bare_doubleQuoted` add only call-site `native_decide` axioms of library lemmas they already read; no `sorryAx`.  This paragraph was written after the build; `check-closure-log` and `check-gate-vocab` were rerun after it, the build was not.
+
+**NEXT — item 965: the `prop` class for both quoted arms, PRICED.**  Rows first on a directed multi-line and two-property population, for `doubleQuoted` and `singleQuoted` together; the price before any proof, then a report; the coordinator sets the stop line from the price.
 
 ### Item 969 (2026-12-27)
 

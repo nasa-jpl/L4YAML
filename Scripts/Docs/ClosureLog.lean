@@ -57,8 +57,6 @@ def declaredGaps : List (Nat × String) :=
    -- 880 and 881 are reserved for other branches; whichever lands second drops the row.
    (880, "item-882-2026-12-23"),
    (881, "item-882-2026-12-23"),
-    -- 959 is reserved for another branch; whichever lands second drops the row.
-    (959, "item-960-2026-12-26"),
    -- 920 is reserved for another branch or unspent; the PR that lands it drops the row.
    (920, "item-921-2026-12-24"),
    -- 946 is reserved for another branch; it drops the row when it lands.
@@ -67,7 +65,6 @@ def declaredGaps : List (Nat × String) :=
    (949, "item-950-2026-12-26"),
    -- 963 to 968 are reserved for proof items on other branches; each drops its row when it lands.
    (963, "item-969-2026-12-27"),
-   (964, "item-969-2026-12-27"),
    (965, "item-969-2026-12-27"),
    (966, "item-969-2026-12-27"),
    (967, "item-969-2026-12-27"),

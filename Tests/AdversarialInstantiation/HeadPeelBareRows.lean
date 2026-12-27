@@ -1,5 +1,6 @@
 module
 public import Tests.AdversarialInstantiation.PropWalkRows
+public import Tests.AdversarialInstantiation.SingleQuotedBareRows
 public meta import Tests.AdversarialInstantiation.PropWalkRows
 
 /-!
@@ -117,7 +118,7 @@ def expectedNode : List Nat := [71176, 29568, 37128, 4480, 0]
 
 /-- item 954's rows and those before, then this item's -/
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P954.collect
+  let r ← P959.collect
   let state ← IO.mkRef ({ category := "P962" } : Tests.TestCollector)
   check state "P962 P the bare steps of `anchor` and `tag` per park, 2304 inputs: 1152 member steps, every finished reading of the head stops in front of the property (92) or is read behind it (1060)" (parkRow pop == expectedPark)
   check state "P962 N a block node read at a property, 71176 readings: comments, a node behind the property, or a mapping's first key at it" (nodeRow pop == expectedNode)
