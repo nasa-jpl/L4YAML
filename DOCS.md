@@ -71570,6 +71570,70 @@ Axioms (`#print axioms`, scratch file) of `propPark_of_prefix`, `preprocess_col_
 
 **NEXT — the five sides of the `trace` leaf still open** (`indicatorRest`, `colonRest`, `key`, `aheadRest`, `closeKeyRest`): price the next one before any proof, rows by exact text first.  `IffGapCensus` `trace` stays 0/1 until all five are paid.
 
+### Item 952 (2026-12-26)
+
+**`here × directive` PAID: the cursor behind a directive's step is `cursor_directive` (`Tests/Guards/Proofs/OwedHereDirective.lean`), stated on `Cursor i s` alone and handed to the split by `leaf_of_hereLeaf`.  `OwedStepSplit.expectedLeaves` moves `paid=48 open=24` → `paid=49 open=23`, `here` 3/18 → 4/18, `directive` 3/4 → 4/4.  MEASURED: 460 lines of statements, proofs and docstrings against an estimate of 200–400 and a stop at 450; the overrun was reported before the payment and accepted as measured, with no compaction.**  Tests only: library 0, no scanner, grammar, parser or trace-lane edit, no change to `Owed`, `Node` or `FlowEntry`.  `IffGapCensus` does not move: no whole `scans.k` leaf is proved here, one of the 15 step leaves under them is.  Capstone 7.7 (`parse_iff_grammar`), the `scans` leaves.
+
+**The mandate.**  Item 943 ends: "NEXT — the main lane, as item 944 ordered it: the 15 open `here` leaves, each stated on `Cursor i s` where its proof allows and handed to the split by `leaf_of_hereLeaf`, cheapest first by item 941's table re-read on this text".  The coordinator's words for this item: "`here × directive` pilot, ITEM 952 [...] Stop 450 net proof lines; your listed stop conditions stand; rows first. It flips its own row (`expectedLeaves` 48/24 → 49/23) and reports MEASURED lines against the 200–400 estimate. `IffGapCensus` must NOT move unless a whole `scans.k` leaf is proved; say so in the entry. [...] if the proof spends membership, it is in the lemma's hypotheses (as `HereLeaf` has it), not silent".  Item 950's NEXT gave the number 952 to `sideContentRest`; the coordinator reassigned it, and that work keeps its own later number.
+
+**Predictions** (from the proposal that preceded the go; written before this item's rows and proof).
+
+| | said |
+|---|---|
+| P1 | every directive step at a member comes from one class: the stream's start, a `...` or a directive in front, no property, not in flow |
+| P2 | the cursor twin is false behind no directive step at a member (item 941's 5505 / 0, re-read on item 943's text) |
+| P3 | the proof reads, already proved: `scanDirective_prod`, `cursor_of_head`, `park_of_last`, `corr_of_prefix`, `scanDirective_allowDirectives`, the bridge to `levelsOf s = []` at a document park, `cursor_marker` as template |
+| P4 | it still needs three facts: (a) the head reads a directive document at the `%`; (b) the grammar's directive ends where `scanDirective` does; (c) `Node` at `.directive` reassembled behind the step |
+| P5 | 200–400 lines, all extrapolated from the marker family (about 330) |
+| P6 | it reads `Owed`'s field `here` only; the three axioms |
+| P7 | `expectedLeaves` 48/24 → 49/23 and no other pin |
+
+**The rows** (`Tests/AdversarialInstantiation/HereDirectiveRows.lean`, namespace `P952`, committed before the proof; `#guard`s and three runner rows; searches over the Bool twin and the trace enumerator, not proofs).  Population: 20 fronts by 10 directives by 12 tails, 2400 inputs, 1308 members.  Each directive step (`armOf`) is filed by the park in front and the directive's kind.
+
+| park in front | `%YAML` | `%TAG` | reserved |
+|---|---|---|---|
+| the stream's start | 152 | 176 | 288 |
+| a `...` | 144 | 144 | 192 |
+| a directive | 72 | 176 | 128 |
+| any other | 0 | 0 | 0 |
+
+1472 steps at members.  In every cell: the cursor twin false in front 0, false behind 0; a property, a flow level or an open block level in front 0; behind the step a park other than a directive's, a property or a level 0.  At non-members: 0 directive steps from a state on the cursor twin, so 0 lost.  Item 941's two-word sweep: 304 directive steps at members, all `%YAML` at the stream's start, 0 lost.  Five directed members (one per kind, two runs of three directives behind a `...` and at the stream's start) read no loss; two directed non-members (`%YAML` twice; a directive with no `---`) read 0 traces.
+
+**The proof** (`Tests/Guards/Proofs/OwedHereDirective.lean`, 517 lines with its header; 460 non-blank lines below the header).
+
+| part | lines (about) | what it proves |
+|---|---|---|
+| the grammar at a `%`: `flowNode_pct`, `node_pct`, `optAny_pct`, `rest_pct`, `park_pct` | 155 | no flow or block node starts at a `%` at column 0; at the three parks the head reads nothing, or a directive document (`Dir`); the rest of the stream reads no `%` |
+| the directive's line: `Line`, `Stop`, `sl_line`, `sc_line`, `tail_line` | 145 | the grammar's `SLDirective` and the scanner's `ScannedDirective` from the same `%` end on the same line, so the comments behind the scanner's cut end where the grammar's directive does |
+| the tokens where a directive may stand: `park_allow`, `AllowVals`, `allow_of_prefix`, `park_vals` | 135 | along `ScanPrefix`, `allowDirectives = true` gives no open level and tokens ending in the stream's start or a `...` followed by directives and key slots; read by the park: no property, one of three parks, a directive's park once a directive is present |
+| the assembly: `cursor_directive` | 50 | `Cursor i s'` behind the step |
+
+`hereLeaf_directive : HereLeaf .directive` and `here_directive : Leaf .here .directive := leaf_of_hereLeaf hereLeaf_directive` are in `PerSitePrice.lean`, where `HereLeaf` is defined (above `OwedStepSplit.lean`, which reads `cursor_directive` directly in `leaf_of_paid`).  `PerSitePrice.openArms` loses `.directive`, 16 → 15, so `hereStep`, `hereAlong` and the two `scansAt` reductions take one hypothesis fewer; `OwedLeafOrder.openLeaves` 24 → 23, held to `payment` by its `#guard`.
+
+**Membership is in the statement and is not spent.**  `cursor_directive` takes `(∃ ev, TraceOf i ev)` as `HereLeaf` has it and its proof does not use it: the binder is `_m`.  The rows agree (no directive step at a non-member from a state on the cursor twin loses it), and do not show it.
+
+**`allow_of_prefix` is reusable.**  `ScanPrefix i s → s.allowDirectives = true → levelsOf s = [] ∧ AllowVals s` needs no cursor and no membership.  The estimate missed it: the bridge P3 named (`levels_at_doc`, `doc_levels` in `OwedAliasBridges.lean`) sits above `OwedStepSplit.lean` in the import order and cannot be read by a file `leaf_of_paid` imports.  Any leaf whose step starts where a directive may stand can read it.
+
+**`BlockHead`'s `k'` is not read** (asked for before the PR: item 954 reads the corrected relation false at a member behind two properties, cause read as `k'`, and item 955 is to restate that text).  Read off the proof terms, not off rows: of the file's lemmas only `cursor_directive` names `BlockHead`; its term holds `List.getLast?` (the only constant `k'` adds) 10 times, 8 inside the else-branch of an `ite` on `(propsOf _).isEmpty = true` and 2 as the discarded else-branch argument of `ite_eq_left_of_eq_true`, once at `s` and once at `s'`; nowhere else.  The proof reads `BlockHead` only where no property is in front.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| P1 | HELD | three parks, 0 with a property, a flow level or an open level |
+| P2 | HELD | 0 of 1472, 0 of 304 |
+| P3 | REFUTED in part | `park_of_last` is not read, and the bridge to `levelsOf s = []` is not importable where the proof must sit; `allow_of_prefix` replaces both, 135 lines the estimate did not have |
+| P4 | HELD | (a) `park_pct`, (b) `tail_line`, (c) in `cursor_directive` |
+| P5 | REFUTED | 460, 1.15 times the estimate's top and 1.53 times its middle (300); over the stop by 10 |
+| P6 | HELD on the field; REFUTED on the axioms as worded | `Cursor i s` only.  `cursor_directive` and `allow_of_prefix` carry per-call-site `native_decide` axioms of library scanner lemmas besides the three; that is the accepted profile, not the one predicted |
+| P7 | REFUTED in part | `expectedLeaves` moved as predicted, and four more readings held to `payment` moved with it: `PerSitePrice.openArms` 16 → 15 (and its two `#guard`s 16/15 → 15/14), `OwedLeafOrder.openLeaves` 24 → 23 (`here` 15 → 14), item 941's runner row `P941 H` 15 → 14 open `here` leaves (the `directive` cell, 304/0, left it and is rowed by `P952 W`).  A leaf's payment moves every list that enumerates the open leaves off `payment`; the prediction counted only the string. |
+
+**What is not shown.**  The rows are searches on a bounded population; the proof does not rest on them.  Nothing here says another `here` leaf is true or cheaper.  The 1.15 ratio is one reading of one leaf, not a correction factor for item 941's table.
+
+**Gates.**  Pins moved, all by this item's payment of `here × directive`: `OwedStepSplit.expectedLeaves` `paid=48 open=24` → `paid=49 open=23`, `here=3/18` → `4/18`, `directive=3/4` → `4/4`; `PerSitePrice.openArms` 16 → 15; `OwedLeafOrder.openLeaves` 24 → 23; `OwedLeafCensus` row `P941 H` 15 → 14 cells.  No pin of the base moved on the merged tree.  `lake run census-dashboard -- --diff` against the base: 1 directed (`OwedStepSplit` `open` 24 → 23, toward), 2 population (`paid` 48 → 49, `here` 3/18 → 4/18).  `IffGapCensus` did not move: no whole `scans.k` leaf is proved by one `here` leaf.  From-scratch `lake build` on the tree with the base through item 956 merged: exit 0, 3103 jobs, 118 warning lines, no `expected:`/`got:` pair.  `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (928 entries, items 11..956, 18 gaps; gap row 952 dropped, 954 and 955 kept), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-build-closure`, `dead-census -- --check`, `check-hygiene` (22241 theorems, 0 sorries, 0 unvalidated axioms, 733/733 replayed) and `run-all-tests` green; adversarialinstantiation 66034 / 66034; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms: `cursor_directive` on `propext`, `Classical.choice`, `Quot.sound` and the per-call-site `native_decide` axioms of the library's scanner lemmas it reads; `park_pct`, `rest_pct`, `tail_line`, `park_allow`, `allow_of_prefix`, `park_vals` on the three alone.
+
+**NEXT — the remaining 14 `here` leaves, in item 943's order**: items 953 (the four node walks with `doubleQuoted`, `singleQuoted`, `alias`, `plain`) and 954 (`anchor`, `tag`) are priced in their own files and do not edit `payment`; item 955 restates `BlockHead` behind two properties before a leaf that reads `k'` is paid.  Each payment flips its own row in `OwedStepSplit.payment` and reports measured lines against item 941's estimate.
+
 ### Item 953 (2026-12-26)
 
 **The four node walks and the `here` leaves of `doubleQuoted`, `singleQuoted`, `alias`, `plain`, PRICED: rows with no refuter of a `HereLeaf` at a member, a compiling skeleton that derives the four leaves from named open walks, and one new proved lemma, `cursor_node_stop`.  Every per-leaf price is EXTRAPOLATED: 2,200 to 3,850 lines for the four, against item 941's 1,350 to 2,280.  Nothing paid: `expectedLeaves` is unmoved (48 paid / 24 open), `payment` and `leafPayers` untouched, 0 restated, no library line.**
@@ -71842,3 +71906,56 @@ The rows of S were read twice before the edit, all eight equal, and a third time
 **Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory (`lake clean` first), on the base at item 953 (`ce150aa4`): exit 0 read off the command itself, 3097 jobs, 118 lines beginning `warning`, none from the new files.  `census-dashboard -- --diff`: 0 directed, 0 population; `-- --check` agrees.  No pin of another file moved; no library line, so the closure pins are unmoved.  New pin, population, in `DoubleQuotedBareRows.lean`: `expected`.  `adversarialinstantiation` 66031/66031 (one new row); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `run-all-tests` exit 0.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 modules), `check-build-closure` (1209 files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (gaps 952, 954, 955 declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (0 sorries, 0 unvalidated axioms).  Axioms (`#print axioms`): `bareRead_doubleQuoted` and the ten helper lemmas (`dq_token`, `dq_added`, `dq_no_directive`, `dq_read`, `dq_of_node`, `dq_of_key`, `dq_allowed`, `char_span`, `key_span`, `lineBreaks_span`) the standard three; `bareFacts_doubleQuoted` and `walk_bare_doubleQuoted` the standard three and the call-site `native_decide` axioms of the proved lemmas they call; no `sorryAx`.  `OwedStepSplit.lean` untouched: `expectedLeaves` 48 paid / 24 open.  This paragraph was written after the build; `check-closure-log` and `check-gate-vocab` were run again after it.
 
 **NEXT — item 958: PRICE stating `alias_added`, `star_no_directive` and `alias_allowed` once over the leading character,** rows first (each at `*`, `"`, `'` and at a character where it must fail), the break set by flip and build, then a report before any proved lemma is edited: lines saved per quoted arm against this item's copies, lines the generalisation costs, and whether these copies are then replaced.  `singleQuoted` waits for that ruling; `plain` and `alias` are not started.  Item 957 is the trace lane's.
+
+### Item 958 (2026-12-26)
+
+**`alias_added`, `star_no_directive` and `alias_allowed` over the leading character, PRICED: three new lemmas, `content_added`, `content_no_directive`, `content_allowed`, each stated once over the character the step's preprocessing stops at and proved (117 lines, MEASURED); rows with no refuter at `*`, `"`, `'`.  No proved lemma is edited and no caller is swapped: nothing calls the three yet.  Nothing paid: `expectedLeaves` is unmoved (48 paid / 24 open), `payment` and `leafPayers` untouched, 0 restated, no library line.**
+
+**The mandate.**  Item 956's NEXT: "item 958: PRICE stating `alias_added`, `star_no_directive` and `alias_allowed` once over the leading character, rows first (each at `*`, `"`, `'` and at a character where it must fail), the break set by flip and build, then a report before any proved lemma is edited."  Followed, with one departure: the three general statements were also proved before the report, where the mandate asked for the price only.  They are new declarations and no existing lemma was touched, so they land with this item.  Item 957 is another branch's (gap declared).
+
+**Predictions.**  None was written down before the instrument ran; the figures this item was read against are item 956's: about 110 lines of its file are near-copies of the alias proofs.  Scored below against the measurement.
+
+**The statements** (`Tests/Guards/Proofs/LeadingChar.lean`, namespace `OwedStepFacts`).  Each takes as a hypothesis what the character gave the alias proof.
+
+| lemma | hypotheses added to the alias statement's | conclusion |
+|---|---|---|
+| `content_added {c tv}` | `htok`: the step pushes one token of value `tv` at the cursor behind preprocessing (replaces the dispatch at `*`) | the tokens added to the state in front are block ends and placeholders, then that token, none in front of the cursor |
+| `content_no_directive {c}` | `c ≠ '%'`; the last token behind is neither `.documentStart` nor `.documentEnd` | `p.directivesPresent = false` |
+| `content_allowed {c}` | `hland : surf i p = skipSep (surf i s)`; `hch : ∀ r, CP c r` | `p.simpleKeyAllowed = true` |
+
+The landing fact `hland` is taken as a hypothesis and not proved over the character.  It exists twice already: `surf_preprocess` (`OwedAliasBridges.lean`) at `*`, `landing` (`QuoteReadingAt.lean`) at the two quotes.  A fourth general lemma for it is not part of this item.
+
+**The rows first** (`Tests/AdversarialInstantiation/LeadingCharRows.lean`, namespace `P958`; `Cursor` read by the Bool twin, a measurement and not a proof).  324 directed inputs: each of `*a`, `"q"`, `'q'` behind an anchored first line, under 13 contexts and 8 tails, and 12 inputs for the characters at which a hypothesis fails.  Per leading character the row counts the steps where the hypothesis holds and, of those, where the conclusion fails; then where the conclusion fails with the hypothesis dropped.
+
+| statement | `*` | `"` | `'` | conclusion fails, hypothesis dropped |
+|---|---|---|---|---|
+| added | 0 of 35 | 0 of 56 | 0 of 56 | `:` 428 of 431, `-` 8 of 64, `?` 3 of 27 |
+| no directive | 0 of 35 | 0 of 56 | 0 of 56 | `-` 4 of 64, `%` 1 of 5 |
+| allowed | 0 of 19 | 0 of 33 | 0 of 33 | `:` 199 of 202 |
+
+With its hypothesis no statement fails at any character of the row.  The row is a compile-time `#guard` (`expected`) and a row of the adversarial runner (`P958 B`), chained behind `P956.collect`.  Executable-only and not pinned: the same row on the two-word sweep (`P941.sweep 2`), read twice with the same result, no failure with the hypothesis at any of 17 character classes.  Empty side: the two-word sweep has no step at a `*` from a `bare` state on the cursor twin (an alias there has no anchor), so **allowed** at `*` is read on the directed row alone.  In Lean (`example`s of `LeadingChar.lean`): at `*` each lemma gives the alias statement back word for word; at either quote **allowed**'s two hypotheses are `landing` and `q_cp`; `CP` is false at `-` `.` `%` `?` `:` `&` `!`.
+
+**The break set, by flip and build.**  With `alias_added`, `star_no_directive` and `alias_allowed` renamed away, `lake build Tests.Guards` fails in one module, `OwedAliasStep.lean`, at two sites: line 324 (`alias_step`, `alias_added`) and line 414 (`alias_allowed`, with `star_no_directive` as its argument).  The build stops at the first failing module, so the modules behind it were not reached; a search finds no other caller, which is a search and not a reading.  Item 956's file calls its own copies only.  The file was restored, same hash both sides.
+
+**The price.**
+
+| | lines | |
+|---|---|---|
+| the three general lemmas, docstrings included | 117 | MEASURED |
+| the alias copies (`alias_added` 40, `star_no_directive` 14, `alias_allowed` 58) | 112 | MEASURED |
+| item 956's copies (`dq_added` 39, `dq_no_directive` 14, `dq_allowed` 56) | 109 | MEASURED |
+| a quoted arm's call sites on the general lemmas | about 10 | MEASURED on the `example`s at `*` and the quotes, not on a swapped caller |
+| saved per quoted arm | about 100 | EXTRAPOLATED: 109 less the call sites |
+| both copies swapped | about 85 fewer than today | EXTRAPOLATED |
+
+The arm's own token lemma (`dq_token`, 21 lines) stays in either case.  Item 956's copies would be replaced by a swap; the swap is not done here.
+
+**Predictions, scored.**
+
+| | predicted | read |
+|---|---|---|
+| item 956's figure | about 110 lines of near-copies | HELD: 109 |
+
+**Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory (`lake clean` first), on the base at item 956 (`5e2541f9`): exit 0 read off the command itself, 3102 jobs, 118 lines beginning `warning`, none from the new files.  `census-dashboard -- --diff`: 0 directed, 0 population; `-- --check` agrees.  No pin of another file moved; no library line, so the closure pins are unmoved.  New pin, population, in `LeadingCharRows.lean`: `expected`.  `adversarialinstantiation` 66032/66032 (one new row); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `run-all-tests` exit 0.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 modules), `check-build-closure` (1211 files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (gaps 952, 954, 955, 957 declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (0 sorries, 0 unvalidated axioms).  Axioms (`#print axioms`): `content_added`, `content_no_directive`, `content_allowed` the standard three; no `sorryAx`.  `OwedStepSplit.lean` untouched: `expectedLeaves` 48 paid / 24 open.  This paragraph was written after the build; `check-closure-log` and `check-gate-vocab` were run again after it.
+
+**NEXT — item 959: the single-quoted bare walk,** `BareFacts .singleQuoted` and `BareRead .singleQuoted`, on the general lemmas from the start, in its own file: rows first, among them the directed two-property population and the rows of the `''` reading lemma before its proof; stop at 250 net proof lines; no `payment` edit; measured and extrapolated lines reported apart.  The swap of the alias copies and item 956's onto the general lemmas is a later item with its own number, `OwedAliasStep.lean` its only allowed break.  `plain` and `alias` are not started.

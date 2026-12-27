@@ -15,8 +15,11 @@ public import Tests.AdversarialInstantiation.FlowWalkProof
 public import Tests.AdversarialInstantiation.OwedSeedProof
 public import Tests.AdversarialInstantiation.OwedLeafCensus
 public import Tests.AdversarialInstantiation.OwedRestatement
+public import Tests.AdversarialInstantiation.NodeWalkRows
 public import Tests.AdversarialInstantiation.DoubleQuotedBareRows
 public import Tests.AdversarialInstantiation.OwedEmptyKey
+public import Tests.AdversarialInstantiation.LeadingCharRows
+public import Tests.AdversarialInstantiation.HereDirectiveRows
 public import Tests.AdversarialInstantiation.PropWalkRows
 public import Tests.AdversarialInstantiation.ContentTransportsPrice
 public import Tests.AdversarialInstantiation.ContentTransportsRows
