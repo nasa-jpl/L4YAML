@@ -263,7 +263,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.OwedLeafCensus,
     `Tests.AdversarialInstantiation.OwedRestatement,
     `Tests.AdversarialInstantiation.NodeWalkRows,
-    `Tests.AdversarialInstantiation.DoubleQuotedBareRows]
+    `Tests.AdversarialInstantiation.DoubleQuotedBareRows,
+    `Tests.AdversarialInstantiation.AheadRestCheck]
 
 @[default_target]
 lean_exe adversarialinstantiation where
