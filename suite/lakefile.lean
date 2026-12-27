@@ -215,7 +215,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.HeadPeelBareRows,
     `Tests.AdversarialInstantiation.AheadRestWitness,
     `Tests.AdversarialInstantiation.KeyRunRows,
-    `Tests.AdversarialInstantiation.KeyRunIndex]
+    `Tests.AdversarialInstantiation.KeyRunIndex,
+    `Tests.AdversarialInstantiation.SlotTokenRows]
 
 @[default_target]
 lean_exe adversarialinstantiation where

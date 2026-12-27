@@ -73,7 +73,14 @@ def declaredGaps : List (Nat × String) :=
    (971, "item-975-2026-12-27"),
    (972, "item-975-2026-12-27"),
    (973, "item-975-2026-12-27"),
-   (974, "item-975-2026-12-27")]
+   (974, "item-975-2026-12-27"),
+   -- 977 to 982 are numbers of items on other branches (item 983); each drops its row when it lands.
+   (977, "item-983-2026-12-27"),
+   (978, "item-983-2026-12-27"),
+   (979, "item-983-2026-12-27"),
+   (980, "item-983-2026-12-27"),
+   (981, "item-983-2026-12-27"),
+   (982, "item-983-2026-12-27")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
 structure Entry where
