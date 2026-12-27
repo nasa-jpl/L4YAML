@@ -16,7 +16,7 @@ public import L4YAML.Proofs.Scanner.KeySlot
   allowed is preprocessed to one): outside flow a simple key is allowed, or a directive is pending, or a
   property is the last token, or the cursor is off a line start behind a finished node's token.  The directive
   disjunct stands in for a lemma the tree lacks; on the rows (`P910` D) it never holds alone;
-* `alias_allowed`: with the cursor relation in front, a simple key is allowed at the preprocessed state;
+* `content_allowed`: with the cursor relation in front, a simple key is allowed at the preprocessed state;
 * `alias_step`: the step's own facts (`hf'`, `hp'`, `hpk'`, `ha`, `hE`);
 * `cursor_alias_block`: the assembly, on the single premise `ColonAtIndent s`; `cursor_alias_block_of_prefix`
   discharges it by `KeySlot.colonAtIndent_of_prefix`.
@@ -35,6 +35,7 @@ open L4YAML.Proofs StepFacts
 open L4YAML.Proofs.DirectiveRuns (vals toks)
 open L4YAML.Proofs.CouplingBridge
 open L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Tests.Guards.OwedHere (CP)
 
 /-- **(b), state-only**: outside flow a simple key is allowed, a directive is pending, a property is the last
 token, or the cursor is off a line start behind a finished node's token. -/
@@ -110,12 +111,13 @@ lemma park_finished {s : ScannerState} {L : List PT} {v : PT} (h : s.tokens.toLi
   simp only [parkOf, hp, h, List.reverse_append, List.reverse_singleton, List.singleton_append]
   cases hx : v.val <;> simp_all [finished, YamlToken.isNodeProperty, isDirective]
 
-/-- **(b)**: at an alias outside flow with no property in front, with the cursor relation in front and no
-directive pending, a simple key is allowed at the preprocessed state. -/
-lemma alias_allowed {i : String} {s p : ScannerState} (path : ScanPrefix i s) (hf : s.flowLevel = 0)
+/-- **allowed**: outside flow with no property in front, with the cursor relation in front, no directive pending and
+the preprocessed state standing where the separations in front of the cursor end, at a character that starts a
+node and no property (`CP`), a simple key is allowed at the preprocessed state. -/
+lemma content_allowed {c : Char} {i : String} {s p : ScannerState} (path : ScanPrefix i s) (hf : s.flowLevel = 0)
     (hp : (propsOf s).isEmpty = true) (hC : Cursor i s)
-    (hpre : scanNextToken_preprocess s = .ok (some (p, '*'))) (hdp : p.directivesPresent = false) :
-    p.simpleKeyAllowed = true := by
+    (hpre : scanNextToken_preprocess s = .ok (some (p, c))) (hdp : p.directivesPresent = false)
+    (hland : surf i p = skipSep (surf i s)) (hch : ∀ r, CP c r) : p.simpleKeyAllowed = true := by
   rcases armed_of_prefix path hf with h | h | ⟨t, ht, h⟩
   · exact L4YAML.Proofs.StreamAccum.preprocess_simpleKeyAllowed_mono h hpre
   · rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent s p _ hpre, hdp] at h
@@ -134,17 +136,20 @@ lemma alias_allowed {i : String} {s p : ScannerState} (path : ScanPrefix i s) (h
   have hnf : p.inFlow = false := by
     simp [ScannerState.inFlow, L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel s p _ hpre, hf]
   obtain ⟨sp_mid, sp_ws, sp_prep, hd, hws, -, hcp, hor, -⟩ :=
-    L4YAML.Proofs.StreamAccum.preprocess_some_ssl_comments_anyCol s sp p '*' hcorr hpre
+    L4YAML.Proofs.StreamAccum.preprocess_some_ssl_comments_anyCol s sp p c hcorr hpre
   have hpeek := L4YAML.Proofs.ScannerCorrectness.preprocess_peek_eq s p _ hpre
   have hscol : sp.col = s.col := by rw [← hs]; rfl
   rcases hd with ⟨-, -, -, hre⟩ | ⟨rfl, -⟩
   · exact (hre (by omega) hnf).2.2.1
   obtain rfl : sp_prep = sp_ws := hor.resolve_right (by rw [hpeek]; simp)
   obtain ⟨r, hr⟩ := L4YAML.Proofs.ScannerCoupling.peek_some_chars p sp_prep _ hcp hpeek
-  have hq : (skipSep (surf i s)).chars.head? = some '*' := by
-    rw [← surf_preprocess path hpre, L4YAML.Tests.Guards.OwedHere.surf_of_corr
-      ((L4YAML.Proofs.TabIndentBridge.preprocess_input hpre).trans hi) hcp, hr]; rfl
-  have hstar : ∀ {x : SurfPos} {ch : Char}, x.chars.head? = some ch → ch ≠ ' ' → ch ≠ '\t' → ch ≠ '*' →
+  have hsp : skipSep (surf i s) = sp_prep := by
+    rw [← hland]
+    exact L4YAML.Tests.Guards.OwedHere.surf_of_corr ((L4YAML.Proofs.TabIndentBridge.preprocess_input hpre).trans hi) hcp
+  have hq := hch r
+  have hcp' : Hd CP (skipSep (surf i s)) := ⟨c, r, sp_prep.col, by rw [hsp, ← hr], hq⟩
+  have hns : isNsChar c ∧ c ≠ '#' := ⟨hq.1.1, hq.1.2.1⟩
+  have hstar : ∀ {x : SurfPos} {ch : Char}, x.chars.head? = some ch → ch ≠ ' ' → ch ≠ '\t' → ch ≠ c →
       GStar SSWhite x sp_prep → False := by
     intro x ch hx h1 h2 h3 hg
     cases hg with
@@ -155,7 +160,7 @@ lemma alias_allowed {i : String} {s p : ScannerState} (path : ScanPrefix i s) (h
   simp only [OwedStatement.Head, hf, ↓reduceIte, BlockHead, hp, hpk] at hH
   cases hH with
   | right _ _ _ h =>
-    exact (L4YAML.Tests.Guards.OwedHere.colonVal_clash h.2 (L4YAML.Tests.Guards.OwedHere.star_cp hq)).elim
+    exact (L4YAML.Tests.Guards.OwedHere.colonVal_clash h.2 hcp').elim
   | left _ _ _ h =>
     rw [hs] at h
     obtain ⟨-, h, h3⟩ := h
@@ -166,9 +171,9 @@ lemma alias_allowed {i : String} {s p : ScannerState} (path : ScanPrefix i s) (h
         | nil => rw [hr] at h3; cases h3
         | cons _ _ _ hw => cases hw <;> simp at h3
       · omega
-    · exact (comments_whites_clash h (by omega) hws ⟨'*', r, sp_prep.col, by rw [← hr], by decide, by decide⟩).elim
+    · exact (comments_whites_clash h (by omega) hws ⟨c, r, sp_prep.col, by rw [← hr], hns⟩).elim
     · cases ht
-      exact (hstar (ch := '#') rfl (by decide) (by decide) (by decide) hws).elim
+      exact (hstar (ch := '#') rfl (by decide) (by decide) (Ne.symm hns.2) hws).elim
 
 /-! ### (c) The step's own facts -/
 
@@ -214,11 +219,12 @@ lemma alias_token {s s' : ScannerState} (hok : scanNextToken_dispatchContent s '
               exact ⟨n, by simpa using hn⟩
     · rename_i h; exact absurd rfl h
 
-/-- The tokens a step at a `*` adds to the state in front: block ends and placeholders, then the alias, none
-in front of the cursor. -/
-lemma alias_added {s p s' : ScannerState} (hpre : scanNextToken_preprocess s = .ok (some (p, '*')))
-    (hc : scanNextToken_dispatchContent (adOf p) '*' = .ok s') : ∃ (N : List PT) (v : PT),
-    s'.tokens.toList = s.tokens.toList ++ N ++ [v] ∧ (∃ n, v.val = .alias n) ∧ s.offset ≤ v.pos.offset ∧
+/-- **added**: a step that pushes one token at the cursor behind preprocessing adds block ends and placeholders,
+then that token, none in front of the cursor. -/
+lemma content_added {c : Char} {tv : YamlToken} {s p s' : ScannerState}
+    (hpre : scanNextToken_preprocess s = .ok (some (p, c)))
+    (htok : s'.tokens = (adOf p).tokens.push ⟨(adOf p).currentPos, tv, (adOf p).currentPos⟩) : ∃ (N : List PT) (v : PT),
+    s'.tokens.toList = s.tokens.toList ++ N ++ [v] ∧ v.val = tv ∧ s.offset ≤ v.pos.offset ∧
       ∀ t ∈ N, (t.val = .blockEnd ∨ t.val = .placeholder) ∧ s.offset ≤ t.pos.offset := by
   obtain ⟨u, k, hsk, rfl, hu⟩ := L4YAML.Proofs.EntryBoundaryLayout.preprocess_save_elim hpre
   have hko := L4YAML.Proofs.ScannerCorrectness.preprocess_offset_ge s _ _ hpre
@@ -243,12 +249,12 @@ lemma alias_added {s p s' : ScannerState} (hpre : scanNextToken_preprocess s = .
       · exact ⟨[⟨u.currentPos, .placeholder, u.currentPos⟩, ⟨u.currentPos, .placeholder, u.currentPos⟩], by simp,
           fun t ht => by simp at ht; subst ht; exact ⟨rfl, rfl⟩⟩
       · exact ⟨[], by simp, nofun⟩
-  obtain ⟨t, hn⟩ := alias_token hc
+  have hn := htok
   have hat : (adOf (closeStaleExplicitKey (saveSimpleKey u))).tokens = (saveSimpleKey u).tokens := by
     unfold adOf; split <;> simp
-  refine ⟨E ++ S, { pos := (adOf (closeStaleExplicitKey (saveSimpleKey u))).currentPos, val := .alias t }, by
+  refine ⟨E ++ S, { pos := (adOf (closeStaleExplicitKey (saveSimpleKey u))).currentPos, val := tv }, by
     rw [hn, Array.toList_push, hat, hS, hE]; simp, ?_, ?_, ?_⟩
-  · exact ⟨t, rfl⟩
+  · rfl
   · show s.offset ≤ (adOf _).offset
     unfold adOf; split <;> exact hko
   · intro x hx
@@ -299,19 +305,18 @@ lemma explicitOpen_append (i : String) {s s' : ScannerState} {M : List PT} (w : 
   · rw [List.getLast?_append, show (a :: A).getLast? = some ((a :: A).getLast (by simp)) from
       List.getLast?_eq_some_getLast (by simp), Option.some_or]
 
-/-- A step that dispatches a `*` as content has no directive pending at the preprocessed state. -/
-lemma star_no_directive {s p s' : ScannerState} (h : scanNextToken s = .ok (some s'))
-    (hpre : scanNextToken_preprocess s = .ok (some (p, '*')))
-    (hc : scanNextToken_dispatchContent (adOf p) '*' = .ok s') : p.directivesPresent = false := by
-  obtain ⟨n, hn⟩ := alias_token hc
-  have hlast : (vals s').getLast? = some (.alias n) := by simp [vals, toks, hn]
-  obtain ⟨p', c, hpre', hk⟩ := step_kind h
+/-- **no directive**: a step at a character other than `%` whose last token is no document marker has no directive
+pending at the preprocessed state. -/
+lemma content_no_directive {c : Char} {s p s' : ScannerState} (h : scanNextToken s = .ok (some s'))
+    (hpre : scanNextToken_preprocess s = .ok (some (p, c))) (hne : c ≠ '%')
+    (hlast : ∀ t, (vals s').getLast? = some t → t ≠ .documentStart ∧ t ≠ .documentEnd) : p.directivesPresent = false := by
+  obtain ⟨p', c', hpre', hk⟩ := step_kind h
   rw [hpre] at hpre'
-  obtain ⟨rfl, rfl⟩ : p = p' ∧ '*' = c := by simpa using hpre'
+  obtain ⟨rfl, rfl⟩ : p = p' ∧ c = c' := by simpa using hpre'
   rcases hk with ⟨hx, -⟩ | (⟨-, rfl⟩ | ⟨-, he⟩) | ⟨hdp, -⟩ | ⟨-, hdp, -⟩ | ⟨-, -, hdp, -⟩
-  · cases hx
-  · rw [(L4YAML.Proofs.DirectiveRuns.scanDocumentStart_fields p).1] at hlast; simp at hlast
-  · rw [(L4YAML.Proofs.DirectiveRuns.scanDocumentEnd_fields p s' he).1] at hlast; simp at hlast
+  · exact (hne hx).elim
+  · exact ((hlast _ (by rw [(L4YAML.Proofs.DirectiveRuns.scanDocumentStart_fields p).1]; simp)).1 rfl).elim
+  · exact ((hlast _ (by rw [(L4YAML.Proofs.DirectiveRuns.scanDocumentEnd_fields p s' he).1]; simp)).2 rfl).elim
   all_goals exact hdp
 
 /-- **(c)**: the alias step's own facts outside flow: it stays outside flow, leaves no property in front, parks
@@ -321,7 +326,8 @@ lemma alias_step {i : String} {s p s' : ScannerState} (path : ScanPrefix i s) (h
     (hc : scanNextToken_dispatchContent (adOf p) '*' = .ok s') :
     s'.flowLevel = 0 ∧ (propsOf s').isEmpty = true ∧ parkOf s' = .finished ∧
       SCNsAliasNode (skipSep (surf i s)) (surf i s') ∧ ∀ w, explicitOpen i s' w = explicitOpen i s w := by
-  obtain ⟨N, v, hl, ⟨n, hv⟩, hvo, hN⟩ := alias_added hpre hc
+  obtain ⟨n, hn⟩ := alias_token hc
+  obtain ⟨N, v, hl, hv, hvo, hN⟩ := content_added hpre hn
   obtain ⟨hp', hpk'⟩ := park_finished (L := s.tokens.toList ++ N) hl (by rw [hv]; rfl)
   have hfa : (adOf p).flowLevel = p.flowLevel := by unfold adOf; split <;> rfl
   refine ⟨by rw [L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ hc, hfa,
@@ -411,7 +417,12 @@ lemma cursor_alias_block {i : String} {s p s' : ScannerState} (path : ScanPrefix
       · rw [← htw, explicit_not_implicit he] at h3; cases h3
   · intro u e r col _ _
     rw [hpc]
-    exact alias_key_saved hpre hpf (alias_allowed path hf hp hC hpre (star_no_directive h hpre hc)) hc
+    obtain ⟨n, hn⟩ := alias_token hc
+    exact alias_key_saved hpre hpf (content_allowed path hf hp hC hpre (content_no_directive h hpre (by decide)
+      fun t ht => by
+        obtain rfl : YamlToken.alias n = t := by simpa [vals, toks, hn] using ht
+        exact ⟨nofun, nofun⟩) (surf_preprocess path hpre) fun r => by
+      simp [CP, FlowP, PropP, isNsChar] <;> decide) hc
 
 /-- **The same with no premise**: `ColonAtIndent s` is the library's `colonAtIndent_of_prefix`, from the saved
 key's slot (`kept_along`) and `LiveKeyTop` along the scan.  Still not `Leaf .here .alias`: flow states and states
