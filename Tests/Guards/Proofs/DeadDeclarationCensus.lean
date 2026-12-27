@@ -596,7 +596,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `sideContentRest` (ContentTransports), the last called by `TraceSidesCensus.contentRest_all`: population +5 (thm +5),
 -- unreached +5, A-campaign +5, A-orphan 144 → 137: items 937's two and 947's five lemmas have their caller.
 def expectedDeadCensus : String :=
-  "population=16931 thm=12486 def=2993 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8521 thm=6322 A-campaign=2744 A-orphan=137 C-api=1244 D-test-only=1488 B-roster=3045 thm=2779 cluster-roots=1448"
+  "population=16933 thm=12488 def=2993 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8523 thm=6324 A-campaign=2746 A-orphan=137 C-api=1244 D-test-only=1488 B-roster=3045 thm=2779 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
