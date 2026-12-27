@@ -56,6 +56,42 @@ def popBlanks (a : Arm) : List String :=
   (quotes a).flatMap fun q => pairs.flatMap fun (p₁, p₂) => gaps.flatMap fun g₁ => gaps.flatMap fun g₂ =>
     tails.flatMap fun t => ctx.map fun c => c ++ p₁ ++ g₁ ++ p₂ ++ g₂ ++ q ++ t
 
+/-- Blanks before the property and behind it that differ in number, one property or two, a sibling line behind. -/
+def popUneven (a : Arm) : List String :=
+  let fronts := ["- ", "-  ", "-   ", "k: ", "k:  ", "- -  ", "?  ", "-  - "]
+  let props := ["&x", "!t", "&x !t", "&x  !t", "!t   &x"]
+  let gaps := [" ", "  ", "   "]
+  let tails := [": v", ": v\n z: w", ": v\n  z: w", ": v\n   z: w", ": v\n    z: w", ": v\n     z: w", "", "\n   z: w"]
+  (quotes a).flatMap fun q => fronts.flatMap fun f => props.flatMap fun p => gaps.flatMap fun g =>
+    tails.map fun t => f ++ p ++ g ++ q ++ t
+
+/-- Inside flow behind a property: item 973's `[&x k⏎ : w]` with the arm's text as `k`, and its variants. -/
+def popFlow (a : Arm) : List String :=
+  let opens := ["[", "{", "[ ", "[a, ", "{a: b, ", "[[", "- [", "k: [", "[? ", "{? "]
+  let props := ["&x ", "!t ", "&x !t ", "&x\n ", "&x  ", "!t\n  &x "]
+  let tails := ["", "\n : w", " : w", ": w", "\n: w", ":w", " # c\n : w", ", b", "\n, b", "\n  \n : w"]
+  let closes := ["]", "}", "", "]]", " ]"]
+  (quotes a).flatMap fun q => opens.flatMap fun o => props.flatMap fun p => tails.flatMap fun t =>
+    closes.map fun c => o ++ p ++ q ++ t ++ c
+
+/-- inside flow behind a property, per arm: member steps from the cursor twin, those losing it; the same at
+non-members; then each pair again where the state in front is behind a `?` -/
+def flowRow (a : Arm) (rows : List String) : List Nat := Id.run do
+  let mut r : Array Nat := Array.replicate 8 0
+  for i in rows do
+    let off := if (Tests.TraceEnum.traces i).isEmpty then 2 else 0
+    for (s, s') in (steps i).1 do
+      if s.flowLevel != 0 && !(propsOf s).isEmpty && P868B.cursorB i s && armOf s == some a then
+        let k := if L4YAML.Tests.Guards.OwedAliasRest.lastIs s (· == .key) then 4 else 0
+        r := r.modify (k + off) (· + 1)
+        if !P868B.cursorB i s' then r := r.modify (k + off + 1) (· + 1)
+  return r.toList
+
+/-- the first inputs (members `m` or not) with a step of the arm in flow behind a property that loses the twin -/
+def flowLost (a : Arm) (rows : List String) (m : Bool) (n : Nat := 6) : List String :=
+  (rows.filter fun i => (!(Tests.TraceEnum.traces i).isEmpty) == m && (steps i).1.any fun (s, s') =>
+    s.flowLevel != 0 && !(propsOf s).isEmpty && P868B.cursorB i s && armOf s == some a && !P868B.cursorB i s').take n
+
 /-- The candidates at one step: `[front, behind, open, cut, kept, node, key, saved, savedAt, savedSame, savedBy, twin, allowed]`.
 `front`: `PropFront`.  `behind`: outside flow, no property, a finished node.  `open`: the `?` states kept.  `cut`:
 the levels cut at the text's column.  `kept`: the levels unchanged.  `node`: a flow node read at the text with
@@ -148,9 +184,25 @@ def rowKey : Bool := (keyAt.map fun i => quoted.map fun a =>
     ((row a [i]).getD 0 9, (row a [i]).getD 9 9, (row a [i]).getD 10 9, (row a [i]).getD 11 9)) ==
   [[(1, 1, 0, 0), (0, 0, 0, 0)], [(1, 0, 1, 0), (0, 0, 0, 0)], [(0, 0, 0, 0), (1, 1, 0, 0)], [(0, 0, 0, 0), (1, 0, 1, 0)]]
 
+/-- inside flow behind a property: item 973's `[&x k⏎ : w]` with the arm's text (no member, the twin lost), members -/
+def flowAt : List String := ["[&x \"q\"\n : w]", "[&x 'q'\n : w]", "[&x \"q\" : w]", "{&x 'q': w}"]
+
+def rowFlow : Bool := (flowAt.map fun i => quoted.map fun a => (flowRow a [i]).take 4) ==
+  [[[0, 0, 1, 1], [0, 0, 0, 0]], [[0, 0, 0, 0], [0, 0, 1, 1]], [[1, 0, 0, 0], [0, 0, 0, 0]], [[0, 0, 0, 0], [1, 0, 0, 0]]]
+
+/-- one property, blanks before and behind it that differ: non-members losing the twin, then a member -/
+def unevenAt : List String := ["-  &x \"q\": v\n  z: w", "- &x  \"q\": v\n   z: w", "- !t   'q': v\n    z: w", "-  &x \"q\": v\n   z: w"]
+
+/-- each `unevenAt`, per arm: member steps, non-member steps, those with the cursor twin lost behind -/
+def rowUneven : Bool := (unevenAt.map fun i => quoted.map fun a =>
+    ((row a [i]).getD 0 9, (row a [i]).getD 14 9, (row a [i]).getD 26 9)) ==
+  [[(0, 1, 1), (0, 0, 0)], [(0, 1, 1), (0, 0, 0)], [(0, 0, 0), (0, 1, 1)], [(1, 0, 0), (0, 0, 0)]]
+
 #guard rowPinned
 #guard rowLost
 #guard rowKey
+#guard rowFlow
+#guard rowUneven
 
 open Tests
 
@@ -161,6 +213,8 @@ def collect : IO Tests.VerifiedSuiteResult := do
   check state "P965 P the quoted arms outside flow behind a property, every 40th of the two-property and one-property populations and every 20th of the blanks: 674 member steps per arm, the cursor twin kept, the key saved at the column in front where a property is on the text's line and at the text's column otherwise" rowPinned
   check state "P965 L non-members at which the quoted step behind a property loses the cursor twin: two or three blanks in front of the text" rowLost
   check state "P965 K members at which the key is saved at the property's column, and at which it is not the column saved in front" rowKey
+  check state "P965 F inside flow behind a property: `[&x k⏎ : w]` with the quoted text as `k` is no member and loses the cursor twin at the quoted step; the members keep it" rowFlow
+  check state "P965 U one property with blanks before and behind it that differ: the non-members losing the cursor twin at the quoted step, a member keeping it" rowUneven
   return { r with tests := r.tests ++ (← Tests.finish state) }
 
 end Tests.AdversarialInstantiation.P965
