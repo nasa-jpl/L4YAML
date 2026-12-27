@@ -161,15 +161,30 @@ lean_exe owedsweep where
 lean_exe nodewalksweep where
   root := `Tests.AdversarialInstantiation.NodeWalkSweep
 
+/-- Search instrument: item 970's rows of the bare `plain` reading on the large sweeps, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe plainwalksweep where
+  root := `Tests.AdversarialInstantiation.PlainWalkSweep
+
 /-- Search instrument: item 954's property rows on the large sweeps, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe propwalksweep where
   root := `Tests.AdversarialInstantiation.PropWalkSweep
 
+/-- Search instrument: item 971's rows of `TailPeel`, `HeadPeel .prop` and `PropStar` on the large sweeps, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe tailpeelsweep where
+  root := `Tests.AdversarialInstantiation.TailPeelSweep
+
 /-- Search instrument: item 957's rows of the five open `trace` sides on the large populations, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe tracesidesweep where
   root := `Tests.AdversarialInstantiation.TraceSideSweep
+
+/-- Search instrument: `SavedOnLine`'s rows on the large populations, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe savedonlinesweep where
+  root := `Tests.AdversarialInstantiation.SavedOnLineSweep
 
 lean_lib «Tests.AdversarialInstantiation» where
   roots := #[`Tests.AdversarialInstantiation, `Tests.AdversarialInstantiation.FoldStep,
@@ -196,6 +211,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.AboveLeftRows,
     `Tests.AdversarialInstantiation.TraceSidePrice,
     `Tests.AdversarialInstantiation.CloseKeyLineRows,
+    `Tests.AdversarialInstantiation.SavedOnLineRows,
     `Tests.AdversarialInstantiation.AliasRest,
     `Tests.AdversarialInstantiation.PerSiteRows,
     `Tests.AdversarialInstantiation.FlowWalkPrice,
@@ -214,6 +230,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.SingleQuotedBareRows,
     `Tests.AdversarialInstantiation.HeadPeelBareRows,
     `Tests.AdversarialInstantiation.AheadRestWitness,
+    `Tests.AdversarialInstantiation.PlainWalkRows,
+    `Tests.AdversarialInstantiation.TailPeelRows,
     `Tests.AdversarialInstantiation.KeyRunRows,
     `Tests.AdversarialInstantiation.KeyRunIndex]
 

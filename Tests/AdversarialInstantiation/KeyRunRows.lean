@@ -1,6 +1,7 @@
 module
 
 public import Tests.AdversarialInstantiation.HeadPeelBareRows
+public import Tests.AdversarialInstantiation.TailPeelRows
 public import Tests.AdversarialInstantiation.AheadRestCheck
 public import Tests.TraceEnum.PerSite
 import all Tests.AdversarialInstantiation.AheadRestCheck
@@ -277,7 +278,7 @@ open Tests
 
 /-- item 962's rows and those before, then this item's sweep (executable-only) -/
 public def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P962.collect
+  let r ← P971.collect
   let state ← IO.mkRef ({ category := "P975" } : Tests.TestCollector)
   check state "P975 B candidate B on 5,376 directed inputs (1,992 members), 7,888 asked steps: no decidable refutation; `[96]` read from the saved key at all 4,128 kept steps; 2,000 of 3,596 member steps are a value's own property" (pop.length == 5376 && tally pop == expected)
   return { r with tests := r.tests ++ (← Tests.finish state) }
