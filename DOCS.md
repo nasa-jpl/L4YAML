@@ -72620,3 +72620,99 @@ The caller `savedOnLineBy_of_reads` has the key-line fact (`p.simpleKey.pos.line
 **Gates.**  On the author's machine: the rows module and the sweep built by targeted `lake -d suite build` (exit 0); axioms of `markerRefuses`, `colonRefused`, `colonRefused_of_marker`, `input_of_prefix`, `savedOnLine_of_reads` read in a scratch file: the standard three.  NOT run there: the full build from empty, the test runners, and every gate but `check-closure-log`; this branch was not merged with a later base.  `declaredGaps` gains 970–978 (taken by other lanes; each drops its row when it lands).  No pin moved.
 
 **NEXT — the four producers (`LandingReads` for white run / tab; finished node at the cursor; park at a line's start; landing at or left of the level), priced from this report**: stops to be set by ruling; rows at owed landings read marker, tab or both, never neither (a search reading), and the last three sides are still reached only at opens the walk does not owe.  The earlier-line tab half is not needed by `SavedOnLine` (its caller has the key on the line) and stays unproved.  `UnsavedOnLine` follows `SavedOnLine`; the payment (`sideCloseKeyRest`, `closeLine` and `markerRefuses` moved to the library with their callers, `TraceSidesCensus` open 5 → 4) is its own PR after both.  `key`, `indicatorRest` and `colonRest` are not started.
+
+### Item 980 (2026-12-27)
+
+**The hardest of `SavedOnLine`'s four producers, `WhiteReads`, is PRICED by a measured sample halted at 138 of 150 lines: it is REDUCED to two named OPEN facts, `ParkTokenArms` (the off-level half, where the sample halts) and `ParkLineAt` (the at-a-level half, not reached by any row).  Nothing is proved about `SavedOnLine`; `TraceSidesCensus` reads `sides=25 paid=20 open=5`, unmoved; nothing paid.  A helper statement of this item, `ParkToken`, was restated TWICE: its first form was FALSE at accepted inputs, its second at refused inputs.**
+
+**The mandate.**  Item 979's NEXT: "the four producers (`LandingReads` for white run / tab; finished node at the cursor; park at a line's start; landing at or left of the level), priced from this report: stops to be set by ruling".  By ruling: rows then one measured sample on the side judged hardest, predictions first, populations not filtered by the walk's flag, stop 150 lines; then, after a first stop by judgment at 34 lines, rows on the missing fact and on the at-a-level half, and the remaining lines spent on the off-level half only.  Tests tree only (`Tests/AdversarialInstantiation/SavedOnLineRows.lean`, `SavedOnLineSweep.lean`).
+
+**The side judged hardest: `WhiteReads`.**  It is the only side the rows reach at an owed landing, so it is the only one that must produce a read (marker or tab) rather than refute its own hypothesis.  The other three are expected empty and share one missing inversion (not measured here).
+
+**First rows** (`whiteRows`; decided from the statement's own sides — the two `KeyWhiteRun` shapes, the level, `CompactGuard` — not the walk's flag; pinned by `#guard`; a search).  Every base open that saved its key on its line, off a value's line and a sequence level's column; (accepted, refused) rows over 8 populations:
+
+| shape, side | park's last token | reads | rows |
+|---|---|---|---|
+| park's line, side holds | `---` | marker | (27, 175) |
+| park's line and tab, side holds | `---` | marker and tab | (18, 91) |
+| park's line and tab, side holds | `-` or `?` | tab | (8, 105) |
+| tab from the line's start, side holds | stream start, `---`, `:` | tab | (19, 116) |
+| park's line, guard fails, side fails | `-`, `?`, `:` | neither | (128, 127) |
+
+No open where the side holds reads neither; a search reading, not emptiness.  The population `levels` (600 inputs, 0 accepted) built for the at-a-level half reached no base open at all (the tab in the indentation is refused first): it TESTED NOTHING and is replaced by `levelPop` below.
+
+**The first `ParkToken` was false at accepted inputs.**  The fact the sample needed was first stated without "the landing is on the scan state's line": a base scan state off column 0 whose landing has the key allowed is behind `-`/`?`/`:`, on a value's line, or on a `---` line.  Its rows (`parkTokenRows 0`, pinned) read failures at accepted inputs: `...⏎[a]`, `%YAML 1.2⏎---⏎[a]`, `a: |⏎ x⏎ [b]: c` — the state behind `...`, a directive, or a block scalar is off column 0 and its landing, on a later line, has the key allowed.  This is a row (mirror) reading, not a Lean refutation.  The statement gained `p.line = sc.line` (which `ParkLine` gives, `line_of_whites`) and its rows were re-read; `ParkLineReads` itself was not affected.  The restatement was made before it was reported; by ruling, from here on a restated statement, helpers included, is reported with its refuter before its rows are re-read.
+
+**The second `ParkToken` was false at refused inputs.**  That restatement, and `ParkTokenArms` under it, was over every landing character.  Item 981's first rows (a population with non-printable characters, `contentPop`, 720 inputs, 396 accepted) read failures: a block scalar whose last line is stopped by a non-printable character or a BOM (`|⏎ x\x01`, `a: |⏎ x\uFEFF`, `- |⏎ x\x07`, `--- |⏎ x\x7f`) leaves the state off column 0 with the key allowed, and the preprocess lands on that character on the scalar's line behind a scalar token.  66 states, all at refused inputs, 0 at an accepted input; a row reading, not a Lean refutation.  It was missed because no population had a non-printable character while the statement was over every landing character.  Reported with its refuter before any re-read; by ruling the fix is here: both statements gain `OpenLanding c` (`c = '[' ∨ c = '{'`), which `parkLineOff_of_token` derives from `Owed`'s step by `open_step_bracket` (6 changed lines, the count stays 138).
+
+**The restated fact, re-read with the character** (`armRows`, `blockParkRows`; `contentPop`; `npPop`, 480 inputs, 76 accepted: every park kind — `-`, `?`, explicit and implicit `:`, `---`, `...`, anchor, tag, flow close, block scalar, `%YAML` — in front of a non-printable character or a BOM and of an open).  Every base state off column 0 whose landing is on its line with the key allowed; MEMBER = the landing reads `[` or `{`; (accepted, refused) states:
+
+| | `contentPop` | `npPop` | the ten earlier populations |
+|---|---|---|---|
+| MEMBER, holds (last `-`, `?`, explicit or implicit `:`, `---`) | EMPTY (0, 0) | (21, 47) | (401, 817) |
+| MEMBER, fails | (0, 0) | (0, 0) | (0, 0) |
+| non-member, holds | (256, 199) | (35, 189) | (3262, 4571) |
+| non-member, fails (block scalar, lands on a non-printable or BOM) | (0, 66) | (0, 76) | (0, 0) |
+
+No member behind `...`, a directive, an anchor, a tag, a flow close or a block scalar in any population: those sides are EMPTY.  The block-scalar park with the key allowed off column 0: (176, 66) states in `contentPop`, (28, 76) in `npPop`, (145, 0) in the others; at accepted inputs none lands on the scalar's line at all, at refused inputs every one lands there on the stopping character, and none lands on `[`/`{` — the restated fact is UNREACHED behind a block scalar: no row tests it there, so it is not confirmed.  All search readings.
+
+**Rows (i), the missing fact, unfiltered** (`parkRows`, `parkHist`, `parkTokenRows`; new population `parkPop`, 1,600 inputs, 556 accepted: stream start, `---`, `...`, `%YAML`/`%TAG`, `-`, `?`, explicit `:`, properties, block scalars, in front of flow keys on the park's line and on later lines).  Every base landing on `[`/`{`; (accepted, refused) rows of `parkPop`:
+
+| park's last token | member? | rows | reads |
+|---|---|---|---|
+| `---`, on the landing's line | member | (60, 220) | marker, every row |
+| `-`, `?`, explicit `:` | no (entry) | (88, 32) | neither |
+| anchor, tag | no (key not allowed) | (80, 80) | marker where `---` is on the line |
+| stream start | no (park at column 0) | (86, 74) | neither |
+| `---` or `...`, park on an earlier line | no | (150, 50) | neither |
+| `%YAML`, `%TAG` on the landing's line | EMPTY | (0, 0) | — |
+
+Members in the other populations: 27 accepted, 215 refused; all `---`, all marker.  No stop in any of 10 populations.  The restated `ParkToken` (`parkTokenRows 1`): 0 failures in 3,663 accepted and 5,378 refused states; white-run landings on another line (`lineKeptRows`): 0 of 51,451.  The (0, 0) and no-stop readings are search readings.
+
+**Rows (ii), at a level's column, space-only** (`levelPop`, 1,000 inputs, 296 accepted: `--- [a]: b`, `a:⏎[b]: c`-style, sequence and mapping levels, nested).  Opens at a level's column exist, (284, 356), all with the park on an earlier line; the park's-line shape at a level's column is EMPTY in every population (a search).  So `ParkLineReads` is split (`parkLine_of_split`) and **`ParkLineAt` is a separate open fact, unreached**.
+
+All rows pinned by `#guard` and read twice (two builds, identical).
+
+**Predictions, written before the instruments (commits `f38af41c`, `5c25e2d6`), scored.**
+
+| | prediction | reading |
+|---|---|---|
+| Q1 | no stop on the statement's own sides | HELD |
+| Q2 | the side holds at opens the flag does not owe | REFUTED: the two agree on every population |
+| Q3 | park's line, off a level, no tab: marker, last token `---` | HELD |
+| Q4 | at a level: tab only, or no rows | HELD (no rows) |
+| Q5 | tab shape ≤ 60 lines; the park's-line shape does not close | HELD (30 lines; reduced to one fact) |
+| Q6 | no constructed-state guard applies | HELD: `line_of_whites` reads only `ScannerSurfCorr`'s fields; every other statement is over scan states |
+| R1 | members all `---` and marker, no stop | HELD |
+| R2 | `...` and `%` parks on the landing's line empty; the others non-members | HELD |
+| R3 | park's-line shape at a level empty; level opens exist on later lines | HELD |
+| R4 | the off-level half does not close in the remaining lines; halts on the park's last token | HELD |
+| R5 | no stop at an accepted input | HELD for `ParkLineReads`; REFUTED for the first `ParkToken` (above), and the second fell at refused inputs — a helper needs its own rows, on every character class its statement ranges over, before it is used |
+
+**The measured sample: 138 lines against the 150 halt** (halted 12 short: no arm of the remaining fact fits in 12 lines; re-measured after the second restatement, 6 lines changed, none added).
+
+| piece | lines | says |
+|---|---|---|
+| `saved_at_landing`, `whiteReads_of_parkLine` | 30 | `WhiteReads` off `ParkLineReads` (the tab shape reads the tab) |
+| `parkLine_of_split` | 6 | `ParkLineReads` off `ParkLineOff` and `ParkLineAt` |
+| `lineBreaks_whites`, `line_of_whites` | 17 | a white run keeps the line |
+| `parkLineOff_of_token` | 34 | the off-level half off `ParkToken` |
+| `allowed_of_line` | 20 | the key allowed at a same-line landing was allowed at the scan state |
+| `parkToken_of_arms` | 9 | `ParkToken` off `ParkTokenArms`; the stream start and the `---` step closed |
+| the five open `def`s | 22 | |
+
+No library edit, no `sorry`.  Axioms: the standard three; `allowed_of_line` and `parkToken_of_arms` also carry two inherited library `native_decide` sites (`consumeNewline_line_succ`).
+
+**Where it halts** (`ParkTokenArms input`, OPEN; one arm per step kind — `%`, `...`, a flow close to the base, a block indicator, content):
+
+```lean
+∀ s sc p c, ScanPrefix input s → scanNextToken s = .ok (some sc) → (∀ q, sc ≠ scanDocumentStart q) →
+  sc.flowLevel = 0 → scanNextToken_preprocess sc = .ok (some (p, c)) → OpenLanding c →
+  p.line = sc.line → sc.simpleKeyAllowed = true → sc.col ≠ 0 →
+  (EntryLast sc ∧ sc.allowDirectives = false) ∨ sc.implicitValueLine = some sc.line ∨
+    sc.docStartLine = some sc.line
+```
+
+**Gates.**  On the author's machine: the rows module and the sweep built by targeted `lake -d suite build` (exit 0), rows read twice; axioms read in a scratch file (the standard three; `allowed_of_line` and `parkToken_of_arms` also the two inherited `consumeNewline_line_succ` `native_decide` sites).  NOT run there: the full build from empty, the test runners, the gates.  No pin moved.
+
+**NEXT — item 981: ONE arm of `ParkTokenArms` measured (the most expensive, named with its reason), predictions first, stop 150, the fact stated once on scan states; plus one row asking what excludes `ParkLineAt`.  Item 982: a compiling skeleton for the three "expected empty" `LandingReads` sides naming their shared inversion, rows unfiltered, stop 120, no proof.**  `UnsavedOnLine` follows `SavedOnLine`; the payment (`TraceSidesCensus` open 5 → 4) is its own PR after both.  `key`, `indicatorRest` and `colonRest` are not started.

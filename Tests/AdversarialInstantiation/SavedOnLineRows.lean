@@ -798,4 +798,553 @@ def builtStates : List ScannerState :=
 -- The marker's own error is reached, not only earlier refusals.
 #guard (builtStates.filter fun s => match scanValueValidate s with
   | .error (.contentOnDocumentStartLine ..) => true | _ => false).length == 2232
+/-! ## `WhiteReads`' rows (item 980; a search; off the statement's own sides, NOT the walk's flag) -/
+
+/-- A tab between the park's cursor and the landing (`RunTab`, decided on the input). -/
+def runTabB (r : String) (s p : ScannerState) : Bool :=
+  let cs := r.toList
+  (List.range (cs.length + 1)).any fun i => (List.range (cs.length + 1)).any fun j =>
+    L4YAML.Proofs.CouplingBridge.listByteSize (cs.take i) == s.offset &&
+    L4YAML.Proofs.CouplingBridge.listByteSize (cs.take j) == p.offset && ((cs.take j).drop i).contains '\t'
+
+/-- Per base open that saved its key on its line, off a value's line and a sequence level's column,
+and whose step entered a flow collection: the white side as the statement states it (the shape, the
+level, `CompactGuard`), the park's last token, and what `ColonReads` reads.  The property conjunct of
+`Side` is not decided: the rows cover at least the statement's opens. -/
+def whiteRows (r : String) : List String := Id.run do
+  let mut s := StreamBridge.scanSeed r
+  let mut out : List String := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      let p := P205.prepS s
+      if s.flowLevel == 0 && t.flowLevel != 0 then
+        let v := (p.implicitValueLine == some p.line) ||
+          (match p.indents.back? with | some e => e.isSequence && e.column == (p.col : Int) | none => false)
+        let a := s.col != 0 && p.col + s.offset == s.col + p.offset
+        let b := !P278.noTabB p
+        if p.simpleKeyAllowed && !v && p.simpleKey.pos.line == p.line && (a || b) then
+          let off := !(P278.topB p || P278.seqTopB p)
+          let g := s.allowDirectives || !P165.entryLastB s || P278.topB p || s.line < p.line || runTabB r s p
+          let last := match s.tokens.back? with
+            | some t => (match t.val with
+              | .documentStart => "---" | .blockEntry => "-" | .key => "?" | .value => ":"
+              | .streamStart => "stream start" | _ => "other")
+            | none => "none"
+          out := out ++ [s!"{if a && b then "both shapes" else if a then "park's line" else "tab from the line's start"} | {
+            if off then "off a level" else "at a level"} | {
+            if !off then "side holds" else if g then "guard holds, side holds" else "guard FAILS, side fails"} | last {last} | {
+            colonReadsB r p}"]
+      s := t
+    | _ => fuel := 0
+  return out
+
+def whiteHist (rs : List String) : List (String × Nat × Nat) :=
+  let m := rs.foldl (fun (m : List (String × Nat × Nat)) r =>
+    let ok := P869.cls r == 0
+    (whiteRows r).foldl (fun m l =>
+      if m.any (·.1 == l) then m.map fun e =>
+        if e.1 == l then (if ok then (e.1, e.2.1 + 1, e.2.2) else (e.1, e.2.1, e.2.2 + 1)) else e
+      else m ++ [(l, if ok then (1, 0) else (0, 1))]) m) []
+  m.mergeSort fun a b => a.1 ≤ b.1
+
+/-- Inputs where the side holds and the landing reads neither. -/
+def whiteStops (rs : List String) : List (String × Bool) :=
+  rs.filterMap fun r => if (whiteRows r).any (fun l => (l.splitOn "side holds").length > 1 &&
+    (l.splitOn "NEITHER").length > 1) then some (r, P869.cls r == 0) else none
+
+/-- Built to put the landing at a level's column behind a tab or on the park's line (the side with no
+`CompactGuard`). -/
+def levels : List String := mk
+  ["a:\n  b: 1\n \t", "a:\n  b: 1\n\t\t", "- a: 1\n \t", "- a: 1\n\t ", "- a:\n  - x\n \t", "a:\n \tb: 1\n \t",
+   "a:\n  b: 1\n  \t", "- - a: 1\n  \t", "? a: 1\n \t", "a:\n  ? b\n  :\t", "a:\n  ? b\n  : c\n \t", "--- a: 1\n\t",
+   "a: 1\n\t", "- a: 1\n- b: 2\n \t", "a:\n\tb: 1\n\t"]
+
+-- Reaches no base open at all: the tab in the indentation is refused first (a search).
+#guard (levels.length, (levels.filter fun r => P869.cls r == 0).length) == (600, 0)
+#guard whiteHist levels == []
+#guard whiteStops levels == []
+-- Rows where the side holds / inputs the walk's flag owes at / inputs where the side holds.
+#guard ([compacts, pinned, savedPinned, dirs, lefts, fins, parks, props, levels].map fun rs =>
+  ((rs.flatMap whiteRows).filter (fun l => (l.splitOn "side holds").length > 1) |>.length,
+   (rs.filter fun r => !(readRows r).isEmpty).length,
+   (rs.filter fun r => (whiteRows r).any fun l => (l.splitOn "side holds").length > 1).length)) ==
+  [(147, 147, 147), (12, 12, 12), (240, 240, 240), (120, 120, 120), (0, 0, 0), (40, 40, 40), (0, 0, 0), (0, 0, 0), (0, 0, 0)]
+#guard ([compacts, pinned, savedPinned, dirs, lefts, fins, parks, props].map whiteHist) ==
+  [[("both shapes | off a level | guard holds, side holds | last - | tab", 0, 42), ("both shapes | off a level | guard holds, side holds | last --- | marker and tab", 0, 21), ("both shapes | off a level | guard holds, side holds | last ? | tab", 0, 21), ("park's line | off a level | guard FAILS, side fails | last - | NEITHER", 60, 45), ("park's line | off a level | guard FAILS, side fails | last ? | NEITHER", 36, 27), ("park's line | off a level | guard holds, side holds | last --- | marker", 0, 21), ("tab from the line's start | off a level | guard holds, side holds | last stream start | tab", 0, 42)], [("both shapes | off a level | guard holds, side holds | last - | tab", 0, 2), ("park's line | off a level | guard FAILS, side fails | last - | NEITHER", 1, 1), ("park's line | off a level | guard FAILS, side fails | last : | NEITHER", 4, 0), ("park's line | off a level | guard FAILS, side fails | last ? | NEITHER", 1, 0), ("park's line | off a level | guard holds, side holds | last --- | marker", 1, 4), ("tab from the line's start | off a level | guard holds, side holds | last : | tab", 0, 2), ("tab from the line's start | off a level | guard holds, side holds | last stream start | tab", 1, 2)], [("both shapes | off a level | guard holds, side holds | last - | tab", 8, 40), ("both shapes | off a level | guard holds, side holds | last --- | marker and tab", 8, 40), ("park's line | off a level | guard holds, side holds | last --- | marker", 16, 80), ("tab from the line's start | off a level | guard holds, side holds | last stream start | tab", 8, 40)], [("both shapes | off a level | guard holds, side holds | last --- | marker and tab", 10, 30), ("park's line | off a level | guard holds, side holds | last --- | marker", 10, 30), ("tab from the line's start | off a level | guard holds, side holds | last --- | tab", 10, 30)], [], [("park's line | off a level | guard FAILS, side fails | last - | NEITHER", 0, 40), ("park's line | off a level | guard holds, side holds | last --- | marker", 0, 40)], [("park's line | off a level | guard FAILS, side fails | last - | NEITHER", 26, 14)], []]
+#guard ([compacts, pinned, savedPinned, dirs, lefts, fins, parks, props].map whiteStops) ==
+  [[], [], [], [], [], [], [], []]
+/-! ## The fact `ParkLineReads` is missing, as rows (item 980; a search; no filter at all)
+
+Every base landing on `[` / `{`, whatever its step does: the park's last token, whether the park is
+off column 0 on the landing's line across spaces (the shape), the tab, the key, the level, and the
+read.  A MEMBER of the fact: step entered a flow collection, the shape, key allowed and saved on the
+line off a value's line and a sequence level's column, last token not `-` / `?` / explicit `:`, no
+tab in the run. -/
+
+def lastTok (s : ScannerState) : String :=
+  match s.tokens.back? with
+  | some t => (match t.val with
+    | .documentStart => "---" | .documentEnd => "..." | .blockEntry => "-" | .key => "?"
+    | .value => if s.implicitValueLine != some s.line then "explicit :" else "implicit :"
+    | .streamStart => "stream start" | .versionDirective .. => "%YAML" | .tagDirective .. => "%TAG"
+    | .scalar .. => "scalar" | .anchor .. => "anchor" | .tag .. => "tag" | .alias .. => "alias"
+    | .flowSequenceEnd | .flowMappingEnd => "flow close" | .placeholder => "placeholder" | _ => "other")
+  | none => "none"
+
+def parkRows (r : String) : List String := Id.run do
+  let mut s := StreamBridge.scanSeed r
+  let mut out : List String := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    if s.flowLevel == 0 && landsOnOpen s then
+      let p := P205.prepS s
+      let v := (p.implicitValueLine == some p.line) ||
+        (match p.indents.back? with | some e => e.isSequence && e.column == (p.col : Int) | none => false)
+      let a := s.col != 0 && p.col + s.offset == s.col + p.offset
+      let tab := runTabB r s p || !P278.noTabB p
+      let lt := lastTok s
+      let ent := lt == "-" || lt == "?" || lt == "explicit :"
+      let entered := match scanNextToken s with | .ok (some t) => t.flowLevel != 0 | _ => false
+      let key := p.simpleKeyAllowed && !v && p.simpleKey.pos.line == p.line
+      let lv := if P278.topB p || P278.seqTopB p then "at a level" else "off a level"
+      let shape := if a then "park's line" else if s.col == 0 then "park at column 0" else "park on an earlier line"
+      let mem := entered && a && key && !ent && !tab
+      out := out ++ [s!"{if mem then "MEMBER" else "non-member"} | last {lt} | {shape} | {lv} | {
+        if !entered then "step refused" else if !p.simpleKeyAllowed then "key not allowed" else if v then
+          "value's line or sequence level" else if !key then "key on another line" else "key saved"}{
+        if tab then ", tab" else ""} | {if p.docStartLine == some p.line then "--- on the line" else "no --- on the line"} | {
+        colonReadsB r p}"]
+    match scanNextToken s with
+    | .ok (some t) => s := t
+    | _ => fuel := 0
+  return out
+
+def parkHist (rs : List String) : List (String × Nat × Nat) :=
+  let m := rs.foldl (fun (m : List (String × Nat × Nat)) r =>
+    let ok := P869.cls r == 0
+    (parkRows r).foldl (fun m l =>
+      if m.any (·.1 == l) then m.map fun e =>
+        if e.1 == l then (if ok then (e.1, e.2.1 + 1, e.2.2) else (e.1, e.2.1, e.2.2 + 1)) else e
+      else m ++ [(l, if ok then (1, 0) else (0, 1))]) m) []
+  m.mergeSort fun a b => a.1 ≤ b.1
+
+/-- A member whose last token is not `---` on the line, or that does not read the marker. -/
+def parkStops (rs : List String) : List (String × Bool) :=
+  rs.filterMap fun r => if (parkRows r).any (fun l => l.startsWith "MEMBER" &&
+    !((l.splitOn "last --- ").length > 1 && (l.splitOn "| --- on the line | marker").length > 1))
+    then some (r, P869.cls r == 0) else none
+
+/-- Parks of every kind in front of the open, on its line. -/
+def parkPop : List String := mk
+  ["--- ", "---  ", "... ", "...\n", "a\n... ", "%YAML 1.2\n--- ", "%YAML 1.2 ", "%TAG ! x\n--- ", "%TAG ! x ",
+   "--- # c\n", "", " ", "  ", "a ", "\"a\" ", "&x ", "!t ", "[a] ", "*x ", "- ", "? ", "? a\n: ", "a: ", "a:\n  ",
+   "---\n", "--- |\n x\n", "...\n--- ", "a\n--- ", "--- - ", "--- ? ", "--- a: ", "--- &x ", "--- !t ", "--- \"a\" ",
+   "--- [a] ", "a\n...\n", "%YAML 1.2\n---\n", "--- *x ", "- a\n  ", "? a\n: b\n  "]
+
+/-- Space-only, built to put the landing at a level's column (replaces `levels`, which reached no
+open and tested nothing). -/
+def levelPop : List String := mk
+  ["a:\n", "a: 1\n", "- a\n", "- a: 1\n  ", "a:\n  b: 1\n  ", "a:\n- b\n", "- - a\n  ", "- a:\n    b: 1\n    ",
+   "--- a: 1\n", "---\na: 1\n", "a:\n  - b\n  ", "a:\n  b:\n    c: 1\n  ", "? a\n", "? a\n: b\n", "- ? a\n  ",
+   "a: 1\n  ", "- a: 1\n ", "a:\n  b: 1\n ", "--- [a]: b\n", " a: 1\n ", "- a: 1\n  b: 2\n  ", "a:\n  - b: 1\n    ",
+   "--- - a: 1\n    ", "- - a: 1\n    ", "a:\n  ? b\n  : c\n  "]
+
+#guard ((parkPop.length, (parkPop.filter fun r => P869.cls r == 0).length, levelPop.length, (levelPop.filter fun r => P869.cls r == 0).length)) ==
+  (1600, 556, 1000, 296)
+#guard (parkHist parkPop) ==
+  [("MEMBER | last --- | park's line | off a level | key saved | --- on the line | marker", 60, 220),
+   ("non-member | last - | park's line | off a level | key saved | no --- on the line | NEITHER", 26, 14),
+   ("non-member | last --- | park on an earlier line | off a level | key saved | no --- on the line | NEITHER", 90, 30),
+   ("non-member | last ... | park on an earlier line | off a level | key saved | no --- on the line | NEITHER", 60, 20),
+   ("non-member | last ? | park's line | off a level | key saved | no --- on the line | NEITHER", 31, 9),
+   ("non-member | last anchor | park's line | off a level | key not allowed | --- on the line | marker", 10, 30),
+   ("non-member | last anchor | park's line | off a level | key not allowed | no --- on the line | NEITHER", 30, 10),
+   ("non-member | last explicit : | park's line | off a level | key saved | no --- on the line | NEITHER", 31, 9),
+   ("non-member | last implicit : | park on an earlier line | off a level | key saved | no --- on the line | NEITHER", 31, 9),
+   ("non-member | last implicit : | park's line | off a level | value's line or sequence level | no --- on the line | NEITHER", 15, 25),
+   ("non-member | last scalar | park at column 0 | off a level | step refused | no --- on the line | NEITHER", 0, 40),
+   ("non-member | last stream start | park at column 0 | off a level | key saved | no --- on the line | NEITHER", 86, 74),
+   ("non-member | last tag | park's line | off a level | key not allowed | --- on the line | marker", 10, 30),
+   ("non-member | last tag | park's line | off a level | key not allowed | no --- on the line | NEITHER", 30, 10)]
+#guard (parkHist levelPop) ==
+  [("MEMBER | last --- | park's line | off a level | key saved | --- on the line | marker", 0, 40),
+   ("non-member | last implicit : | park on an earlier line | at a level | key saved | no --- on the line | NEITHER", 20, 20),
+   ("non-member | last scalar | park on an earlier line | at a level | key saved | no --- on the line | NEITHER", 264, 336),
+   ("non-member | last scalar | park on an earlier line | off a level | value's line or sequence level | no --- on the line | NEITHER", 0, 120)]
+#guard ([parkPop, levelPop, compacts, pinned, savedPinned, dirs, lefts, fins, parks, props].map parkStops) ==
+  [[], [], [], [], [], [], [], [], [], []]
+#guard ([compacts, pinned, savedPinned, dirs, lefts, fins, parks, props].map fun rs =>
+  (parkHist rs).filter fun e => e.1.startsWith "MEMBER" || (e.1.splitOn "park's line | at a level").length > 1) ==
+  [[("MEMBER | last --- | park's line | off a level | key saved | --- on the line | marker", 0, 21)], [("MEMBER | last --- | park's line | off a level | key saved | --- on the line | marker", 1, 4)], [("MEMBER | last --- | park's line | off a level | key saved | --- on the line | marker", 16, 80)], [("MEMBER | last --- | park's line | off a level | key saved | --- on the line | marker", 10, 30)], [], [("MEMBER | last --- | park's line | off a level | key saved | --- on the line | marker", 0, 40)], [], []]
+
+/-! ## The two facts the off-level half reads, as rows (item 980; a search)
+
+`ParkToken`: every base scan state with the key allowed off column 0 has an entry last behind the
+directives, stands on an implicit value's line, or stands on `---`'s line.  `LineKept`: a landing
+across spaces and tabs only stays on the scan state's line. -/
+
+def entryLastB (s : ScannerState) : Bool :=
+  let lt := lastTok s
+  lt == "-" || lt == "?" || lt == "explicit :"
+
+/-- (states the fact speaks of, states where it fails), accepted and refused inputs. -/
+def parkTokenRows (land : Nat) (rs : List String) : (Nat × Nat) × (Nat × Nat) × List String := Id.run do
+  let mut a := (0, 0); let mut b := (0, 0); let mut bad : List String := []
+  for r in rs do
+    let ok := P869.cls r == 0
+    let mut s := StreamBridge.scanSeed r
+    let mut fuel := (r.utf8ByteSize + 1) * 4
+    while fuel > 0 do
+      fuel := fuel - 1
+      let lands := match scanNextToken_preprocess s with
+        | .ok (some (p, c)) => p.line == s.line && p.simpleKeyAllowed && (land == 1 || c == '[' || c == '{')
+        | _ => false
+      if s.flowLevel == 0 && s.col != 0 && (if land == 0 then s.simpleKeyAllowed else lands) then
+        let holds := (entryLastB s && !s.allowDirectives) || s.implicitValueLine == some s.line ||
+          s.docStartLine == some s.line
+        if ok then a := (a.1 + 1, if holds then a.2 else a.2 + 1)
+        else b := (b.1 + 1, if holds then b.2 else b.2 + 1)
+        if !holds && bad.length < 12 then bad := bad ++ [s!"{repr r} last {lastTok s} dirs {s.allowDirectives}"]
+      match scanNextToken s with
+      | .ok (some t) => s := t
+      | _ => fuel := 0
+  return (a, b, bad)
+
+/-- (landings across spaces and tabs only, those on another line). -/
+def lineKeptRows (rs : List String) : Nat × Nat := Id.run do
+  let mut a := (0, 0)
+  for r in rs do
+    let mut s := StreamBridge.scanSeed r
+    let mut fuel := (r.utf8ByteSize + 1) * 4
+    while fuel > 0 do
+      fuel := fuel - 1
+      match scanNextToken_preprocess s with
+      | .ok (some (p, _)) =>
+        let cs := r.toList
+        if (List.range (cs.length + 1)).any fun i => (List.range (cs.length + 1)).any fun j =>
+          L4YAML.Proofs.CouplingBridge.listByteSize (cs.take i) == s.offset &&
+          L4YAML.Proofs.CouplingBridge.listByteSize (cs.take j) == p.offset &&
+          ((cs.take j).drop i).all fun c => c == ' ' || c == '\t' then
+          a := (a.1 + 1, if p.line == s.line then a.2 else a.2 + 1)
+      | _ => pure ()
+      match scanNextToken s with
+      | .ok (some t) => s := t
+      | _ => fuel := 0
+  return a
+
+#guard (([parkPop, levelPop, compacts, pinned, savedPinned, dirs, lefts, fins, parks, props].map (parkTokenRows 0)).map fun r => (r.1, r.2.1)) ==
+  [((790, 120), (858, 120)), ((884, 0), (1320, 0)), ((966, 0), (875, 0)), ((145, 1), (45, 0)), ((40, 8), (248, 40)), ((490, 210), (490, 350)), ((368, 0), (1476, 0)), ((307, 54), (869, 10)), ((1432, 150), (952, 10)), ((896, 0), (429, 0))]
+#guard (([parkPop, levelPop, compacts, pinned, savedPinned, dirs, lefts, fins, parks, props].map (parkTokenRows 1)).map fun r => (r.1, r.2.1)) ==
+  [((451, 0), (679, 0)), ((636, 0), (1000, 0)), ((826, 0), (714, 0)), ((96, 0), (34, 0)), ((32, 0), (208, 0)), ((80, 0), (60, 0)), ((236, 0), (1080, 0)), ((153, 0), (761, 0)), ((554, 0), (478, 0)), ((599, 0), (374, 0))]
+#guard (([parkPop, levelPop, compacts, pinned, savedPinned, dirs, lefts, fins, parks, props].map (parkTokenRows 2)).map fun r => (r.1, r.2.1)) ==
+  [((163, 0), (277, 0)), ((0, 0), (40, 0)), ((152, 0), (177, 0)), ((8, 0), (9, 0)), ((32, 0), (160, 0)), ((20, 0), (60, 0)), ((0, 0), (0, 0)), ((0, 0), (80, 0)), ((26, 0), (14, 0)), ((0, 0), (0, 0))]
+#guard ([parkPop, levelPop, compacts, pinned, savedPinned, dirs, lefts, fins, parks, props].map lineKeptRows) ==
+  [(6450, 0), (6231, 0), (4704, 0), (504, 0), (1656, 0), (1756, 0), (4392, 0), (4711, 0), (7125, 0), (8922, 0)]
+
+/-! ## The measured sample (item 980): `WhiteReads` off its park's-line shape -/
+
+/-- A base landing that keeps the flag saved its key at the cursor (`preprocess_saved_key_line_post`
+for the offset). -/
+lemma saved_at_landing {sc p : ScannerState} {c : Char} (h_a : p.simpleKeyAllowed = true)
+    (h_noflow : p.inFlow = false) (h : scanNextToken_preprocess sc = .ok (some (p, c))) :
+    p.simpleKey.pos.offset = p.offset := by
+  obtain ⟨s_u, s_skip, _, h_save, _⟩ := L4YAML.Proofs.EntryBoundaryLayout.preprocess_save_elim h
+  have h_fl : s_u.inFlow = false := by
+    rw [← L4YAML.Proofs.EntryBoundaryLayout.saveSimpleKey_inFlow s_u,
+      ← L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_inFlow, ← h_save]; exact h_noflow
+  have h_al : s_u.simpleKeyAllowed = true := by
+    cases h_s : s_u.simpleKeyAllowed with
+    | true => rfl
+    | false =>
+      rw [h_save, L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_simpleKeyAllowed,
+        L4YAML.Proofs.EntryBoundaryLayout.saveSimpleKey_id_of_not_allowed h_s, h_s] at h_a
+      exact absurd h_a (by simp)
+  rw [h_save, L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_simpleKey,
+    L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_offset]
+  unfold saveSimpleKey
+  rw [ite_eq_right (by simp [h_fl]), ite_eq_left h_al]
+  rfl
+
+/-- The park's-line shape of `KeyWhiteRun`: the park off column 0, the landing across white space. -/
+def ParkLine (sc p : ScannerState) : Prop :=
+  ∃ sp_scan sp_prep, ScannerSurfCorr sc sp_scan ∧ ScannerSurfCorr p sp_prep ∧
+    GStar SSWhite sp_scan sp_prep ∧ sp_scan.col ≠ 0
+
+/-- The white side's park's-line shape reads the marker or a tab in the run. -/
+def ParkLineReads (input : String) : Prop :=
+  LandingReads (Side input fun sc p => ParkLine sc p ∧ (OffLevel p → CompactGuard sc p)) input
+
+/-- Its off-level half: `CompactGuard` holds.  The side is read off the library's `KeyOpenResidue`:
+at a level's column (`(∃ ks, levelsOf s_prep = .map s_prep.col :: ks) ∨ SeqTop s_prep`)
+`KeyStayResidue`, which is `KeyWhiteRun sc s_prep` alone; off one, `KeyResidue`, whose white
+disjunct is `KeyWhiteRun sc s_prep ∧ CompactGuard sc s_prep` (the others: `OpenFinished`, a park at
+a line's start, a property at a level), or a landing at or left of the top level.  READ here:
+`KeyWhiteRun`'s park's-line shape (`sp_l = sp_scan ∧ sp_scan.col ≠ 0`) with `CompactGuard`.
+DROPPED: the tab shape (proved apart, `whiteReads_of_parkLine`) and the at-a-level case, where the
+library gives no `CompactGuard` (`ParkLineAt`, unreached).  Item 967's first extraction dropped
+`CompactGuard` itself and was false at `- [a]: b`. -/
+def ParkLineOff (input : String) : Prop :=
+  LandingReads (Side input fun sc p => ParkLine sc p ∧ OffLevel p ∧ CompactGuard sc p) input
+
+/-- OPEN, and unreached by every row (a search): its at-a-level half, where the statement asks no
+`CompactGuard`. -/
+def ParkLineAt (input : String) : Prop :=
+  LandingReads (Side input fun sc p => ParkLine sc p ∧ ¬ OffLevel p) input
+
+lemma parkLine_of_split {input : String} (hO : ParkLineOff input) (hA : ParkLineAt input) :
+    ParkLineReads input := by
+  intro p ⟨sc0, c, path, h0, hp, ⟨⟨hs, hg⟩, ho⟩, hs1⟩ hP hkl
+  by_cases hoff : OffLevel p
+  · exact hO p ⟨sc0, c, path, h0, hp, ⟨⟨hs, hoff, hg hoff⟩, ho⟩, hs1⟩ hP hkl
+  · exact hA p ⟨sc0, c, path, h0, hp, ⟨⟨hs, hoff⟩, ho⟩, hs1⟩ hP hkl
+
+lemma lineBreaks_whites (pre : List Char) : ∀ ws : List Char, (∀ c ∈ ws, c = ' ' ∨ c = '\t') →
+    lineBreaks (pre ++ ws) = lineBreaks pre := by
+  intro ws
+  induction ws using chars_snoc_induction with
+  | h0 => simp
+  | hs l a ih =>
+    intro h
+    rw [← List.append_assoc, lineBreaks_snoc, ih (fun c hc => h c (by simp [hc]))]
+    rcases h a (by simp) with rfl | rfl <;> simp
+
+/-- Two cursors of one input a white run apart are on one line (`ScannerSurfCorr.line_col`). -/
+lemma line_of_whites {sc p : ScannerState} {a b : SurfPos} (h₁ : ScannerSurfCorr sc a)
+    (h₂ : ScannerSurfCorr p b) (h_in : p.input = sc.input) (hws : GStar SSWhite a b) :
+    p.line = sc.line := by
+  obtain ⟨ws, hch, hwh, -⟩ := L4YAML.Proofs.TabIndentBridge.gstar_sswhite_run hws
+  obtain ⟨pre, hpre, -⟩ := h₁.input_prefix
+  rw [(h₁.line_col pre hpre).2.2.2.1,
+    (h₂.line_col (pre ++ ws) (by rw [h_in, hpre, hch, List.append_assoc])).2.2.2.1,
+    lineBreaks_whites pre ws hwh]
+
+/-- OPEN, what the sample stops on: a base scan state off column 0 whose landing is on its line with
+the key allowed has an entry last behind the directives, or stands on an implicit value's line, or
+on `---`'s line.  Without the landing it is false at accepted inputs (`...⏎[a]`, `%YAML 1.2⏎---⏎[a]`,
+`a: |⏎ x⏎ [b]: c`; the rows); without the landing's character it is false at refused inputs (a block
+scalar stopped by a non-printable character or a BOM, `|⏎ x\x01`; the rows).  The character is
+`open_step_bracket`'s, whose conclusion is `sc.directivesPresent = false ∧ ∀ s_prep c,
+scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenLanding c`.  READ: `OpenLanding c`.
+DROPPED: `sc.directivesPresent = false` — the three disjuncts do not speak of it and no row needs it
+(item 967 proved that side empty); the first extraction dropped the character too, which was the loss. -/
+def ParkToken (input : String) : Prop :=
+  ∀ sc p c, ScanPrefix input sc → sc.flowLevel = 0 → scanNextToken_preprocess sc = .ok (some (p, c)) →
+    OpenLanding c → p.line = sc.line → p.simpleKeyAllowed = true → sc.col ≠ 0 →
+    (EntryLast sc ∧ sc.allowDirectives = false) ∨ sc.implicitValueLine = some sc.line ∨
+      sc.docStartLine = some sc.line
+
+/-- **The measured sample, second part: the off-level half off `ParkToken`.** -/
+lemma parkLineOff_of_token {input : String} (hT : ParkToken input) : ParkLineOff input := by
+  intro p ⟨sc0, c, path, h0, hp, ⟨⟨⟨a, b, h₁, h₂, hws, hc⟩, hoff, hg⟩, _⟩, s1, hs1, h1⟩ hP hkl
+  have hin := L4YAML.Proofs.TabIndentBridge.preprocess_input hp
+  have hl := line_of_whites h₁ h₂ hin hws
+  rcases hT sc0 p c path h0 hp ((open_step_bracket hs1 h0 h1).2 p c hp) hl hP.1 (by rw [← h₁.col_eq]; exact hc) with ⟨he, hd⟩ | hv | hd
+  · right
+    obtain ⟨ws, hch, hwh, -⟩ := L4YAML.Proofs.TabIndentBridge.gstar_sswhite_run hws
+    by_cases htab : '\t' ∈ ws
+    · have hf : p.inFlow = false := by
+        have := L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel sc0 p c hp
+        unfold ScannerState.inFlow; simp; omega
+      have ht := (L4YAML.Proofs.TabIndentBridge.tab_scans_of_run h₂
+        (by rw [hin]; exact L4YAML.Proofs.TabIndentBridge.corr_chars_suffix h₁) hch hwh htab).1
+      rw [saved_at_landing hP.1 hf hp, ← input_of_prefix path, ← hin]; exact ht
+    · exfalso
+      rcases hg hd he hoff.1 with hlt | ⟨pre', ws', rest, hi, hb, hb', ht'⟩
+      · omega
+      · obtain ⟨pre, hpre, hbs⟩ := h₁.input_prefix
+        obtain ⟨pre2, hpre2, hbs2⟩ := h₂.input_prefix
+        have e1 : pre' = pre := L4YAML.Proofs.CursorReplay.prefix_unique (r := ws' ++ rest)
+          (r' := a.chars) (by rw [← hpre, hi, List.append_assoc]) (by rw [hb, hbs])
+        have e2 : pre' ++ ws' = pre2 := L4YAML.Proofs.CursorReplay.prefix_unique (r := rest)
+          (r' := b.chars) (by rw [← hi, ← hin, hpre2]) (by rw [hb', hbs2])
+        have e3 : pre2 = pre ++ ws := List.append_cancel_right (bs := b.chars)
+          (by rw [← hpre2, hin, hpre, hch, List.append_assoc])
+        rw [e1, e3] at e2
+        exact htab (List.append_cancel_left e2 ▸ ht')
+  · have hv' : p.implicitValueLine = some p.line := by
+      rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_implicitValueLine sc0 p c hp, hl]; exact hv
+    exact absurd ⟨hv', hP.1⟩ hP.2.1
+  · left
+    unfold ScannerState.markerOnLine
+    rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_docStartLine sc0 p c hp, hl, hd]; simp
+
+/-- A landing on the scan state's line with the key allowed: the flag was up at the scan state. -/
+lemma allowed_of_line {sc p : ScannerState} {c : Char}
+    (h : scanNextToken_preprocess sc = .ok (some (p, c))) (hl : p.line = sc.line)
+    (ha : p.simpleKeyAllowed = true) : sc.simpleKeyAllowed = true := by
+  obtain ⟨s_u, s_skip, h_skip, h_save, h_u⟩ := L4YAML.Proofs.EntryBoundaryLayout.preprocess_save_elim h
+  have hl_u : s_u.line = s_skip.line := by
+    rcases h_u with rfl | rfl
+    · rfl
+    · exact L4YAML.Proofs.ScannerCorrectness.unwindIndents_preserves_line _ _
+  have hls : s_skip.line = sc.line := by
+    rw [← hl_u, ← hl, h_save, L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_line,
+      L4YAML.Proofs.PropsRunLineCoupling.saveSimpleKey_line]
+  unfold skipToContent at h_skip
+  rw [← skipToContentLoop_allowed_of_line_eq _ h_skip hls]
+  cases h_s : s_u.simpleKeyAllowed with
+  | true => rcases h_u with rfl | rfl
+            · exact h_s
+            · rwa [L4YAML.Proofs.EntryBoundaryLayout.unwindIndents_preserves_simpleKeyAllowed] at h_s
+  | false =>
+    rw [h_save, L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_simpleKeyAllowed,
+      L4YAML.Proofs.EntryBoundaryLayout.saveSimpleKey_id_of_not_allowed h_s, h_s] at ha
+    exact absurd ha (by simp)
+
+/-- OPEN, where the sample halts: `ParkToken` at a step that is not `---`, the flag at the scan
+state.  One arm per step kind (`step_kind`): `%`, `...`, a flow close to the base, a block indicator,
+content. -/
+def ParkTokenArms (input : String) : Prop :=
+  ∀ s sc p c, ScanPrefix input s → scanNextToken s = .ok (some sc) → (∀ q, sc ≠ scanDocumentStart q) →
+    sc.flowLevel = 0 → scanNextToken_preprocess sc = .ok (some (p, c)) → OpenLanding c →
+    p.line = sc.line → sc.simpleKeyAllowed = true → sc.col ≠ 0 →
+    (EntryLast sc ∧ sc.allowDirectives = false) ∨ sc.implicitValueLine = some sc.line ∨
+      sc.docStartLine = some sc.line
+
+lemma parkToken_of_arms {input : String} (hA : ParkTokenArms input) : ParkToken input := by
+  intro sc p c path h0 hp hb hl ha hc
+  cases path with
+  | seed => exact absurd (by delta StreamBridge.scanSeed; split <;> rfl) hc
+  | step hprev hs =>
+    by_cases hm : ∃ q, sc = scanDocumentStart q
+    · obtain ⟨q, rfl⟩ := hm
+      exact .inr (.inr (L4YAML.Proofs.StreamAccum.scanDocumentStart_docStartLine q))
+    · exact hA _ sc p c hprev hs (fun q h => hm ⟨q, h⟩) h0 hp hb hl (allowed_of_line hp hl ha) hc
+
+/-- **The measured sample: `WhiteReads` off `ParkLineReads`.**  The tab shape of `KeyWhiteRun` reads
+the tab: the run is in front of the landing, where the key is saved. -/
+lemma whiteReads_of_parkLine {input : String} (hPL : ParkLineReads input) : WhiteReads input := by
+  intro p ⟨sc0, c, path, h0, hp, ⟨⟨hw, hg⟩, ho⟩, hs⟩ hP hkl
+  obtain ⟨sp_scan, sp_prep, sp_l, h₁, h₂, hws, ⟨rfl, hc⟩ | ⟨-, hsuf, htab⟩⟩ := hw
+  · exact hPL p ⟨sc0, c, path, h0, hp, ⟨⟨⟨_, _, h₁, h₂, hws, hc⟩, hg⟩, ho⟩, hs⟩ hP hkl
+  · right
+    obtain ⟨ws, hrun, hwh, htab'⟩ := L4YAML.Proofs.TabIndentBridge.located_tab_run htab
+    have hin := L4YAML.Proofs.TabIndentBridge.preprocess_input hp
+    have hf : p.inFlow = false := by
+      have := L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel sc0 p c hp
+      unfold ScannerState.inFlow; simp; omega
+    have ht := (L4YAML.Proofs.TabIndentBridge.tab_scans_of_run h₂
+      (by rw [hin]; exact hsuf.trans (L4YAML.Proofs.TabIndentBridge.corr_chars_suffix h₁)) hrun hwh htab').1
+    rw [saved_at_landing hP.1 hf hp, ← input_of_prefix path, ← hin]; exact ht
+
+/-! ## The restated `ParkToken`, re-read with the landing's character (item 980; rows; a search)
+
+The first restatement was over every landing character and is false at refused inputs: a block
+scalar stopped by a non-printable character or a BOM (`|⏎ x\x01`).  MEMBER: the landing reads `[` or
+`{`. -/
+
+/-- Content of every kind, block scalars with every ending, in front of every kind of character. -/
+def contentPop : List String :=
+  ["|\n x", "a: |\n x", "- |\n x", "--- |\n x", ">\n x", "a: |-\n x", "a: |+\n x\n", "|\n x\n", "a: |\n x\n ",
+   "a: |2\n  x", "a: |\n", "a: |", "a: | ", "a: | #c", "a: >\n x\n\n y", "a", "\"a\"", "'a'", "&x", "!t", "&x a",
+   "&x a\n*x", "a\n b", "a: b", "- a", "a #c", "- &x", "a: !t", "- \"a\"", "? 'a'"].flatMap fun f =>
+  ["", " ", "\t", "\x01", " \x01", "\uFEFF", " \uFEFF", "\x07", "\x7f", " [a]: b", "[a]", " {a: b}", " x", " : b",
+   " #c", "\n", "\n[a]", "\n [a]: b", "\u0085", "\r", " \t[a]", "\x01[a]", "\uFEFF[a]: b", "  "].map fun e => f ++ e
+
+/-- Every park kind in front of a non-printable character or a BOM, and of an open. -/
+def npPop : List String :=
+  ["- ", "? ", "? a\n: ", "a: ", "--- ", "... ", "...\n", "a\n... ", "&x ", "!t ", "[a] ", "- [a] ", "a: [b] ", "|\n x",
+   "a: |\n x", "--- |\n x", "- |\n x ", "a: |\n x ", "a: |\n  x\n ", "|\n x\n", "- |\n  x\n ", "a: |1\n x\n  ", "a ",
+   "\"a\" ", "", " ", "%YAML 1.2\n--- ", "%YAML 1.2 ", "a: |\n x\n\t", ">\n x\n\n "].flatMap fun f =>
+  ["\x01", "\uFEFF", "\x01[a]", "\uFEFF[a]: b", "\x01 [a]: b", "\uFEFF {a: b}", "[a]", "[a]: b", "{a: b}", "\t[a]",
+   "\x07", "\x7f[a]", " \x01", " \uFEFF[a]", "[a]\x01", "[a]: \uFEFFb"].map fun e => f ++ e
+
+/-- `lastTok`, block scalars apart. -/
+def lastTokB (s : ScannerState) : String :=
+  match s.tokens.back? with
+  | some t => (match t.val with
+    | .scalar _ .literal => "block scalar" | .scalar _ .folded => "block scalar" | _ => lastTok s)
+  | none => lastTok s
+
+/-- Every base state off column 0 whose landing is on its line with the key allowed, whatever the
+landing reads: member or not, the last token, the landing's character, whether the conclusion holds. -/
+def armRows (r : String) : List String := Id.run do
+  let mut s := StreamBridge.scanSeed r
+  let mut out : List String := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken_preprocess s with
+    | .ok (some (p, c)) =>
+      if s.flowLevel == 0 && s.col != 0 && p.line == s.line && p.simpleKeyAllowed then
+        let holds := (entryLastB s && !s.allowDirectives) || s.implicitValueLine == some s.line ||
+          s.docStartLine == some s.line
+        let o := c == '[' || c == '{'
+        out := out ++ [s!"{if o then "MEMBER" else "non-member"} | last {lastTokB s} | lands on {
+          if o then "[ or {" else if L4YAML.CharPredicates.isPrintableBool c && c != '\uFEFF' then
+          "another printable" else "a non-printable or BOM"} | {if holds then "holds" else "FAILS"}"]
+    | _ => pure ()
+    match scanNextToken s with
+    | .ok (some t) => s := t
+    | _ => fuel := 0
+  return out
+
+def rowHist (f : String → List String) (rs : List String) : List (String × Nat × Nat) :=
+  let m := rs.foldl (fun (m : List (String × Nat × Nat)) r =>
+    let ok := P869.cls r == 0
+    (f r).foldl (fun m l =>
+      if m.any (·.1 == l) then m.map fun e =>
+        if e.1 == l then (if ok then (e.1, e.2.1 + 1, e.2.2) else (e.1, e.2.1, e.2.2 + 1)) else e
+      else m ++ [(l, if ok then (1, 0) else (0, 1))]) m) []
+  m.mergeSort fun a b => a.1 ≤ b.1
+
+/-- Base states behind a block scalar with the key allowed off column 0: all, those whose preprocess
+lands at all on the scalar's line, those landing there on `[` / `{`. -/
+def blockParkRows (rs : List String) : (Nat × Nat × Nat) × (Nat × Nat × Nat) := Id.run do
+  let mut a := (0, 0, 0); let mut b := (0, 0, 0)
+  for r in rs do
+    let ok := P869.cls r == 0
+    let mut s := StreamBridge.scanSeed r
+    let mut fuel := (r.utf8ByteSize + 1) * 4
+    while fuel > 0 do
+      fuel := fuel - 1
+      if s.flowLevel == 0 && s.col != 0 && s.simpleKeyAllowed && lastTokB s == "block scalar" then
+        let (l, o) := match scanNextToken_preprocess s with
+          | .ok (some (p, c)) => (p.line == s.line, p.line == s.line && (c == '[' || c == '{'))
+          | _ => (false, false)
+        let d := (1, (if l then 1 else 0), if o then 1 else 0)
+        if ok then a := (a.1 + d.1, a.2.1 + d.2.1, a.2.2 + d.2.2) else b := (b.1 + d.1, b.2.1 + d.2.1, b.2.2 + d.2.2)
+      match scanNextToken s with
+      | .ok (some t) => s := t
+      | _ => fuel := 0
+  return (a, b)
+
+#guard ((contentPop.length, (contentPop.filter fun r => P869.cls r == 0).length, npPop.length, (npPop.filter fun r => P869.cls r == 0).length)) ==
+  (720, 396, 480, 76)
+#guard (rowHist armRows contentPop) ==
+  [("non-member | last - | lands on another printable | holds", 51, 45),
+  ("non-member | last --- | lands on another printable | holds", 15, 9),
+  ("non-member | last ? | lands on another printable | holds", 8, 16),
+  ("non-member | last block scalar | lands on a non-printable or BOM | FAILS", 0, 66),
+  ("non-member | last implicit : | lands on another printable | holds", 182, 129)]
+#guard (rowHist armRows npPop) ==
+  [("MEMBER | last - | lands on [ or { | holds", 4, 18), ("MEMBER | last --- | lands on [ or { | holds", 6, 6),
+  ("MEMBER | last ? | lands on [ or { | holds", 4, 2), ("MEMBER | last explicit : | lands on [ or { | holds", 4, 2),
+  ("MEMBER | last implicit : | lands on [ or { | holds", 3, 19),
+  ("non-member | last - | lands on a non-printable or BOM | holds", 0, 10),
+  ("non-member | last - | lands on another printable | holds", 4, 28),
+  ("non-member | last --- | lands on a non-printable or BOM | holds", 0, 20),
+  ("non-member | last --- | lands on another printable | holds", 4, 12),
+  ("non-member | last ? | lands on a non-printable or BOM | holds", 0, 10),
+  ("non-member | last ? | lands on another printable | holds", 4, 12),
+  ("non-member | last block scalar | lands on a non-printable or BOM | FAILS", 0, 76),
+  ("non-member | last explicit : | lands on a non-printable or BOM | holds", 0, 10),
+  ("non-member | last implicit : | lands on a non-printable or BOM | holds", 0, 19),
+  ("non-member | last implicit : | lands on another printable | holds", 23, 68)]
+#guard (rowHist armRows (parkPop ++ levelPop ++ compacts ++ pinned ++ savedPinned ++ dirs ++ lefts ++ fins ++ parks ++ props)) ==
+  [("MEMBER | last - | lands on [ or { | holds", 121, 198), ("MEMBER | last --- | lands on [ or { | holds", 105, 526),
+  ("MEMBER | last ? | lands on [ or { | holds", 68, 57), ("MEMBER | last explicit : | lands on [ or { | holds", 35, 9),
+  ("MEMBER | last implicit : | lands on [ or { | holds", 72, 27),
+  ("non-member | last - | lands on another printable | holds", 656, 2046),
+  ("non-member | last --- | lands on another printable | holds", 171, 922),
+  ("non-member | last ? | lands on another printable | holds", 389, 377),
+  ("non-member | last explicit : | lands on another printable | holds", 137, 113),
+  ("non-member | last implicit : | lands on another printable | holds", 1909, 1113)]
+#guard ([contentPop, npPop, parkPop ++ levelPop ++ compacts ++ pinned ++ savedPinned ++ dirs ++ lefts ++ fins ++ parks ++ props].map blockParkRows) ==
+  [((176, 0, 0), 66, 66, 0), ((28, 0, 0), 76, 76, 0), ((145, 0, 0), 0, 0, 0)]
+
 end Tests.AdversarialInstantiation.SavedOnLineRows
