@@ -21,6 +21,7 @@ public import Tests.AdversarialInstantiation.OwedEmptyKey
 public import Tests.AdversarialInstantiation.LeadingCharRows
 public import Tests.AdversarialInstantiation.HereDirectiveRows
 public import Tests.AdversarialInstantiation.AheadRestCheck
+public import Tests.AdversarialInstantiation.AheadRestWitness
 public import Tests.AdversarialInstantiation.ContentTransportsPrice
 public import Tests.AdversarialInstantiation.ContentTransportsRows
 public import Tests.AdversarialInstantiation.ContentRestClassesPrice

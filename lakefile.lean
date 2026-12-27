@@ -273,7 +273,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.OwedEmptyKey,
     `Tests.AdversarialInstantiation.LeadingCharRows,
     `Tests.AdversarialInstantiation.HereDirectiveRows,
-    `Tests.AdversarialInstantiation.AheadRestCheck]
+    `Tests.AdversarialInstantiation.AheadRestCheck,
+    `Tests.AdversarialInstantiation.AheadRestWitness]
 
 @[default_target]
 lean_exe adversarialinstantiation where
