@@ -73246,3 +73246,62 @@ The four open sides, the pin's 25 names less the 21 of `sidePayers`: `indicatorR
 Built for this entry, on the base at item 990 (`750c57f0`) with this change, Lean v4.37.1, each exit 0 read off the command itself and no `expected:` / `got:` pair in any log: `lake -d suite build Tests.Guards.Proofs.TraceSidesCensus Scripts.Docs.ClosureLog scripts-check-closure-log` (423 jobs, 86 lines beginning `warning`); `lake build L4YAML` (615 jobs, 86 such lines) and `lake build L4YAML.Output.Events L4YAML.Output.EventsIx L4YAML.Output.JsonIx` (114 jobs), which `check-gate-vocab` needs since it reads every built module; `lake -d suite build Tests.Reflections.ProviderCloseGate Tests.Guards.Proofs.ColumnWalkPrice Tests.AdversarialInstantiation` (686 jobs, 110 such lines), the three modules that hold the six names the gate found unresolved before they were built.  The job counts are of a tree partly built already, not of an empty one.  Axioms, `#print axioms` in a scratch file outside the tree: `sideColonRest_complete`, `not_colonOwedRest` and `colonRest_all` on `propext`, `Classical.choice`, `Quot.sound` and 20 per-call-site `native_decide` axioms of 10 library lemmas, none of the file's own; `scanValueClearKey_right_of_valid` on the standard three; no `sorryAx`.  `lake run check-closure-log` exits 0 (950 entries, items 11..996, 36 gaps declared) and `lake run check-gate-vocab` exits 0 (`names=127 mentions=570 … unresolved=0`, 2846 modules read).  `declaredGaps` gains 991–995 (other lanes').  No pin moved in this entry.
 
 **NEXT — unchanged from item 990: price `UnsavedOnLine`, the one hypothesis left under `closeKeyRest`, rows first.**  For the `trace` leaf: three sides besides `closeKeyRest` are open and unpriced at the `Prop` (`indicatorRest`, `key`, `aheadRest`); `IffGapCensus` `trace` stays 0/1 until all four are paid.
+
+### Item 997 (2026-12-27)
+
+**NOT DECIDED, both: `TKeyStay0 false` and `Depth0` behind the close of input 1 are neither proved nor refuted.  PROVED instead: both follow from ONE fact, the key's state at the open's park (`PropKey` at state 7), and that fact is not the producers' to give.  65 lines of 150.  Nothing paid, nothing restated; no library edit.**  Tests only; `TraceSidesCensus` unmoved; `UnsavedOnLine` is not restated.
+
+**The mandate** (the coordinator's ruling on item 994): "ITEM 997, same child: decide `TKeyStay0 false ⟨in1.toList, 0⟩ (stateAt in1 10)` and `Depth0` at that close. Predictions first, including which outcome it expects and why. Halt at 150 with the line count taken BEFORE each build. Order: derivation only if the mapping-level frame for `&x !t [c]` at column 2 under the sequence entry is constructible from 911/917's producers (say by build, in ≤ 20 lines, whether it is); otherwise refutation from the frame list. `UnsavedOnLine` is NOT restated in this item. If `Depth0` fails, the side is not asked there: say so and stop, that is a third outcome. Outcome (ii), a constructed refutation of the side's conclusion at an accepted input with the side's hypotheses proved, is reported before any entry is written; I take it to Nicolas at once. No library edit."  Followed.  Not outcome (ii): no refutation was constructed.  Not the third outcome: `Depth0` does not fail by anything read here.
+
+**Is the frame constructible from the producers?  No, by build** (`producers6`, 10 lines).  At the key's second property (state 6 to 7) the fold has two producers of `PropKey`: `propAhead_of_prop` concludes `PropKey` at state 7 or `KeyOwed`, and `propKey_of_propKey` concludes `PropKey` at state 7 or `PropRunOwed`.  `producers6` states both conclusions and proves both sides: `KeyOwed` (item 994's `keyOwed6`) and `PropRunOwed` (`PropFull` at state 6).  A disjunction with a true side gives nothing.  The producers of items 911 and 917 (`stayProp_of_crossed`, `dangling_of_push_onProp`) serve the step in front, the first property across the line; that step was not run here.  So the derivation was not attempted.
+
+**The refutation, from the frame list: none found.**  `stay10_iff` (9 lines): the frame list is forced, `TKeyStay0 false` behind the close is `TKeyFramesOn false` over the one list `[seq 0]`.  `in1_frame_conjuncts` (3 lines): the conjuncts of `TKeyFramesOn` a state decides hold there (a key possible, its column 2, `allowDirectives = false`).  The other conjuncts are grammar existentials (`TSLYamlStream`, `TImplicitKey`, the entry's `TResumeFrames`); none was opened.  Not refuted is not proved.
+
+**What compiles** (`close_of_propKey7`, with `sdepth` and the facts `Open`; `Tests/AdversarialInstantiation/CloseKeyCandidate.lean`, namespace `P994`):
+
+```lean
+lemma in1_close_of_propKey7 : PropKey ⟨in1.toList, 0⟩ (stateAt in1 7) →
+    TKeyStay0 false ⟨in1.toList, 0⟩ (stateAt in1 10) ∧ Depth0 ⟨in1.toList, 0⟩ (stateAt in1 10)
+```
+
+The S side at the park rides the seven block steps (`SDepth0.step`), the bundle is `bundle_of_prefix`.  The open is on no side of `flowKeyOn_of_propKey` (no directive, no `PropOpenOwed` disjunct), so `FlowKeyOn` holds behind `[`; `flowKeyOn_fold_step` carries it over `c` and gives, at the `:` behind `]`, `TKeyStay0 false` or a disjunct item 994's `colonKey_iff` refutes.  The close is not `ParkClear` (the scanner still reads a dangling node), so `depth0_of_flowClosed_held` lands it on `Depth0`.
+
+| piece | lines | says |
+|---|---|---|
+| `Open` | 8 | the facts of the open, the collection and the close's park |
+| `producers6` | 10 | both producers of the park's frame are silent |
+| `sdepth` | 4 | `SDepth0` at states 0 to 7 |
+| `close_of_propKey7` | 22 | `PropKey` at state 7 gives both facts behind the close |
+| `stay10_iff`, `in1_frame_conjuncts` | 12 | the frame list is `[seq 0]`; its decidable conjuncts hold |
+| `open1`, `in1_close_of_propKey7`, scaffolding | 9 | at input 1 |
+
+Counted BEFORE each build: 53 before the first, 65 before the second; both builds compiled at once.  The halt was not reached; the item stops because neither a producer nor a refuter is in hand, not on the count.
+
+**The goal left, verbatim.**
+
+```lean
+PropKey ⟨in1.toList, 0⟩ (stateAt in1 7)
+-- that is: TKeyFrames0 true ⟨in1.toList, 0⟩ (stateAt in1 7) ∨ TKeyStay0 true ⟨in1.toList, 0⟩ (stateAt in1 7)
+```
+
+With it: `Depth0` holds behind the close, the side is asked there, its conclusion holds, and item 992's outcome is (i).  Its refutation would not refute `TKeyStay0 false` behind the close (`close_of_propKey7` is one direction only), so (ii) needs its own refuter.
+
+**Predictions, scored** (commit `adffe915`, before any instrument of this item)
+
+| | prediction | result |
+|---|---|---|
+| V1 | the frame is not constructible from the producers; shown by build in ≤ 20 lines | HELD (10) |
+| V2 | no refutation from the frame list; the list is `[seq 0]`, the decidable conjuncts hold | HELD |
+| V3 | `PropKey` at state 7 gives `TKeyStay0 false` at state 10, ≤ 60 lines | HELD (34 with `sdepth` and `Open`) |
+| V4 | `ParkClear` holds at the close, so `Depth0` is not reached even from `PropKey` | REFUTED: the close is not `ParkClear`, and `Depth0` follows from the same fact; it taught that the dangling property of the previous line is still read at the close |
+| V5 | the outcome is NOT DECIDED for both | HELD |
+| V6 | ≤ 110 lines, the halt not reached | HELD (65) |
+| V7 | standard three and per-site `native_decide`; no pin; no library line | HELD |
+
+**What was not checked.**  `PropKey` at state 7; `TFrames0` and `PropKey` at state 6 (the hypotheses of `producers6`); the step in front, where items 911 and 917's producers apply; `TDepth0` at any state; inputs 2 to 8 and the control.
+
+**Axioms** (read twice: `lake env lean` on the module, then the build).  `stay10_iff`: `propext`, `Classical.choice`, `Quot.sound`.  `in1_frame_conjuncts`: the three and its own 3 `native_decide` sites.  `producers6`: the three and 44 sites inherited from the library (`ScalarProduction` 30, `StructureProduction` 14).  `close_of_propKey7`: the three and 73 inherited sites (`ScalarProduction` 31, `StructureProduction` 14, `StreamAccum` 6, `BlockScalarIndentFloor` 6, `ScannerPlainScalar` 6, `ScannerPlainContent` 5, `ScannerProofs` 5).  `in1_close_of_propKey7`: those 73 and 56 of its own (`cand1` 49, `open1` 7).  No `sorryAx`.
+
+**Gates.**  On the author's machine, on the merge of `0c26f580`: the targeted build `lake -d suite build Tests.AdversarialInstantiation adversarialinstantiation`, exit 0; `check-closure-log` and `check-gate-vocab` green.  NOT run: the full build, the test runners, the other gates.  No pin moved; no gap to declare (997 follows 996).
+
+**NEXT — the coordinator's ruling.**  One fact decides the candidate: the key's state at the open's park behind a run that `PropFull` reads full.  Its producer is item 961's missing one (`keyProps_of_props` deciding by the key's own `PropsShape`), with the frames at states 5 and 6 in front of it; that is a library lemma and is not started here.

@@ -358,4 +358,114 @@ lemma in1_not_unsaved : ¬ P960.UnsavedOnLine in1 := not_unsaved cand1
 #print axioms in1_owed
 #print axioms in1_not_unsaved
 
+
+/-! ## Item 997: `TKeyStay0 false` and `Depth0` behind the close of input 1
+
+Neither is decided.  What compiles: both follow from the key's state at the open's park
+(`PropKey` at state 7), and the two producers of that state are silent at the key's second property.
+
+```lean
+def PropOpenOwed (sc s_prep : ScannerState) : Prop :=
+  sc.line < s_prep.line ∨ sc.col = 0 ∨ s_prep.offset = sc.offset ∨ sc.simpleKey.pos.line ≠ s_prep.line
+
+def Depth0 (sp_start : SurfPos) (sc : ScannerState) : Prop :=
+  TDepth0 sp_start sc ∧ SDepth0 sp_start sc ∧ ScanBundle sc
+
+def ParkClear (sc : ScannerState) : Prop :=
+  danglingNodePos? sc = none ∧ underIndentedFlowValuePos? sc = none
+```
+-/
+
+/-- The decidable facts of the open (7 to 8), the collection (8, 9) and the close's park. -/
+structure Open (i : String) : Prop where
+  fl : ∀ k, k ≤ 7 → (stateAt i k).flowLevel = 0
+  f9 : 1 ≤ (stateAt i 9).flowLevel
+  dir7 : (stateAt i 7).directivesPresent = false
+  line7 : ¬ (stateAt i 7).line < (pre i 7).1.line
+  off7 : (pre i 7).1.offset ≠ (stateAt i 7).offset
+  kline7 : (stateAt i 7).simpleKey.pos.line = (pre i 7).1.line
+  npc : ¬ ParkClear (stateAt i 10)
+
+section
+variable {i : String} (F : Cand i 10) (G : Open i)
+include F G
+
+/-- **The frame at the park is not the producers' to give**: at the key's second property each of
+`propAhead_of_prop` and `propKey_of_propKey` concludes `PropKey` at state 7 or a side, and each side
+holds (`KeyOwed`; `PropRunOwed`, by `PropFull` at state 6). -/
+lemma producers6 (hT : TFrames0 ⟨i.toList, 0⟩ (stateAt i 6)) (hK : PropKey ⟨i.toList, 0⟩ (stateAt i 6))
+    (hc : ContentStep (pre i 6).1 (stateAt i 7) (pre i 6).2) :
+    ((PropKey ⟨i.toList, 0⟩ (stateAt i 7) ∨ KeyOwed ⟨i.toList, 0⟩ (stateAt i 6) (pre i 6).1 (stateAt i 7) (pre i 6).2) ∧
+      (PropKey ⟨i.toList, 0⟩ (stateAt i 7) ∨ PropRunOwed (stateAt i 6) (pre i 6).1 (pre i 6).2)) ∧
+    KeyOwed ⟨i.toList, 0⟩ (stateAt i 6) (pre i 6).1 (stateAt i 7) (pre i 6).2 ∧
+      PropRunOwed (stateAt i 6) (pre i 6).1 (pre i 6).2 :=
+  have ok := step_eq i 6 (F.ok 6 (by omega))
+  ⟨⟨propAhead_of_prop hT (G.fl 6 (by omega)) (pre_eq i 6 F.p6.pk) hc ok F.c6,
+    propKey_of_propKey hT hK (G.fl 6 (by omega)) (pre_eq i 6 F.p6.pk) hc ok F.c6⟩,
+    keyOwed6 F, .inr (.inr (.inr (.inl (propFull_of_fullB F.full6))))⟩
+
+/-- The S side at the block states up to the open's park. -/
+lemma sdepth : ∀ k, k ≤ 7 → SDepth0 ⟨i.toList, 0⟩ (stateAt i k)
+  | 0, _ => (scanSeed_depth0 i).2.2.1
+  | k + 1, h => SDepth0.step (step_eq i k (F.ok k (by omega))) (G.fl k (by omega)) (G.fl (k + 1) h)
+      (bundle_of_prefix (prefix_of i k fun j hj => F.ok j (by omega))) (sdepth k (by omega))
+
+/-- **Both facts behind the close follow from the key's state at the open's park**: the open is not
+on a side of `flowKeyOn_of_propKey`, the flow key's fold carries it to the close, the `:` there reads
+`TKeyStay0 false`, and the close is not `ParkClear`, so it lands on `Depth0`. -/
+lemma close_of_propKey7 (hK : PropKey ⟨i.toList, 0⟩ (stateAt i 7)) :
+    TKeyStay0 false ⟨i.toList, 0⟩ (stateAt i 10) ∧ Depth0 ⟨i.toList, 0⟩ (stateAt i 10) := by
+  have ok : ∀ k, k ≤ 10 → scanNextToken (stateAt i k) = .ok (some (stateAt i (k + 1))) :=
+    fun k h => step_eq i k (F.ok k h)
+  have h8 : FlowKeyOn ⟨i.toList, 0⟩ (stateAt i 8) :=
+    (flowKeyOn_of_propKey hK (sdepth F G 7 (Nat.le_refl _)) (bundle_of_prefix (path7 F)) (ok 7 (by omega))
+      F.f7 F.f8 (pre_eq i 7 F.p7.pk)).resolve_right fun h => by
+        rcases h with h | h | h | h | h
+        · rw [G.dir7] at h; cases h
+        · exact G.line7 h
+        · exact F.p7.col' h
+        · exact G.off7 h
+        · exact h G.kline7
+  have h9 := (flowKeyOn_fold_step (ok 8 (by omega)) F.f8 h8).1 G.f9
+  refine ⟨(colonKey_iff F).mp (.inr fun sp s'' hp hi => ?_), ?_⟩
+  · rcases (flowKeyOn_fold_step (ok 9 (by omega)) G.f9 h9).2 F.fn sp s'' hp hi with h | h | h | h
+    · exact .inl ⟨false, h⟩
+    · exact .inr (.inl ⟨false, h⟩)
+    · exact .inr (.inr (.inl h))
+    · exact .inr (.inr (.inr (.inr h)))
+  · obtain ⟨s_key, k, ks, s_m, -, hF, -⟩ := h9
+    exact depth0_of_flowClosed_held ((flow_fold_step _ _ _ (ok 9 (by omega)) G.f9 hF.1).2 F.fn) G.npc
+
+end
+
+lemma open1 : Open in1 := by constructor <;> native_decide
+
+/-- Input 1: `TKeyStay0 false` and `Depth0` behind the close, off `PropKey` at the open's park. -/
+lemma in1_close_of_propKey7 : PropKey ⟨in1.toList, 0⟩ (stateAt in1 7) →
+    TKeyStay0 false ⟨in1.toList, 0⟩ (stateAt in1 10) ∧ Depth0 ⟨in1.toList, 0⟩ (stateAt in1 10) :=
+  close_of_propKey7 cand1 open1
+
+/-- **The frame list behind the close is forced**: `TKeyStay0 false` there is `TKeyFramesOn false`
+over the one list `[seq 0]` (the levels are the mapping at the key's column 2 over the sequence). -/
+lemma stay10_iff {i : String} (F : Cand i 10) : TKeyStay0 false ⟨i.toList, 0⟩ (stateAt i 10) ↔
+    TKeyFramesOn false ([FrameLevel.seq 0].map (markPend (stateAt i 10).indents (stateAt i 10).pendingKeys))
+      ⟨i.toList, 0⟩ (stateAt i 10) := by
+  refine ⟨?_, fun h => ⟨_, h, .inl (by rw [F.lvn, F.kcoln])⟩⟩
+  rintro ⟨ks, h, hl | hl⟩ <;> rw [F.lvn, F.kcoln] at hl
+  · injection hl with _ h2
+    subst h2; exact h
+  · injection hl with h1 _
+    cases h1
+
+/-- The decidable conjuncts of `TKeyFramesOn` behind the close hold: no refutation from them. -/
+lemma in1_frame_conjuncts : (stateAt in1 10).simpleKey.possible = true ∧
+    (stateAt in1 10).simpleKey.pos.col = 2 ∧ (stateAt in1 10).allowDirectives = false := by
+  refine ⟨?_, ?_, ?_⟩ <;> native_decide
+
+#print axioms producers6
+#print axioms close_of_propKey7
+#print axioms in1_close_of_propKey7
+#print axioms stay10_iff
+#print axioms in1_frame_conjuncts
+
 end Tests.AdversarialInstantiation.P994
