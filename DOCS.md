@@ -72706,3 +72706,53 @@ Total 86 of 150; no goal is left.  Axioms: the standard three for `parkTokenArms
 **Gates.**  On the author's machine: the rows module and the sweep built by targeted `lake -d suite build` (exit 0), rows read twice; axioms read in a scratch file (above); `check-closure-log` and `check-gate-vocab`'s script reading run on this head.  NOT run there: the full build from empty (so the re-pinned `expectedGateVocab` of item 982 is not compiled), the test runners, the other gates; no branch of the chain 979–985 was merged with a later base.  No pin moved by this item.
 
 **NEXT — a population built for each of `ParkLineAt`, the line-start side alone and the at-or-left side, predictions first, before any of them is called empty; then `StartReads` and `LeftReads` priced off items 984's `openChecks` and `landing_free`.**  With those, `SavedOnLine` would close on the test tree; the move to the library with its caller is the payment.
+
+### Item 990 (2026-12-27)
+
+**`ParkLineAt`, `StartReads` and `LeftReads` are PROVED on the test tree in 119 lines against the 150 halt, so `WhiteReads` and `SavedOnLine` are proved there; `closeKeyRest` by build needs ONE more hypothesis, `UnsavedOnLine`; nothing paid.**  Tests tree only; no library edit; `TraceSidesCensus` unmoved.
+
+**The mandate** (as ruled): rows first, one population built for each of `ParkLineAt`, the line-start side alone and the at-or-left side; then `StartReads` and `LeftReads` off `openChecks` and `landing_free`, then `ParkLineAt`, halting at the line; and "is 960 + this chain everything `closeKeyRest` needs?" answered by a compiling skeleton.
+
+**Rows** (`lastRows`, pinned, read twice — an `#eval` build then the pinned build, identical; search readings).  Every base landing on `[`/`{` where a side's own text holds; a MEMBER is a passing step with the key saved on its line, off a value's line and a sequence level's column.  (accepted, refused) landings.
+
+| population, built for | inputs (accepted) | side reached | members | what is reached |
+|---|---|---|---|---|
+| `startPop`, the line-start side | 912 (492) | line start, off a level | 0 | (0, 42) key saved, step refused; (0, 12) key not saved; park's last token a block scalar at every one |
+| `leftPop`, the at-or-left side | 616 (166) | at or left, off a level | 0 | (0, 64), key not saved or on a value's line |
+| `atPop`, `ParkLineAt` (space-only) | 2,704 (976) | park's line at a level's column | 0 | no landing at all |
+| the 17 earlier populations | | line start; at or left | 0 | line start (0, 280), all behind a block scalar; at or left (0, 576), key not saved |
+
+Each of the three sides is empty of members on a population built for it; a search.  No side is reached at an accepted input, so no stop.  `startParks` (pinned): every base state of a scan at column 0 with `allowDirectives = false` past the input's start is behind a block scalar, (222, 765) states over all 20 populations; none at the input's start (`startAtZero`, 0).
+
+**The sample** (no `sorry`; `startNode` the standard three axioms, the others also inherited library `native_decide` sites):
+
+| piece | lines | says |
+|---|---|---|
+| `landing_floor` | 9 | a base landing stands at or right of the top level (`preprocess_colfloor`, `RepInv_preprocess`) |
+| `leftReads` | 14 | at or left of the top level is at it, where `landing_free` finds no level |
+| `parkLineAt` | 27 | `ParkToken`; behind `-`, `?`, explicit `:` the top level is left of the cursor (`atIndent_of_prefix`, `behind_of_prefix`), so the landing is at no level's column; an implicit `:` is the excluded value line; `---` reads the marker |
+| `whiteReads` | 2 | the white side, from items 980, 985 and `parkLineAt` |
+| `StartNode`, `startReads_of_node`, `startReads` | 9 | a base state at column 0 with `allowDirectives = false` is behind a node past the input's start; then item 984's `nodeBare` and `openChecks` |
+| `startNode` | 55 | one arm per step kind: `%` and `...` leave `allowDirectives = true`; `---`, a flow close and a block indicator leave the column positive; content is `dispatchContent_col_pos_or_armed`, whose other side is a block scalar (`dispatchContent_blockScalar_tokens`) |
+| `savedOnLine` | 3 | `SavedOnLine input`, off `colonRefused` (979) and the four producers |
+
+Total 119 of 150; no goal is left.  No statement was restated in this item.  `StartNode` is stated on scan states; its rows are `startParks` and `startAtZero`.
+
+**`closeKeyRest` by build** (5 lines, outside the 150): `closeKeyRest_of : CloseLine input → SavedOnLine input → UnsavedOnLine input → SideCloseKeyRest input` compiles, so the third hypothesis is `UnsavedOnLine` — item 960's `RefusedOnLine` at opens that did NOT save their key (`p.simpleKeyAllowed = false ∧ p.implicitValueLine ≠ some p.line`; `- &x b: &y⏎  !u [c]: d`) — and nothing else.  With `closeLine` (960) and `savedOnLine`, `closeKeyRest_of_unsaved : UnsavedOnLine input → SideCloseKeyRest input`.  `UnsavedOnLine` is OPEN; none of items 979–990 reads it.
+
+**Not a payment.**  Everything proved in items 979–990 is in the test tree; `SideCloseKeyRest` has no proof; no census leaf moves.  Facts the library does not state and that move with their callers at payment: `markerRefuses` (979), the declined-dispatch lines of `openChecks` (984, beside `open_step_bracket`), `landing_free` and `landing_floor` (984, 990), `directive_end` (985, beside `scanDirective_next`), `startNode` (990).
+
+**Predictions, scored** (committed before the rows)
+
+| | prediction | result |
+|---|---|---|
+| W1 | `ParkLineAt`: no member on its population | HELD (no landing at all) |
+| W2 | line start: every such park is behind a block scalar; never alone; 0 members | HELD |
+| W3 | at or left: 0 landings off a level and a sequence level's column with the key allowed | HELD |
+| W4 | no stop | HELD |
+| W5 | `LeftReads` ≤ 15, `ParkLineAt` ≤ 35, `StartReads` does not close | REFUTED twice: `LeftReads` is 23 with `landing_floor`; `StartReads` closed in 64 — the library has a column lemma for every content kind in one statement |
+| W6 | the skeleton's third hypothesis is `UnsavedOnLine`, nothing else; ≤ 10 lines | HELD (5) |
+
+**Gates.**  On the author's machine: the rows module and the sweep built by targeted `lake -d suite build` (exit 0, 728 jobs; the rows module takes 157 s), rows read twice; axioms read in a scratch file (above; no `sorryAx`).  NOT run there: the full build from empty, the test runners, the gates; this branch sits on item 985's and was not merged with a later base.  No pin moved.
+
+**NEXT — price `UnsavedOnLine`, the one hypothesis left under `closeKeyRest`: rows first on item 960's populations and one built for it, predictions first, then a measured sample.**  After it: the payment price — the chain 979–990 moved to the library beside `SideCloseKeyRest`'s caller, with the census move stated before it is made.
