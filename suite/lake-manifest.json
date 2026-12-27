@@ -79,6 +79,6 @@
    "inputRev": "main",
    "inherited": true,
    "configFile": "lakefile.lean"}],
- "name": "L4YAMLTests",
+ "name": "L4YAMLSuite",
  "lakeDir": ".lake",
  "fixedToolchain": false}
