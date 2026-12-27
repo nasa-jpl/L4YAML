@@ -177,15 +177,15 @@ jobs:
         # every job succeeded, so passed == total).
         run: |
           set -o pipefail
-          lake build L4YAML \
-            suiterunner tryparse tryroundtrip trydump \
+          lake -d suite build L4YAML/L4YAML \
+            suiterunner L4YAML/tryparse L4YAML/tryroundtrip L4YAML/trydump \
             tests demo explicitkeytests flowtests \
             validationtests dumproundtrip rawparsetests \
             specexamples schemadump derivingconsumer scannertests scannerspecexamples \
             adversarialtests mutationtests propertytests productioncoverage \
             limittests \
             flowregressioncheck errorstagediag scalarstagediag \
-            l4yaml-fmt aligntest traceenum \
+            L4YAML/l4yaml-fmt aligntest traceenum \
             2>&1 | tee "$RUNNER_TEMP/lake-build.log"
           if JOBS=$(grep -oE '\([0-9]+ jobs\)' "$RUNNER_TEMP/lake-build.log" | tail -1 | grep -oE '[0-9]+'); then
             echo "BUILD_JOBS_TOTAL=$JOBS" >> "$GITHUB_ENV"
@@ -294,7 +294,7 @@ jobs:
         #     placeholder; never committed back). The Phase-4 doc build
         #     IMPORTS it, so Lake tracks the dependency by content hash.
         run: |
-          lake exe collect-stats --emit-lean
+          lake -d suite exe collect-stats --emit-lean
           test -f docs/reports/stats.json
           grep -q 'statsJson? : Option String := some' doc/Doc/L4YAML/StatsData.lean
 
@@ -332,7 +332,7 @@ jobs:
           lake run check-reflection-index
           lake run check-doc-graphs
           lake run check-closure-log
-          lake build scripts-check-ledger
+          lake -d suite build scripts-check-ledger
           lake run check-scripts-lean
           lake run check-pack-births
           lake run dead-census -- --check
