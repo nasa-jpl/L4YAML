@@ -46,6 +46,46 @@ def unsaved : List String :=
    "a:\r\n  - &x !t b: &y\r\n  !u ", "- - &x b: &y\n  !u "].flatMap fun h =>
     flows.flatMap fun f => tails.map fun t => h ++ f ++ t
 
+/-- Flow keys with a document marker's text inside: in a scalar, alone on a line at column 0, behind
+a break of either kind, in quotes. -/
+def markers : List String :=
+  ["", "--- ", "a: b\n--- ", "\t", "- ", "--- &x "].flatMap fun h =>
+    ["[---]", "[a\n---\n]", "[\n--- a\n]", "[a\r\n---\r\n]", "[a\r---\r]", "{a: b\n...\n}", "[---\n]", "[a,\n ---]",
+     "[a\n --- \n]", "['a\n---\nb']", "[\"\n--- \"]", "[a, --- ]", "{---: a}", "[[a\n---\n]]", "[a\n...\n--- \n]",
+     "[a] # ---", "[a\n# ---\n]", "[- --]", "[a\n--- [b]\n]"].flatMap fun f => tails.map fun t => h ++ f ++ t
+
+/-- At every base close of an owed open: the marker's line is the one read at the open's landing. -/
+def docKept (r : String) : List Bool := Id.run do
+  let mut s := StreamBridge.scanSeed r
+  let mut b := false
+  let mut od : Option Nat := none
+  let mut out : List Bool := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      if s.flowLevel == 0 && t.flowLevel != 0 then od := (P205.prepS s).docStartLine
+      if s.flowLevel != 0 && t.flowLevel == 0 && b then out := out ++ [t.docStartLine == od]
+      b := P287.nextFlag s b t
+      s := t
+    | _ => fuel := 0
+  return out
+
+/-- In accepted and in refused inputs: (closes of an owed open, those that kept the marker's line). -/
+def docTally (rs : List String) : (Nat × Nat) × (Nat × Nat) :=
+  rs.foldl (fun a r =>
+    let l := docKept r
+    let n := l.length
+    let k := (l.filter id).length
+    if P869.cls r == 0 then ((a.1.1 + n, a.1.2 + k), a.2) else (a.1, (a.2.1 + n, a.2.2 + k))) ((0, 0), (0, 0))
+
+/-- `markers` by what the scan does: (accepted, refused with a close row, refused before any close). -/
+def markerReach : Nat × Nat × Nat :=
+  ((markers.filter (P869.cls · == 0)).length,
+   (markers.filter fun r => P869.cls r != 0 && !(docKept r).isEmpty).length,
+   (markers.filter fun r => P869.cls r != 0 && (docKept r).isEmpty).length)
+
 /-- At every base close: (the open's landing line, the close's line, the open owed the key's state). -/
 def closes (r : String) : List (Nat × Nat × Bool) := Id.run do
   let mut s := StreamBridge.scanSeed r
@@ -152,19 +192,21 @@ is absent, refused, or saves its own key (the open on an earlier line than the `
    160),
   ("closeKeyRest | on the park's line behind a property, key not saved at the open | the key saved at the `:`", 0, 132)]
 
+#guard ([pop, unsaved, markers].map docTally, markers.length, markerReach) ==
+  ([((256, 256), 1034, 1034), ((92, 92), 700, 700), ((40, 40), 152, 152)], 684, 75, 152, 457)
+
+#guard ["\n ", "\r ", "\r\n "].map (fun b => docTally (pop.filter fun r => (r.splitOn b).length > 1)) ==
+  [((156, 156), 794, 794), ((30, 30), 120, 120), ((36, 36), 329, 329)]
+
 open P957
 
 /-! ## `CloseLine`, proved in the test tree (no library line; `TraceSidesCensus` reads none of it) -/
 
-/-- The base open's result stands on no earlier line than its landing. -/
-lemma open_line {input : String} {sc s' p : ScannerState} {c : Char} (path : ScanPrefix input sc)
+/-- The base open is a flow-indicator dispatch off its landing. -/
+lemma open_flow {sc s' p : ScannerState} {c : Char}
     (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
-    (h_pre : scanNextToken_preprocess sc = .ok (some (p, c))) : p.line ≤ s'.line := by
-  obtain ⟨a, ha⟩ := corr_of_prefix path
-  obtain ⟨b, hb⟩ := corr_of_prefix (path.step h_ok)
-  obtain ⟨a', hp'⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr sc a ha p c h_pre
-  refine line_le_of_corr hp' hb
-    ((scanNextToken_input ha h_ok).trans (L4YAML.Proofs.TabIndentBridge.preprocess_input h_pre).symm) ?_
+    (h_pre : scanNextToken_preprocess sc = .ok (some (p, c))) :
+    scanNextToken_dispatchFlowIndicators (adOf p) c = .ok (some s') := by
   obtain ⟨p', c', hp, hk⟩ := step_kind h_ok
   obtain ⟨rfl, rfl⟩ : p' = p ∧ c' = c := by
     have h := hp.symm.trans h_pre
@@ -177,15 +219,125 @@ lemma open_line {input : String} {sc s' p : ScannerState} {c : Char} (path : Sca
   · rcases hm with ⟨-, rfl⟩ | ⟨-, hm⟩
     · have := L4YAML.Proofs.ScannerCorrectness.scanDocumentStart_preserves_flowLevel p'; omega
     · have := L4YAML.Proofs.ScannerCorrectness.scanDocumentEnd_preserves_flowLevel _ _ hm; omega
-  · have h_hm := L4YAML.Proofs.ScannerCorrectness.preprocess_hasMore sc p' c' hp
-    have := L4YAML.Proofs.ScannerCorrectness.dispatchFlowIndicators_offset_gt (adOf p') s' c'
-      (by unfold adOf; split <;> exact h_hm) hf
-    have e : (adOf p').offset = p'.offset := by unfold adOf; split <;> rfl
-    omega
+  · exact hf
   · have := L4YAML.Proofs.ScannerCorrectness.dispatchBlockIndicators_preserves_flowLevel _ _ _ hi.2
     unfold adOf at hfa; omega
   · have := L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ hc.2.2
     unfold adOf at hfa; omega
+
+/-- The base open's result stands on no earlier line than its landing. -/
+lemma open_line {input : String} {sc s' p : ScannerState} {c : Char} (path : ScanPrefix input sc)
+    (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (p, c))) : p.line ≤ s'.line := by
+  obtain ⟨a, ha⟩ := corr_of_prefix path
+  obtain ⟨b, hb⟩ := corr_of_prefix (path.step h_ok)
+  obtain ⟨a', hp'⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr sc a ha p c h_pre
+  refine line_le_of_corr hp' hb
+    ((scanNextToken_input ha h_ok).trans (L4YAML.Proofs.TabIndentBridge.preprocess_input h_pre).symm) ?_
+  have h_hm := L4YAML.Proofs.ScannerCorrectness.preprocess_hasMore sc p c h_pre
+  have := L4YAML.Proofs.ScannerCorrectness.dispatchFlowIndicators_offset_gt (adOf p) s' c
+    (by unfold adOf; split <;> exact h_hm) (open_flow h_ok h0 h1 h_pre)
+  have e : (adOf p).offset = p.offset := by unfold adOf; split <;> rfl
+  omega
+
+/-- `,` keeps the `---` line. -/
+lemma flowEntry_doc {s s' : ScannerState} (h : scanFlowEntry s = .ok s') : s'.docStartLine = s.docStartLine := by
+  unfold scanFlowEntry at h
+  simp only [bind, Except.bind] at h
+  repeat (any_goals (split at h))
+  all_goals (try contradiction)
+  all_goals (simp only [Except.ok.injEq] at h; subst h)
+  all_goals simp [L4YAML.Proofs.ScannerCorrectness.advance_preserves_docStartLine, L4YAML.Proofs.ScannerCorrectness.emit_preserves_docStartLine]
+
+/-- The flow-indicator dispatch keeps the `---` line. -/
+lemma flowInd_doc {s s' : ScannerState} {c : Char}
+    (h : scanNextToken_dispatchFlowIndicators s c = .ok (some s')) : s'.docStartLine = s.docStartLine := by
+  unfold scanNextToken_dispatchFlowIndicators at h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  repeat (any_goals (split at h))
+  all_goals (try contradiction)
+  all_goals (try (simp only [Except.ok.injEq, Option.some.injEq] at h; subst h))
+  all_goals first
+    | rfl
+    | (simp [scanFlowSequenceStart, scanFlowSequenceEnd, scanFlowMappingStart, scanFlowMappingEnd,
+        L4YAML.Proofs.ScannerCorrectness.advance_preserves_docStartLine, L4YAML.Proofs.ScannerCorrectness.emit_preserves_docStartLine]; done)
+    | exact flowEntry_doc (by assumption)
+    | simp_all
+
+/-- A flow `?` keeps the `---` line. -/
+lemma key_doc {s s' : ScannerState} (hf : s.inFlow = true) (h : scanKey s = .ok s') :
+    s'.docStartLine = s.docStartLine := by
+  unfold scanKey at h
+  simp only [bind, Except.bind, hf, Bool.not_true, ite_eq_right Bool.false_ne_true] at h
+  repeat (any_goals (split at h))
+  all_goals (try contradiction)
+  all_goals (simp only [Except.ok.injEq] at h; subst h)
+  all_goals simp [L4YAML.Proofs.ScannerCorrectness.advance_preserves_docStartLine, L4YAML.Proofs.ScannerCorrectness.emit_preserves_docStartLine]
+
+lemma prepare_doc (s : ScannerState) : (scanValuePrepare s).docStartLine = s.docStartLine := by
+  unfold scanValuePrepare
+  repeat' split
+  all_goals first | rfl | (simp [L4YAML.Proofs.ScannerCorrectness.emit_preserves_docStartLine]; done) | (simp [pushMappingIndent]; split <;> simp [L4YAML.Proofs.ScannerCorrectness.emit_preserves_docStartLine])
+
+/-- `:` keeps the `---` line. -/
+lemma value_doc {s s' : ScannerState} (h : scanValue s = .ok s') : s'.docStartLine = s.docStartLine := by
+  have key : (((scanValuePrepare (scanValueClearKey s)).emit YamlToken.value).advance).docStartLine
+      = s.docStartLine := by
+    rw [L4YAML.Proofs.ScannerCorrectness.advance_preserves_docStartLine, L4YAML.Proofs.ScannerCorrectness.emit_preserves_docStartLine, prepare_doc]
+    exact (L4YAML.Proofs.StreamAccum.scanValueClearKey_sameLine_reads s).2.2.2.2
+  unfold scanValue at h
+  simp only [bind, Except.bind] at h
+  repeat' split at h
+  all_goals first
+    | contradiction
+    | (simp only [Except.ok.injEq] at h; subst h; exact key)
+
+/-- The block-indicator dispatch inside a flow collection keeps the `---` line. -/
+lemma blockInd_doc {s s' : ScannerState} {c : Char} (hf : s.inFlow = true)
+    (h : scanNextToken_dispatchBlockIndicators s c = .ok (some s')) : s'.docStartLine = s.docStartLine := by
+  unfold scanNextToken_dispatchBlockIndicators at h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  repeat' split at h
+  all_goals first
+    | contradiction
+    | (simp only [Except.ok.injEq, Option.some.injEq] at h
+       subst h
+       first
+         | exact key_doc hf (by assumption)
+         | exact value_doc (by assumption))
+    | simp_all
+
+/-- **A step inside a flow collection keeps the `---` line** (item 960's restatement): `docStartLine` has
+one writer, `scanDocumentStart`, and no marker step succeeds there.  On the test tree: its callers are. -/
+lemma flow_doc {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s'))
+    (h1 : 1 ≤ sc.flowLevel) (h_ad : sc.allowDirectives = false) : s'.docStartLine = sc.docStartLine := by
+  have hin : sc.inFlow = true :=
+    L4YAML.Proofs.StreamAccum.inFlow_of_flowLevel_eq (by omega : sc.flowLevel = (sc.flowLevel - 1) + 1)
+  obtain ⟨sp, c, h_pre, -, h_d⟩ := L4YAML.Proofs.FlowKeyRight.step_elim h_ok
+  have hfl : sp.flowLevel = sc.flowLevel :=
+    L4YAML.Proofs.EmitterScannability.preprocess_preserves_flowLevel sc sp c h_pre
+  have hinp : sp.inFlow = true := by unfold ScannerState.inFlow at hin ⊢; rw [hfl]; exact hin
+  have hadp : sp.allowDirectives = false := by
+    rw [L4YAML.Proofs.ScannerAllowDirectives.preprocess_preserves_allowDirectives sc sp c h_pre]
+    exact h_ad
+  have hd := L4YAML.Proofs.StreamAccum.preprocess_preserves_docStartLine sc sp c h_pre
+  rcases h_d with h_d | ⟨sa, hsa, h_d⟩
+  · exact absurd h_d (L4YAML.Proofs.ScannerAllowDirectives.dispatchStructural_inFlow_no_success
+      sp s' c hinp hadp)
+  have h3 : sa.inFlow = true ∧ sa.docStartLine = sc.docStartLine := by
+    rcases hsa with rfl | rfl
+    · exact ⟨hinp, hd⟩
+    · exact ⟨hinp, hd⟩
+  rcases h_d with h_d | h_d | h_d
+  · exact (flowInd_doc h_d).trans h3.2
+  · exact (blockInd_doc h3.1 h_d).trans h3.2
+  · exact (L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_docStartLine _ _ _ h_d).trans h3.2
+
+/-- The base open's result reads the `---` line its landing read. -/
+lemma open_doc {sc s' p : ScannerState} {c : Char}
+    (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (p, c))) : s'.docStartLine = p.docStartLine :=
+  (flowInd_doc (open_flow h_ok h0 h1 h_pre)).trans (by unfold adOf; split <;> rfl)
 
 /-- A step of the scan's path returns to no earlier line. -/
 lemma step_line {input : String} {sc s' : ScannerState} (path : ScanPrefix input sc)
@@ -197,21 +349,27 @@ lemma step_line {input : String} {sc s' : ScannerState} (path : ScanPrefix input
 
 /-- The path keeps what its open owed and that its landing is behind every later line. -/
 lemma path_line {P : ScannerState → Prop} {input : String} {sc : ScannerState}
-    (h : KeyOpenPathOn P input sc) (n : Nat) (hn : sc.line ≤ n) :
-    KeyOpenPathOn (fun p => P p ∧ Owed input p ∧ p.line ≤ n) input sc := by
+    (h : KeyOpenPathOn P input sc) (n : Nat) (hn : sc.line ≤ n)
+    (d : Option Nat) (hd : sc.docStartLine = d) :
+    KeyOpenPathOn (fun p => P p ∧ Owed input p ∧ p.line ≤ n ∧ p.docStartLine = d) input sc := by
   induction h with
   | opened path h_ok h0 h1 hp hr hP =>
     exact .opened path h_ok h0 h1 hp hr
-      ⟨hP, ⟨_, _, path, h0, hp, hr⟩, Nat.le_trans (open_line path h_ok h0 h1 hp) hn⟩
+      ⟨hP, ⟨_, _, path, h0, hp, hr⟩, Nat.le_trans (open_line path h_ok h0 h1 hp) hn,
+        (open_doc h_ok h0 h1 hp).symm.trans hd⟩
   | step hprev h_ok h1 h1' ih =>
-    exact (ih (Nat.le_trans (step_line hprev.base.1 h_ok) hn)).step h_ok h1 h1'
+    obtain ⟨-, -, -, -, -, -, -, -, -, had, -⟩ := hprev.base
+    exact (ih (Nat.le_trans (step_line hprev.base.1 h_ok) hn)
+      ((flow_doc h_ok h1 had).symm.trans hd)).step h_ok h1 h1'
 
 /-- **`CloseLine` holds** (item 960).  Proved here, on the test tree; the library gains no line. -/
 lemma closeLine (input : String) : CloseLine input := by
   intro P sc s' C hk
-  obtain ⟨_, p, _, _, _, ⟨hP, hO, hl⟩, he, hiv, hin⟩ :=
-    (path_line hk s'.line (step_line C.2.2.2.1 C.1)).close C.1 C.2.2.1
-  exact ⟨p, hO, hP, he, hiv, hin, hl⟩
+  obtain ⟨-, -, -, -, -, -, -, -, -, had, -⟩ := hk.base
+  obtain ⟨_, p, _, _, _, ⟨hP, hO, hl, hd⟩, he, hiv, hin⟩ :=
+    (path_line hk s'.line (step_line C.2.2.2.1 C.1) s'.docStartLine
+      (flow_doc C.1 C.2.1 had).symm).close C.1 C.2.2.1
+  exact ⟨p, hO, hP, he, hiv, hin, hl, hd.symm⟩
 
 /-! ## `SavedOff` and `UnsavedOff`, priced: each reduced to its opens with the `:` on the open's line
 
@@ -221,6 +379,7 @@ Route compiles, not a payment; `SavedOnLine` and `UnsavedOnLine` are OPEN. -/
 def RefusedOnLine (P : ScannerState → Prop) (input : String) : Prop :=
   ∀ p s' q s'', Owed input p → P p → ScanPrefix input s' → s'.flowLevel = 0 →
     s'.simpleKey = p.simpleKey → s'.implicitValueLine = p.implicitValueLine → s'.indents = p.indents →
+    s'.docStartLine = p.docStartLine →
     scanNextToken_preprocess s' = .ok (some (q, ':')) → IndicatorStep q s'' ':' →
     q.simpleKey = s'.simpleKey → q.simpleKey.possible = true → q.line = p.line →
     p.simpleKey.pos.line = p.line → KeyKept q → False
@@ -237,7 +396,7 @@ def UnsavedOnLine (input : String) : Prop :=
 it on its own line, so the `:` stands on the open's line. -/
 lemma refusedOn_of_line {P : ScannerState → Prop} {input : String} (h : RefusedOnLine P input) :
     RefusedOn P input := by
-  intro p s' q s'' hO hP path' h0' he hiv hind hline hq hi hqk hposs h_cl h_kk
+  intro p s' q s'' hO hP path' h0' he hiv hind hline hdoc hq hi hqk hposs h_cl h_kk
   obtain ⟨sc0, c, path0, h00, hp0, hr0⟩ := hO
   have h_kp : p.simpleKey.pos.line ≤ p.line := by
     rcases L4YAML.Proofs.StreamAccum.preprocess_some_savedKey_shape hp0 with h | h
@@ -248,7 +407,7 @@ lemma refusedOn_of_line {P : ScannerState → Prop} {input : String} (h : Refuse
       rw [h]; omega
   have h_ql := preprocess_line_ge hq
   rw [hqk, he] at h_cl
-  exact h p s' q s'' ⟨sc0, c, path0, h00, hp0, hr0⟩ hP path' h0' he hiv hind hq hi hqk hposs
+  exact h p s' q s'' ⟨sc0, c, path0, h00, hp0, hr0⟩ hP path' h0' he hiv hind hdoc hq hi hqk hposs
     (by omega) (by omega) h_kk
 
 lemma savedOff_of_line {input : String} (h : SavedOnLine input) : SavedOff input := refusedOn_of_line h
