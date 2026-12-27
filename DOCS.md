@@ -72219,7 +72219,7 @@ The second row reads the proof's core outside any scan, at every property of an 
 
 | part | lemmas | MEASURED net lines |
 |---|---|---|
-| a property and its run taken off | `prop_ns`, `prop_clash`, `props_peel`, `prop_tabNext`, `comments_tagStop`, `topTab_behind` and three definitions | 41 |
+| a property and its run taken off | `prop_ns`, `prop_clash`, `props_peel`, `prop_tabNext`, `comments_tagStop`, `topTab_behind`, `Behind.of_skip`, `EndsAt`, `Behind` | 41 |
 | the nodes at a property: flow, block scalar, block collection, the key that opens a mapping, the block node | `flow_peel`, `scalar_peel`, `coll_peel`, `entry_key'`, `keyAt_of`, `node_peel` | 87 |
 | the productions around the node | `Peeled`, `indented_peel`, `bare_peel`, `optAny_peel`, `key_peel` | 64 |
 | the park's production, by park | `Stops`, `Reads`, `park_peel` | 86 |
