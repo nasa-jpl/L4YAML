@@ -72756,3 +72756,79 @@ Total 119 of 150; no goal is left.  No statement was restated in this item.  `St
 **Gates.**  On the author's machine: the rows module and the sweep built by targeted `lake -d suite build` (exit 0, 728 jobs; the rows module takes 157 s), rows read twice; axioms read in a scratch file (above; no `sorryAx`).  `check-closure-log` and `check-gate-vocab`'s script reading run on this head.  NOT run there: the full build from empty, the test runners, the other gates; this branch sits on item 985's and was not merged with a later base.  `declaredGaps` gains 986–989 (other lanes').  No pin moved.
 
 **NEXT — price `UnsavedOnLine`, the one hypothesis left under `closeKeyRest`: rows first on item 960's populations and one built for it, predictions first, then a measured sample.**  After it: the payment price — the chain 979–990 moved to the library beside `SideCloseKeyRest`'s caller, with the census move stated before it is made.
+
+### Item 992 (2026-12-27)
+
+**DECISION NOT REACHED: `Owed` pointed to by walk bits (a search), `PropColonKey` undecided.**  `UnsavedOnLine`'s rows were read ONCE; a candidate refuter at accepted inputs stopped the item before the second read.  Nothing proved, nothing restated, nothing paid; no library edit.
+
+**The mandate.**  Item 990's NEXT: "price `UnsavedOnLine`, the one hypothesis left under `closeKeyRest`: rows first on item 960's populations and one built for it, predictions first, then a measured sample."  Departure: the sample was not started, and the Lean decision of `Owed` at the candidate was halted before any proof line was written (0 of 60), because the reduction below shows neither a witness nor a refutation fits that budget.
+
+**`closeKeyRest_of_unsaved` cleared first.**  Its body is `closeKeyRest_of (closeLine input) (savedOnLine input) U`: `CloseLine` (item 960) and `SavedOnLine` (item 990) are discharged by their proofs, not contained in `UnsavedOnLine`; `sides_of_goals` splits the one landing on `p.simpleKeyAllowed`, so the two facts speak of disjoint opens.
+
+**Predictions** (committed before the rows), scored as far as read:
+
+| | Prediction | Result on the one read |
+|---|---|---|
+| Y1 | no `PropOpenOwed` disjunct at an unsaved open with its key on the line | HELD |
+| Y2 | opens right behind a property are refused, no members | not scored (one read) |
+| Y3 | opens behind non-property tokens: refused or plain, no members | not scored |
+| Y4 | members only at refused inputs | IN QUESTION: 8 accepted inputs carry the label |
+| Y5 | no accepted-input stop | IN QUESTION, same inputs |
+| Y6 | the sample does not close inside 150 lines | not reached |
+
+**The rows, read ONCE** (unpinned `#eval`s of `unsavedRows` in `Tests/AdversarialInstantiation/SavedOnLineRows.lean`; (accepted, refused) states; search readings).  The label "owed" is the walk's bit (`P287.nextFlag`): the one-way refuters `ksClearB` and `propOpenClearB` did not refute `KeyOpenOwed`.  It is not a witness of `Owed`.  Built population `unsavedPop`: 2,520 inputs, 574 accepted.
+
+| Population | "owed", the `:` passes | "owed", refused / ends / later line / key lost |
+|---|---|---|
+| `unsavedPop` | (8, 2) | (12, 96) |
+| `P960.unsaved` | (0, 0) | (92, 700) |
+| `P960.pop` | (0, 0) | none labelled owed |
+| `P960.markers` | (0, 0) | (10, 38) |
+| earlier populations combined | (0, 0) | (60, 224) |
+
+**The candidate and the control.**  Candidate: `- &x b: &y⏎  &x !t [c]: d` (accepted), and seven accepted kin: the context `- &x b: &y⏎  ` behind `&x !t ` or `!t &x ` with keys `[c]: d`, `{c: d}: e`, `[c] : d`, `[[c]]: d`; two refused kin with `[c]:⏎  d`.  At the open's landing `p` and the close `s'`, measured: `p.simpleKeyAllowed = false`; `p.implicitValueLine = some 0` on line 1; `s'`'s key, value line, levels and `docStartLine` equal `p`'s; preprocess gives `(q, ':')` with the key kept, possible, on `p`'s line; `explicitKeyLine = none`; `directivesPresent = false` and the block-indicator dispatch takes the `:`.  Every hypothesis of `RefusedOnLine` but `Owed` is read true.  Walk bits: behind `&x` the bit is true; the step `!t` leaves it false because `fullB` is true there (the tokens end `&y`, `&x`: `PropFull`, so `PropStepClear.more` does not apply) and `propStepClearB` is false (`KeyOwed` not refuted); at the open no `PropOpenOwed` disjunct holds and `ksClearB` is false.  Control `- &x b: &y⏎  !u [c]: d`: the same hypotheses are read true, the open is right behind the one property whose step leaves the bit true, and it is labelled not owed ((298, 52) such states in `unsavedPop`).
+
+**The goal left, verbatim** (`sc7` the scan state at offset 18, `p` its landing on `[`):
+
+```lean
+Owed "- &x b: &y\n  &x !t [c]: d" p
+-- after the measured fields:
+KeyOpenResidue ⟨input.toList, 0⟩ sc7 p ∧ (PropStepClear input sc7 → PropOpenOwed sc7 p)
+```
+
+A witness needs, none proved: `KeyWhiteRun sc7 p`; that the scan path's predecessor of `sc7` is unique; `PropFull` at that predecessor; `KeyOwed` at the `!t` step.  `PropColonKey` at the close: its three computable disjuncts are read false (key offset 13 against the `:`'s, key possible, no pending `?`), so it holds iff `∃ pr, TKeyFrames0 pr … s'` or `∃ pr, TKeyStay0 pr … s'`; neither a derivation nor a refutation was produced.  The three outcomes stay open: `Owed ∧ PropColonKey` (the helper `UnsavedOnLine` false as stated, the side true there); `Owed ∧ ¬ PropColonKey` (a stop on `SideCloseKeyRest` at an accepted input); `¬ Owed` (non-members, the label corrected).
+
+**The statements, from source** (`TraceSidePrice.lean`, `StreamBridge.lean`):
+
+```lean
+def Owed (input : String) (p : ScannerState) : Prop :=
+  ∃ sc0 c, ScanPrefix input sc0 ∧ sc0.flowLevel = 0 ∧
+    scanNextToken_preprocess sc0 = .ok (some (p, c)) ∧ KeyOpenOwed input sc0 p ∧
+    ∃ s1, scanNextToken sc0 = .ok (some s1) ∧ 1 ≤ s1.flowLevel
+
+def KeyOpenOwed (input : String) (sc s_prep : ScannerState) : Prop :=
+  sc.directivesPresent = true ∨ (KeyOpenResidue ⟨input.toList, 0⟩ sc s_prep ∧
+    (PropStepClear input sc → PropOpenOwed sc s_prep))
+
+def KeyOpenResidue (sp_start : SurfPos) (sc s_prep : ScannerState) : Prop :=
+  (((∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) ∨ SeqTop s_prep) ∧
+      KeyStayResidue sc s_prep) ∨
+    ((¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) ∧ ¬ SeqTop s_prep ∧
+      (KeyResidue sp_start sc s_prep ∨ (s_prep.col : Int) ≤ s_prep.currentIndent))
+
+inductive PropStepClear (input : String) : ScannerState → Prop where
+  | first {sc0 s_prep sc : ScannerState} {c : Char} : ScanPrefix input sc0 → scanNextToken sc0 = .ok (some sc) →
+      sc0.flowLevel = 0 → scanNextToken_preprocess sc0 = .ok (some (s_prep, c)) → ContentStep s_prep sc c →
+      (c = '&' ∨ c = '!') → ¬ KeyOwed ⟨input.toList, 0⟩ sc0 s_prep sc c → PropStepClear input sc
+  | more {sc0 s_prep sc : ScannerState} {c : Char} : PropStepClear input sc0 → ScanPrefix input sc0 →
+      scanNextToken sc0 = .ok (some sc) → sc0.flowLevel = 0 →
+      scanNextToken_preprocess sc0 = .ok (some (s_prep, c)) → ContentStep s_prep sc c →
+      (c = '&' ∨ c = '!') → ¬ PropRunOwed sc0 s_prep c → PropStepClear input sc
+
+def PropColonKey (sp_start : SurfPos) (sc : ScannerState) : Prop :=
+  PropKey sp_start sc ∨ ColonKey sp_start sc
+```
+
+**Gates.**  On the author's machine: the rows module built by targeted `lake -d suite build` (exit 0) with the rows as unpinned `#eval`s, read once; the candidate's and control's fields and bits read by `#eval` in scratch files.  `check-closure-log` and `check-gate-vocab`'s script reading run on this head.  NOT run: a second read, any pin, the full build, the test runners, the other gates; this branch sits on item 990's and was not merged with a later base.  `declaredGaps` gains 991 (another lane's).  No pin moved; no declaration was added beyond the instrument and the population, so there is no axiom reading.
+
+**NEXT — item 994, in a fresh session: the side's walk on the 8 accepted inputs and the control, read twice; then `PropColonKey` at the close; then `Owed` at the open.**  993 is another lane's.
