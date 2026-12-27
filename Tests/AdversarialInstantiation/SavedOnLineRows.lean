@@ -398,7 +398,7 @@ lemma savedOnLine_directives (input : String) :
 sample, the `&`/`!` side of `KeyResidue` contradicts its own branch of `KeyOpenResidue` (it asks for
 the level the branch denies); none of the four is proved. -/
 lemma savedOnLine_of_disjuncts {input : String}
-    (W : SavedOnLineBy KeyWhiteRun input)
+    (W : SavedOnLineBy (fun sc p => KeyWhiteRun sc p ∧ (OffLevel p → CompactGuard sc p)) input)
     (F : SavedOnLineBy (fun sc p => OpenFinished ⟨input.toList, 0⟩ sc ∧ OffLevel p) input)
     (S : SavedOnLineBy (fun sc p => (∃ sp, ScannerSurfCorr sc sp ∧ sp.col = 0 ∧ sc.allowDirectives = false) ∧
       OffLevel p) input)
@@ -407,12 +407,12 @@ lemma savedOnLine_of_disjuncts {input : String}
   intro p s' q s'' ⟨sc0, c, path, h0, hp, hr, hs⟩
   rcases hr with hd | ⟨hres, -⟩
   · exact savedOnLine_directives input p s' q s'' ⟨sc0, c, path, h0, hp, hd, hs⟩
-  rcases hres with ⟨-, hw⟩ | ⟨hn1, hn2, hk | hl⟩
-  · exact W p s' q s'' ⟨sc0, c, path, h0, hp, hw, hs⟩
-  · rcases hk with f | st | ⟨w, -⟩ | ⟨-, -, hm⟩
+  rcases hres with ⟨hres', hw⟩ | ⟨hn1, hn2, hk | hl⟩
+  · exact W p s' q s'' ⟨sc0, c, path, h0, hp, ⟨hw, fun h => (hres'.elim h.1 h.2).elim⟩, hs⟩
+  · rcases hk with f | st | ⟨w, g⟩ | ⟨-, -, hm⟩
     · exact F p s' q s'' ⟨sc0, c, path, h0, hp, ⟨f, hn1, hn2⟩, hs⟩
     · exact S p s' q s'' ⟨sc0, c, path, h0, hp, ⟨st, hn1, hn2⟩, hs⟩
-    · exact W p s' q s'' ⟨sc0, c, path, h0, hp, w, hs⟩
+    · exact W p s' q s'' ⟨sc0, c, path, h0, hp, ⟨w, fun _ => g⟩, hs⟩
     · exact absurd hm hn1
   · exact L p s' q s'' ⟨sc0, c, path, h0, hp, ⟨hl, hn1, hn2⟩, hs⟩
 
@@ -451,12 +451,108 @@ lemma savedOnLineBy_of_reads {R : ScannerState → ScannerState → Prop} {input
   intro p s' q s'' hO hP path' h0' he _ _ hdoc hq hi hqk hposs h_cl h_kl h_kk
   exact hC p s' q s'' (hL p hO hP h_kl) path' h0' he hdoc hq hi hqk hposs h_cl h_kk
 
+/-- `ColonReads`, decided. -/
+def colonReadsB (r : String) (p : ScannerState) : String :=
+  match p.markerOnLine, ScannerState.hasTabInPrecedingWhitespaceLoop r p.simpleKey.pos.offset p.simpleKey.pos.offset with
+  | true, true => "marker and tab" | true, false => "marker" | false, true => "tab" | false, false => "NEITHER"
+
+/-- `LandingReads`' rows (a search): per owed open that saved its key on its own line, off a value's
+line and a sequence level's column, the disjuncts the deciders read and what `ColonReads` reads. -/
+def readRows (r : String) : List String := Id.run do
+  let mut s := StreamBridge.scanSeed r
+  let mut b := false
+  let mut out : List String := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      let p := P205.prepS s
+      if s.flowLevel == 0 && t.flowLevel != 0 then
+        let v := (p.implicitValueLine == some p.line) ||
+          (match p.indents.back? with | some e => e.isSequence && e.column == (p.col : Int) | none => false)
+        if p.simpleKeyAllowed && !v && P287.nextFlag s b t && p.simpleKey.pos.line == p.line then
+          let ds := disjuncts s p
+          out := out ++ (if ds.isEmpty then ["no named disjunct"] else ds).map fun d => s!"{d} | {colonReadsB r p}"
+      b := P287.nextFlag s b t
+      s := t
+    | _ => fuel := 0
+  return out
+
+def readHist (rs : List String) : List (String × Nat × Nat) :=
+  let m := rs.foldl (fun (m : List (String × Nat × Nat)) r =>
+    let ok := P869.cls r == 0
+    (readRows r).foldl (fun m l =>
+      if m.any (·.1 == l) then m.map fun e =>
+        if e.1 == l then (if ok then (e.1, e.2.1 + 1, e.2.2) else (e.1, e.2.1, e.2.2 + 1)) else e
+      else m ++ [(l, if ok then (1, 0) else (0, 1))]) m) []
+  m.mergeSort fun a b => a.1 ≤ b.1
+
+/-- Inputs with an owed landing where `ColonReads` reads neither. -/
+def readStops (rs : List String) : List (String × Bool) :=
+  rs.filterMap fun r => if (readRows r).any (fun l => (l.splitOn "NEITHER").length > 1) then some (r, P869.cls r == 0) else none
+
+#guard [pinned, savedPinned, dirs, lefts, fins, parks, props].map readHist ==
+  [[("tab in the run | tab", 1, 6), ("white run on the park's line | marker", 1, 4),
+    ("white run on the park's line | tab", 0, 2)],
+   [("tab in the run | marker and tab", 8, 40), ("tab in the run | tab", 16, 80),
+    ("white run on the park's line | marker", 16, 80), ("white run on the park's line | marker and tab", 8, 40),
+    ("white run on the park's line | tab", 8, 40)],
+   [("tab in the run | marker and tab", 10, 30), ("tab in the run | tab", 10, 30),
+    ("white run on the park's line | marker", 10, 30), ("white run on the park's line | marker and tab", 10, 30)],
+   [], [("white run on the park's line | marker", 0, 40)], [], []]
+
+-- No owed landing reads neither (a search: the other three sides are not reached at all).
+#guard ([pinned, savedPinned, dirs, lefts, fins, parks, props].map readStops) == [[], [], [], [], [], [], []]
+
+/-- The same rows without the walk's flag: every base open that saved its key on its own line. -/
+def rawReadRows (r : String) : List String := Id.run do
+  let mut s := StreamBridge.scanSeed r
+  let mut b := false
+  let mut out : List String := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      let p := P205.prepS s
+      if s.flowLevel == 0 && t.flowLevel != 0 then
+        let v := (p.implicitValueLine == some p.line) ||
+          (match p.indents.back? with | some e => e.isSequence && e.column == (p.col : Int) | none => false)
+        if p.simpleKeyAllowed && !v && p.simpleKey.pos.line == p.line then
+          out := out ++ (rawSides s p).map fun d =>
+            s!"{d} | {if P287.nextFlag s b t then "owed" else "not owed"} | {colonReadsB r p}"
+      b := P287.nextFlag s b t
+      s := t
+    | _ => fuel := 0
+  return out
+
+def rawHist (rs : List String) : List (String × Nat × Nat) :=
+  let m := rs.foldl (fun (m : List (String × Nat × Nat)) r =>
+    let ok := P869.cls r == 0
+    ((rawReadRows r).filter fun l => (l.splitOn "NEITHER").length > 1).foldl (fun m l =>
+      if m.any (·.1 == l) then m.map fun e =>
+        if e.1 == l then (if ok then (e.1, e.2.1 + 1, e.2.2) else (e.1, e.2.1, e.2.2 + 1)) else e
+      else m ++ [(l, if ok then (1, 0) else (0, 1))]) m) []
+  m.mergeSort fun a b => a.1 ≤ b.1
+
+-- The white run alone is not enough: behind a `-` / `?` on the landing's line an ACCEPTED input saves
+-- its key and reads neither (the mirror's reading).  `CompactGuard` is what excludes it, so the
+-- white side carries it.
+#guard (["- [a]: b", "- [a]", "? [a]: b", "a:\n  - [b]: c", "- - [a]: b"].map fun r => (P869.cls r == 0, rawReadRows r)) ==
+  List.replicate 5 (true, ["white run on the park's line | not owed | NEITHER"])
+
+-- Every base open that reads neither is one the walk does not owe.
+#guard ([pinned, savedPinned, dirs, lefts, fins, parks, props].map fun rs =>
+  ((rawHist rs).filter fun e => (e.1.splitOn "not owed").length == 1).length) == [0, 0, 0, 0, 0, 0, 0]
+
 /-- The white run / tab side.  Would read `KeyWhiteRun`'s two shapes: the tab shape gives the tab
 read off `GStar SSWhite` and the corr of the landing; the park's-line shape with `CompactGuard`
 gives `RunTab` (a tab again) or a park not behind an entry.  Missing: at a park behind neither an
 entry nor a finished node, that the last token is `---` on the landing's line
 (`MarkerLine.of_docStart` is its only library relative), and the saved key standing at the landing. -/
-def WhiteReads (input : String) : Prop := LandingReads KeyWhiteRun input
+def WhiteReads (input : String) : Prop :=
+  LandingReads (fun sc p => KeyWhiteRun sc p ∧ (OffLevel p → CompactGuard sc p)) input
 
 /-- The finished-node side, off a level's column.  Expected empty: behind a finished node a saved
 key right of the level is refused by the open's own step (`invalidBareDocument` in the rows).
