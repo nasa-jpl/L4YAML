@@ -798,4 +798,130 @@ def builtStates : List ScannerState :=
 -- The marker's own error is reached, not only earlier refusals.
 #guard (builtStates.filter fun s => match scanValueValidate s with
   | .error (.contentOnDocumentStartLine ..) => true | _ => false).length == 2232
+/-! ## `WhiteReads`' rows (item 980; a search; off the statement's own sides, NOT the walk's flag) -/
+
+/-- A tab between the park's cursor and the landing (`RunTab`, decided on the input). -/
+def runTabB (r : String) (s p : ScannerState) : Bool :=
+  let cs := r.toList
+  (List.range (cs.length + 1)).any fun i => (List.range (cs.length + 1)).any fun j =>
+    L4YAML.Proofs.CouplingBridge.listByteSize (cs.take i) == s.offset &&
+    L4YAML.Proofs.CouplingBridge.listByteSize (cs.take j) == p.offset && ((cs.take j).drop i).contains '\t'
+
+/-- Per base open that saved its key on its line, off a value's line and a sequence level's column,
+and whose step entered a flow collection: the white side as the statement states it (the shape, the
+level, `CompactGuard`), the park's last token, and what `ColonReads` reads.  The property conjunct of
+`Side` is not decided: the rows cover at least the statement's opens. -/
+def whiteRows (r : String) : List String := Id.run do
+  let mut s := StreamBridge.scanSeed r
+  let mut out : List String := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      let p := P205.prepS s
+      if s.flowLevel == 0 && t.flowLevel != 0 then
+        let v := (p.implicitValueLine == some p.line) ||
+          (match p.indents.back? with | some e => e.isSequence && e.column == (p.col : Int) | none => false)
+        let a := s.col != 0 && p.col + s.offset == s.col + p.offset
+        let b := !P278.noTabB p
+        if p.simpleKeyAllowed && !v && p.simpleKey.pos.line == p.line && (a || b) then
+          let off := !(P278.topB p || P278.seqTopB p)
+          let g := s.allowDirectives || !P165.entryLastB s || P278.topB p || s.line < p.line || runTabB r s p
+          let last := match s.tokens.back? with
+            | some t => (match t.val with
+              | .documentStart => "---" | .blockEntry => "-" | .key => "?" | .value => ":"
+              | .streamStart => "stream start" | _ => "other")
+            | none => "none"
+          out := out ++ [s!"{if a && b then "both shapes" else if a then "park's line" else "tab from the line's start"} | {
+            if off then "off a level" else "at a level"} | {
+            if !off then "side holds" else if g then "guard holds, side holds" else "guard FAILS, side fails"} | last {last} | {
+            colonReadsB r p}"]
+      s := t
+    | _ => fuel := 0
+  return out
+
+def whiteHist (rs : List String) : List (String × Nat × Nat) :=
+  let m := rs.foldl (fun (m : List (String × Nat × Nat)) r =>
+    let ok := P869.cls r == 0
+    (whiteRows r).foldl (fun m l =>
+      if m.any (·.1 == l) then m.map fun e =>
+        if e.1 == l then (if ok then (e.1, e.2.1 + 1, e.2.2) else (e.1, e.2.1, e.2.2 + 1)) else e
+      else m ++ [(l, if ok then (1, 0) else (0, 1))]) m) []
+  m.mergeSort fun a b => a.1 ≤ b.1
+
+/-- Inputs where the side holds and the landing reads neither. -/
+def whiteStops (rs : List String) : List (String × Bool) :=
+  rs.filterMap fun r => if (whiteRows r).any (fun l => (l.splitOn "side holds").length > 1 &&
+    (l.splitOn "NEITHER").length > 1) then some (r, P869.cls r == 0) else none
+
+/-- Built to put the landing at a level's column behind a tab or on the park's line (the side with no
+`CompactGuard`). -/
+def levels : List String := mk
+  ["a:\n  b: 1\n \t", "a:\n  b: 1\n\t\t", "- a: 1\n \t", "- a: 1\n\t ", "- a:\n  - x\n \t", "a:\n \tb: 1\n \t",
+   "a:\n  b: 1\n  \t", "- - a: 1\n  \t", "? a: 1\n \t", "a:\n  ? b\n  :\t", "a:\n  ? b\n  : c\n \t", "--- a: 1\n\t",
+   "a: 1\n\t", "- a: 1\n- b: 2\n \t", "a:\n\tb: 1\n\t"]
+
+-- Reaches no base open at all: the tab in the indentation is refused first (a search).
+#guard (levels.length, (levels.filter fun r => P869.cls r == 0).length) == (600, 0)
+#guard whiteHist levels == []
+#guard whiteStops levels == []
+-- Rows where the side holds / inputs the walk's flag owes at / inputs where the side holds.
+#guard ([compacts, pinned, savedPinned, dirs, lefts, fins, parks, props, levels].map fun rs =>
+  ((rs.flatMap whiteRows).filter (fun l => (l.splitOn "side holds").length > 1) |>.length,
+   (rs.filter fun r => !(readRows r).isEmpty).length,
+   (rs.filter fun r => (whiteRows r).any fun l => (l.splitOn "side holds").length > 1).length)) ==
+  [(147, 147, 147), (12, 12, 12), (240, 240, 240), (120, 120, 120), (0, 0, 0), (40, 40, 40), (0, 0, 0), (0, 0, 0), (0, 0, 0)]
+#guard ([compacts, pinned, savedPinned, dirs, lefts, fins, parks, props].map whiteHist) ==
+  [[("both shapes | off a level | guard holds, side holds | last - | tab", 0, 42), ("both shapes | off a level | guard holds, side holds | last --- | marker and tab", 0, 21), ("both shapes | off a level | guard holds, side holds | last ? | tab", 0, 21), ("park's line | off a level | guard FAILS, side fails | last - | NEITHER", 60, 45), ("park's line | off a level | guard FAILS, side fails | last ? | NEITHER", 36, 27), ("park's line | off a level | guard holds, side holds | last --- | marker", 0, 21), ("tab from the line's start | off a level | guard holds, side holds | last stream start | tab", 0, 42)], [("both shapes | off a level | guard holds, side holds | last - | tab", 0, 2), ("park's line | off a level | guard FAILS, side fails | last - | NEITHER", 1, 1), ("park's line | off a level | guard FAILS, side fails | last : | NEITHER", 4, 0), ("park's line | off a level | guard FAILS, side fails | last ? | NEITHER", 1, 0), ("park's line | off a level | guard holds, side holds | last --- | marker", 1, 4), ("tab from the line's start | off a level | guard holds, side holds | last : | tab", 0, 2), ("tab from the line's start | off a level | guard holds, side holds | last stream start | tab", 1, 2)], [("both shapes | off a level | guard holds, side holds | last - | tab", 8, 40), ("both shapes | off a level | guard holds, side holds | last --- | marker and tab", 8, 40), ("park's line | off a level | guard holds, side holds | last --- | marker", 16, 80), ("tab from the line's start | off a level | guard holds, side holds | last stream start | tab", 8, 40)], [("both shapes | off a level | guard holds, side holds | last --- | marker and tab", 10, 30), ("park's line | off a level | guard holds, side holds | last --- | marker", 10, 30), ("tab from the line's start | off a level | guard holds, side holds | last --- | tab", 10, 30)], [], [("park's line | off a level | guard FAILS, side fails | last - | NEITHER", 0, 40), ("park's line | off a level | guard holds, side holds | last --- | marker", 0, 40)], [("park's line | off a level | guard FAILS, side fails | last - | NEITHER", 26, 14)], []]
+#guard ([compacts, pinned, savedPinned, dirs, lefts, fins, parks, props].map whiteStops) ==
+  [[], [], [], [], [], [], [], []]
+/-! ## The measured sample (item 980): `WhiteReads` off its park's-line shape -/
+
+/-- A base landing that keeps the flag saved its key at the cursor (`preprocess_saved_key_line_post`
+for the offset). -/
+lemma saved_at_landing {sc p : ScannerState} {c : Char} (h_a : p.simpleKeyAllowed = true)
+    (h_noflow : p.inFlow = false) (h : scanNextToken_preprocess sc = .ok (some (p, c))) :
+    p.simpleKey.pos.offset = p.offset := by
+  obtain ⟨s_u, s_skip, _, h_save, _⟩ := L4YAML.Proofs.EntryBoundaryLayout.preprocess_save_elim h
+  have h_fl : s_u.inFlow = false := by
+    rw [← L4YAML.Proofs.EntryBoundaryLayout.saveSimpleKey_inFlow s_u,
+      ← L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_inFlow, ← h_save]; exact h_noflow
+  have h_al : s_u.simpleKeyAllowed = true := by
+    cases h_s : s_u.simpleKeyAllowed with
+    | true => rfl
+    | false =>
+      rw [h_save, L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_simpleKeyAllowed,
+        L4YAML.Proofs.EntryBoundaryLayout.saveSimpleKey_id_of_not_allowed h_s, h_s] at h_a
+      exact absurd h_a (by simp)
+  rw [h_save, L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_simpleKey,
+    L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_offset]
+  unfold saveSimpleKey
+  rw [ite_eq_right (by simp [h_fl]), ite_eq_left h_al]
+  rfl
+
+/-- OPEN, what the sample stops on: the white side's park's-line shape.  The park is off column 0 on
+the landing's line across white space, and off a level's column `CompactGuard` holds: the landing
+reads the marker, or a tab in the run. -/
+def ParkLineReads (input : String) : Prop :=
+  LandingReads (Side input fun sc p =>
+    (∃ sp_scan sp_prep, ScannerSurfCorr sc sp_scan ∧ ScannerSurfCorr p sp_prep ∧
+      GStar SSWhite sp_scan sp_prep ∧ sp_scan.col ≠ 0) ∧ (OffLevel p → CompactGuard sc p)) input
+
+/-- **The measured sample: `WhiteReads` off `ParkLineReads`.**  The tab shape of `KeyWhiteRun` reads
+the tab: the run is in front of the landing, where the key is saved. -/
+lemma whiteReads_of_parkLine {input : String} (hPL : ParkLineReads input) : WhiteReads input := by
+  intro p ⟨sc0, c, path, h0, hp, ⟨⟨hw, hg⟩, ho⟩, hs⟩ hP hkl
+  obtain ⟨sp_scan, sp_prep, sp_l, h₁, h₂, hws, ⟨rfl, hc⟩ | ⟨-, hsuf, htab⟩⟩ := hw
+  · exact hPL p ⟨sc0, c, path, h0, hp, ⟨⟨⟨_, _, h₁, h₂, hws, hc⟩, hg⟩, ho⟩, hs⟩ hP hkl
+  · right
+    obtain ⟨ws, hrun, hwh, htab'⟩ := L4YAML.Proofs.TabIndentBridge.located_tab_run htab
+    have hin := L4YAML.Proofs.TabIndentBridge.preprocess_input hp
+    have hf : p.inFlow = false := by
+      have := L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel sc0 p c hp
+      unfold ScannerState.inFlow; simp; omega
+    have ht := (L4YAML.Proofs.TabIndentBridge.tab_scans_of_run h₂
+      (by rw [hin]; exact hsuf.trans (L4YAML.Proofs.TabIndentBridge.corr_chars_suffix h₁)) hrun hwh htab').1
+    rw [saved_at_landing hP.1 hf hp, ← input_of_prefix path, ← hin]; exact ht
+
 end Tests.AdversarialInstantiation.SavedOnLineRows
