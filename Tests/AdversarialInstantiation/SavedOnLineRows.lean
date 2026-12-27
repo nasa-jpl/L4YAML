@@ -446,6 +446,48 @@ def ColonRefused (input : String) : Prop :=
     q.simpleKey = s'.simpleKey → q.simpleKey.possible = true → q.line = p.line →
     q.simpleKey.pos.line = q.line → KeyKept q → False
 
+/-- A state of the scan holds the input. -/
+lemma input_of_prefix {input : String} {s : ScannerState} (path : ScanPrefix input s) :
+    s.input = input := by
+  induction path with
+  | seed => exact (L4YAML.Proofs.CursorReplay.scanSeed_cur input).2
+  | step hp hs ih =>
+    obtain ⟨sp, hc⟩ := corr_of_prefix hp
+    rw [scanNextToken_input hc hs, ih]
+
+/-- OPEN, the marker's refusal as the sample needs it: no library lemma states it. -/
+def MarkerRefuses : Prop :=
+  ∀ s : ScannerState, scanValueValidate s = .ok () → s.inFlow = false → s.markerOnLine = false
+
+/-- The measured sample (item 979): `ColonRefused` from the marker's refusal.  The tab side is the
+library's `scanValue_tab_keyrun_ne`. -/
+lemma colonRefused_of_marker (hM : MarkerRefuses) (input : String) : ColonRefused input := by
+  intro p s' q s'' hR path' h0' he hdoc hq hi hqk hposs h_cl h_kl _
+  have hv := L4YAML.Proofs.StreamAccum.dispatchBlock_colon_scanValue hi.2
+  generalize hq' : (if q.allowDirectives then
+    { q with allowDirectives := false, documentEverStarted := true } else q) = q' at hv
+  have hf : q'.inFlow = false := by
+    have := L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel s' q ':' hq
+    subst hq'; unfold ScannerState.inFlow; split <;> simp <;> omega
+  have hk : q'.simpleKey = q.simpleKey := by subst hq'; split <;> rfl
+  have hl : q'.line = q.line := by subst hq'; split <;> rfl
+  rcases hR with hm | ht
+  · have hd : q'.docStartLine = p.docStartLine := by
+      rw [← hdoc, ← L4YAML.Proofs.StreamAccum.preprocess_preserves_docStartLine s' q ':' hq]
+      subst hq'; split <;> rfl
+    obtain ⟨h_fl, _, h_ln, _⟩ := L4YAML.Proofs.PreprocessIndentStable.scanValueClearKey_scan_fields q'
+    have := hM _ (L4YAML.Proofs.EntryBoundaryLayout.scanValue_ok_validate_ok hv) (by rw [h_fl]; exact hf)
+    have hc : (scanValueClearKey q').docStartLine = q'.docStartLine := by
+      unfold scanValueClearKey; split <;> (try split) <;> (try split) <;> rfl
+    unfold ScannerState.markerOnLine at this hm
+    rw [hc, h_ln, hd, hl, h_cl, hm] at this
+    exact absurd this (by simp)
+  · have hin : q'.input = input := by
+      rw [← input_of_prefix path', ← L4YAML.Proofs.TabIndentBridge.preprocess_input hq]
+      subst hq'; split <;> rfl
+    exact L4YAML.Proofs.StreamAccum.scanValue_tab_keyrun_ne hf (by rw [hk]; exact hposs)
+      (by rw [hk, hl]; exact h_kl) (by rw [hin, hk, hqk, he]; exact ht) hv
+
 /-- OPEN, the producer for the side `R`. -/
 def LandingReads (R : ScannerState → ScannerState → Prop) (input : String) : Prop :=
   ∀ p, OwedBy R input p → (p.simpleKeyAllowed = true ∧ ¬ ValueLineOpen p ∧ ¬ SeqLevelOpen p) →
@@ -673,5 +715,43 @@ def compacts : List String :=
 -- No read with the step passing (a search).  The full tables are the sweep's (`colon POP`).
 #guard ([compacts, pinned, savedPinned, dirs, lefts, fins, parks, props].map colonStops) ==
   [[], [], [], [], [], [], [], []]
+
+/-! ## `MarkerRefuses`' rows (a search; every base `:` landing, key or no key)
+
+Per base state whose preprocess lands on `:`: the marker read at the state the validate sees, against
+the validate.  The statement quantifies over every state; these are the states a scan reaches. -/
+
+def markerRows (r : String) : List String := Id.run do
+  let mut s := StreamBridge.scanSeed r
+  let mut out : List String := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    if s.flowLevel == 0 then
+      match scanNextToken_preprocess s with
+      | .ok (some (q, ':')) =>
+        let q' := scanValueClearKey (if q.allowDirectives then
+          { q with allowDirectives := false, documentEverStarted := true } else q)
+        out := out ++ [s!"{if q'.markerOnLine then "marker" else "no marker"} | {
+          match scanValueValidate q' with | .ok _ => "the validate PASSES" | .error e => s!"refused ({P260.kind e})"}"]
+      | _ => pure ()
+    match scanNextToken s with
+    | .ok (some t) => s := t
+    | _ => fuel := 0
+  return out
+
+def markerHist (rs : List String) : List (String × Nat) :=
+  let m := rs.foldl (fun (m : List (String × Nat)) r =>
+    (markerRows r).foldl (fun m l =>
+      if m.any (·.1 == l) then m.map fun e => if e.1 == l then (e.1, e.2 + 1) else e
+      else m ++ [(l, 1)]) m) []
+  m.mergeSort fun a b => a.1 ≤ b.1
+
+-- No marker read with the validate passing; 302 marker reads, all refused (a search).
+#guard ([compacts, pinned, savedPinned, dirs, lefts, fins, parks, props].map fun rs =>
+    ((markerHist rs).filter fun e => e.1.startsWith "marker").map (·.2)) ==
+  [[98], [3], [81], [40], [], [], [], [80]]
+#guard ([compacts, pinned, savedPinned, dirs, lefts, fins, parks, props].flatMap markerHist).all fun e =>
+  !(e.1 == "marker | the validate PASSES")
 
 end Tests.AdversarialInstantiation.SavedOnLineRows
