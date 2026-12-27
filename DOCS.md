@@ -72565,7 +72565,7 @@ No library edit, no `sorry`.  Axioms of `content_flag`, `sameLineWhites`, `conte
 
 **What stays open** (`ParkTokenArms input`, as in item 980, less its content arm): the `%`, `...`, flow-close-to-the-base and block-indicator arms; and `ParkLineAt`.
 
-**Gates.**  Not run: the rows module and the sweep built (exit 0, 1097 jobs with the sweep) on the local stack; the full build and gates wait for the base.
+**Gates.**  On the author's machine: the rows module and the sweep built by targeted `lake -d suite build` (exit 0, 1097 jobs with the sweep), rows read twice; axioms of `content_flag`, `sameLineWhites`, `contentArm`: the standard three.  NOT run there: the full build from empty, the test runners, the gates.  No pin moved.
 
 **NEXT — item 982: a compiling skeleton for the three "expected empty" `LandingReads` sides naming their shared inversion, rows unfiltered, stop 120, no proof.**  Then the four remaining arms of `ParkTokenArms` and `ParkLineAt`, priced before paid.
 
@@ -72607,6 +72607,6 @@ So on these rows the bare-document half of `OpenChecks` is what empties the fini
 | T4 | at-or-left off a level: no landing at all | REFUTED in part: (0, 40) landings exist with the key not saved; none with it saved |
 | T5 | the library has both converses; skeleton ≤ 40 lines; the inversion does not close the line-start side | HELD on the first two (22 lines); the third is not tested: no row reaches the line-start side alone |
 
-**Gates.**  Not run: the rows module and the sweep built (exit 0, 1097 jobs) on the local stack; the full build and gates wait for the base.
+**Gates.**  On the author's machine: the rows module and the sweep built by targeted `lake -d suite build` (exit 0, 1097 jobs); axioms of `reads_of_checks`, `emptySides_of_checks`: the standard three.  One pin moved, NOT rebuilt there: `expectedGateVocab` names 125 → 127, mentions 568 → 570 — the two checks at an open's landing, named in this item's section of the rows module (the gate's script reading; the Lean pin was edited to it and compiles only in the full build).  NOT run there: the full build from empty, the test runners, the other gates.
 
 **NEXT — price `OpenChecks` and `FinishedChecked` (the only side the rows reach), predictions first; the line-start and at-or-left sides need a population that reaches them alone, or a statement of why none can.**  Beside them: the four remaining arms of `ParkTokenArms` and `ParkLineAt`.

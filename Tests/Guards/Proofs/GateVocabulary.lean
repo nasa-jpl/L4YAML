@@ -169,8 +169,11 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- of `Tests/AdversarialInstantiation.lean` as one of the three raise sites (not spelled here).
 -- 2026-12-27 (item 967): mentions 567 → 568 — the pending-directive check, named once in the docstring of
 -- `savedOnLine_directives` in `Tests/AdversarialInstantiation/SavedOnLineRows.lean` (traced to the line; not spelled here).
+-- 2026-12-27 (item 982): names 125 → 127, mentions 568 → 570 — the two checks the scanner runs at an open's landing
+-- (dangling node, bare document), in the item 982 section of `Tests/AdversarialInstantiation/SavedOnLineRows.lean`
+-- (traced to that section by building the gate on the branch before and after; not to the line; not spelled here).
 def expectedGateVocab : String :=
-  "names=125 mentions=568 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
+  "names=127 mentions=570 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 
