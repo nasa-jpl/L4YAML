@@ -72703,6 +72703,6 @@ Total 86 of 150; no goal is left.  Axioms: the standard three for `parkTokenArms
 | V5 | the four arms do not close inside 150 | REFUTED: closed at 86 |
 | V6 | no stop at an accepted input; no restatement | HELD |
 
-**Gates.**  Not run: the rows module and the sweep built (exit 0) on the local stack; the full build and gates wait for the base.
+**Gates.**  On the author's machine: the rows module and the sweep built by targeted `lake -d suite build` (exit 0), rows read twice; axioms read in a scratch file (above); `check-closure-log` and `check-gate-vocab`'s script reading run on this head.  NOT run there: the full build from empty (so the re-pinned `expectedGateVocab` of item 982 is not compiled), the test runners, the other gates; no branch of the chain 979–985 was merged with a later base.  No pin moved by this item.
 
 **NEXT — a population built for each of `ParkLineAt`, the line-start side alone and the at-or-left side, predictions first, before any of them is called empty; then `StartReads` and `LeftReads` priced off items 984's `openChecks` and `landing_free`.**  With those, `SavedOnLine` would close on the test tree; the move to the library with its caller is the payment.
