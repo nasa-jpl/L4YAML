@@ -72141,3 +72141,48 @@ The counter is this session's (item 959's caveat: it reads 284 where item 956 re
 **Gates.**  GATES_PLACEHOLDER
 
 **NEXT — item 965: the `prop` class for both quoted arms, PRICED.**  Rows first on a directed multi-line and two-property population, for `doubleQuoted` and `singleQuoted` together; the price before any proof, then a report; the coordinator sets the stop line from the price.
+||||||| 6f941fd4
+
+### Item 969 (2026-12-27)
+
+**The tests, guards, censuses, gates and their executables are a Lake package of their own, `suite/` — BUILT, infrastructure only.**  The root package keeps the library and the nine parser/emitter/formatter executables; its `lake build` is 983 jobs where the single package's was 3122.  No proof, statement, scanner, grammar, pin, toolchain or dependency changed; no file under `Tests/` or `Scripts/` moved.
+
+**The mandate.**  None of the log's: this item answers no NEXT and spends none.  It is a build refactor asked for apart from the campaign, so that a package requiring `L4YAML` neither sees nor builds the test suite.
+
+**Predictions.**  P1: a package that requires `L4YAML` by path and imports it builds no `Tests.*` or `Scripts.*` module after the split.  P2: it builds some before the split.  P3: the split needs no file move.  P4: no pin moves.  P5: every job of the single package is a job of one of the two packages.
+
+**The layout.**  `suite/` holds `lakefile.lean`, `lean-toolchain` and `lake-manifest.json` only.  Its package `L4YAMLSuite` has `srcDir := ".."` and `require L4YAML from ".."`, so it compiles `Tests/`, `Scripts/`, `Demo/` and `tools/` where they are; its products are under `suite/.lake/build/`.  It declares every `Tests.*` library, `Scripts`, `Demo`, every test and `scripts-*` executable, and the 33 `lake run` scripts.  The root `lakefile.lean` keeps `L4YAML`, `tryparse`, `trydump`, `tryscan`, `tryroundtrip`, `l4yaml-fmt`, `l4yaml-event`, `l4yaml-json`, `l4yaml-event-ix`, `l4yaml-json-ix`, and declares the same 33 script names, each forwarding to `lake -d suite run <name>`: a `lake run <gate>` typed at the repository root works as before.  A new test library, root or executable is declared in `suite/lakefile.lean`, in the block it would have joined in the root file.
+
+**What had to change beside the two lakefiles.**
+
+- The nine root executables are compiled as top-level modules (`srcDir := "Tests"`, module `TryParse`, not `Tests.TryParse`).  With `Tests.TryParse` the root build directory gains a `Tests/` folder, and Lean's search path resolves a module's first component in one directory only, so `lake -d suite env lean` and the gates that load an environment stop finding the suite's `Tests.*` modules.
+- `check-build-closure` reads the targets of both packages and maps a tracked file to its module per target (`moduleIn` in `Scripts/Lean/BuildClosure.lean`): `Tests/` is now a source directory of one target and a module prefix of the others.  What the gate checks is unchanged.
+- The instruments that read a test `.olean` or run a test binary look under `suite/.lake/build/` first (`check-import-closure`, `check-gate-vocab`, `dead-census`, `verify-spec-annotations`, `drop-sweep`, `run-all-tests`); `check-scripts-lean` reads both lakefiles; the instruments that rebuild (`scripts-flip`, `price`, `flip-beta5`, `restate`) build the suite with `lake -d suite build`.
+- A suite build prints a test file as `../Tests/…`; `Scripts/Lean/BuildLog.lean` and `Scripts/Pins.lean` strip the `../`, so `scripts-repin` writes to the tracked path.
+- `run-all-tests` also builds the root `tryparse`, which `suiterunner` runs.
+
+**The reading.**
+
+| build | exit | jobs |
+|---|---|---:|
+| single package, before (`lake build`) | 0 | 3122 |
+| root, `lake build L4YAML` | 0 | 615 |
+| root, `lake build` | 0 | 983 |
+| `lake -d suite build` | 0 | 3075 |
+| a package requiring `L4YAML` by path, `import L4YAML` | 0 | 619 |
+
+The suite's verbose build names 48 jobs fewer than the two packages together: the nine root executables (module, `irArts`, `c.o`, `exe` and `extraDep` each, 45), the `c.o` of `L4YAML.Output.EventsIx` and of `L4YAML.Output.JsonIx`, and the root's default facet of `L4YAML`.  It names one the single package did not have, the `extraDep` of `L4YAMLSuite`.  3075 + 48 − 1 = 3122.  All 137 `lean_lib`, `lean_exe` and `script` declarations of the single lakefile are declared in one of the two files, and the default targets are the same set.  The single package's side is checked by count and by the names its build printed, not by a verbose list.
+
+**Predictions, scored.**
+
+| | said | result |
+|---|---|---|
+| P1 | no test module downstream after | HELD: 619 jobs, no `Tests.*` or `Scripts.*` line |
+| P2 | some before | REFUTED: the same 619 before the split — Lake builds what the dependent imports.  What the split buys is the root `lake build` and a root package that declares no test target |
+| P3 | no file move | HELD |
+| P4 | no pin moves | HELD: `census-dashboard -- --diff` reads 0 directed, 0 population |
+| P5 | every job accounted | HELD, by the arithmetic above |
+
+**Gates.**  `lake -d suite build` exit 0, 3075 jobs, 137 warning lines (137 before).  From the repository root, exit 0: `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure` (1216 files, 30 libraries), `census-dashboard` (also `--check`, `--diff`), `dead-census -- --check`, `run-all-tests`, `check-hygiene` off a fresh `collect-stats` (0 sorries, 0 unvalidated axioms).  `suiterunner` 869/0/151; `eventscore` 347/358; `adversarialinstantiation` 66037/66037.  `scripts-repin` on a real moved pin: `expectedSplit` of `ColumnAdvanceCensus.lean` set wrong, the suite build red on it, the pin rewritten to the built value, the tree clean, the rebuild green.  Not a gate of §3: `capstone-path -- --check` exits 1 with `expectedSummary not found`, and reads the same on the single package.  Not run: the instruments that edit library files in place, the two workflows, `scripts/generate-all.sh`, the docs build.
+
+**NEXT — the campaign's mandate is not moved by this item:** it is the NEXT of the highest-numbered proof item of the log; on this base that is item 960's.

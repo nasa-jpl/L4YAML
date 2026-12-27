@@ -119,7 +119,7 @@ def leanOn (root : System.FilePath) (target : String) (suffix : String)
   IO.FS.writeFile backup original
   let res ← try
     IO.FS.writeFile path ("\n".intercalate patched.toList)
-    let args := if wide then #["build"] else #["env", "lean", target]
+    let args := if wide then #["-d", "suite", "build"] else #["env", "lean", target]
     let r ← IO.Process.output { cmd := "lake", args, cwd := some root }
     let out := r.stdout ++ r.stderr
     let locs := targetErrorLines target out
