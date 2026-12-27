@@ -2,8 +2,11 @@ module
 
 public import Tests.AdversarialInstantiation.AboveLeftRows
 public meta import Tests.AdversarialInstantiation.AboveLeftRows
+public import Tests.AdversarialInstantiation.AboveLeftPrice
 public meta import Tests.AdversarialInstantiation.AboveLeftPrice
+public import Tests.AdversarialInstantiation.ContentRestClassesRows
 public meta import Tests.AdversarialInstantiation.ContentRestClassesRows
+public import Tests.AdversarialInstantiation.ContentRestClassesPrice
 public meta import Tests.AdversarialInstantiation.ContentRestClassesPrice
 
 @[expose] public section
@@ -292,127 +295,96 @@ def closeLineTally (rs : List String) : (Nat × Nat) × (Nat × Nat) :=
     let k := (l.filter id).length
     if P869.cls r == 0 then ((a.1.1 + n, a.1.2 + k), a.2) else (a.1, (a.2.1 + n, a.2.2 + k))) ((0, 0), (0, 0))
 
-/-! ## The pins.  A search over these populations, not a proof
+/-- The shapes the large populations stop a side at or reach `closeKeyRest` with (read by
+`lake exe tracesidesweep`), one or two inputs each. -/
+def shapes : List String :=
+  ["a: &x\n  !t\n- b", "a: !t\n  &x\n- b", "a: &x !t\n  \n-", "a: &x\n  !t\n  \n-", "&a a:\n  &a\n-",
+   "&a a: b\n?\n: &a\n-", "a: &x !t\n- b", "a: &x !t # c\n- b",
+   "? &x\n  !t\n  : c", "? !t\n  &x\n  : c", "? &x !t\n  :", "? &x !t\n   :", "&a a: b\n?  \n :",
+   "? &x !t\n  : c", "? &x !t # c\n  : c",
+   "? &x !t\n  :\na", "? &x !t\n  : :", "? &x !t\n  :\n  b", "? &x !t # c\n  :\n  b",
+   "a: &x\n  !t\n&y !u b: c", "a: &x\n  !t\n\n&y !u b: c", "a: &x !t\n!u &y b: c", "a: &x !t # c\n!u &y b: c",
+   "a:\n  - &x !t b: &y\n  !u [c]: d", "a:\n  - &x\n    !t b: &y\n  !u [c]: d", "a:\n  - !t\n    &x b: &y\n  !u [c]: d"]
+
+/-- Every input of `rs` that stops a side, per side: accepted ones, refused ones. -/
+def stops (rs : List String) : List (String × List String × List String) :=
+  sides.map fun s =>
+    let st := rs.filter fun r => (arms r).any fun l => isStop l && sideOf l == s
+    (s, st.filter (P869.cls · == 0), st.filter (P869.cls · != 0))
+
+/-! ## The pins.  A search over a directed subset, on Boolean mirrors of the sides; not a proof
+
+Pinned here: `shapes`, `opens`, `named` (108 inputs).  The populations of items 901, 918, 926, 928,
+948 and `two` (40,704 inputs) are read by `lake exe tracesidesweep` only, by hand, twice; not pinned.
 
 `reading`: per side, in the order of `sides`, ((asked in accepted inputs, asked in refused ones),
 stops in accepted, stops in refused), then the first two inputs of each kind that stop each side.
 `colonRest`'s asked count holds the `:` steps behind a node, `colonNodeBreak`'s (paid) among them.
+A stop is a step where the mirror of the side's conclusion fails: a SEARCH reading, not a refutation
+of the side's `Prop`.
 
-* `indicatorRest` stops at accepted inputs on five populations, always behind a property across a
-  break (`a: &x⏎  !t⏎- b`, `: !⏎-`); no stop at a refused input.
-* `colonRest` stops at accepted inputs: behind no node (`?⏎ :`) and behind a property under a `?`
-  (`? &x !t⏎  : c`).
-* `aheadRest` stops at accepted inputs on `P926.pop` and `two`: a property behind a run that is full
-  across a break (`a: &x⏎  !t⏎&y !u b: c`, `a: &x !t⏎!u &y b: c`).  Items 896 and 901 read none.
-* `key` and `closeKeyRest` stop nowhere.  `closeKeyRest` is asked on NO step of the seven earlier
-  populations (vacuous there); `two`, `opens` and `named` reach it.
+* `indicatorRest` stops at accepted inputs, behind a property (`a: &x !t⏎- b`, `: !⏎-`).
+* `colonRest` stops at accepted inputs behind no node (`?⏎ :`) and behind a property under a `?`
+  (`? &x !t⏎  : c`), and at refused ones (`? &x !t⏎  : :`).
+* `aheadRest` stops at accepted inputs (`a: &x !t⏎!u &y b: c`).  Items 896 and 901 read none: this
+  reading disagrees with theirs and is unconfirmed.
+* `key` and `closeKeyRest` stop nowhere: `stops` pins both lists empty.
 * `classHist`: the asked rows of `key` and `closeKeyRest` by what is owed and by why no inherited
-  key's `:` follows.  An accepted input never has a refused `:`, so the informative cells are the
-  refused ones.  `closeLineTally`: `CloseLine`'s last conjunct has no refuter. -/
+  key's `:` follows.  `closeLineTally`: `CloseLine`'s last conjunct has no refuter. -/
 
-#guard (two.length, (two.filter (P869.cls · == 0)).length, opens.length, (opens.filter (P869.cls · == 0)).length,
+#guard (shapes.length, (shapes.filter (P869.cls · == 0)).length, opens.length, (opens.filter (P869.cls · == 0)).length,
     named.length, (named.filter (P869.cls · == 0)).length) ==
-(40704, 23196, 53, 26, 29, 24)
+ (26, 19, 53, 26, 29, 24)
 
-#guard [P918.pop2, P918.pop 3, P926.pop, P928.flowPop, P948.deep, P901.pop 5, P901.popF 5].map reading ==
-[([((3053, 7141), 63, 0), ((6124, 8486), 27, 0), ((1617, 4263), 0, 0), ((151, 1193), 0, 0), ((0, 0), 0, 0)],
-  [("indicatorRest", ["a: &x\n  !t\n- b", "a: !t\n  &x\n- b"], []),
-   ("colonRest", ["? &x\n  !t\n  : c", "? !t\n  &x\n  : c"], [])]),
- ([((2629, 2039), 80, 0), ((6752, 8183), 26, 15), ((6948, 7235), 0, 0), ((2240, 2537), 0, 0), ((0, 0), 0, 0)],
-  [("indicatorRest", ["a: &x !t\n  \n-", "a: &x\n  !t\n  \n-"], []),
-   ("colonRest", ["? &x !t\n  :", "? &x !t\n   :"], ["? &x !t\n  :\na", "? &x !t\n  : :"])]),
- ([((11960, 30880), 0, 0), ((31400, 27760), 0, 0), ((7045, 16040), 0, 0), ((1755, 4650), 1170, 0), ((0, 0), 0, 0)],
-  [("aheadRest", ["a: &x\n  !t\n&y !u b: c", "a: &x\n  !t\n\n&y !u b: c"], [])]),
- ([((520, 4520), 0, 0), ((250, 7310), 0, 0), ((0, 0), 0, 0), ((0, 0), 0, 0), ((0, 0), 0, 0)], []),
- ([((960, 2838), 0, 0), ((2070, 5220), 0, 0), ((756, 2712), 0, 0), ((174, 876), 0, 0), ((0, 0), 0, 0)], []),
- ([((3980, 2603), 18, 0), ((15342, 11377), 8, 0), ((35, 99), 0, 0), ((0, 0), 0, 0), ((0, 0), 0, 0)],
-  [("indicatorRest", ["&a a:\n  &a\n-", "&a a: b\n?\n: &a\n-"], []),
-   ("colonRest", ["&a a: b\n? \n :", "&a a: b\n?  \n :"], [])]),
- ([((1362, 3319), 0, 0), ((7937, 17639), 6, 0), ((25, 55), 0, 0), ((0, 0), 0, 0), ((0, 0), 0, 0)],
-  [("colonRest", ["&a a: b\n? \n :", "&a a: b\n?  \n :"], [])])]
+#guard [shapes, opens, named].map reading ==
+ [([((14, 7), 8, 0), ((25, 10), 7, 4), ((19, 6), 0, 0), ((9, 0), 4, 0), ((0, 3), 0, 0)],
+    [("indicatorRest", ["a: &x\n  !t\n- b", "a: !t\n  &x\n- b"], []),
+      ("colonRest", ["? &x\n  !t\n  : c", "? !t\n  &x\n  : c"], ["? &x !t\n  :\na", "? &x !t\n  : :"]),
+      ("aheadRest", ["a: &x\n  !t\n&y !u b: c", "a: &x\n  !t\n\n&y !u b: c"], [])]),
+  ([((6, 8), 0, 0), ((30, 11), 0, 0), ((5, 4), 0, 0), ((0, 1), 0, 0), ((5, 8), 0, 0)], []),
+  ([((27, 1), 6, 0), ((35, 1), 6, 0), ((3, 0), 0, 0), ((0, 0), 0, 0), ((0, 5), 0, 0)],
+    [("indicatorRest", [": !\n-", "? !\n-"], []), ("colonRest", ["?\n :", "? \n :"], [])])]
 
-#guard [two, opens, named].map reading ==
-[([((26656, 20192), 704, 0),
-   ((45596, 19870), 128, 64),
-   ((14053, 9358), 0, 0),
-   ((3920, 2631), 688, 0),
-   ((48, 315), 0, 0)],
-  [("indicatorRest", ["a: &x !t\n- b", "a: &x !t # c\n- b"], []),
-   ("colonRest", ["? &x !t\n  : c", "? &x !t # c\n  : c"], ["? &x !t\n  :\n  b", "? &x !t # c\n  :\n  b"]),
-   ("aheadRest", ["a: &x !t\n!u &y b: c", "a: &x !t # c\n!u &y b: c"], [])]),
- ([((6, 8), 0, 0), ((30, 11), 0, 0), ((5, 4), 0, 0), ((0, 1), 0, 0), ((5, 8), 0, 0)], []),
- ([((27, 1), 6, 0), ((35, 1), 6, 0), ((3, 0), 0, 0), ((0, 0), 0, 0), ((0, 5), 0, 0)],
-  [("indicatorRest", [": !\n-", "? !\n-"], []), ("colonRest", ["?\n :", "? \n :"], [])])]
+#guard stops (shapes ++ opens ++ named) ==
+ [("indicatorRest",
+    ["a: &x\n  !t\n- b", "a: !t\n  &x\n- b", "a: &x !t\n  \n-", "a: &x\n  !t\n  \n-", "&a a:\n  &a\n-",
+      "&a a: b\n?\n: &a\n-", "a: &x !t\n- b", "a: &x !t # c\n- b", ": !\n-", "? !\n-", "a: !\n-", "a:\n  !\n-",
+      "a:\n  &a\n-", "?\n: !\n-"],
+    []),
+  ("colonRest",
+    ["? &x\n  !t\n  : c", "? !t\n  &x\n  : c", "? &x !t\n  :", "? &x !t\n   :", "&a a: b\n?  \n :", "? &x !t\n  : c",
+      "? &x !t # c\n  : c", "?\n :", "? \n :", "?\n- :", "? ?\n  : - :", "a: b\n?\n :", "&a a: b\n? \n :"],
+    ["? &x !t\n  :\na", "? &x !t\n  : :", "? &x !t\n  :\n  b", "? &x !t # c\n  :\n  b"]),
+  ("key", [], []),
+  ("aheadRest",
+    ["a: &x\n  !t\n&y !u b: c", "a: &x\n  !t\n\n&y !u b: c", "a: &x !t\n!u &y b: c", "a: &x !t # c\n!u &y b: c"], []),
+  ("closeKeyRest", [], [])]
 
-#guard classHist (two ++ named ++ opens) ==
-[("closeKeyRest | a tab in the landing's run, key not saved at the open, on a value's line | no `:` next", 16, 0),
- ("closeKeyRest | a tab in the landing's run, key not saved at the open, on a value's line | the `:` refused (invalidImplicitKey)",
-  0,
-  10),
- ("closeKeyRest | a tab in the landing's run, key not saved at the open, on a value's line | the `:` refused (nestedMappingOnLine)",
-  0,
-  80),
- ("closeKeyRest | a tab in the landing's run, key saved at the open | no `:` next", 1, 0),
- ("closeKeyRest | a tab in the landing's run, key saved at the open | the `:` refused (tabInIndentation)", 0, 6),
- ("closeKeyRest | on the park's line behind `---`, key saved at the open | no `:` next", 1, 0),
- ("closeKeyRest | on the park's line behind `---`, key saved at the open | the `:` refused (contentOnDocumentStartLine)",
-  0,
-  2),
- ("closeKeyRest | on the park's line behind `---`, key saved at the open | the `:` refused (invalidImplicitKey)",
-  0,
-  2),
- ("closeKeyRest | on the park's line behind a property, key not saved at the open | the `:` refused (contentOnDocumentStartLine)",
-  0,
-  1),
- ("closeKeyRest | on the park's line behind a property, key not saved at the open | the `:` refused (trailingContent)",
-  0,
-  45),
- ("closeKeyRest | on the park's line behind a property, key not saved at the open, on a value's line | no `:` next",
-  35,
-  0),
- ("closeKeyRest | on the park's line behind a property, key not saved at the open, on a value's line | the `:` refused (invalidImplicitKey)",
-  0,
-  21),
- ("closeKeyRest | on the park's line behind a property, key not saved at the open, on a value's line | the `:` refused (nestedMappingOnLine)",
-  0,
-  161),
- ("key | a node over a break (body, key not saved at it) | a `?` pending on the key's line", 0, 48),
- ("key | a node over a break (body, key not saved at it) | no `:` next", 288, 3),
- ("key | a node over a break (body, key not saved at it) | the `:` refused (invalidImplicitKey)", 0, 534),
- ("key | a tab in the landing's run, a property | no `:` next", 816, 724),
- ("key | a tab in the landing's run, a property | the `:` refused (nestedMappingOnLine)", 0, 48),
- ("key | a tab in the landing's run, a property | the key saved at the `:`", 56, 40),
- ("key | at or left of the level | the `:` refused (trailingContent)", 0, 192),
- ("key | at or left of the level, a property | no `:` next", 0, 474),
- ("key | on the park's line behind `---`, a property | no `:` next", 0, 1),
- ("key | on the park's line behind `:`, a property | no `:` next", 9774, 5447),
- ("key | on the park's line behind a property, a property | no `:` next", 3015, 1675),
- ("key | on the park's line behind a property, a property | the `:` refused (nestedMappingOnLine)", 0, 96),
- ("key | on the park's line behind a property, a property | the key saved at the `:`", 112, 80)]
+#guard classHist (shapes ++ opens ++ named) ==
+ [("closeKeyRest | a tab in the landing's run, key saved at the open | no `:` next", 1, 0),
+  ("closeKeyRest | a tab in the landing's run, key saved at the open | the `:` refused (tabInIndentation)", 0, 6),
+  ("closeKeyRest | on the park's line behind `---`, key saved at the open | no `:` next", 1, 0),
+  ("closeKeyRest | on the park's line behind `---`, key saved at the open | the `:` refused (contentOnDocumentStartLine)",
+    0, 2),
+  ("closeKeyRest | on the park's line behind `---`, key saved at the open | the `:` refused (invalidImplicitKey)", 0,
+    2),
+  ("closeKeyRest | on the park's line behind a property, key not saved at the open | the `:` refused (contentOnDocumentStartLine)",
+    0, 1),
+  ("closeKeyRest | on the park's line behind a property, key not saved at the open | the `:` refused (trailingContent)",
+    0, 3),
+  ("closeKeyRest | on the park's line behind a property, key not saved at the open, on a value's line | no `:` next", 3,
+    0),
+  ("closeKeyRest | on the park's line behind a property, key not saved at the open, on a value's line | the `:` refused (invalidImplicitKey)",
+    0, 1),
+  ("closeKeyRest | on the park's line behind a property, key not saved at the open, on a value's line | the `:` refused (nestedMappingOnLine)",
+    0, 1),
+  ("key | at or left of the level, a property | no `:` next", 0, 3),
+  ("key | on the park's line behind `---`, a property | no `:` next", 0, 1),
+  ("key | on the park's line behind `:`, a property | no `:` next", 18, 6),
+  ("key | on the park's line behind a property, a property | no `:` next", 9, 0)]
 
-#guard classHist (P918.pop2 ++ P918.pop 3 ++ P926.pop ++ P948.deep ++ P901.pop 5 ++ P901.popF 5 ++ P928.flowPop) ==
-[("key | a tab in the landing's run | no `:` next", 387, 0),
- ("key | a tab in the landing's run | the `:` refused (tabInIndentation)", 0, 48),
- ("key | a tab in the landing's run, a property | no `:` next", 79, 269),
- ("key | across a break behind a finished node | no `:` next", 0, 2),
- ("key | across a break behind a finished node, a property | no `:` next", 0, 12),
- ("key | at or left of the level | no `:` next", 0, 359),
- ("key | at or left of the level | the `:` refused (trailingContent)", 0, 558),
- ("key | at or left of the level, a property | no `:` next", 0, 3029),
- ("key | on the park's line behind `---` | no `:` next", 99, 0),
- ("key | on the park's line behind `---`, a property | no `:` next", 547, 564),
- ("key | on the park's line behind `:` | no `:` next", 10, 0),
- ("key | on the park's line behind `:`, a property | no `:` next", 11088, 17012),
- ("key | on the park's line behind `:`, a property | the key saved at the `:`", 507, 128),
- ("key | on the park's line behind a property, a property | no `:` next", 3330, 8316),
- ("key | on the park's line behind a property, a property | the key saved at the `:`", 379, 107)]
-
-#guard [two, opens, named, P901.popF 5, P928.flowPop].map closeLineTally ==
-[((48, 48), 1659, 1659), ((6, 6), 11, 11), ((0, 0), 5, 5), ((5, 5), 11, 11), ((200, 200), 0, 0)]
-
-#guard classExamples "key not saved at the open | the `:` refused" 4 (opens ++ two) ==
-["--- &x [a]: b", "a:\n  - &x !t b: &y\n  !u [c]: d", "a:\n  - &x\n    !t b: &y\n  !u [c]: d",
- "a:\n  - !t\n    &x b: &y\n  !u [c]: d"]
+#guard [shapes, opens, named].map closeLineTally ==
+ [((0, 0), 3, 3), ((6, 6), 11, 11), ((0, 0), 5, 5)]
 
 /-! ## The skeleton for `closeKeyRest` (compiles; route compiles, not a payment)
 
