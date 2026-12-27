@@ -73401,3 +73401,27 @@ Built for this entry, on the base at item 990 (`750c57f0`) with this change, Lea
 **Gates.** Lean 4.37.1. The first build saw the witness change during compilation and was rerun. Full suite build passed on item 996 (3,132 jobs), then through item 989 (3,150) and item 991 (3,153). On the item 996 base the native fixture runner gave 869 passed, 0 failed and 151 skipped after building the root parser executables, and the adversarial tests passed 159/159. The witness uses native decisions for concrete facts. Its two printed profiles contain only standard axioms and native decisions. No library declaration or payer added.
 
 **NEXT — keep item 990's unsaved opening work separate.** For the indicator side, carry the origin of the property through the fold and construct the frames for the sequence entry. Check that the route consumes the branch exhibited here.
+
+### Item 999 (2026-12-27)
+
+**The census dashboard's first line now also reads the two counts below leaf level, off their pins: `TraceSidesCensus.expectedSides` (the sides of the one `trace` leaf) and `OwedStepSplit.expectedLeaves` (the step cases of `Owed`).  An instrument change, landed: no proof, no pin value and no library file changed; nothing paid.**  The line read on this tree: ``7.7 `parse_iff_grammar`: 57 of 97 leaves paid, 40 open (`scans` 13/47, `shape` 44/49, `trace` 0/1); below the leaves, counting no leaf: 21 sides of the open `trace` leaf proved, 4 open of 25; 49 step cases of `Owed` proved, 23 open of 72``.
+
+**The mandate.**  None of the log's.  Item 996's `NEXT` (price `UnsavedOnLine`) is another lane's and is not answered here.  The reason for the change: the first line counts leaves of `IffGap`, and a leaf is paid only when the last of its parts is, so the line stays where it was while the work below it moves.  The `trace` leaf reads 0/1 while its sides went from 3 of 11 paid (item 803) to 21 of 25 (item 996); the step cases of `Owed` went from 44 of 72 paid (item 888) to 49 with no `scans` leaf moving.  Both counts were on the page already, as sub-count rows of their censuses (items 830 and 894), below the first line.
+
+**Predictions.**  Written before the full build.  P1: no pin moves, since the change is in `Scripts/` and no guard file imports it.  P2: `census-dashboard -- --check` still resolves the same number of roster rows as on the base.  P3: the three forms that print the line (`--md`, `--html`, `--flat`) agree with the terminal's, since all read the one `headline`.
+
+**The change** (`Scripts/Census/Dashboard.lean`, the one file of code).  `belowLeaves` builds one clause per sub-census from its pin's fields and `headline` appends it to the line it printed before, which stays as a prefix.  The wording is "below the leaves, counting no leaf", and the sides are "proved", not "paid", so that neither count can be read as leaves of `parse_iff_grammar`; `trace` stays 0/1 in the brackets.  A sub-census whose pin is absent drops its clause; with both absent the line is the old one; a field the pin does not hold reads `?`; without `IffGapCensus.expectedLeaves` there is no line, as before.  A nonzero `refuted` of `OwedStepSplit` is printed.  Three `#guard`s beside the two that stood pin these cases on made-up literals, so no pin value is written in the script.
+
+**Who prints the line.**  `Scripts/Main/CensusDashboard.lean` calls `headline` once and passes the result to the terminal report, to `--md FILE`, to `--flat` and to `--html FILE`, the page CI publishes (`test-coverage.yml` runs `-- --check --html docs/reports/census-dashboard.html`); none needed an edit.  `--diff REF` does not print the line and still does not: it lists every pin a branch moved, and the two sub-counts are roster rows, so their moves were in its directed table already.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | no pin moves | HELD: `census-dashboard -- --diff origin/fix-a-grammar-completeness` lists 0 directed and 0 population moves, and the full build is green with no guard edited |
+| P2 | `--check` resolves the same rows | HELD by construction, not by a second reading: the roster is not edited; `--check` resolves 104 rows on this tree, and the base's count was not read |
+| P3 | `--md`, `--html`, `--flat` print the terminal's line | HELD: the line of `--flat` and of `--md FILE` is byte-identical to the terminal's (`cmp`); the `--html` page holds the same sentence with its backquoted names as `<code>` |
+
+**Gates.**  The branch holds the base at `35b6acd3` (items 975 to 991 landed while this was built), merged once.  `lake -d suite build` exits 0, 3150 jobs, 119 lines beginning `warning`, on the merged tree, read twice: before this entry was written and after.  `lake run census-dashboard` exits 0, `-- --check` exits 0 (`roster resolves (104 rows)`), `-- --md FILE`, `-- --flat` and `-- --check --html FILE` exit 0.  `lake run check-gate-vocab`, `check-closure-log`, `check-theorem-keyword` and `check-scripts-lean` exit 0.  Not run: `suiterunner`, `eventscore`, `run-all-tests`, `check-serialization-proofs`, `dead-census -- --check` and the axiom census: no library or test declaration is touched.  No pin moved.  `declaredGaps` gains 997 and 998 (another lane's).
+
+**NEXT — unchanged from item 990: price `UnsavedOnLine`, the one hypothesis left under `closeKeyRest`, rows first.**  For the `trace` leaf: three sides besides `closeKeyRest` are open and unpriced at the `Prop` (`indicatorRest`, `key`, `aheadRest`); `IffGapCensus` `trace` stays 0/1 until all four are paid.
