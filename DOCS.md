@@ -71754,3 +71754,56 @@ The rows of S were read twice before the edit, all eight equal, and a third time
 **Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory (`lake clean` first), on the base at item 953 (`ce150aa4`): exit 0 read off the command itself, 3097 jobs, 118 lines beginning `warning`, none from the new files.  `census-dashboard -- --diff`: 0 directed, 0 population; `-- --check` agrees.  No pin of another file moved; no library line, so the closure pins are unmoved.  New pin, population, in `DoubleQuotedBareRows.lean`: `expected`.  `adversarialinstantiation` 66031/66031 (one new row); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `run-all-tests` exit 0.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 modules), `check-build-closure` (1209 files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (gaps 952, 954, 955 declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (0 sorries, 0 unvalidated axioms).  Axioms (`#print axioms`): `bareRead_doubleQuoted` and the ten helper lemmas (`dq_token`, `dq_added`, `dq_no_directive`, `dq_read`, `dq_of_node`, `dq_of_key`, `dq_allowed`, `char_span`, `key_span`, `lineBreaks_span`) the standard three; `bareFacts_doubleQuoted` and `walk_bare_doubleQuoted` the standard three and the call-site `native_decide` axioms of the proved lemmas they call; no `sorryAx`.  `OwedStepSplit.lean` untouched: `expectedLeaves` 48 paid / 24 open.  This paragraph was written after the build; `check-closure-log` and `check-gate-vocab` were run again after it.
 
 **NEXT — item 958: PRICE stating `alias_added`, `star_no_directive` and `alias_allowed` once over the leading character,** rows first (each at `*`, `"`, `'` and at a character where it must fail), the break set by flip and build, then a report before any proved lemma is edited: lines saved per quoted arm against this item's copies, lines the generalisation costs, and whether these copies are then replaced.  `singleQuoted` waits for that ruling; `plain` and `alias` are not started.  Item 957 is the trace lane's.
+
+### Item 958 (2026-12-26)
+
+**`alias_added`, `star_no_directive` and `alias_allowed` over the leading character, PRICED: three new lemmas, `content_added`, `content_no_directive`, `content_allowed`, each stated once over the character the step's preprocessing stops at and proved (117 lines, MEASURED); rows with no refuter at `*`, `"`, `'`.  No proved lemma is edited and no caller is swapped: nothing calls the three yet.  Nothing paid: `expectedLeaves` is unmoved (48 paid / 24 open), `payment` and `leafPayers` untouched, 0 restated, no library line.**
+
+**The mandate.**  Item 956's NEXT: "item 958: PRICE stating `alias_added`, `star_no_directive` and `alias_allowed` once over the leading character, rows first (each at `*`, `"`, `'` and at a character where it must fail), the break set by flip and build, then a report before any proved lemma is edited."  Followed, with one departure: the three general statements were also proved before the report, where the mandate asked for the price only.  They are new declarations and no existing lemma was touched, so they land with this item.  Item 957 is another branch's (gap declared).
+
+**Predictions.**  None was written down before the instrument ran; the figures this item was read against are item 956's: about 110 lines of its file are near-copies of the alias proofs.  Scored below against the measurement.
+
+**The statements** (`Tests/Guards/Proofs/LeadingChar.lean`, namespace `OwedStepFacts`).  Each takes as a hypothesis what the character gave the alias proof.
+
+| lemma | hypotheses added to the alias statement's | conclusion |
+|---|---|---|
+| `content_added {c tv}` | `htok`: the step pushes one token of value `tv` at the cursor behind preprocessing (replaces the dispatch at `*`) | the tokens added to the state in front are block ends and placeholders, then that token, none in front of the cursor |
+| `content_no_directive {c}` | `c ≠ '%'`; the last token behind is neither `.documentStart` nor `.documentEnd` | `p.directivesPresent = false` |
+| `content_allowed {c}` | `hland : surf i p = skipSep (surf i s)`; `hch : ∀ r, CP c r` | `p.simpleKeyAllowed = true` |
+
+The landing fact `hland` is taken as a hypothesis and not proved over the character.  It exists twice already: `surf_preprocess` (`OwedAliasBridges.lean`) at `*`, `landing` (`QuoteReadingAt.lean`) at the two quotes.  A fourth general lemma for it is not part of this item.
+
+**The rows first** (`Tests/AdversarialInstantiation/LeadingCharRows.lean`, namespace `P958`; `Cursor` read by the Bool twin, a measurement and not a proof).  324 directed inputs: each of `*a`, `"q"`, `'q'` behind an anchored first line, under 13 contexts and 8 tails, and 12 inputs for the characters at which a hypothesis fails.  Per leading character the row counts the steps where the hypothesis holds and, of those, where the conclusion fails; then where the conclusion fails with the hypothesis dropped.
+
+| statement | `*` | `"` | `'` | conclusion fails, hypothesis dropped |
+|---|---|---|---|---|
+| added | 0 of 35 | 0 of 56 | 0 of 56 | `:` 428 of 431, `-` 8 of 64, `?` 3 of 27 |
+| no directive | 0 of 35 | 0 of 56 | 0 of 56 | `-` 4 of 64, `%` 1 of 5 |
+| allowed | 0 of 19 | 0 of 33 | 0 of 33 | `:` 199 of 202 |
+
+With its hypothesis no statement fails at any character of the row.  The row is a compile-time `#guard` (`expected`) and a row of the adversarial runner (`P958 B`), chained behind `P956.collect`.  Executable-only and not pinned: the same row on the two-word sweep (`P941.sweep 2`), read twice with the same result, no failure with the hypothesis at any of 17 character classes.  Empty side: the two-word sweep has no step at a `*` from a `bare` state on the cursor twin (an alias there has no anchor), so **allowed** at `*` is read on the directed row alone.  In Lean (`example`s of `LeadingChar.lean`): at `*` each lemma gives the alias statement back word for word; at either quote **allowed**'s two hypotheses are `landing` and `q_cp`; `CP` is false at `-` `.` `%` `?` `:` `&` `!`.
+
+**The break set, by flip and build.**  With `alias_added`, `star_no_directive` and `alias_allowed` renamed away, `lake build Tests.Guards` fails in one module, `OwedAliasStep.lean`, at two sites: line 324 (`alias_step`, `alias_added`) and line 414 (`alias_allowed`, with `star_no_directive` as its argument).  The build stops at the first failing module, so the modules behind it were not reached; a search finds no other caller, which is a search and not a reading.  Item 956's file calls its own copies only.  The file was restored, same hash both sides.
+
+**The price.**
+
+| | lines | |
+|---|---|---|
+| the three general lemmas, docstrings included | 117 | MEASURED |
+| the alias copies (`alias_added` 40, `star_no_directive` 14, `alias_allowed` 58) | 112 | MEASURED |
+| item 956's copies (`dq_added` 39, `dq_no_directive` 14, `dq_allowed` 56) | 109 | MEASURED |
+| a quoted arm's call sites on the general lemmas | about 10 | MEASURED on the `example`s at `*` and the quotes, not on a swapped caller |
+| saved per quoted arm | about 100 | EXTRAPOLATED: 109 less the call sites |
+| both copies swapped | about 85 fewer than today | EXTRAPOLATED |
+
+The arm's own token lemma (`dq_token`, 21 lines) stays in either case.  Item 956's copies would be replaced by a swap; the swap is not done here.
+
+**Predictions, scored.**
+
+| | predicted | read |
+|---|---|---|
+| item 956's figure | about 110 lines of near-copies | HELD: 109 |
+
+**Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory (`lake clean` first), on the base at item 956 (`5e2541f9`): exit 0 read off the command itself, 3102 jobs, 118 lines beginning `warning`, none from the new files.  `census-dashboard -- --diff`: 0 directed, 0 population; `-- --check` agrees.  No pin of another file moved; no library line, so the closure pins are unmoved.  New pin, population, in `LeadingCharRows.lean`: `expected`.  `adversarialinstantiation` 66032/66032 (one new row); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `run-all-tests` exit 0.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 modules), `check-build-closure` (1211 files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (gaps 952, 954, 955, 957 declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (0 sorries, 0 unvalidated axioms).  Axioms (`#print axioms`): `content_added`, `content_no_directive`, `content_allowed` the standard three; no `sorryAx`.  `OwedStepSplit.lean` untouched: `expectedLeaves` 48 paid / 24 open.  This paragraph was written after the build; `check-closure-log` and `check-gate-vocab` were run again after it.
+
+**NEXT — item 959: the single-quoted bare walk,** `BareFacts .singleQuoted` and `BareRead .singleQuoted`, on the general lemmas from the start, in its own file: rows first, among them the directed two-property population and the rows of the `''` reading lemma before its proof; stop at 250 net proof lines; no `payment` edit; measured and extrapolated lines reported apart.  The swap of the alias copies and item 956's onto the general lemmas is a later item with its own number, `OwedAliasStep.lean` its only allowed break.  `plain` and `alias` are not started.
