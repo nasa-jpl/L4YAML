@@ -73374,6 +73374,8 @@ State 5 is behind the first line's `&y`, levels `[map 2, seq 0]`.  It is the fol
 | W7 | ≤ 120 lines | REFUTED: 136, the step to `TFrames0` was not in the estimate; the halt was not reached |
 | W8 | standard three and per-site `native_decide`; no pin; no library line | HELD |
 
+**The parent's inference, REFUTED** (the coordinator's ruling on this item).  The inference "this input lies in `key`'s residue" is refuted by the walk: `SideKey` is asked at the key's second property and cleared there by "no inherited key's `:`: no `:` next"; it is not a step the side leaves unasked.  A search reading, twice; at input 1 the clearing is the proof `in1_propColonKey7`.  W7 stays REFUTED (136 lines against 120).
+
 **What was not checked.**  `TFrames0` at state 5; `Depth0` at any state; `PropKey` at state 6; the converse of either lemma; inputs 2 to 8 and the control in Lean (inputs 5 to 8 open with the tag, `propKey7_of_keyEntry` reads the anchor first); whether another step of these inputs asks a side.
 
 **Axioms** (read twice with the same output: the build's `#print axioms`, then `lake -d suite env lean` on the module).  `corr_eq`, `disp`, `keyEntry5_of_frames`: `propext`, `Classical.choice`, `Quot.sound`.  `in1_propColonKey7`: the three and its own 1 `native_decide` site.  `propKey7_of_keyEntry`: the three and 34 sites inherited from the library.  `run1`: the three and its own 16.  `land1`: the three and its own 11.  `in1_propKey7_of_frames5`: the three and 110 sites (`cand1` 49, `run1` 16, `land1` 11, the library's 34).  `in1_crossed5`: the three, its own 7, and 65 inherited (`cand1` 49, `run1` 16).  No `sorryAx`.
