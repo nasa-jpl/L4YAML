@@ -83,7 +83,9 @@ def declaredGaps : List (Nat × String) :=
    (982, "item-983-2026-12-27"),
    -- 984 and 985 are numbers of items on other branches (item 986); each drops its row when it lands.
    (984, "item-986-2026-12-27"),
-   (985, "item-986-2026-12-27")]
+   (985, "item-986-2026-12-27"),
+   -- 987 is the number of an item on hold whose first step item 988 carries; it drops its row when it lands.
+   (987, "item-988-2026-12-27")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
 structure Entry where

@@ -72555,3 +72555,43 @@ The sides `sc.col = 0` and `s_prep.offset = sc.offset` hold at no asked step.  *
 **Gates.**  NOT RUN on the authoring machine: no from-scratch `lake -d suite build`, no test executables, no `collect-stats` or `check-hygiene`.  DEPARTURE from "single-file checks only", reported: one targeted build of item 983's module (719 jobs, exit 0), which this module imports; after the coordinator allowed targeted builds of the item's own modules, one of this module and the two runner files.  The three P986 pins evaluated `true` single-file.  Axioms: `scanInv_of_prefix` and `tokenSurf_offset` are the standard three.  The chain head moves to `P986.collect`.  Gaps 984 and 985 are declared by this item.  No library file edited.
 
 **NEXT — item 987 (the coordinator's ruling):** (0) a skeleton with `TokenSurf` as hypothesis showing how it and `t.pos = k.pos` close B′'s first lack, a grammar position for the key's token, in at most 30 lines, before anything else is spent; (a) `CursorSurf` from `corr_of_prefix`, the preprocessing step's correspondence lemma and `ScannerSurfCorr.input_prefix`; (b) constructed non-scan states for `PushAt`, then its proof by dispatch arm, cheapest first; (c) the placeholder-at-slot statement and the invariant that would carry it, price only.
+
+### Item 988 (2026-12-27)
+
+**Is the grammar's `sp_key` the saved key's position?  PRICED: EXCLUDED-by-rows, a search; nothing constructed, nothing paid.**  Tests only: `Tests/AdversarialInstantiation/SpKeyRows.lean` (90 non-blank lines: item 987's step (0), 38 lines, folded in, plus 52 against a stop of 60), rooted in `suite/lakefile.lean`.  Item 987's other steps are on hold; its number is a declared gap.  **No from-scratch build and no full gates were run on the authoring machine (disk); the coordinator builds this item.**
+
+**The mandate.**  Item 986's `**NEXT —`, step (0), then the coordinator's ruling on its stop: a row for an `sp_key` candidate other than the saved key's position at every asked step; a constructed witness on the smallest input the row offers, with exactly one outcome of BUILT / EXCLUDED by a named conjunct / NOT DECIDED, or, if the row offers no candidate, "EXCLUDED-by-rows only as a search"; `sc.input = input` on `ScanPrefix`, searched by build.
+
+**Step (0) of item 987, folded.**  `P988.keySurf (hT : TokenSurf) (path : ScanPrefix input sc)`, with the key possible and `simpleKeyAllowed = false`: the saved key's offset is a prefix's byte size (11 lines; `kept_along`'s slot token, `t.pos = k.pos`, handed to `TokenSurf`).  It does NOT close B′'s first lack: `TKeyFramesOn` holds `sp_key` under an existential, tied to the scanner by `sc.simpleKey.pos.col = k` only, and no conjunct says the surface position `keySurf` gives is `sp_key` (read off the source).  Prediction V0 of item 987 (compiles in at most 30 lines, does not close) HELD.
+
+**Predictions** (committed before the row was read).  W1 a position other than the saved key's from which `[96]` properties read up to the cursor exists wherever two properties stand in line in front of the cursor.  W2 with the column shadow a candidate remains where the saved key is on an earlier line at the same column.  W3 the witness is not decided within 60 lines.  W4 no lemma gives `sc.input = input` on `ScanPrefix`.
+
+**(1) The row** (`P988.expectedCand`; 5,817 inputs, 8,133 asked steps by item 975's filter; read twice, identical).  A candidate is a character boundary in front of the step's cursor, other than the saved key's offset, from which the enumerator's `tProperties 0 .blockKey` reads up to the cursor.
+
+| at the asked step | members | non-members |
+|---|---|---|
+| no candidate, not a landing (B′ speaks; all carry item 975's grammar mark) | 2,066 | 2,307 |
+| no candidate, later-line landing (B′'s rest holds) | 1,288 | 1,704 |
+| one candidate, later-line landing (B′'s rest holds) | 320 | 448 |
+| a candidate at a step that is not a landing | 0 | 0 |
+| a candidate at the saved key's column | 0 | 0 |
+| a candidate in front of the saved key | 0 | 0 |
+
+The saved key's own position reads at all 8,133 steps.  The 768 candidates are each the second property's own position, at steps asking a third property (item 976's slot-run rows).  `&a !t x: y`, `! &x : b`, `- &a !t x: y` have no candidate (`#guard`); item 961's second input has the one candidate at step 4, a landing.
+
+**(2) The witness: the search has no input.**  A witness against B′ needs a step where B′'s rest fails; at all 4,373 such steps no other position passes the shadow.  Outcome: **EXCLUDED-by-rows, a search.**  LIMITS: one conjunct shadowed (`TCNsProperties 0 .blockKey sp_key sp_gram`; "implicit key parses from it" and "entry at the level's column" were not shadowed on their own, the column shadow is its own row); the enumerator's completeness is not proved; nothing constructed — no `TKeyFramesOn true` conjunct was built; two directed populations.  "`sp_key` is at the saved key" is not stated as a lemma: no conjunct was found that forces it.
+
+**(4) `sc.input = input` on `ScanPrefix`: found by build.**  `exact?` returns `Tests.Guards.OwedHere.input_of_prefix`, in the tests tree.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| W1 | candidates wherever two properties stand in line | HELD, but only at third-property steps, all landings: at an asked step the key has one property in front of the cursor |
+| W2 | column-shadow candidates at `&x⏎&y !u b: c` shapes | REFUTED: none at the key's column anywhere |
+| W3 | witness not decided | not reached: no input to try |
+| W4 | no lemma | REFUTED: `input_of_prefix` |
+
+**Gates.**  NOT RUN on the authoring machine: no from-scratch `lake -d suite build`, no test executables, no `collect-stats` or `check-hygiene`.  Checked: single-file elaboration; the sweep pin evaluated `true`; one targeted build of this module and the two runner files.  Axioms: `keySurf` is the standard three plus library `native_decide` sites.  The chain head moves to `P988.collect`.  Gap 987 is declared by this item.  No library file edited.
+
+**NEXT — item 989 (the coordinator's ruling):** two facts stated once each — (S), scanner side: at an asked step outside B′'s rest the tokens from the slot on are exactly one property token, ending at or before the preprocessed cursor; (G), grammar side: a `[96]` reading that ends at `sp_gram` with exactly one property's characters behind a position `q` and a non-property character in front of `q` starts at `q` — FIRST a skeleton of at most 30 lines showing that they and `TokenSurf` close B′'s first lack; then their rows, (G) on constructed grammar readings; then the rest on (G).
