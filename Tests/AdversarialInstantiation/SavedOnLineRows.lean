@@ -443,7 +443,8 @@ def ColonRefused (input : String) : Prop :=
   ∀ p s' q s'', ColonReads input p → ScanPrefix input s' → s'.flowLevel = 0 →
     s'.simpleKey = p.simpleKey → s'.docStartLine = p.docStartLine →
     scanNextToken_preprocess s' = .ok (some (q, ':')) → IndicatorStep q s'' ':' →
-    q.simpleKey = s'.simpleKey → q.simpleKey.possible = true → q.line = p.line → KeyKept q → False
+    q.simpleKey = s'.simpleKey → q.simpleKey.possible = true → q.line = p.line →
+    q.simpleKey.pos.line = q.line → KeyKept q → False
 
 /-- OPEN, the producer for the side `R`. -/
 def LandingReads (R : ScannerState → ScannerState → Prop) (input : String) : Prop :=
@@ -454,7 +455,8 @@ def LandingReads (R : ScannerState → ScannerState → Prop) (input : String) :
 lemma savedOnLineBy_of_reads {R : ScannerState → ScannerState → Prop} {input : String}
     (hC : ColonRefused input) (hL : LandingReads R input) : SavedOnLineBy R input := by
   intro p s' q s'' hO hP path' h0' he _ _ hdoc hq hi hqk hposs h_cl h_kl h_kk
-  exact hC p s' q s'' (hL p hO hP h_kl) path' h0' he hdoc hq hi hqk hposs h_cl h_kk
+  exact hC p s' q s'' (hL p hO hP h_kl) path' h0' he hdoc hq hi hqk hposs h_cl
+    (by rw [hqk, he, h_cl]; exact h_kl) h_kk
 
 /-- `ColonReads`, decided. -/
 def colonReadsB (r : String) (p : ScannerState) : String :=
@@ -661,6 +663,12 @@ def compacts : List String :=
    ("neither | the key on the `:`'s line | the step PASSES", 378, 77),
    ("tab | the key on an earlier line | refused (invalidImplicitKey)", 0, 35),
    ("tab | the key on the `:`'s line | refused (tabInIndentation)", 0, 217)]
+
+-- Directed: a read is refused, by whatever error.  Here the tab is read and the refusal is the
+-- second `:` on a value's line, not the tab's own: `ColonRefused` concludes "refused", no named error.
+#guard (colonHist pinned).filter (fun e => (e.1.splitOn "nestedMappingOnLine").length > 1 &&
+    (e.1.splitOn "neither").length == 1) ==
+  [("tab | the key on the `:`'s line | refused (nestedMappingOnLine)", 0, 1)]
 
 -- No read with the step passing (a search).  The full tables are the sweep's (`colon POP`).
 #guard ([compacts, pinned, savedPinned, dirs, lefts, fins, parks, props].map colonStops) ==
