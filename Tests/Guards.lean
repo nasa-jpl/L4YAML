@@ -311,6 +311,7 @@ import Tests.Guards.Proofs.NodeWalkPrice
 import Tests.Guards.Proofs.DoubleQuotedBare
 import Tests.Guards.Proofs.LeadingChar
 import Tests.Guards.Proofs.PropWalkPrice
+import Tests.Guards.Proofs.SingleQuotedBare
 import Tests.Guards.Proofs.DirectiveReplayAxioms
 import Tests.Guards.Proofs.ParseStops
 import Tests.Guards.Proofs.ContentOnDocStartLineUnraised
