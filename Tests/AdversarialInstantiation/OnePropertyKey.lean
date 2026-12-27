@@ -17,6 +17,15 @@ Tests only; no library edit.  Predictions, committed before anything is compiled
 * X2: so the skeleton (iii) is not spent on (G) as worded; the refuter is reported first.
 * X3: (S) holds at every asked step outside B′'s rest (4,373 steps): the tokens from the slot on are one property.
 * X4: at most 150 non-blank lines.
+
+(G) as worded was refuted (rows below); restated by column as (G′): two surface positions of one input at the
+same column, with no line break between either and a common end, are equal.  Predictions for (G′), committed
+before its skeleton and rows:
+* Y1: (a) `sp_key.col = k` is NOT given by a conjunct of `TKeyFramesOn`: `k` occurs only in `simpleKey.pos.col = k`
+  and as the level of the entry premise `TBlockMapEntry k sp_key …`, which is the hypothesis of an implication;
+  `exact?` closes nothing.  The item STOPS there; the skeleton and the rows below are not spent.
+* Y2 (if Y1 is refuted): the skeleton compiles in at most 30 lines; (d) is read from the test tree.
+* Y3 (if Y1 is refuted): (G′) has no refuter on constructed pairs, tab / BOM / CR LF / lone CR / multi-byte included.
 -/
 
 namespace Tests.AdversarialInstantiation.P989
