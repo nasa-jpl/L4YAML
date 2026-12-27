@@ -139,7 +139,7 @@ def UnsavedOnLine (input : String) : Prop :=
 Nothing here decides `SideCloseKeyRest`: `CloseStep`'s `Depth0` and the conclusion's `TKeyStay0 false`
 are grammar existentials, neither derived nor refuted. -/
 
-open P961
+open P961 L4YAML.Proofs.Serialization
 
 deriving instance DecidableEq for SimpleKeyState, IndentEntry
 
@@ -467,5 +467,217 @@ lemma in1_frame_conjuncts : (stateAt in1 10).simpleKey.possible = true ∧
 #print axioms in1_close_of_propKey7
 #print axioms stay10_iff
 #print axioms in1_frame_conjuncts
+
+
+
+/-! ## Item 998: `SideKey`'s walk, then `PropKey` at the open's park of input 1
+
+Part 1: the `key` rows of item 957's `arms`, a SEARCH reading on Boolean mirrors. -/
+
+/-- Per input: accepted?, the walk's `key` rows in step order. -/
+def keyReading (r : String) : Bool × List String :=
+  (P869.cls r == 0, (P957.arms r).filter (P957.sideOf · == "key"))
+
+/-- The first read was an `#eval` of this list; the pin is the second.  Rows in step order: the
+first line's `&x`, `b`, `&y`; the key's first property; its second; the value `d`.  The control has
+one property and no fifth row.  No `STOP`. -/
+def expectedKeyReading : List (Bool × List String) :=
+  let no := "key | not asked: `KeyOwed` refuted"
+  let asked := "key | asked, no inherited key's `:`: no `:` next"
+  let two := (true, [no, "key | not asked: `PropOwed` refuted", asked, no, asked, no])
+  [two, two, two, two, two, two, two, two,
+   (true, [no, "key | not asked: `PropOwed` refuted", asked, no, no])]
+
+#guard (accepted ++ [control]).map keyReading == expectedKeyReading
+
+/-! Part 2: Lean at input 1.  The statements relied on, from source (`StreamBridge.lean`):
+
+```lean
+def KeyEntry (sp_start : SurfPos) (sc s_prep : ScannerState) (ks : List FrameLevel) : Prop :=
+  ∃ sp_block sp_prep ev_c ev, TSLYamlStream sp_start sc sp_block ev_c ev [] ∧
+    ScannerSurfCorr s_prep sp_prep ∧ s_prep.simpleKey.possible = true ∧
+    s_prep.simpleKey.pos.col = s_prep.col ∧ s_prep.simpleKey.pos.line = s_prep.line ∧
+    (∀ sp_e ev_e, TBlockMapEntry s_prep.col sp_prep sp_e ev_e →
+      TResumeFrames (TFreeStream sp_start sp_prep) (FrameLevel.map s_prep.col :: ks) sp_e (ev_c ++ ev ++ ev_e)) ∧
+    ∀ e, ForbiddenFree.DocFree sc e → SForbiddenFree sp_prep e
+```
+-/
+
+/-- `PropColonKey` at the open's park, by its `ColonKey` side: no `:` is handed next.  This is the
+conclusion `SideKey` asks at the key's second property; it is not `PropKey`. -/
+lemma in1_propColonKey7 : PropColonKey ⟨in1.toList, 0⟩ (stateAt in1 7) :=
+  .inr (P287.colonKey_of_noColon (by native_decide))
+
+/-- The surface position of a state of input `i`. -/
+def posOf (i : String) (s : ScannerState) : SurfPos := ⟨i.toList.drop s.offset, s.col⟩
+
+/-- The events of the key's run, read off its two spans. -/
+def runEv (i : String) : List L4YAML.Proofs.Serialization.SerializationWellFormed.Event :=
+  anchorEvents (span (posOf i (pre i 5).1) (posOf i (stateAt i 6))) ++
+    ([] ++ tagEvents (span (posOf i (pre i 6).1) (posOf i (stateAt i 7))))
+
+lemma corr_eq {i : String} {s : ScannerState} {sp : SurfPos}
+    (ha : i.toList.all (fun c => c.utf8Size == 1) = true) (hin : s.input = i)
+    (hc : ScannerSurfCorr s sp) : sp = posOf i s := by
+  obtain ⟨pr, he, hb⟩ := hc.input_prefix
+  rw [hin] at he
+  cases sp
+  simp only [posOf, SurfPos.mk.injEq]
+  exact ⟨drop_of_prefix ha he hb, hc.col_eq⟩
+
+/-- The decidable facts of the key's run (5 to 6 its anchor, 6 to 7 its tag) and of its park. -/
+structure Run (i : String) : Prop where
+  pk5 : preOk i 5 = true
+  kind : ∀ k, k < 7 → 5 ≤ k → (flowNo i k && blockNone i k && noMarker i k) = true ∧ (pre i k).2 ≠ '%' ∧
+    (pre i k).1.allowDirectives = false
+  c5 : (pre i 5).2 = '&'
+  c6 : (pre i 6).2 = '!'
+  in5 : (pre i 5).1.input = i
+  free : noTriple (i.toList.drop (pre i 5).1.offset) = true
+  evs : TokenEvents.goOut (stateAt i 7).tokens.toList [] =
+    ((TokenEvents.goOut (stateAt i 5).tokens.toList []).1 ++ runEv i, [])
+  poss : (stateAt i 7).simpleKey.possible = true
+  kcol : (stateAt i 7).simpleKey.pos.col = (pre i 5).1.col
+  nd : (stateAt i 7).allowDirectives = false
+  nic : (stateAt i 7).needIndentCheck = false
+  ska : (stateAt i 7).simpleKeyAllowed = false
+  full : fullB (stateAt i 7).tokens.toList = true
+  peek : (stateAt i 7).peek? = some ' '
+  lv : levelsOf (stateAt i 7) = [FrameLevel.map (stateAt i 7).simpleKey.pos.col, FrameLevel.seq 0]
+  mark : [FrameLevel.seq 0].map (markPend (stateAt i 7).indents (stateAt i 7).pendingKeys) = [FrameLevel.seq 0]
+
+/-- The key's two property steps are the content dispatcher's. -/
+lemma disp {i : String} (F : Cand i 10) (G : Run i) (k : Nat) (hk : k < 7) (hk' : 5 ≤ k)
+    (hp : preOk i k = true) :
+    scanNextToken_dispatchContent (pre i k).1 (pre i k).2 = .ok (stateAt i (k + 1)) := by
+  obtain ⟨h, h3, h4⟩ := G.kind k hk hk'
+  simp only [Bool.and_eq_true] at h
+  obtain ⟨-, -, hd⟩ := content_step i k (F.ok k (by omega)) hp h.1.1 h.1.2 h.2 h3
+  simp only [h4, Bool.false_eq_true, ↓reduceIte] at hd
+  exact hd
+
+/-- **The key's state at the open's park, off the key's entry at its landing**: the run's anchor and
+tag are the scanner's two steps, read as `[96]`'s anchor-first arm; the run's own shape is read off
+the steps, not off `PropsShape`. -/
+lemma propKey7_of_keyEntry {i : String} (F : Cand i 10) (G : Run i)
+    (hE : KeyEntry ⟨i.toList, 0⟩ (stateAt i 5) (pre i 5).1 [FrameLevel.seq 0]) :
+    PropKey ⟨i.toList, 0⟩ (stateAt i 7) := by
+  obtain ⟨sp_block, sp5, ev_c, ev, hS, hc5, -, -, -, h_ent, -⟩ := hE
+  have d5 := disp F G 5 (by omega) (by omega) G.pk5
+  have d6 := disp F G 6 (by omega) (by omega) F.p6.pk
+  rw [G.c5] at d5
+  rw [G.c6] at d6
+  obtain ⟨sp6, hanc, -, hc6⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_anchorProp_prod _ _ hc5
+    ((L4YAML.Proofs.StreamAccum.preprocess_some_peek (pre_eq i 5 G.pk5)).trans (congrArg some G.c5)) d5
+  obtain ⟨sp6', hc6'⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr _ _ hc6
+    (pre i 6).1 (pre i 6).2 (pre_eq i 6 F.p6.pk)
+  obtain ⟨sp7, htag, -, hc7⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tagProp_prod _ _ hc6'
+    ((L4YAML.Proofs.StreamAccum.preprocess_some_peek (pre_eq i 6 F.p6.pk)).trans (congrArg some G.c6)) d6
+  obtain rfl := corr_eq F.p6.ascii G.in5 hc5
+  obtain rfl := corr_eq F.p6.ascii F.p6.inS hc6
+  obtain rfl := corr_eq F.p6.ascii F.p6.inP hc6'
+  obtain rfl := corr_eq F.p6.ascii F.p7.inS hc7
+  have hsep : SSeparate 0 .blockKey (posOf i (stateAt i 6)) (posOf i (pre i 6).1) := by
+    unfold posOf
+    rw [F.p6.drop, F.p6.col]
+    exact L4YAML.Proofs.PreprocessProduction.GStar_SSWhite_to_SSeparateInLine _ _
+      (.cons _ _ _ (.space _ _) (.nil _)) (fun h => by injection h with _ h; omega)
+  have hprops : TCNsProperties 0 .blockKey (posOf i (pre i 5).1) (posOf i (stateAt i 7)) (runEv i) :=
+    .anchorFirst _ (posOf i (stateAt i 6)) _ _ _ ⟨hanc, rfl⟩
+      (.some _ _ _ (.mk _ (posOf i (pre i 6).1) _ [] _ ⟨hsep, rfl⟩ ⟨htag, rfl⟩))
+  have hnext : L4YAML.Proofs.StreamAccum.NextIsSep (stateAt i 7) := by
+    unfold L4YAML.Proofs.StreamAccum.NextIsSep
+    rw [G.peek]
+    exact .inl rfl
+  have hpl : PropLast (stateAt i 7) := by
+    have := F.p7.last
+    unfold lastProp at this
+    cases h : (stateAt i 7).tokens.back? with
+    | none => rw [h] at this; cases this
+    | some t => rw [h] at this; exact ⟨t, h, by simpa using this⟩
+  have b := bundle_of_prefix (path7 F)
+  refine .inr ⟨[FrameLevel.seq 0], ⟨sp_block, _, posOf i (pre i 5).1, _, (pre i 5).1.col, ev_c, ev, runEv i,
+    ⟨hS.stream, G.evs.trans (by simp [hS.events])⟩, hc7,
+    fun sp_ind hw => .jsonKey _ _ _ _ (.propsEmpty 0 .blockKey _ _ _ hprops)
+      (L4YAML.Proofs.ScalarProduction.gstar_sswhite_to_gopt_sep hw),
+    .nil _, fun _ _ => hnext.gate, by rw [G.mark]; exact h_ent, fun e _ => free_of_noTriple G.free,
+    G.poss, G.kcol, G.nd, b.base, b.mono,
+    fun _ => ⟨hprops, rfl, hnext, G.nic, G.ska, hpl, .inr (.inr (propFull_of_fullB G.full))⟩⟩, .inl G.lv⟩
+
+lemma run1 : Run in1 := by
+  constructor <;> native_decide
+
+/-- The decidable facts of the key's landing: state 5 (behind the previous line's `&y`) and its
+preprocess, across the line break. -/
+structure Land (i : String) : Prop where
+  f5 : (stateAt i 5).flowLevel = 0
+  dp : (stateAt i 5).directivesPresent = false
+  col : (pre i 5).1.col ≠ 0
+  lv : levelsOf (pre i 5).1 = [] ++ FrameLevel.map (pre i 5).1.col :: [FrameLevel.seq 0]
+  dang : danglingNodePos? (stateAt i 5) = none
+  under : underIndentedFlowValuePos? (stateAt i 5) = none
+  mark : [FrameLevel.seq 0].map (markPend (pre i 5).1.indents (pre i 5).1.pendingKeys) = [FrameLevel.seq 0]
+  inS : (stateAt i 5).input = i
+  cols : (stateAt i 5).col ≠ (pre i 5).1.col
+  nl : (i.toList.drop (stateAt i 5).offset).head? = some '\n'
+  tab : '\t' ∉ i.toList
+
+/-- **The key's entry at its landing, off the frames at the park in front**: item 625's
+`keyEntryStay_of_frames0`, whose one side (`KeyWhiteRun`) is refuted: the landing is across a line
+break, and the input holds no tab. -/
+lemma keyEntry5_of_frames {i : String} (F : Cand i 10) (G : Run i) (L : Land i)
+    (hT : TFrames0 ⟨i.toList, 0⟩ (stateAt i 5)) :
+    KeyEntry ⟨i.toList, 0⟩ (stateAt i 5) (pre i 5).1 [FrameLevel.seq 0] := by
+  have hp := pre_eq i 5 G.pk5
+  have h : KeyEntry ⟨i.toList, 0⟩ (stateAt i 5) (pre i 5).1 ([FrameLevel.seq 0].map
+      (markPend (pre i 5).1.indents (pre i 5).1.pendingKeys)) ∨ KeyStayResidue (stateAt i 5) (pre i 5).1 :=
+    keyEntryStay_of_frames0 (kq := []) (c := (pre i 5).2) hT L.f5 hp (fun h => absurd h L.col) L.dp L.lv
+      (fun _ => ⟨L.dang, L.under⟩) (fun sp hc => LaterColonOk.of_peek hc
+        (L4YAML.Proofs.StreamAccum.preprocess_some_peek hp) (show (pre i 5).2 ≠ ':' by rw [G.c5]; decide))
+  rw [L.mark] at h
+  refine h.resolve_right ?_
+  rintro ⟨sp, sp', sp_l, hc, hc', hw, ⟨rfl, -⟩ | ⟨-, hsuf, sa, sb, hw1, -, htab, -⟩⟩
+  · cases hw with
+    | nil => exact L.cols (hc.col_eq.symm.trans hc'.col_eq)
+    | cons _ _ _ h1 _ =>
+      obtain ⟨ch, rest, he, hch, -⟩ := L4YAML.Proofs.ScalarProduction.sswhite_head h1
+      have hn := L.nl
+      rw [corr_eq F.p6.ascii L.inS hc] at he
+      rw [show i.toList.drop (stateAt i 5).offset = ch :: rest from he] at hn
+      simp only [List.head?_cons, Option.some.injEq] at hn
+      subst hn
+      exact absurd hch (by decide)
+  · obtain ⟨pr, he, -⟩ := hc.input_prefix
+    rw [L.inS] at he
+    have h1 := (L4YAML.Proofs.SurfaceSpan.gstar_suffix
+      (fun _ _ => L4YAML.Proofs.SurfaceSpan.sswhite_suffix) hw1).trans hsuf
+    exact L.tab (he ▸ List.mem_append_right _ (h1.subset (List.mem_of_mem_head? (Option.mem_def.mpr htab))))
+
+lemma land1 : Land in1 := by
+  constructor <;> native_decide
+
+/-- Input 1: `PropKey` at the open's park, off the frames at the park behind the previous line's
+`&y` (state 5). -/
+lemma in1_propKey7_of_frames5 : TFrames0 ⟨in1.toList, 0⟩ (stateAt in1 5) →
+    PropKey ⟨in1.toList, 0⟩ (stateAt in1 7) :=
+  fun hT => propKey7_of_keyEntry cand1 run1 (keyEntry5_of_frames cand1 run1 land1 hT)
+
+/-- Item 911's `stayProp_of_crossed` applies at the key's first property (5 to 6): it gives the
+scanner's dangling node there, not the key's state. -/
+lemma in1_crossed5 : danglingNodePos? (stateAt in1 6) ≠ none ∧ FinishedLast (stateAt in1 6) :=
+  stayProp_of_crossed (s := (pre in1 5).1) (c := '&')
+    (by have := disp cand1 run1 5 (by omega) (by omega) run1.pk5; rwa [run1.c5] at this) (.inl rfl)
+    (by native_decide) ⟨12, by native_decide, by native_decide, by native_decide⟩ (by native_decide)
+    (by native_decide) (by native_decide)
+
+#print axioms in1_propColonKey7
+#print axioms corr_eq
+#print axioms disp
+#print axioms propKey7_of_keyEntry
+#print axioms run1
+#print axioms keyEntry5_of_frames
+#print axioms land1
+#print axioms in1_propKey7_of_frames5
+#print axioms in1_crossed5
 
 end Tests.AdversarialInstantiation.P994

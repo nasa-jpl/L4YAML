@@ -73305,3 +73305,79 @@ With it: `Depth0` holds behind the close, the side is asked there, its conclusio
 **Gates.**  On the author's machine, on the merge of `0c26f580`: the targeted build `lake -d suite build Tests.AdversarialInstantiation adversarialinstantiation`, exit 0; `check-closure-log` and `check-gate-vocab` green.  NOT run: the full build, the test runners, the other gates.  No pin moved; no gap to declare (997 follows 996).
 
 **NEXT — the coordinator's ruling.**  One fact decides the candidate: the key's state at the open's park behind a run that `PropFull` reads full.  Its producer is item 961's missing one (`keyProps_of_props` deciding by the key's own `PropsShape`), with the frames at states 5 and 6 in front of it; that is a library lemma and is not started here.
+
+### Item 998 (2026-12-27)
+
+**NOT DECIDED: `PropKey` at the open's park of input 1 (state 7) is neither proved nor refuted.  PROVED instead: it follows from the frames at the park in front of the key, `TFrames0` at state 5 (`in1_propKey7_of_frames5`), past the two producers items 961 and 997 found silent.  `SideKey` does not stop at the key's second property: it is asked there and its conclusion holds (`in1_propColonKey7`).  136 lines of 150.  Nothing paid, nothing restated; no library edit.**  Tests only; `TraceSidesCensus` unmoved; `UnsavedOnLine` is not restated.
+
+**The mandate** (the coordinator's ruling on item 997): "Row 12 item 998. … PROTOCOL: 0. Predictions first, committed before any instrument runs, including which outcome you expect and why. 1. FIRST `SideKey`'s own walk (the 901/903 stop reading) on the 8 accepted inputs + the control, READ TWICE: does `SideKey` stop at the key's second property, and by which arm (name it). A walk over Boolean mirrors is a search, not a proof; say so. 2. THEN decide `PropKey ⟨in1.toList, 0⟩ (stateAt in1 7)` in Lean. HALT at 150 non-blank non-comment proof lines AT the line; count lines BEFORE each build. Derivation via item 911's `stayProp_of_crossed` at the step in front (state 6) ONLY if it applies by build in ≤ 20 lines; otherwise open the grammar conjuncts (`TImplicitKey`, `TCNsProperties`, `TResumeFrames`, `TFreeStream` side of `TKeyFramesOn`) and derive or refute from them. 3. Outcomes: PROVED → item 992's outcome (i); do NOT restate `UnsavedOnLine` in this item. REFUTED → STOP and report BEFORE writing any DOCS entry. NOT DECIDED → report the reduced goal."  Followed.  Not REFUTED: no refutation was constructed.
+
+**The walk** (`Tests/AdversarialInstantiation/CloseKeyCandidate.lean`, namespace `P994`, `keyReading`: item 957's `P957.arms` filtered to its `key` rows).  Read TWICE with the same output: an `#eval` through `lake -d suite env lean` on a scratch file outside the tree, then the `#guard` on `expectedKeyReading` in the build.  A search reading on Boolean mirrors, not a proof.
+
+| step | inputs 1 to 8 | the control `- &x b: &y⏎  !u [c]: d` |
+|---|---|---|
+| the first line's `&x` | not asked: `KeyOwed` refuted | the same |
+| `b` | not asked: `PropOwed` refuted | the same |
+| the first line's `&y` | asked, no inherited key's `:`: no `:` next | the same |
+| the key's first property | not asked: `KeyOwed` refuted | not asked: `KeyOwed` refuted (its one property) |
+| the key's second property | asked, no inherited key's `:`: no `:` next | no such step |
+| the value `d` (`e`) | not asked: `KeyOwed` refuted | the same |
+
+No `STOP` in the `key` rows of the nine inputs.  At the key's second property the side is asked (its three premises are read true) and cleared by the arm "no inherited key's `:`", reason "no `:` next": the next character is `[` or `{`, so `ColonKey` asks nothing.  That arm is sound (`P287.colonKey_of_noColon`), and at input 1 it is a proof, `in1_propColonKey7 : PropColonKey ⟨in1.toList, 0⟩ (stateAt in1 7)`, one `native_decide`.  The fact is `ColonKey`'s, not `PropKey`'s: the side's conclusion at this step does not give the fact item 997 left.  The whole walk of each of the eight inputs has one `STOP`, item 994's `closeKeyRest`.
+
+**Does `stayProp_of_crossed` give the frame?  No.**  It applies at the key's first property (state 5 to 6) by build, 5 lines (`in1_crossed5`): the scanner's dangling node and `FinishedLast` at state 6.  Its conclusion is a fact of the scanner state, not the key's state, so no derivation of `PropKey` starts from it.
+
+**The grammar conjuncts, opened.**  `PropKey` at state 6 does not carry what the second property needs: `PropsShape` may hold by `PropFull` alone (the previous line's `&y` and the key's `&x`), and then nothing says the key's run is one anchor.  So the run is not read off the state in front: it is read off the scanner's own two steps.
+
+- `propKey7_of_keyEntry` (44 lines): `KeyEntry ⟨i.toList, 0⟩ (stateAt i 5) (pre i 5).1 [FrameLevel.seq 0] → PropKey ⟨i.toList, 0⟩ (stateAt i 7)`.  The anchor and the tag are `dispatchContent_anchorProp_prod` and `dispatchContent_tagProp_prod` at steps 5 and 6, one space between them (`Park`'s facts), so `TCNsProperties` is `[96]`'s anchor-first arm with no appeal to `PropsShape`; `TImplicitKey` is the run with no content yet; the entry's `TResumeFrames` over `TFreeStream` and the stream are `KeyEntry`'s; the events are a decided equation; the rest is decided at state 7.
+- `keyEntry5_of_frames` (27 lines): `TFrames0 ⟨i.toList, 0⟩ (stateAt i 5) → KeyEntry … (pre i 5).1 [FrameLevel.seq 0]`, by item 625's `keyEntryStay_of_frames0`.  Its one side, `KeyWhiteRun`, is refuted: the landing is across a line break, and the input holds no tab.
+
+Both are stated for any input with the decidable facts (`Cand`, `Run`, `Land`) and instantiated at input 1:
+
+```lean
+lemma in1_propKey7_of_frames5 : TFrames0 ⟨in1.toList, 0⟩ (stateAt in1 5) →
+    PropKey ⟨in1.toList, 0⟩ (stateAt in1 7)
+```
+
+With item 997's `in1_close_of_propKey7`, `TFrames0` at state 5 gives `TKeyStay0 false` and `Depth0` behind the close, that is item 992's outcome (i).  One direction only.
+
+| piece | lines | says |
+|---|---|---|
+| `in1_propColonKey7` | 2 | `SideKey`'s conclusion at the second property holds |
+| `posOf`, `runEv`, `corr_eq` | 12 | a state's surface position is the input dropped at its offset |
+| `Run`, `disp` | 27 | the decidable facts of the run; its two steps are the content dispatcher's |
+| `propKey7_of_keyEntry` | 44 | the key's entry at its landing gives `PropKey` at state 7 |
+| `Land`, `keyEntry5_of_frames` | 39 | the frames at state 5 give the key's entry at its landing |
+| `run1`, `land1`, `in1_propKey7_of_frames5` | 7 | at input 1 |
+| `in1_crossed5` | 5 | `stayProp_of_crossed` applies at state 5 to 6 |
+
+Counted BEFORE each build of the module: 89 (red: two unqualified names), 90 (red: a rewrite and a non-decidable field), 90 (green), 134 (red: an implicit argument unfolded `pre`), 136 (red: the same at one more site), 136 (green).  The halt was not reached; the item stops because the fold's frames at state 5 are not in hand, not on the count.
+
+**The goal left, verbatim.**
+
+```lean
+TFrames0 ⟨in1.toList, 0⟩ (stateAt in1 5)
+```
+
+State 5 is behind the first line's `&y`, levels `[map 2, seq 0]`.  It is the fold's invariant behind five block steps (`-`, `&x`, `b`, `:`, `&y`); the walk reads no `STOP` on them, which is a search.  It was not attempted here: item 968 measured one of the refutations the fold needs at about 50 lines.
+
+**Predictions, scored** (commit `9b61cfa8`, before any instrument of this item)
+
+| | prediction | result |
+|---|---|---|
+| W1 | no `key | STOP` row in the nine inputs | HELD, two reads |
+| W2 | at the second property: asked, cleared by "no inherited key's `:`: no `:` next"; `PropColonKey` at state 7 in ≤ 3 lines | HELD (2 lines) |
+| W3 | the key's first property and the control's one: not asked, `KeyOwed` refuted | HELD |
+| W4 | `stayProp_of_crossed` applies in ≤ 20 lines and gives no `PropKey` | HELD (5) |
+| W5 | NOT DECIDED; `KeyEntry` at the key's landing gives `PropKey` at state 7 in ≤ 110 lines | HELD for the outcome and the lemma (44 lines, 83 with its facts); the prediction stopped at `KeyEntry` and the item went one step further, to `TFrames0` at state 5, which it did not foresee |
+| W6 | no refutation; the decidable conjuncts at state 7 hold | HELD (`run1`) |
+| W7 | ≤ 120 lines | REFUTED: 136, the step to `TFrames0` was not in the estimate; the halt was not reached |
+| W8 | standard three and per-site `native_decide`; no pin; no library line | HELD |
+
+**What was not checked.**  `TFrames0` at state 5; `Depth0` at any state; `PropKey` at state 6; the converse of either lemma; inputs 2 to 8 and the control in Lean (inputs 5 to 8 open with the tag, `propKey7_of_keyEntry` reads the anchor first); whether another step of these inputs asks a side.
+
+**Axioms** (read twice with the same output: the build's `#print axioms`, then `lake -d suite env lean` on the module).  `corr_eq`, `disp`, `keyEntry5_of_frames`: `propext`, `Classical.choice`, `Quot.sound`.  `in1_propColonKey7`: the three and its own 1 `native_decide` site.  `propKey7_of_keyEntry`: the three and 34 sites inherited from the library.  `run1`: the three and its own 16.  `land1`: the three and its own 11.  `in1_propKey7_of_frames5`: the three and 110 sites (`cand1` 49, `run1` 16, `land1` 11, the library's 34).  `in1_crossed5`: the three, its own 7, and 65 inherited (`cand1` 49, `run1` 16).  No `sorryAx`.
+
+**Gates.**  On the author's machine, on `880fc501` (item 997's head; the base at `35b6acd3` is NOT merged here).  The baseline targeted build `lake -d suite build Tests.AdversarialInstantiation adversarialinstantiation` exits 0 (1157 jobs) before any line of this item; with this item it exits 0 again; `check-closure-log` green (954 entries, items 11..998); `check-gate-vocab` green (unresolved=0, pin agrees) once `Tests.Guards.Proofs.ColumnWalkPrice`, `Tests.Guards.Proofs.DropFalsity` and `Tests.Reflections.ProviderCloseGate` were built in `suite` (633 jobs) — the gate reads the built environment, and without them it reads 5 unresolved names, none in this item.  NOT run: the full build, the test runners, the other gates.  No pin moved; no gap to declare (998 follows 997).
+
+**NEXT — the coordinator's ruling.**  One fact decides the candidate now: `TFrames0` at state 5 of input 1, the fold's frames behind the first line.  It is asked of the fold at five block steps in front of the key, none of them a step of the key's run.
