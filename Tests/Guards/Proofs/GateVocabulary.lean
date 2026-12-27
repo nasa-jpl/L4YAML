@@ -167,8 +167,10 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- the item's only Lean prose (`DOCS.md` is not scanned; not traced to the name).
 -- 2026-12-23 (item 905): mentions 566 → 567 — the pending-directive check in front of content, named once in the `P905` section
 -- of `Tests/AdversarialInstantiation.lean` as one of the three raise sites (not spelled here).
+-- 2026-12-27 (item 967): mentions 567 → 568 — the pending-directive check, named once in the docstring of
+-- `savedOnLine_directives` in `Tests/AdversarialInstantiation/SavedOnLineRows.lean` (traced to the line; not spelled here).
 def expectedGateVocab : String :=
-  "names=125 mentions=567 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
+  "names=125 mentions=568 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 

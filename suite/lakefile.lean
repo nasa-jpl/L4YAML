@@ -181,6 +181,11 @@ lean_exe tailpeelsweep where
 lean_exe tracesidesweep where
   root := `Tests.AdversarialInstantiation.TraceSideSweep
 
+/-- Search instrument: `SavedOnLine`'s rows on the large populations, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe savedonlinesweep where
+  root := `Tests.AdversarialInstantiation.SavedOnLineSweep
+
 lean_lib «Tests.AdversarialInstantiation» where
   roots := #[`Tests.AdversarialInstantiation, `Tests.AdversarialInstantiation.FoldStep,
     `Tests.AdversarialInstantiation.ContentRest,
@@ -206,6 +211,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.AboveLeftRows,
     `Tests.AdversarialInstantiation.TraceSidePrice,
     `Tests.AdversarialInstantiation.CloseKeyLineRows,
+    `Tests.AdversarialInstantiation.SavedOnLineRows,
     `Tests.AdversarialInstantiation.AliasRest,
     `Tests.AdversarialInstantiation.PerSiteRows,
     `Tests.AdversarialInstantiation.FlowWalkPrice,
