@@ -72237,6 +72237,69 @@ End to end, `closeKeyRest`: 253 MEASURED lines (item 957's 68, this item's 185).
 
 **NEXT — the coordinator's decision on `SideAheadRest`, with the fact still open.**  `TKeyStay0 false` behind the scalar is neither proved nor refuted at the two inputs, so the ruling's condition for pricing B ("only after (1) says the fact holds") is not met and no candidate is chosen.  What would settle it, either one: the frames at `s4` and `s6` and `keyProps_of_props` with the key's own `PropsShape` as a premise (then `stay7_of_producer` gives the fact, and B is that lemma); or a refutation of `TKeyStay0 false` at `s7`, which with the two invariants at `s5` refutes the side by `side_fails_of`.  Items 959 and 960 are other branches'.
 
+### Item 967 (2026-12-27)
+
+**`SavedOnLine`'s rows are read and the fact is REDUCED to FOUR open facts by a compiling skeleton (`savedOnLine_of_disjuncts`, 18 MEASURED lines; route compiles, not a payment); one disjunct, `directivesPresent`, is PROVED empty as a measured sample (`savedOnLine_directives`, 18 lemma lines and 10 changed lines of a restatement, 28 MEASURED); `P957.Owed` is RESTATED to carry the open's own step.  `SavedOnLine` and `UnsavedOnLine` stay OPEN.  Nothing paid: `TraceSidesCensus` is 25 sides / 20 paid / 5 open, unmoved; `IffGapCensus` `trace` stays 0/1; no library line, no scanner or grammar line.  Tests only.**
+
+**The mandate.**  Item 960's NEXT: "the disjuncts of `KeyOpenOwed` at a saved key, priced by rows on populations built to reach each […], with a skeleton line count each; no proof of `SavedOnLine` before that report."  Followed, and extended by ruling in this order: (a) rows for the `&`/`!`-at-the-landing disjunct on a population built to reach it; (b) one emptiness fact, `directivesPresent`, proved as a measured sample under a stop of 120 net lines, on the test tree; (c) the disjunct populations in the executable-only sweep, read twice.  `SavedOnLine` itself is not proved and has no stop yet.  Items 961 to 966 are other branches' numbers, declared as gaps.
+
+**The restatement of `Owed`.**  `P957.Owed input p` kept the open's park and landing (`ScanPrefix`, `flowLevel = 0`, the preprocess, `KeyOpenOwed`) and dropped that the open's scan step succeeded and entered a flow collection.  Without it `directivesPresent` at the park has no refutation: the flag is refused by the step, not by the preprocess.  `Owed` gains `∃ s1, scanNextToken sc0 = .ok (some s1) ∧ 1 ≤ s1.flowLevel`; `KeyOpenPathOn.opened` already holds both facts.  Break set, read off the build: two sites, `P957.owed_of_path` (the `opened` case, in `TraceSidePrice.lean`: 8 changed lines with the definition) and `P960.path_line` (in `CloseKeyLineRows.lean`: 2 changed lines); no other declaration and no pin moved.
+
+**Rows on the new conjunct** (before it lands; `stepTally`, `stepErrs`, pinned by `#guard`; a search).  At every base landing on `[` or `{`: landings / the step entered a flow collection / the step was refused.
+
+| population | accepted inputs | refused inputs |
+|---|---|---|
+| 957's `shapes` | 0 / 0 / 0 | 3 / 3 / 0 |
+| 957's `opens` | 25 / 25 / 0 | 18 / 13 / 5 |
+| 957's `named` | 4 / 4 / 0 | 5 / 5 / 0 |
+| 960's `pop` | 1007 / 1007 / 0 | 3409 / 3409 / 0 |
+| 960's `unsaved` | 92 / 92 / 0 | 1564 / 1564 / 0 |
+| `saved` | 844 / 844 / 0 | 3653 / 3653 / 0 |
+| 960's `markers` | 75 / 75 / 0 | 609 / 609 / 0 |
+| 957's `two` (sweep only, read twice) | 6493 / 6493 / 0 | 3300 / 3258 / 42 |
+
+No accepted input has a refused open.  What the conjunct removes from `Owed`'s reach is five refused opens of `opens`, all refused by `invalidBareDocument` behind a finished node on the previous line (`"b"⏎[c]: d`, `a: "b"⏎ [c]: d`, `- "b"⏎ [c]: d`, `--- |⏎ x⏎[b]: c`, `--- >⏎ x⏎[b]`), where the mirror reads the finished-node side (and, for two, the line-start side) of `KeyOpenOwed`; `two` has 42 refused opens, also `invalidBareDocument`, at which the mirror reads no disjunct.  So before the restatement those two sides were read at a landing `Owed` admitted, in refused inputs only; the walk that counts owed opens never saw them, because its flag is set by a step that succeeded.  The (0, 0) readings below are on the restated `Owed`.
+
+**(a) The `&`/`!`-at-the-landing disjunct.**  `props`, 1,640 inputs, 881 accepted: a property directly in front of a flow key on the key's line, on the previous line, behind a tab, behind `---`, in block mappings and sequences, with either break.  `&` or `!` at the landing of a base flow open: (0, 0).  A property behind the park: (388, 132) at opens off a level's column that saved the key and are not owed, (40, 40) at a level's column, (453, 427) where the key is not saved or is on a value's line.  The side is closed by the statement, not by the rows: inside `KeyOpenResidue` this side of `KeyResidue` asks for the mapping level its own branch denies, one line (`absurd`) in the skeleton.  No stop.
+
+**(b) The measured sample.**  `savedOnLine_directives : SavedOnLineBy (fun sc _ => sc.directivesPresent = true) input`, 18 lemma lines.  It reads `step_kind` (whose flow side states `directivesPresent = false`), `preprocess_some_directivesPresent`, `preprocess_preserves_flowLevel` and five flow-level preservation lemmas that dismiss the step kinds that do not enter a flow collection; no scanner unfolding, no new library lemma.  With the restatement: 28 against the stop of 120.  It was cheap because the library already had the exact fact; no such fact was found for the other disjuncts, so 18 lines is not extrapolated to them.
+
+**(c) The sweep.**  `lake exe savedonlinesweep (disj|dstops|step) POP`, read twice, identical.  Owed opens at a saved key off a level's column, (accepted, refused):
+
+| population (inputs, accepted) | owed by | rows |
+|---|---|---|
+| `dirs` (520, 180) | a tab in the run | (20, 60) |
+| `dirs` | the white run on the park's line | (20, 60) |
+| `fins` (1760, 266) | the white run on the park's line | (0, 40) |
+| `lefts` (1000, 136), `parks` (1480, 770), `props` (1640, 881) | none | (0, 0) |
+
+The finished-node, line-start and at-or-left sides are read only at opens the walk does not owe ((116, 124) in `lefts`, (40, 40) in `fins`, (196, 204) and (20, 20) in `parks`), or where the key is not saved or is on a value's line.  `dStops` is empty for the five populations.  (0, 0) is a search reading: the population does not reach the side; not evidence that it is empty.
+
+**The skeleton.**  `savedOnLine_of_disjuncts` reduces `SavedOnLine` to four facts, each `SavedOnLineBy R input` for one side: the white run / tab (`KeyWhiteRun`, the class the rows reach); a finished node at the cursor (`OpenFinished`); a park at a line's start; a landing at or left of the level; the last three off a level's column.  None of the four is proved.
+
+**What was not checked.**  The rows are a search through Boolean mirrors.  The four open facts have no proof and no measured price.  `UnsavedOnLine` has a reach check only (item 960's report: `two` reaches it at refused inputs in one refusal kind).
+
+**Predictions, scored.**
+
+| | said | result |
+|---|---|---|
+| P1 | on `two`: `SavedOnLine` asked, accepted 0, refused under 60 | HELD only vacuously: (0, 0); the population does not reach the fact; not evidence for it |
+| P2 | no mirror stop on `two`, `pop`, `unsaved` | HELD |
+| P3 | on-line rows refused by `tabInIndentation` or `contentOnDocumentStartLine` only | HELD |
+| P4 | two open classes, tab and `---` | HELD |
+| P5 | two readings identical | HELD |
+| Q1 | `saved` reaches the fact: accepted above 50, refused above 300 | HELD: (378, 1701) |
+| Q2 | no mirror stop on `saved` | HELD |
+| Q3 | no third refusal kind on the open's line | HELD; `--- ⇥[a]: b` lands in the tab class and is refused by `contentOnDocumentStartLine` |
+| Q4 | no third open class | HELD |
+| Q5 | `UnsavedOnLine`: `two` about (0, 46), `unsaved` on-line (20 to 30, about 240), no stop | HELD: (0, 45) and (20, 280) |
+| Q6 | `SavedOnLine` in 120 test lines, no restatement | REFUTED in item 960 |
+| — | the rows on `Owed`'s new conjunct and the disjunct populations | no prediction was written before these readings; they are reported as read, not scored |
+
+**Gates.**  GATES
+
+**NEXT — a compiling skeleton for each of the four open facts** (white run / tab; finished node at the cursor; park at a line's start; landing at or left of the level), naming the library lemmas each would read and what is missing; then ONE measured sample on the fact judged hardest, stop at 150 net lines, halting at the line.  The stops for the remaining facts and for `SavedOnLine` are set from that report.  `UnsavedOnLine` follows `SavedOnLine`; the payment (`sideCloseKeyRest`, `closeLine` moved to `StreamBridge.lean` with its caller, `TraceSidesCensus` open 5 → 4) is its own PR after both.  `key`, `indicatorRest` and `colonRest` are not started.
+
 ### Item 969 (2026-12-27)
 
 **The tests, guards, censuses, gates and their executables are a Lake package of their own, `suite/` — BUILT, infrastructure only.**  The root package keeps the library and the nine parser/emitter/formatter executables; its `lake build` is 983 jobs where the single package's was 3122.  No proof, statement, scanner, grammar, pin, toolchain or dependency changed; no file under `Tests/` or `Scripts/` moved.
