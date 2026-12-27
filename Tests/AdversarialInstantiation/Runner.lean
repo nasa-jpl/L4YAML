@@ -37,12 +37,19 @@ public import Tests.AdversarialInstantiation.TraceSidePrice
 public import Tests.AdversarialInstantiation.CloseKeyLineRows
 public import Tests.AdversarialInstantiation.SavedOnLineRows
 public import Tests.AdversarialInstantiation.CloseKeyCandidate
+public import Tests.AdversarialInstantiation.KeyRunRows
+public import Tests.AdversarialInstantiation.KeyRunIndex
+public import Tests.AdversarialInstantiation.SlotTokenRows
+public import Tests.AdversarialInstantiation.TokenSurfSample
+public import Tests.AdversarialInstantiation.SpKeyRows
+public import Tests.AdversarialInstantiation.OnePropertyKey
+public import Tests.AdversarialInstantiation.SuffixKeyRows
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P971.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P991.collect >>= reportSuite
 
 end Blanket
