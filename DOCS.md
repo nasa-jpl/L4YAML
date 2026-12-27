@@ -72832,3 +72832,79 @@ def PropColonKey (sp_start : SurfPos) (sc : ScannerState) : Prop :=
 **Gates.**  On the author's machine: the rows module built by targeted `lake -d suite build` (exit 0) with the rows as unpinned `#eval`s, read once; the candidate's and control's fields and bits read by `#eval` in scratch files.  `check-closure-log` and `check-gate-vocab`'s script reading run on this head.  NOT run: a second read, any pin, the full build, the test runners, the other gates; this branch sits on item 990's and was not merged with a later base.  `declaredGaps` gains 991 (another lane's).  No pin moved; no declaration was added beyond the instrument and the population, so there is no axiom reading.
 
 **NEXT — item 994, in a fresh session: the side's walk on the 8 accepted inputs and the control, read twice; then `PropColonKey` at the close; then `Owed` at the open.**  993 is another lane's.
+
+### Item 994 (2026-12-27)
+
+**NOT DECIDED at `PropColonKey`; `Owed` PROVED at input 1, so the helper `UnsavedOnLine` is FALSE AS STATED there (`in1_not_unsaved`).  The side `SideCloseKeyRest` is neither proved nor refuted at the candidate: its conclusion at the close is equivalent to `TKeyStay0 false`, a grammar existential left open.  The 150-line halt was OVERRUN: 172 lines.  Nothing paid, nothing restated; no library edit.**  Tests only; `TraceSidesCensus` unmoved.
+
+**The mandate** (the coordinator's, on item 992's NEXT): "ITEM 994, fresh session, on its own VM, branch on `test/unsaved-on-line`, predictions first, no library edit: FIRST the side's own walk (957's `SideCloseKeyRest` stop reading; 961's Prop-level route if cheap) on the 8 accepted inputs + the control, read twice — does the side stop or clear there, by which arm. THEN Lean, stop 150 AT the line: `PropColonKey` first (the `TKeyFrames0`/`TKeyStay0` derivation with `&x !t [c]` as key, or its refutation), `Owed` second; goal verbatim at the halt; `native_decide` only per call site. Outcomes as ruled in 992; \"Owed ∧ ¬PropColonKey\" at an accepted input comes to me before anything else."  Departure, declared: the proof part was written in one pass and compiled at its first build, so the count was taken after the fact and the halt was not observed at the line (below).
+
+**The outcome, in item 992's forms.**  For input 1 it is (iv) NOT DECIDED, with `Owed` decided: `Owed` holds (proved), `PropColonKey` at the close is open.  So (iii) is excluded at input 1, and (i) or (ii) is left to one fact.  The helper's falsity does not wait for it: `UnsavedOnLine` concludes `False` and every hypothesis holds.  The control is not decided in Lean; by the walk it differs (not asked).
+
+**The goal left, verbatim** (`in1 = "- &x b: &y\n  &x !t [c]: d"`, `stateAt in1 10` the state behind the base close `]`):
+
+```lean
+TKeyStay0 false ⟨in1.toList, 0⟩ (stateAt in1 10)
+-- in1_colonKey_iff :
+--   PropColonKey ⟨in1.toList, 0⟩ (stateAt in1 10) ↔ TKeyStay0 false ⟨in1.toList, 0⟩ (stateAt in1 10)
+```
+
+Its derivation is (i), its refutation is (ii).  Neither was attempted: the lines were spent.
+
+**The walk** (`Tests/AdversarialInstantiation/CloseKeyCandidate.lean`, namespace `P994`, `reading`: item 957's `P957.arms` filtered to its `closeKeyRest` row, and item 992's `unsavedRows`).  Read TWICE with the same output: an `#eval` through `lake env lean`, then the `#guard` on `expectedReading` in the build.  A search reading on Boolean mirrors; a `STOP` is a step where the side is asked and no decider of the mirror clears it, not a refutation.
+
+| input | parses | the walk's `closeKeyRest` row | item 992's row |
+|---|---|---|---|
+| 1 `- &x b: &y⏎  &x !t [c]: d` | yes | `STOP` | owed, no `PropOpenOwed` disjunct, last tag, the `:` passes |
+| 2 `… &x !t {c: d}: e` | yes | `STOP` | the same |
+| 3 `… &x !t [c] : d` | yes | `STOP` | the same |
+| 4 `… &x !t [[c]]: d` | yes | `STOP` (one row, at the base close) | the same |
+| 5 `… !t &x [c]: d` | yes | `STOP` | owed, no `PropOpenOwed` disjunct, last anchor, the `:` passes |
+| 6 `… !t &x {c: d}: e` | yes | `STOP` | the same |
+| 7 `… !t &x [c] : d` | yes | `STOP` | the same |
+| 8 `… !t &x [[c]]: d` | yes | `STOP` | the same |
+| control `- &x b: &y⏎  !u [c]: d` | yes | no row: not asked (the walk's bit is down at the close) | not owed, the `:` passes |
+| kin `… &x !t [c]:⏎  d` | no | `STOP` | owed, the `:` passes |
+| kin `… !t &x [c]:⏎  d` | no | `STOP` | owed, the `:` passes |
+
+The arm at all eight: the last of the three, reached with the key not allowed behind the close and `P287.keyColonB` reading an inherited key's `:` next.  No input is cleared by the arm "the key allowed behind the close" or by "no inherited key's `:`".  The two refused kin are refused after the `:` step, which passes; they stop the mirror the same way.
+
+**Lean at input 1** (same module, part 2; `P961.stateAt` and `P961.pre` are item 961's, read through `import all`; no `sorry`).  `Cand i n` holds the decidable facts of a candidate whose key's two properties are steps 5 and 6, whose open is step 7 and whose base close leaves state `n`; `cand1 : Cand in1 10` is one `native_decide` per field, 49 call sites.
+
+| piece | lines | says |
+|---|---|---|
+| `Park`, `Cand` | 43 | the facts, as fields |
+| `preN`, `indicatorN`, `colonKey_iff` | 30 | `PropColonKey` at the close ↔ `TKeyStay0 false` there: `TKeyFrames0` at either `pr` is refuted (the top level is the mapping at the key's column 2), `TKeyStay0 true` is refuted (the last token is the flow close), the key is saved at offset 13 and not at the `:`, a key is possible, no `?` is pending |
+| `keyResidue` | 28 | at a property's park one space in front of its landing, off every level's column: `KeyResidue`, by `KeyWhiteRun` and a vacuous `CompactGuard` |
+| `next_eq`, `index_of_prefix`, `off_mono`, `pred7`, `path7` | 34 | a state of the scan's path is some `stateAt i k`; the path enters state 7 from state 6 only |
+| `keyOwed6` | 3 | `KeyOwed` at the key's second property |
+| `notClear7` | 14 | `¬ PropStepClear` at the open's park: `.first` meets `keyOwed6`; `.more` meets `PropFull` at state 6, whose two properties are the previous line's dangling `&y` and the key's `&x` |
+| `owed` | 5 | `Owed i (pre i 7).1` |
+| `not_unsaved` | 6 | `¬ UnsavedOnLine i` |
+| `in1`, `cand1`, the three `in1_…` | 8 | at input 1 |
+
+Total 172 non-blank, non-comment lines (the `#print axioms` lines not counted) against the halt of 150.  The 150th line is inside `notClear7`, in its `.first` arm.  Inside the line: the `PropColonKey` reduction, `keyResidue`, the path lemmas, `keyOwed6`.  Past it: the rest of `notClear7`, `owed`, `not_unsaved` and the instantiations.  The rule says halt at the line; this item did not, and says so.  No statement was restated; `UnsavedOnLine`, `RefusedOnLine` and `Owed` are read as items 957 and 960 wrote them.
+
+**The cause, read off the proof.**  At state 6 the tokens end with the anchor of the previous line's empty value and the key's first property, with only key reservations between them, so `PropFull` holds and the second property's step cannot extend a clear run; its own `KeyOwed` holds by the space in front of it.  The run is therefore not clear at the open, `KeyOpenOwed` asks nothing of `PropOpenOwed`, and the open owes.  This is the shape of items 911, 917 and 961 (a property behind a property across a line), here in front of a flow key.  In the control the one property lands at the mapping level's column across a line, so its step is read not `KeyOwed`; that reading is the walk's and is not proved here.
+
+**Predictions, scored** (commit `2054b9bb`, before any instrument ran)
+
+| | prediction | result |
+|---|---|---|
+| Z1 | the baseline builds, exit 0 | HELD (3101 jobs) |
+| Z2 | the walk reads `STOP` at all eight | HELD, two reads |
+| Z3 | the control is not asked | HELD, two reads |
+| Z4 | the two refused kin are cleared by "no inherited key's `:`" | REFUTED: both read `STOP`; the `:` on the open's line passes and the refusal comes behind it |
+| Z5 | `PropColonKey` at the close reduces to `TKeyStay0 false`, not decided inside 150 | HELD |
+| Z6 | `Owed` is proved at the open | HELD |
+| Z7 | `UnsavedOnLine` is false at input 1; the outcome is (iv) with `Owed` proved | HELD |
+| Z8 | the reduction ≤ 40 lines, `Owed` ≤ 100, halt at 150 | REFUTED: 30 for the reduction's lemmas, but the facts are 43 lines and the whole is 172; the halt was overrun |
+| Z9 | standard three and per-site `native_decide`; no pin moves; no library line | HELD |
+
+**What was not checked.**  `TKeyStay0 false` at the close; `Depth0` at the close (`CloseStep`'s grammar conjunct), so the side is not shown asked at the `Prop`; inputs 2 to 8 and the control in Lean (`Cand` is stated for any input and close index, instantiated at input 1 only); whether another step of these inputs asks a side.
+
+**Axioms** (read off the build's `#print axioms`).  `colonKey_iff`, `owed`, `not_unsaved`: `propext`, `Classical.choice`, `Quot.sound`.  `cand1`, `in1_colonKey_iff`, `in1_owed`, `in1_not_unsaved`: the same three and 49 `native_decide` call sites, one per field of `Cand` and `Park`.  No `sorryAx`.
+
+**Gates.**  On the author's machine, on `7c98b09b` (item 992's head; the base was not merged): the baseline `lake -d suite build` from the snapshot's state, exit 0, 3101 jobs, 119 lines beginning `warning:`; with this item, exit 0, 3104 jobs (the module and its two facets), 119 warning lines, none from the new file.  `declaredGaps` gains 993 (another lane's).  No pin moved.  Green on this head: `check-closure-log` (946 entries, 38 gaps), `check-gate-vocab`, `check-theorem-keyword` (27 sites), `check-build-closure` (1226 files), `check-import-closure` (308 modules), `check-reflection-index`, `check-scripts-lean`; `adversarialinstantiation` 66040/66040.  NOT run: a build from an empty directory, `run-all-tests`, `suiterunner`, `eventscore`, `check-serialization-proofs`, `check-pack-births`, `check-hygiene`, `census-dashboard`, the dead-declaration census.
+
+**NEXT — the coordinator's ruling.**  `UnsavedOnLine` is false as stated at an accepted input and is not restated here.  What decides (i) against (ii) is `TKeyStay0 false` behind the close of input 1: a derivation needs the key's state carried through the second property of a run that `PropFull` reads full (item 961's missing producer, `keyProps_of_props` with the key's own `PropsShape`), then `flowKeyOn_of_propKey` and the flow fold to the close.

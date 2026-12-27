@@ -33,6 +33,7 @@ public import Tests.AdversarialInstantiation.AboveLeftRows
 public import Tests.AdversarialInstantiation.TraceSidePrice
 public import Tests.AdversarialInstantiation.CloseKeyLineRows
 public import Tests.AdversarialInstantiation.SavedOnLineRows
+public import Tests.AdversarialInstantiation.CloseKeyCandidate
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
