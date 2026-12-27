@@ -278,7 +278,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.OwedEmptyKey,
     `Tests.AdversarialInstantiation.LeadingCharRows,
     `Tests.AdversarialInstantiation.HereDirectiveRows,
-    `Tests.AdversarialInstantiation.PropWalkRows]
+    `Tests.AdversarialInstantiation.PropWalkRows,
+    `Tests.AdversarialInstantiation.HeadPeelBareRows]
 
 @[default_target]
 lean_exe adversarialinstantiation where
