@@ -25,9 +25,7 @@ public import Tests.AdversarialInstantiation.AheadRestCheck
 public import Tests.AdversarialInstantiation.AheadRestWitness
 public import Tests.AdversarialInstantiation.SingleQuotedBareRows
 public import Tests.AdversarialInstantiation.HeadPeelBareRows
-public import Tests.AdversarialInstantiation.KeyRunRows
-public import Tests.AdversarialInstantiation.KeyRunIndex
-public import Tests.AdversarialInstantiation.SlotTokenRows
+public import Tests.AdversarialInstantiation.TailPeelRows
 public import Tests.AdversarialInstantiation.ContentTransportsPrice
 public import Tests.AdversarialInstantiation.ContentTransportsRows
 public import Tests.AdversarialInstantiation.ContentRestClassesPrice
@@ -37,6 +35,10 @@ public import Tests.AdversarialInstantiation.StrictRightRows
 public import Tests.AdversarialInstantiation.AboveLeftRows
 public import Tests.AdversarialInstantiation.TraceSidePrice
 public import Tests.AdversarialInstantiation.CloseKeyLineRows
+public import Tests.AdversarialInstantiation.SavedOnLineRows
+public import Tests.AdversarialInstantiation.KeyRunRows
+public import Tests.AdversarialInstantiation.KeyRunIndex
+public import Tests.AdversarialInstantiation.SlotTokenRows
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket

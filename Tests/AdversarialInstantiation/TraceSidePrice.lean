@@ -392,16 +392,18 @@ which leaves the side's conclusion undecided there.  It is not a refutation of t
 `SideCloseKeyRest` off three named OPEN facts.  Nothing here is a payer: `TraceSidesCensus` reads
 none of it. -/
 
-/-- A landing a base open owed the key's state at: `KeyOpenPathOn.opened`'s premises. -/
+/-- A landing a base open owed the key's state at: `KeyOpenPathOn.opened`'s premises, the open's
+own step among them. -/
 def Owed (input : String) (p : ScannerState) : Prop :=
   ∃ sc0 c, ScanPrefix input sc0 ∧ sc0.flowLevel = 0 ∧
-    scanNextToken_preprocess sc0 = .ok (some (p, c)) ∧ KeyOpenOwed input sc0 p
+    scanNextToken_preprocess sc0 = .ok (some (p, c)) ∧ KeyOpenOwed input sc0 p ∧
+    ∃ s1, scanNextToken sc0 = .ok (some s1) ∧ 1 ≤ s1.flowLevel
 
 /-- The path keeps what its open owed (`KeyOpenPathOn.base` drops it). -/
 lemma owed_of_path {P : ScannerState → Prop} {input : String} {sc : ScannerState}
     (h : KeyOpenPathOn P input sc) : KeyOpenPathOn (fun p => P p ∧ Owed input p) input sc := by
   induction h with
-  | opened path h_ok h0 h1 hp hr hP => exact .opened path h_ok h0 h1 hp hr ⟨hP, _, _, path, h0, hp, hr⟩
+  | opened path h_ok h0 h1 hp hr hP => exact .opened path h_ok h0 h1 hp hr ⟨hP, _, _, path, h0, hp, hr, _, h_ok, h1⟩
   | step _ h_ok h1 h1' ih => exact ih.step h_ok h1 h1'
 
 /-- The measured part of `CloseLine`: the close restores the owed open's key, value line and levels. -/
