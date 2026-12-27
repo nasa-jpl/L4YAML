@@ -434,17 +434,15 @@ def ColonReads (input : String) (p : ScannerState) : Prop :=
   p.markerOnLine = true ∨
     ScannerState.hasTabInPrecedingWhitespaceLoop input p.simpleKey.pos.offset p.simpleKey.pos.offset = true
 
-/-- OPEN, the consumer.  Would read `dispatchBlock_colon_scanValue` (the `:` step is `scanValue`),
-`KeyKept.clearKey`, and for the tab `scanValue_tab_keyrun_ne`, which is this read's refusal as the
-library states it; for the marker `scanValue_ok_validate_ok` and `preprocess_preserves_docStartLine`.
-Found by name, not applied: no build has checked that their hypotheses are met here.  Not found: a
-lemma that `scanValueValidate` refuses on `markerOnLine` at a block-level `:`. -/
+/-- The consumer, PROVED by item 979 (`colonRefused`).  Narrowed to a key on the `:`'s line: with the
+key on an earlier line the tab read is refused as a multi-line implicit key, which is outside this
+statement and has no lemma found by search.  `KeyKept` is not a hypothesis: neither half reads it. -/
 def ColonRefused (input : String) : Prop :=
   ∀ p s' q s'', ColonReads input p → ScanPrefix input s' → s'.flowLevel = 0 →
     s'.simpleKey = p.simpleKey → s'.docStartLine = p.docStartLine →
     scanNextToken_preprocess s' = .ok (some (q, ':')) → IndicatorStep q s'' ':' →
     q.simpleKey = s'.simpleKey → q.simpleKey.possible = true → q.line = p.line →
-    q.simpleKey.pos.line = q.line → KeyKept q → False
+    q.simpleKey.pos.line = q.line → False
 
 /-- A state of the scan holds the input. -/
 lemma input_of_prefix {input : String} {s : ScannerState} (path : ScanPrefix input s) :
@@ -455,14 +453,14 @@ lemma input_of_prefix {input : String} {s : ScannerState} (path : ScanPrefix inp
     obtain ⟨sp, hc⟩ := corr_of_prefix hp
     rw [scanNextToken_input hc hs, ih]
 
-/-- OPEN, the marker's refusal as the sample needs it: no library lemma states it. -/
+/-- The marker's refusal as the sample needs it: no library lemma states it; proved below (`markerRefuses`). -/
 def MarkerRefuses : Prop :=
   ∀ s : ScannerState, scanValueValidate s = .ok () → s.inFlow = false → s.markerOnLine = false
 
 /-- The measured sample (item 979): `ColonRefused` from the marker's refusal.  The tab side is the
 library's `scanValue_tab_keyrun_ne`. -/
 lemma colonRefused_of_marker (hM : MarkerRefuses) (input : String) : ColonRefused input := by
-  intro p s' q s'' hR path' h0' he hdoc hq hi hqk hposs h_cl h_kl _
+  intro p s' q s'' hR path' h0' he hdoc hq hi hqk hposs h_cl h_kl
   have hv := L4YAML.Proofs.StreamAccum.dispatchBlock_colon_scanValue hi.2
   generalize hq' : (if q.allowDirectives then
     { q with allowDirectives := false, documentEverStarted := true } else q) = q' at hv
@@ -488,6 +486,25 @@ lemma colonRefused_of_marker (hM : MarkerRefuses) (input : String) : ColonRefuse
     exact L4YAML.Proofs.StreamAccum.scanValue_tab_keyrun_ne hf (by rw [hk]; exact hposs)
       (by rw [hk, hl]; exact h_kl) (by rw [hin, hk, hqk, he]; exact ht) hv
 
+/-- The marker's refusal, off the validate's join points one at a time (inlining them all at once
+exceeds `simp`'s step limit).  Moves to the library with its caller at payment. -/
+lemma markerRefuses : MarkerRefuses := by
+  intro s h hf
+  cases hm : s.markerOnLine with
+  | false => rfl
+  | true =>
+    unfold scanValueValidate at h
+    extract_lets a b c d e f g k at h
+    iterate 8
+      all_goals ((repeat' split at h) <;> first
+        | (simp only [bind, Except.bind, throw, throwThe, MonadExceptOf.throw, reduceCtorEq] at h; done)
+        | simp only [a] at h | simp only [b] at h | simp only [c] at h | simp only [d] at h
+        | simp only [e] at h | simp only [f] at h | simp only [g] at h | simp only [k] at h | skip)
+    all_goals simp_all
+
+/-- `ColonRefused`, proved (item 979).  `SavedOnLine` still waits for the four producers. -/
+lemma colonRefused (input : String) : ColonRefused input := colonRefused_of_marker markerRefuses input
+
 /-- OPEN, the producer for the side `R`. -/
 def LandingReads (R : ScannerState → ScannerState → Prop) (input : String) : Prop :=
   ∀ p, OwedBy R input p → (p.simpleKeyAllowed = true ∧ ¬ ValueLineOpen p ∧ ¬ SeqLevelOpen p) →
@@ -496,9 +513,9 @@ def LandingReads (R : ScannerState → ScannerState → Prop) (input : String) :
 /-- A side of `SavedOnLine` off its consumer and its producer. -/
 lemma savedOnLineBy_of_reads {R : ScannerState → ScannerState → Prop} {input : String}
     (hC : ColonRefused input) (hL : LandingReads R input) : SavedOnLineBy R input := by
-  intro p s' q s'' hO hP path' h0' he _ _ hdoc hq hi hqk hposs h_cl h_kl h_kk
+  intro p s' q s'' hO hP path' h0' he _ _ hdoc hq hi hqk hposs h_cl h_kl _
   exact hC p s' q s'' (hL p hO hP h_kl) path' h0' he hdoc hq hi hqk hposs h_cl
-    (by rw [hqk, he, h_cl]; exact h_kl) h_kk
+    (by rw [hqk, he, h_cl]; exact h_kl)
 
 /-- `ColonReads`, decided. -/
 def colonReadsB (r : String) (p : ScannerState) : String :=
