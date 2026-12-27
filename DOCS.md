@@ -72104,7 +72104,7 @@ End to end, `closeKeyRest`: 253 MEASURED lines (item 957's 68, this item's 185).
 
 **The copy swap, BUILT: the alias step and the double-quoted bare walk call item 958's `content_added`, `content_no_directive` and `content_allowed`; the six copies (`alias_added`, `star_no_directive`, `alias_allowed`, `dq_added`, `dq_no_directive`, `dq_allowed`) are deleted.  220 file lines fewer, 205 on the net counter (MEASURED).  One finding: the three general lemmas could not be called from `OwedAliasStep.lean` where they stood, because `LeadingChar.lean` imports it; they are moved into it, unchanged.  Nothing paid: `expectedLeaves`, `payment` and `leafPayers` untouched, no statement of a caller changed, no library line.**
 
-**The mandate.**  The coordinator's, which item 959's NEXT also names: "ITEM 964 = the COPY SWAP: alias + 956's copies onto 958's `content_added`/`content_no_directive`/`content_allowed`; `OwedAliasStep` the ONLY allowed break; anything else breaking is a finding to report, not absorb; report measured net lines; own PR."  Followed, with the finding below reported before the edit.  Item 959 is on another branch and items 962 and 963 are another lane's (gaps declared).
+**The mandate.**  The coordinator's, which item 959's NEXT also names: "ITEM 964 = the COPY SWAP: alias + 956's copies onto 958's `content_added`/`content_no_directive`/`content_allowed`; `OwedAliasStep` the ONLY allowed break; anything else breaking is a finding to report, not absorb; report measured net lines; own PR."  Followed, with the finding below reported before the edit.  Items 959, 962, 963 and 965 to 968 are other branches'; their gaps are declared on the base (item 969), and this item drops its own row.
 
 **Predictions.**  Item 958's, written before this item: P1 the break set is `OwedAliasStep.lean` at two sites, later modules not read; P2 a call site costs about 10 lines per arm; P3 replacing both copies nets about −85 lines against the tree before item 958 (117 lines of general lemmas against 221 of copies).
 
@@ -72141,7 +72141,6 @@ The counter is this session's (item 959's caveat: it reads 284 where item 956 re
 **Gates.**  GATES_PLACEHOLDER
 
 **NEXT — item 965: the `prop` class for both quoted arms, PRICED.**  Rows first on a directed multi-line and two-property population, for `doubleQuoted` and `singleQuoted` together; the price before any proof, then a report; the coordinator sets the stop line from the price.
-||||||| 6f941fd4
 
 ### Item 969 (2026-12-27)
 
