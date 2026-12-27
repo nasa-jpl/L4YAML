@@ -429,10 +429,11 @@ def ColonReads (input : String) (p : ScannerState) : Prop :=
   p.markerOnLine = true ∨
     ScannerState.hasTabInPrecedingWhitespaceLoop input p.simpleKey.pos.offset p.simpleKey.pos.offset = true
 
-/-- OPEN, the consumer.  Would read `scanValue`'s two checks through `IndicatorStep` and
-`KeyKept.clearKey`; `preprocess_preserves_docStartLine` and `line_le_of_corr` carry the marker.
-Missing: no library lemma inverts `IndicatorStep _ _ ':'` to `scanValueValidate` /
-`scanValueIndentTabCheck` succeeding at a block-level key. -/
+/-- OPEN, the consumer.  Would read `dispatchBlock_colon_scanValue` (the `:` step is `scanValue`),
+`KeyKept.clearKey`, and for the tab `scanValue_tab_keyrun_ne`, which is this read's refusal as the
+library states it; for the marker `scanValue_ok_validate_ok` and `preprocess_preserves_docStartLine`.
+Found by name, not applied: no build has checked that their hypotheses are met here.  Not found: a
+lemma that `scanValueValidate` refuses on `markerOnLine` at a block-level `:`. -/
 def ColonRefused (input : String) : Prop :=
   ∀ p s' q s'', ColonReads input p → ScanPrefix input s' → s'.flowLevel = 0 →
     s'.simpleKey = p.simpleKey → s'.docStartLine = p.docStartLine →
