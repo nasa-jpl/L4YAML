@@ -72562,3 +72562,61 @@ What the refutations taught: the stop of a plain scalar is not a fact of the nod
 **Gates.**  From scratch on the base at `ac965db9` (merged once): `lake -d suite build` exit 0, 3086 jobs (3075 on the base: `plainwalksweep` and the rows module), 137 warning lines (137 before), no `expected:`/`got:` pair; no pin moved, the two `#guard`s of `PlainWalkRows.lean` are new.  From the repository root, exit 0: `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure` (1220 files, 30 libraries), `census-dashboard` (also `--check`; `--diff` reads 0 directed, 0 population), `dead-census -- --check`, `run-all-tests`, `check-hygiene` off a fresh `collect-stats` (0 sorries, 0 unvalidated axioms).  `suiterunner` 869/0/151; `eventscore` 347/358; `adversarialinstantiation` 66037/66037.  Axiom census: no declaration with a proof was added.
 
 **NEXT — item 972, pricing only, stop at 150 lines: where route A's tail is discharged.**  First a compiling skeleton against `Walk`, `hereLeaf_of_walks` and `cursor_node_stop` that shows where `∃ fin ev, TSeq (Tails i s (levelsOf s)) Rest m fin ev ∧ fin.chars = []`, `n₀ s ≤ n` and `SForbiddenFree q m₀` come from `Owed` and `TraceOf`; if the caller cannot supply them, stop there.  Then rows for the key reading with its own statement (the 776, by cause), and a tail statement with rows for the two flow fronts.  No proof before that report.  The campaign's mandate is not moved by this item.
+
+### Item 979 (2026-12-27)
+
+**`ColonRefused`, the shared consumer of `SavedOnLine`'s four open facts, is NARROWED to a key on the `:`'s line and PROVED on the test tree (`colonRefused`, 60 MEASURED lines against the 120 halt; a sample, not a payment); the marker's refusal it needed, `MarkerRefuses`, is proved beside it (`markerRefuses`) after 6,480 constructed states refused it no counterexample.  `SavedOnLine` is NOT proved: its four producers (`LandingReads`) are open.  `TraceSidesCensus` reads `sides=25 paid=20 open=5`, unmoved; nothing paid.**
+
+**The mandate.**  Item 967's NEXT: "ONE measured sample: `ColonRefused`, the shared consumer, rows first (not filtered by the owed flag, and on the `-` / `?` compact shapes that exposed the fault above), reported with its number before any proof; stop at 120 lines."  Followed, with three rulings taken on the way: the statement gains `q.simpleKey.pos.line = q.line`; `MarkerRefuses` is proved in the test tree inside this item, after `#guard`s on constructed states; `KeyKept` is dropped from the statement.  Tests tree only (`Tests/AdversarialInstantiation/SavedOnLineRows.lean`, `SavedOnLineSweep.lean`).
+
+**The rows, before any proof** (`colonRows`, `colonHist`, `colonStops`; sweep `lake -d suite exe savedonlinesweep colon POP`; a search).  Every base-level scan state whose preprocess lands on `:` with its key possible and kept, whatever came before it: not filtered by the owed flag, not restricted to flow keys.  A stop is a marker or tab read with the `:` step passing.  New population `compacts` (1,197 inputs, 336 accepted): `- `, `? `, `- - `, `a:⏎  - `, `- ? `, their tab and `---` variants, in front of plain, quoted, flow, multi-line and property keys.  (accepted, refused) inputs; the four large populations read twice by the sweep, identical; `compacts` and the seven small populations of item 967 pinned by `#guard`:
+
+| read at the `:` | the step | `compacts` | `pop` | `unsaved` | `saved` | `markers` |
+|---|---|---|---|---|---|---|
+| marker (with or without tab) | refused, `contentOnDocumentStartLine` | (0, 98) | (0, 40) | (0, 80) | (0, 891) | (0, 36) |
+| tab, key on the `:`'s line | refused, `tabInIndentation` | (0, 217) | (0, 40) | — | (0, 810) | (0, 12) |
+| tab, key on an earlier line | refused, `invalidImplicitKey` | (0, 35) | (0, 144) | — | (0, 765) | (0, 16) |
+| neither (outside the statement) | passes | (378, 77) | (708, 1388) | (0, 1932) | (154, 1763) | (28, 110) |
+
+No stop in any of the 13 populations; that is a search reading, not emptiness.  `two` (41,440 accepted passing steps) never reaches a read and says nothing here.  The compact shapes that broke the white side in item 967 (`- [a]: b` etc.) all read neither.  One more class, with a directed pin: tab, key on the line, refused `nestedMappingOnLine` (1 input of `pinned`) — the refusal is not always the read's own error, so the conclusion stays "refused" (`False` from a passing step), not a named error.
+
+**The narrowed statement.**  `ColonRefused input` now asks `q.simpleKey.pos.line = q.line` and no longer asks `KeyKept q`:
+
+```lean
+∀ p s' q s'', ColonReads input p → ScanPrefix input s' → s'.flowLevel = 0 →
+  s'.simpleKey = p.simpleKey → s'.docStartLine = p.docStartLine →
+  scanNextToken_preprocess s' = .ok (some (q, ':')) → IndicatorStep q s'' ':' →
+  q.simpleKey = s'.simpleKey → q.simpleKey.possible = true → q.line = p.line →
+  q.simpleKey.pos.line = q.line → False
+```
+
+The caller `savedOnLineBy_of_reads` has the key-line fact (`p.simpleKey.pos.line = p.line` with `q.line = p.line`); `savedOnLine_of_reads` still compiles.  **The earlier-line half is OUTSIDE the statement**: a tab read with the key on an earlier line (a multi-line implicit key) is refused in every row above, but `scanValue_tab_keyrun_ne` asks for the key on the line and no lemma for that half was found by search.  `KeyKept` stays in `SavedOnLineBy` (it is `SavedOnLine`'s own hypothesis); `LandingReads` never had it.
+
+**Predictions, written before the sample (commit `8d90e7f1`), scored.**
+
+| | prediction | reading |
+|---|---|---|
+| P1 | the narrowing costs `savedOnLineBy_of_reads` ≤ 3 changed lines | HELD (3) |
+| P2 | the tab half closes by `scanValue_tab_keyrun_ne` in ≤ 40 lemma lines, about 10 of them a test-tree lemma that a `ScanPrefix` state holds the input | HELD (`input_of_prefix`, 8 lines) |
+| P3 | the marker half needs a fact the library does not state; the sample stops there | HELD (`MarkerRefuses`; then proved here by ruling) |
+| P4 | neither half reads `KeyKept` | HELD — the hypothesis was unused, and is dropped from `ColonRefused` |
+| P5 | the whole sample is ≤ 60 lines | HELD at the first stop (38 + 3); 60 with `markerRefuses` and the `KeyKept` drop, which P5 did not foresee |
+
+**`MarkerRefuses`, constructed states first.**  `∀ s, scanValueValidate s = .ok () → s.inFlow = false → s.markerOnLine = false` quantifies over every state, not only the scan's.  Before its proof: `builtStates`, 6,480 states built by hand with `inFlow = false` and `markerOnLine = true`, varying the key (not possible; possible on the line; with offsets and a token index; on an earlier line), the indent stack (empty; odd mappings and sequences at flow level 0), a pending explicit key (none, this line, another), the implicit value line, the tokens (empty or not), line and column (0 and above), `simpleKeyAllowed`, `allowDirectives`.  `#guard`: all 6,480 are refused; 2,232 by the marker's own error, the rest by an earlier check.  None passes, so the statement stood.  Reached states (`markerRows`, pinned; a search): 302 marker reads at base `:` landings in `compacts` and the seven small populations, all refused; no marker read with the validate passing.
+
+**The measured sample: 60 lines against the 120 halt.**
+
+| piece | lines |
+|---|---|
+| narrowing (`savedOnLineBy_of_reads`) | 3 changed |
+| `input_of_prefix` (a scan state holds the input; not found in the library) | 8 |
+| `colonRefused_of_marker` (+ the `MarkerRefuses` def) | 30 |
+| `markerRefuses` | 14 |
+| `colonRefused` | 1 |
+| dropping `KeyKept` | 4 changed |
+
+`colonRefused_of_marker` reads `dispatchBlock_colon_scanValue`; for the tab `scanValue_tab_keyrun_ne`, `preprocess_input`, `scanValueClearKey_key_fields`; for the marker `scanValue_ok_validate_ok`, `preprocess_preserves_docStartLine`, `scanValueClearKey_scan_fields`.  `markerRefuses` unfolds `scanValueValidate` and splits its eight join points one at a time (`extract_lets`; inlining them all at once exceeds `simp`'s step limit).  No library edit.  `markerRefuses` is library-shaped (its siblings `scanValue_top_not_sequence`, `scanValueValidate_explicit_at_indent` are there); by ruling it moves to the library with its caller at payment.  For extrapolation: the consumer was cheap because both refusals are single checks of one function; the producers are facts about the walk and I would not extrapolate 60 lines to them.
+
+**Gates.**  On the author's machine: the rows module and the sweep built by targeted `lake -d suite build` (exit 0); axioms of `markerRefuses`, `colonRefused`, `colonRefused_of_marker`, `input_of_prefix`, `savedOnLine_of_reads` read in a scratch file: the standard three.  NOT run there: the full build from empty, the test runners, and every gate but `check-closure-log`; this branch was not merged with a later base.  `declaredGaps` gains 970–978 (taken by other lanes; each drops its row when it lands).  No pin moved.
+
+**NEXT — the four producers (`LandingReads` for white run / tab; finished node at the cursor; park at a line's start; landing at or left of the level), priced from this report**: stops to be set by ruling; rows at owed landings read marker, tab or both, never neither (a search reading), and the last three sides are still reached only at opens the walk does not owe.  The earlier-line tab half is not needed by `SavedOnLine` (its caller has the key on the line) and stays unproved.  `UnsavedOnLine` follows `SavedOnLine`; the payment (`sideCloseKeyRest`, `closeLine` and `markerRefuses` moved to the library with their callers, `TraceSidesCensus` open 5 → 4) is its own PR after both.  `key`, `indicatorRest` and `colonRest` are not started.
