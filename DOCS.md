@@ -72237,6 +72237,56 @@ End to end, `closeKeyRest`: 253 MEASURED lines (item 957's 68, this item's 185).
 
 **NEXT — the coordinator's decision on `SideAheadRest`, with the fact still open.**  `TKeyStay0 false` behind the scalar is neither proved nor refuted at the two inputs, so the ruling's condition for pricing B ("only after (1) says the fact holds") is not met and no candidate is chosen.  What would settle it, either one: the frames at `s4` and `s6` and `keyProps_of_props` with the key's own `PropsShape` as a premise (then `stay7_of_producer` gives the fact, and B is that lemma); or a refutation of `TKeyStay0 false` at `s7`, which with the two invariants at `s5` refutes the side by `side_fails_of`.  Items 959 and 960 are other branches'.
 
+### Item 962 (2026-12-26)
+
+**`HeadPeel .bare` PROVED on the test tree, by exact text: with no property in front and outside flow, a finished reading of the head stops in front of the property, or is read by the head behind it with every level kept.  319 net proof lines against item 954's extrapolated 180 to 320 and a stop of 350.  Nothing paid: `payment`, `expectedLeaves` and `leafPayers` untouched, 0 restated, no library line.**  Capstone 7.7 (`parse_iff_grammar`), through `HereLeaf .anchor` and `HereLeaf .tag` (`hereLeaf_prop_of`), both still open.
+
+**The mandate.**  Item 954's NEXT: "the pilot, `HeadPeel .bare` alone, in its own file and PR, rows first, stop at 350 net proof lines, no `payment` edit; its measured figure re-prices `HeadPeel .prop`, `TailPeel` and `FlowPeel`.  Before any proof of `TailPeel`: rows on its own hypotheses."  Followed, with one departure: a first population (1,344 inputs) was read before the proof was drafted, and the pinned one (2,304, which adds the contexts that close a level at the property) after it.  The proof did not change.  No `TailPeel` proof is attempted, so its rows are still owed.
+
+**Predictions.**  None were written beyond item 954's price, scored below.
+
+**The rows** (`Tests/AdversarialInstantiation/HeadPeelBareRows.lean`, namespace `P962`; searches over the grammar's mirror and the Bool twin, neither proved against its `Prop`).  Read twice with identical output, then pinned as two runner rows.
+
+| park in front | member steps | non-member steps | readings that stop in front | read behind | neither |
+|---|---|---|---|---|---|
+| `streamStart` | 92 | 0 | 0 | 92 | 0 |
+| `documentStart` | 264 | 0 | 0 | 264 | 0 |
+| `documentEnd` | 184 | 0 | 0 | 184 | 0 |
+| `directive` | 0 | 0 | 0 | 0 | 0 |
+| `value` | 312 | 0 | 40 | 272 | 0 |
+| `blockEntry` | 152 | 0 | 0 | 152 | 0 |
+| `key` | 108 | 0 | 12 | 96 | 0 |
+| `finished` | 40 | 0 | 40 | 0 | 0 |
+| `other` | 0 | 0 | 0 | 0 | 0 |
+
+The second row reads the proof's core outside any scan, at every property of an input: of 71,176 readings of a block node, 29,568 are comments, 37,128 a node behind the property, 4,480 a mapping's first key at it, 0 none of these.
+
+- **Empty sides.**  No non-member step, as in item 954; no bare step behind `directive` or at `other`; a reading stops in front only at `value`, `key` and `finished`.
+- **Membership.**  `HeadPeel .bare` carries none and none was needed.
+
+**The proof** (`Tests/Guards/Proofs/HeadPeelBare.lean`; no lemma has a `TraceOf` premise or an index over the scan's history).
+
+| part | lemmas | MEASURED net lines |
+|---|---|---|
+| a property and its run taken off | `prop_ns`, `prop_clash`, `props_peel`, `prop_tabNext`, `comments_tagStop`, `topTab_behind`, `Behind.of_skip`, `EndsAt`, `Behind` | 41 |
+| the nodes at a property: flow, block scalar, block collection, the key that opens a mapping, the block node | `flow_peel`, `scalar_peel`, `coll_peel`, `entry_key'`, `keyAt_of`, `node_peel` | 87 |
+| the productions around the node | `Peeled`, `indented_peel`, `bare_peel`, `optAny_peel`, `key_peel` | 64 |
+| the park's production, by park | `Stops`, `Reads`, `park_peel` | 86 |
+| the head | `colonVal_prop`, `headPeel_bare` | 41 |
+| in all | | 319 |
+
+**What it says of the remaining prices.**  What is left of item 954's shared statements and `PropHead` (`HeadPeel .prop`, `TailPeel`, `PropStar`, `FlowPeel` at both classes) stands at 320 to 610 lines, EXTRAPOLATED and probably low: both prices measured since landed at or above the top of their range, this one 319 against 180 to 320, item 963's 417 against 220 to 350.  The first three parts (192 lines) name neither the park nor the state, so `HeadPeel .prop` can read them as they are; its own cost is the counterpart of the last two (127 lines).  That is an EXTRAPOLATION.
+
+| | item 954 said | result |
+|---|---|---|
+| R1 | `HeadPeel .bare` 180 to 320 lines | HELD, at the top: 319 |
+
+**Axioms.**  `headPeel_bare`: the standard three and the library's `native_decide` sites, inherited through `ScalarProduction`, `ScannerPlainContent`, `ScannerPlainScalar` and `ScannerProofs`; no `sorryAx`.
+
+**Gates.**  Full `lake -d suite build` on Lean v4.37.1, from empty build directories (root and suite), on the base at item 954 (`eeafe2c0`), merged: exit 0 read off the command itself, 3093 jobs, 118 lines beginning `warning`, no `expected:` / `got:` pair.  Pins, `census-dashboard -- --diff`: 0 directed, 0 population.  Exit 0: `check-theorem-keyword` (27 sites), `check-import-closure` (308 modules), `check-build-closure` (1223 files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check`.  `check-hygiene` on a fresh `stats.json`: 22241 theorems, 0 sorries, 0 unvalidated axioms, 733 of 733 raw nonstandard axioms replay-validated.  `run-all-tests` exit 0; `adversarialinstantiation` 66040 / 66040 (two new rows); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358.  Gap 962 dropped.
+
+**NEXT — item 954's order, with the pilot in hand:** rows on `TailPeel`'s own hypotheses, then the coordinator's choice between `HeadPeel .prop` and `TailPeel`, one statement per PR.  Item 963 (another branch) takes `PropFacts` and `PropExtent`.  No payment before all the statements of `hereLeaf_prop_of` are proved.
+
 ### Item 964 (2026-12-27)
 
 **The copy swap, BUILT: the alias step and the double-quoted bare walk call item 958's `content_added`, `content_no_directive` and `content_allowed`; the six copies (`alias_added`, `star_no_directive`, `alias_allowed`, `dq_added`, `dq_no_directive`, `dq_allowed`) are deleted.  220 file lines fewer, 205 on the net counter (MEASURED).  One finding: the three general lemmas could not be called from `OwedAliasStep.lean` where they stood, because `LeadingChar.lean` imports it; they are moved into it, unchanged.  Nothing paid: `expectedLeaves`, `payment` and `leafPayers` untouched, no statement of a caller changed, no library line.**
