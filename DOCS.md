@@ -72440,7 +72440,7 @@ No open where the side holds reads neither; a search reading, not emptiness.  Th
 | non-member, holds | (256, 199) | (35, 189) | (3262, 4571) |
 | non-member, fails (block scalar, lands on a non-printable or BOM) | (0, 66) | (0, 76) | (0, 0) |
 
-No member behind `...`, a directive, an anchor, a tag, a flow close or a block scalar in any population: those sides are EMPTY.  The block-scalar park with the key allowed off column 0: (176, 66) states in `contentPop`, (28, 76) in `npPop`, (145, 0) in the others; at accepted inputs none lands on the scalar's line at all, at refused inputs every one lands there on the stopping character, and none lands on `[`/`{` — the restated fact is not reached behind a block scalar.  All search readings.
+No member behind `...`, a directive, an anchor, a tag, a flow close or a block scalar in any population: those sides are EMPTY.  The block-scalar park with the key allowed off column 0: (176, 66) states in `contentPop`, (28, 76) in `npPop`, (145, 0) in the others; at accepted inputs none lands on the scalar's line at all, at refused inputs every one lands there on the stopping character, and none lands on `[`/`{` — the restated fact is UNREACHED behind a block scalar: no row tests it there, so it is not confirmed.  All search readings.
 
 **Rows (i), the missing fact, unfiltered** (`parkRows`, `parkHist`, `parkTokenRows`; new population `parkPop`, 1,600 inputs, 556 accepted: stream start, `---`, `...`, `%YAML`/`%TAG`, `-`, `?`, explicit `:`, properties, block scalars, in front of flow keys on the park's line and on later lines).  Every base landing on `[`/`{`; (accepted, refused) rows of `parkPop`:
 

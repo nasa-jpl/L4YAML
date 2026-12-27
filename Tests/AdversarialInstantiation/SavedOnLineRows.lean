@@ -1078,7 +1078,15 @@ def ParkLine (sc p : ScannerState) : Prop :=
 def ParkLineReads (input : String) : Prop :=
   LandingReads (Side input fun sc p => ParkLine sc p ∧ (OffLevel p → CompactGuard sc p)) input
 
-/-- Its off-level half: `CompactGuard` holds. -/
+/-- Its off-level half: `CompactGuard` holds.  The side is read off the library's `KeyOpenResidue`:
+at a level's column (`(∃ ks, levelsOf s_prep = .map s_prep.col :: ks) ∨ SeqTop s_prep`)
+`KeyStayResidue`, which is `KeyWhiteRun sc s_prep` alone; off one, `KeyResidue`, whose white
+disjunct is `KeyWhiteRun sc s_prep ∧ CompactGuard sc s_prep` (the others: `OpenFinished`, a park at
+a line's start, a property at a level), or a landing at or left of the top level.  READ here:
+`KeyWhiteRun`'s park's-line shape (`sp_l = sp_scan ∧ sp_scan.col ≠ 0`) with `CompactGuard`.
+DROPPED: the tab shape (proved apart, `whiteReads_of_parkLine`) and the at-a-level case, where the
+library gives no `CompactGuard` (`ParkLineAt`, unreached).  Item 967's first extraction dropped
+`CompactGuard` itself and was false at `- [a]: b`. -/
 def ParkLineOff (input : String) : Prop :=
   LandingReads (Side input fun sc p => ParkLine sc p ∧ OffLevel p ∧ CompactGuard sc p) input
 
@@ -1118,7 +1126,11 @@ lemma line_of_whites {sc p : ScannerState} {a b : SurfPos} (h₁ : ScannerSurfCo
 the key allowed has an entry last behind the directives, or stands on an implicit value's line, or
 on `---`'s line.  Without the landing it is false at accepted inputs (`...⏎[a]`, `%YAML 1.2⏎---⏎[a]`,
 `a: |⏎ x⏎ [b]: c`; the rows); without the landing's character it is false at refused inputs (a block
-scalar stopped by a non-printable character or a BOM, `|⏎ x\x01`; the rows). -/
+scalar stopped by a non-printable character or a BOM, `|⏎ x\x01`; the rows).  The character is
+`open_step_bracket`'s, whose conclusion is `sc.directivesPresent = false ∧ ∀ s_prep c,
+scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenLanding c`.  READ: `OpenLanding c`.
+DROPPED: `sc.directivesPresent = false` — the three disjuncts do not speak of it and no row needs it
+(item 967 proved that side empty); the first extraction dropped the character too, which was the loss. -/
 def ParkToken (input : String) : Prop :=
   ∀ sc p c, ScanPrefix input sc → sc.flowLevel = 0 → scanNextToken_preprocess sc = .ok (some (p, c)) →
     OpenLanding c → p.line = sc.line → p.simpleKeyAllowed = true → sc.col ≠ 0 →
