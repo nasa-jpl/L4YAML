@@ -72652,6 +72652,6 @@ Lines: 35 (`openChecks`, `NodeBare`, `finishedChecked_of_nodeBare`) + 76 (`landi
 | U4 | the property half is reached by a population built for it; every such landing is at a level, on a value's line, or reads | REFUTED in its second half: reached (0, 84), off a level with the key saved, reading neither — and refused by the dangling check, which `StayProp` itself carries.  0 stops |
 | U5 | `FinishedChecked` does not close inside 150 | REFUTED: closed at 111; the library had the unwind and last-token lemmas |
 
-**Gates.**  Not run: the rows module and the sweep built (exit 0) on the local stack; the full build and gates wait for the base.
+**Gates.**  On the author's machine: the rows module and the sweep built by targeted `lake -d suite build` (exit 0), rows read twice; axioms read in a scratch file (`openChecks`, `finishedChecked_of_nodeBare`: the standard three; `landing_free`, `nodeBare`, `finishedReads`: those plus inherited library `native_decide` sites; no `sorryAx`).  NOT run there: the full build from empty, the test runners, the gates.  `declaredGaps` gains 983 (another lane's).  No pin moved.
 
 **NEXT — the four remaining arms of `ParkTokenArms` as one sample (item 985), cheapest first.**  Beside it: populations built for the line-start side alone, the at-or-left side and `ParkLineAt` before any of them is called empty; `landing_free` is the fact the at-or-left side would read.
