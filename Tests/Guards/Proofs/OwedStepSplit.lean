@@ -10,6 +10,7 @@ public meta import L4YAML.Scanner.Scanner
 public import Tests.Guards.Proofs.PositionalStepAssembly
 public import Tests.Guards.Proofs.OwedHere
 public import Tests.Guards.Proofs.OwedHereFlow
+public import Tests.Guards.Proofs.OwedHereDirective
 public import L4YAML.Proofs.Scanner.FlowReplay
 public import L4YAML.Proofs.Scanner.IndentReplay
 
@@ -306,6 +307,8 @@ inductive Payment where
   | marker
   /-- `cursor_flowEntry`: no flow node is empty, so the entry in front of a `,` is at its end (item 895). -/
   | comma
+  /-- `cursor_directive`: where a directive may stand the park reads a directive document at the `%` (item 952). -/
+  | directiveLine
   | «open»
 deriving DecidableEq, Repr
 
@@ -315,6 +318,7 @@ def payment : Field → Arm → Payment
   | .flow, _ => .flowReplay
   | .here, .docStart | .here, .docEnd => .marker
   | .here, .flowEntry => .comma
+  | .here, .directive => .directiveLine
   | .here, _ => .open
   | .start, .directive => .directive
   | .start, a => if a.last.isSome then .notPending else .open
@@ -339,6 +343,7 @@ lemma leaf_of_paid (f : Field) (a : Arm) (hp : payment f a ≠ .open) : Leaf f a
       | (obtain ⟨hat, hnf⟩ := OwedHere.docEnd_boundary h hpre ha
          exact OwedHere.cursor_marker m path h hpre hnf (.inr ⟨hat, ha⟩))
       | exact OwedHere.cursor_flowEntry path hO h hpre ha
+      | exact OwedHere.cursor_directive m path hO.here h hpre ha
   | start =>
     cases hl : a.last with
     | none =>
@@ -513,10 +518,11 @@ def leafCount : String :=
 /-- The count: `leaf_of_paid` proves every leaf `payment` marks paid, and `owedStepFree_of_open` takes
 the rest as hypotheses, so a leaf moves from open to paid here only with its proof.  The premise-free
 step is neither proved nor refuted: no unpaid leaf is refuted by a lemma, and the twin reads none false on its rows.
-Item 895 moved `here` 0 → 3: the cursor behind `---` and `...` is `cursor_marker`, behind `,` `cursor_flowEntry`. -/
+Item 895 moved `here` 0 → 3: the cursor behind `---` and `...` is `cursor_marker`, behind `,` `cursor_flowEntry`.
+Item 952 moved it 3 → 4: the cursor behind a directive is `cursor_directive`. -/
 def expectedLeaves : String :=
-  "leaves=72 paid=48 refuted=0 open=24 (twin-false=0) | indents=18/18 flow=18/18 here=3/18 start=9/18 | docStart=4/4 docEnd=4/4 " ++
-  "directive=3/4 seqStart=3/4 seqEnd=2/4 mapStart=3/4 mapEnd=2/4 flowEntry=4/4 blockEntry=3/4 key=3/4 " ++
+  "leaves=72 paid=49 refuted=0 open=23 (twin-false=0) | indents=18/18 flow=18/18 here=4/18 start=9/18 | docStart=4/4 docEnd=4/4 " ++
+  "directive=4/4 seqStart=3/4 seqEnd=2/4 mapStart=3/4 mapEnd=2/4 flowEntry=4/4 blockEntry=3/4 key=3/4 " ++
   "value=3/4 anchor=2/4 alias=2/4 tag=2/4 blockScalar=2/4 doubleQuoted=2/4 singleQuoted=2/4 plain=2/4"
 
 #guard leafCount == expectedLeaves
