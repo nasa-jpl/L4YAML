@@ -1117,19 +1117,20 @@ lemma line_of_whites {sc p : ScannerState} {a b : SurfPos} (h₁ : ScannerSurfCo
 /-- OPEN, what the sample stops on: a base scan state off column 0 whose landing is on its line with
 the key allowed has an entry last behind the directives, or stands on an implicit value's line, or
 on `---`'s line.  Without the landing it is false at accepted inputs (`...⏎[a]`, `%YAML 1.2⏎---⏎[a]`,
-`a: |⏎ x⏎ [b]: c`; the rows). -/
+`a: |⏎ x⏎ [b]: c`; the rows); without the landing's character it is false at refused inputs (a block
+scalar stopped by a non-printable character or a BOM, `|⏎ x\x01`; the rows). -/
 def ParkToken (input : String) : Prop :=
   ∀ sc p c, ScanPrefix input sc → sc.flowLevel = 0 → scanNextToken_preprocess sc = .ok (some (p, c)) →
-    p.line = sc.line → p.simpleKeyAllowed = true → sc.col ≠ 0 →
+    OpenLanding c → p.line = sc.line → p.simpleKeyAllowed = true → sc.col ≠ 0 →
     (EntryLast sc ∧ sc.allowDirectives = false) ∨ sc.implicitValueLine = some sc.line ∨
       sc.docStartLine = some sc.line
 
 /-- **The measured sample, second part: the off-level half off `ParkToken`.** -/
 lemma parkLineOff_of_token {input : String} (hT : ParkToken input) : ParkLineOff input := by
-  intro p ⟨sc0, c, path, h0, hp, ⟨⟨⟨a, b, h₁, h₂, hws, hc⟩, hoff, hg⟩, _⟩, _⟩ hP hkl
+  intro p ⟨sc0, c, path, h0, hp, ⟨⟨⟨a, b, h₁, h₂, hws, hc⟩, hoff, hg⟩, _⟩, s1, hs1, h1⟩ hP hkl
   have hin := L4YAML.Proofs.TabIndentBridge.preprocess_input hp
   have hl := line_of_whites h₁ h₂ hin hws
-  rcases hT sc0 p c path h0 hp hl hP.1 (by rw [← h₁.col_eq]; exact hc) with ⟨he, hd⟩ | hv | hd
+  rcases hT sc0 p c path h0 hp ((open_step_bracket hs1 h0 h1).2 p c hp) hl hP.1 (by rw [← h₁.col_eq]; exact hc) with ⟨he, hd⟩ | hv | hd
   · right
     obtain ⟨ws, hch, hwh, -⟩ := L4YAML.Proofs.TabIndentBridge.gstar_sswhite_run hws
     by_cases htab : '\t' ∈ ws
@@ -1187,20 +1188,20 @@ state.  One arm per step kind (`step_kind`): `%`, `...`, a flow close to the bas
 content. -/
 def ParkTokenArms (input : String) : Prop :=
   ∀ s sc p c, ScanPrefix input s → scanNextToken s = .ok (some sc) → (∀ q, sc ≠ scanDocumentStart q) →
-    sc.flowLevel = 0 → scanNextToken_preprocess sc = .ok (some (p, c)) → p.line = sc.line →
-    sc.simpleKeyAllowed = true → sc.col ≠ 0 →
+    sc.flowLevel = 0 → scanNextToken_preprocess sc = .ok (some (p, c)) → OpenLanding c →
+    p.line = sc.line → sc.simpleKeyAllowed = true → sc.col ≠ 0 →
     (EntryLast sc ∧ sc.allowDirectives = false) ∨ sc.implicitValueLine = some sc.line ∨
       sc.docStartLine = some sc.line
 
 lemma parkToken_of_arms {input : String} (hA : ParkTokenArms input) : ParkToken input := by
-  intro sc p c path h0 hp hl ha hc
+  intro sc p c path h0 hp hb hl ha hc
   cases path with
   | seed => exact absurd (by delta StreamBridge.scanSeed; split <;> rfl) hc
   | step hprev hs =>
     by_cases hm : ∃ q, sc = scanDocumentStart q
     · obtain ⟨q, rfl⟩ := hm
       exact .inr (.inr (L4YAML.Proofs.StreamAccum.scanDocumentStart_docStartLine q))
-    · exact hA _ sc p c hprev hs (fun q h => hm ⟨q, h⟩) h0 hp hl (allowed_of_line hp hl ha) hc
+    · exact hA _ sc p c hprev hs (fun q h => hm ⟨q, h⟩) h0 hp hb hl (allowed_of_line hp hl ha) hc
 
 /-- **The measured sample: `WhiteReads` off `ParkLineReads`.**  The tab shape of `KeyWhiteRun` reads
 the tab: the run is in front of the landing, where the key is saved. -/
@@ -1217,5 +1218,121 @@ lemma whiteReads_of_parkLine {input : String} (hPL : ParkLineReads input) : Whit
     have ht := (L4YAML.Proofs.TabIndentBridge.tab_scans_of_run h₂
       (by rw [hin]; exact hsuf.trans (L4YAML.Proofs.TabIndentBridge.corr_chars_suffix h₁)) hrun hwh htab').1
     rw [saved_at_landing hP.1 hf hp, ← input_of_prefix path, ← hin]; exact ht
+
+/-! ## The restated `ParkToken`, re-read with the landing's character (item 980; rows; a search)
+
+The first restatement was over every landing character and is false at refused inputs: a block
+scalar stopped by a non-printable character or a BOM (`|⏎ x\x01`).  MEMBER: the landing reads `[` or
+`{`. -/
+
+/-- Content of every kind, block scalars with every ending, in front of every kind of character. -/
+def contentPop : List String :=
+  ["|\n x", "a: |\n x", "- |\n x", "--- |\n x", ">\n x", "a: |-\n x", "a: |+\n x\n", "|\n x\n", "a: |\n x\n ",
+   "a: |2\n  x", "a: |\n", "a: |", "a: | ", "a: | #c", "a: >\n x\n\n y", "a", "\"a\"", "'a'", "&x", "!t", "&x a",
+   "&x a\n*x", "a\n b", "a: b", "- a", "a #c", "- &x", "a: !t", "- \"a\"", "? 'a'"].flatMap fun f =>
+  ["", " ", "\t", "\x01", " \x01", "\uFEFF", " \uFEFF", "\x07", "\x7f", " [a]: b", "[a]", " {a: b}", " x", " : b",
+   " #c", "\n", "\n[a]", "\n [a]: b", "\u0085", "\r", " \t[a]", "\x01[a]", "\uFEFF[a]: b", "  "].map fun e => f ++ e
+
+/-- Every park kind in front of a non-printable character or a BOM, and of an open. -/
+def npPop : List String :=
+  ["- ", "? ", "? a\n: ", "a: ", "--- ", "... ", "...\n", "a\n... ", "&x ", "!t ", "[a] ", "- [a] ", "a: [b] ", "|\n x",
+   "a: |\n x", "--- |\n x", "- |\n x ", "a: |\n x ", "a: |\n  x\n ", "|\n x\n", "- |\n  x\n ", "a: |1\n x\n  ", "a ",
+   "\"a\" ", "", " ", "%YAML 1.2\n--- ", "%YAML 1.2 ", "a: |\n x\n\t", ">\n x\n\n "].flatMap fun f =>
+  ["\x01", "\uFEFF", "\x01[a]", "\uFEFF[a]: b", "\x01 [a]: b", "\uFEFF {a: b}", "[a]", "[a]: b", "{a: b}", "\t[a]",
+   "\x07", "\x7f[a]", " \x01", " \uFEFF[a]", "[a]\x01", "[a]: \uFEFFb"].map fun e => f ++ e
+
+/-- `lastTok`, block scalars apart. -/
+def lastTokB (s : ScannerState) : String :=
+  match s.tokens.back? with
+  | some t => (match t.val with
+    | .scalar _ .literal => "block scalar" | .scalar _ .folded => "block scalar" | _ => lastTok s)
+  | none => lastTok s
+
+/-- Every base state off column 0 whose landing is on its line with the key allowed, whatever the
+landing reads: member or not, the last token, the landing's character, whether the conclusion holds. -/
+def armRows (r : String) : List String := Id.run do
+  let mut s := StreamBridge.scanSeed r
+  let mut out : List String := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken_preprocess s with
+    | .ok (some (p, c)) =>
+      if s.flowLevel == 0 && s.col != 0 && p.line == s.line && p.simpleKeyAllowed then
+        let holds := (entryLastB s && !s.allowDirectives) || s.implicitValueLine == some s.line ||
+          s.docStartLine == some s.line
+        let o := c == '[' || c == '{'
+        out := out ++ [s!"{if o then "MEMBER" else "non-member"} | last {lastTokB s} | lands on {
+          if o then "[ or {" else if L4YAML.CharPredicates.isPrintableBool c && c != '\uFEFF' then
+          "another printable" else "a non-printable or BOM"} | {if holds then "holds" else "FAILS"}"]
+    | _ => pure ()
+    match scanNextToken s with
+    | .ok (some t) => s := t
+    | _ => fuel := 0
+  return out
+
+def rowHist (f : String → List String) (rs : List String) : List (String × Nat × Nat) :=
+  let m := rs.foldl (fun (m : List (String × Nat × Nat)) r =>
+    let ok := P869.cls r == 0
+    (f r).foldl (fun m l =>
+      if m.any (·.1 == l) then m.map fun e =>
+        if e.1 == l then (if ok then (e.1, e.2.1 + 1, e.2.2) else (e.1, e.2.1, e.2.2 + 1)) else e
+      else m ++ [(l, if ok then (1, 0) else (0, 1))]) m) []
+  m.mergeSort fun a b => a.1 ≤ b.1
+
+/-- Base states behind a block scalar with the key allowed off column 0: all, those whose preprocess
+lands at all on the scalar's line, those landing there on `[` / `{`. -/
+def blockParkRows (rs : List String) : (Nat × Nat × Nat) × (Nat × Nat × Nat) := Id.run do
+  let mut a := (0, 0, 0); let mut b := (0, 0, 0)
+  for r in rs do
+    let ok := P869.cls r == 0
+    let mut s := StreamBridge.scanSeed r
+    let mut fuel := (r.utf8ByteSize + 1) * 4
+    while fuel > 0 do
+      fuel := fuel - 1
+      if s.flowLevel == 0 && s.col != 0 && s.simpleKeyAllowed && lastTokB s == "block scalar" then
+        let (l, o) := match scanNextToken_preprocess s with
+          | .ok (some (p, c)) => (p.line == s.line, p.line == s.line && (c == '[' || c == '{'))
+          | _ => (false, false)
+        let d := (1, (if l then 1 else 0), if o then 1 else 0)
+        if ok then a := (a.1 + d.1, a.2.1 + d.2.1, a.2.2 + d.2.2) else b := (b.1 + d.1, b.2.1 + d.2.1, b.2.2 + d.2.2)
+      match scanNextToken s with
+      | .ok (some t) => s := t
+      | _ => fuel := 0
+  return (a, b)
+
+#guard ((contentPop.length, (contentPop.filter fun r => P869.cls r == 0).length, npPop.length, (npPop.filter fun r => P869.cls r == 0).length)) ==
+  (720, 396, 480, 76)
+#guard (rowHist armRows contentPop) ==
+  [("non-member | last - | lands on another printable | holds", 51, 45),
+  ("non-member | last --- | lands on another printable | holds", 15, 9),
+  ("non-member | last ? | lands on another printable | holds", 8, 16),
+  ("non-member | last block scalar | lands on a non-printable or BOM | FAILS", 0, 66),
+  ("non-member | last implicit : | lands on another printable | holds", 182, 129)]
+#guard (rowHist armRows npPop) ==
+  [("MEMBER | last - | lands on [ or { | holds", 4, 18), ("MEMBER | last --- | lands on [ or { | holds", 6, 6),
+  ("MEMBER | last ? | lands on [ or { | holds", 4, 2), ("MEMBER | last explicit : | lands on [ or { | holds", 4, 2),
+  ("MEMBER | last implicit : | lands on [ or { | holds", 3, 19),
+  ("non-member | last - | lands on a non-printable or BOM | holds", 0, 10),
+  ("non-member | last - | lands on another printable | holds", 4, 28),
+  ("non-member | last --- | lands on a non-printable or BOM | holds", 0, 20),
+  ("non-member | last --- | lands on another printable | holds", 4, 12),
+  ("non-member | last ? | lands on a non-printable or BOM | holds", 0, 10),
+  ("non-member | last ? | lands on another printable | holds", 4, 12),
+  ("non-member | last block scalar | lands on a non-printable or BOM | FAILS", 0, 76),
+  ("non-member | last explicit : | lands on a non-printable or BOM | holds", 0, 10),
+  ("non-member | last implicit : | lands on a non-printable or BOM | holds", 0, 19),
+  ("non-member | last implicit : | lands on another printable | holds", 23, 68)]
+#guard (rowHist armRows (parkPop ++ levelPop ++ compacts ++ pinned ++ savedPinned ++ dirs ++ lefts ++ fins ++ parks ++ props)) ==
+  [("MEMBER | last - | lands on [ or { | holds", 121, 198), ("MEMBER | last --- | lands on [ or { | holds", 105, 526),
+  ("MEMBER | last ? | lands on [ or { | holds", 68, 57), ("MEMBER | last explicit : | lands on [ or { | holds", 35, 9),
+  ("MEMBER | last implicit : | lands on [ or { | holds", 72, 27),
+  ("non-member | last - | lands on another printable | holds", 656, 2046),
+  ("non-member | last --- | lands on another printable | holds", 171, 922),
+  ("non-member | last ? | lands on another printable | holds", 389, 377),
+  ("non-member | last explicit : | lands on another printable | holds", 137, 113),
+  ("non-member | last implicit : | lands on another printable | holds", 1909, 1113)]
+#guard ([contentPop, npPop, parkPop ++ levelPop ++ compacts ++ pinned ++ savedPinned ++ dirs ++ lefts ++ fins ++ parks ++ props].map blockParkRows) ==
+  [((176, 0, 0), 66, 66, 0), ((28, 0, 0), 76, 76, 0), ((145, 0, 0), 0, 0, 0)]
 
 end Tests.AdversarialInstantiation.SavedOnLineRows
