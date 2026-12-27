@@ -28,6 +28,7 @@ public import Tests.AdversarialInstantiation.HeadPeelBareRows
 public import Tests.AdversarialInstantiation.KeyRunRows
 public import Tests.AdversarialInstantiation.KeyRunIndex
 public import Tests.AdversarialInstantiation.SlotTokenRows
+public import Tests.AdversarialInstantiation.TokenSurfSample
 public import Tests.AdversarialInstantiation.ContentTransportsPrice
 public import Tests.AdversarialInstantiation.ContentTransportsRows
 public import Tests.AdversarialInstantiation.ContentRestClassesPrice
@@ -43,6 +44,6 @@ public import Tests.VerifiedResult
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P983.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P986.collect >>= reportSuite
 
 end Blanket

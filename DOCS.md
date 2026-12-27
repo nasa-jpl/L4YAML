@@ -72522,3 +72522,36 @@ The sides `sc.col = 0` and `s_prep.offset = sc.offset` hold at no asked step.  *
 **Gates.**  NOT RUN on the authoring machine: no from-scratch `lake -d suite build`, no test executables, no `collect-stats` or `check-hygiene`; the four P983 sweep rows have not run as executables.  Checked single-file: the module elaborates with no error and each of the four pins evaluated `true`.  The module has no lemma, so no axiom profile.  The chain head moves to `P983.collect` in both runner files.  Gaps 977–982 are declared by this item.  No library file edited.
 
 **NEXT — item 986, a measured sample on `P983.TokenSurf` over `ScanPrefix` (the coordinator's ruling):** (i) the fact read at every prefix state, and the row "tokens only appended or filled in place" between consecutive states; (ii) which scanner steps push a token at a position other than the cursor; (iii) `ScanInv` lifted to `ScanPrefix` and the offset part proved by induction on the path, halting at 150 lines with the goal verbatim; (iv) "the slot's token is not a placeholder" stated from `SlotOf` / `Filled` if they give it, else a constructed state showing `Kept` permits it.
+
+### Item 986 (2026-12-27)
+
+**A measured sample on `P983.TokenSurf` over `ScanPrefix`: PRICED; the fact holds at every prefix state of 5,817 scans, and its induction on the path stops at the step case, which two stated, unproved facts close; nothing paid.**  Tests only: `Tests/AdversarialInstantiation/TokenSurfSample.lean` (133 non-blank lines against a stop of 150), rooted in `suite/lakefile.lean`.  OPEN after this item: `P986.PushAt`, `P986.CursorSurf`, and "the slot's token is not a placeholder on scan prefixes".  **No from-scratch build and no full gates were run on the authoring machine (disk); the coordinator builds this item.**
+
+**The mandate.**  Item 983's `**NEXT —`.
+
+**Predictions** (committed before any row was read).  U1 `surfB` at every token of every prefix state: 0 off.  U2 between consecutive states the old tokens are kept or a placeholder is filled in place: 0 other changes.  U3 every appended token stands at the preprocessed cursor; every filled placeholder gets a position that was a token's or the saved key's.  U4 `ScanInv` lifts to `ScanPrefix` in at most 25 lines and gives `t.pos.offset ≤ sc.offset` only; the sample stops at a fact needed per token-pushing step.  U5 `SlotOf` / `Filled` do not give "the slot's token is not a placeholder"; a `Kept` state with a placeholder at the slot is constructed in at most 25 lines.  U6 at most 150 lines.
+
+**(i) Every prefix state** (`P986.expectedSurf`; items 975's and 983's populations, 5,817 inputs; read twice, identical).  Members: 58,286 placeholders, 14,105 `key`, 29,980 properties, 66,477 others; non-members: 55,042, 8,549, 18,567, 63,136; 0 off a surface position.  This lifts item 983's limit (last states only).
+
+**(i), (ii) Per step** (`P986.expectedStep`, read twice): each token of the new state.  Old token unchanged: 129,619 at members, 98,836 at non-members.  Placeholder filled with `key`, position unchanged: 2,966 / 1,753.  Placeholder filled with another token, position unchanged: 2,102 / 1,729.  Appended at the preprocessed cursor: 32,091 / 39,229 (placeholders 16,056 / 20,854, `key` 430 / 529, properties 5,848 / 8,200, others 9,757 / 9,646).  Appended elsewhere, any other change, or fewer tokens: 0.  So no step pushes at a position other than the cursor: key insertion and block-mapping-start insertion are fills of placeholders that were pushed at the cursor when the key was saved, and a fill keeps that position.  The rows do not separate which fills are block-mapping-starts.  The preprocessed cursor is at a surface position at all 31,086 steps (`P986.expectedCur`: 15,171 / 15,915).
+
+**(iii) The sample.**  `scanInv_of_prefix : ScanPrefix input sc → ScanInv sc` compiles in about 20 lines from `scanNextToken_preserves_ScanInv` and `dirInv_of_prefix`; it is NOT what the induction needs (ascending offsets at most the cursor's, not a prefix's byte size).  The induction's seed case is proved; the step case stops at: from `∀ t ∈ s.tokens.toList, ∃ pre suf, input.toList = pre ++ suf ∧ listByteSize pre = t.pos.offset` and `scanNextToken s = .ok (some s')`, the same for `s'.tokens`.  Two facts close it, STATED, not proved: `P986.PushAt` (every token of `s'` has the position of a token of `s`, or stands at the preprocessed cursor; rows: the per-step table) and `P986.CursorSurf` (on a scan prefix the preprocessed cursor's offset is a prefix's byte size; rows: the 31,086 cursors).  `tokenSurf_offset (hP : PushAt) (hC : CursorSurf) : TokenSurf` compiles.  Lead for `CursorSurf`, read off the source: `ScannerSurfCorr.input_prefix` has its shape.
+
+**(iv) `Kept` permits a placeholder at the slot.**  `P986.phSlot` — the scan of `a` behind its scalar, the slot's token made a placeholder — has the key possible and is `Kept` (`#guard`); it is not a scan prefix.  The docstring quotes `SlotOf` / `Filled` in full: the only conjunct on the slot token's value is `≠ .key`.  On scan prefixes the fact is item 983's sweep (24,981 states) and stays OPEN.
+
+**Correction carried from item 983.**  Item 983's first report said its key-line population contained the flow-key variants; its `[` / `{` openers are unclosed.  Item 983's entry and `#guard`s state it; no count changed.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| U1 | 0 off at every prefix state | HELD |
+| U2 | kept, or filled in place | HELD |
+| U3 | pushes at the preprocessed cursor; fills at a token's or the key's position | HELD for pushes; a fill keeps the placeholder's own position, which was not predicted and is the simpler fact |
+| U4 | lift ≤ 25 lines, bound only, stop at a per-step fact | HELD |
+| U5 | not given; constructed in ≤ 25 lines | HELD (about 10) |
+| U6 | ≤ 150 lines | HELD (133) |
+
+**Gates.**  NOT RUN on the authoring machine: no from-scratch `lake -d suite build`, no test executables, no `collect-stats` or `check-hygiene`.  DEPARTURE from "single-file checks only", reported: one targeted build of item 983's module (719 jobs, exit 0), which this module imports; after the coordinator allowed targeted builds of the item's own modules, one of this module and the two runner files.  The three P986 pins evaluated `true` single-file.  Axioms: `scanInv_of_prefix` and `tokenSurf_offset` are the standard three.  The chain head moves to `P986.collect`.  Gaps 984 and 985 are declared by this item.  No library file edited.
+
+**NEXT — item 987 (the coordinator's ruling):** (0) a skeleton with `TokenSurf` as hypothesis showing how it and `t.pos = k.pos` close B′'s first lack, a grammar position for the key's token, in at most 30 lines, before anything else is spent; (a) `CursorSurf` from `corr_of_prefix`, the preprocessing step's correspondence lemma and `ScannerSurfCorr.input_prefix`; (b) constructed non-scan states for `PushAt`, then its proof by dispatch arm, cheapest first; (c) the placeholder-at-slot statement and the invariant that would carry it, price only.

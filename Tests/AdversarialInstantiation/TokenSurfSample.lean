@@ -73,7 +73,7 @@ lemma scanInv_seed (input : String) : ScanInv (scanSeed input) := by
   · exact consumeBOM_preserves_ScanInv _ h0
   · exact h0
 
-/-- (iii) `ScanInv` on every scan prefix: the seed's, kept by `scanNextToken_preserves_ScanInv` with the key's
+/-- (iii) `ScanInv` on every scan prefix: the seed's, kept by the library's step lemma for `ScanInv` with the key's
 validity from `dirInv_of_prefix`. -/
 lemma scanInv_of_prefix {input : String} {sc : ScannerState} (path : ScanPrefix input sc) : ScanInv sc := by
   induction path with
