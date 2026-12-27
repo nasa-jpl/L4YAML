@@ -15,7 +15,7 @@ public meta import Tests.AdversarialInstantiation.ContentRestClassesPrice
 # Item 957 — the five open sides of the `trace` leaf, priced
 
 `indicatorRest`, `colonRest`, `key`, `aheadRest`, `closeKeyRest`: every step a side asks about, by
-the walk's decider (`P757.openSideArmsP`; `STOP`: no disjunct clears the step), on the populations of
+the walk's decider (`P757.openSideArmsP`; `STOP`: no decider clears the step, which is not a refutation), on the populations of
 items 901, 918, 926, 928, 948 and a directed one of multi-line inputs with two properties.  A search
 over these populations, not a proof; nothing here is claimed paid.
 -/
@@ -320,14 +320,15 @@ Pinned here: `shapes`, `opens`, `named` (108 inputs).  The populations of items 
 `reading`: per side, in the order of `sides`, ((asked in accepted inputs, asked in refused ones),
 stops in accepted, stops in refused), then the first two inputs of each kind that stop each side.
 `colonRest`'s asked count holds the `:` steps behind a node, `colonNodeBreak`'s (paid) among them.
-A stop is a step where the mirror of the side's conclusion fails: a SEARCH reading, not a refutation
-of the side's `Prop`.
+A stop is an asked step none of the mirror's deciders clears: a SEARCH reading on a Boolean mirror,
+which leaves the side's conclusion undecided there.  It is not a refutation of the side's `Prop`.
 
-* `indicatorRest` stops at accepted inputs, behind a property (`a: &x !t⏎- b`, `: !⏎-`).
-* `colonRest` stops at accepted inputs behind no node (`?⏎ :`) and behind a property under a `?`
-  (`? &x !t⏎  : c`), and at refused ones (`? &x !t⏎  : :`).
-* `aheadRest` stops at accepted inputs (`a: &x !t⏎!u &y b: c`).  Items 896 and 901 read none: this
-  reading disagrees with theirs and is unconfirmed.
+* `indicatorRest`: mirror stops at accepted inputs, behind a property (`a: &x !t⏎- b`, `: !⏎-`).
+  Unconfirmed at the `Prop`.
+* `colonRest`: mirror stops at accepted inputs behind no node (`?⏎ :`) and behind a property under a
+  `?` (`? &x !t⏎  : c`), and at refused ones (`? &x !t⏎  : :`).  Unconfirmed at the `Prop`.
+* `aheadRest`: asked, not refuted; undecided at `Prop` level, see item 961
+  (`a: &x !t⏎!u &y b: c`, `a: &x⏎  !t⏎&y !u b: c`).  Items 896 and 901 read no stop here.
 * `key` and `closeKeyRest` stop nowhere: `stops` pins both lists empty.
 * `classHist`: the asked rows of `key` and `closeKeyRest` by what is owed and by why no inherited
   key's `:` follows.  `closeLineTally`: `CloseLine`'s last conjunct has no refuter. -/
