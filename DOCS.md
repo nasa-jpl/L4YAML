@@ -72099,3 +72099,45 @@ End to end, `closeKeyRest`: 253 MEASURED lines (item 957's 68, this item's 185).
 **Gates.**  Full `lake build` on Lean v4.37.1 from an empty build directory (`lake clean` first), on the base at item 956 (`5e2541f9`): exit 0 read off the command itself, 3097 jobs; that build did not compile the new module, which `check-build-closure` then refused as an unreached root.  With the import in `Runner.lean`, the build on top of it: exit 0, 3100 jobs.  The base then moved twice, to item 955 (`cde424af`) and to items 952, 957 and 958 (`ef9b512f`), each merged once; the builds on top: exit 0, 3103 jobs, then exit 0, 3122 jobs.  Every reading below is taken on the last merged tree.  Warnings, both conventions, the same in all four builds: 118 lines beginning `warning:`, 137 lines containing it; none from the new file.  No pin moved (`census-dashboard -- --diff`: 0 directed, 0 population; `-- --check` agrees); no library line, so the closure pins are unmoved.  No new row: `adversarialinstantiation` 66037/66037 (the base's rows); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `run-all-tests` exit 0.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 modules), `check-build-closure` (1217 files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (on the branch gaps 959 and 960 were declared; at the merge item 960 had landed and its row is dropped, 959 stays declared by item 960), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms).
 
 **NEXT — the coordinator's decision on `SideAheadRest`, with the fact still open.**  `TKeyStay0 false` behind the scalar is neither proved nor refuted at the two inputs, so the ruling's condition for pricing B ("only after (1) says the fact holds") is not met and no candidate is chosen.  What would settle it, either one: the frames at `s4` and `s6` and `keyProps_of_props` with the key's own `PropsShape` as a premise (then `stay7_of_producer` gives the fact, and B is that lemma); or a refutation of `TKeyStay0 false` at `s7`, which with the two invariants at `s5` refutes the side by `side_fails_of`.  Items 959 and 960 are other branches'.
+
+### Item 964 (2026-12-27)
+
+**The copy swap, BUILT: the alias step and the double-quoted bare walk call item 958's `content_added`, `content_no_directive` and `content_allowed`; the six copies (`alias_added`, `star_no_directive`, `alias_allowed`, `dq_added`, `dq_no_directive`, `dq_allowed`) are deleted.  220 file lines fewer, 205 on the net counter (MEASURED).  One finding: the three general lemmas could not be called from `OwedAliasStep.lean` where they stood, because `LeadingChar.lean` imports it; they are moved into it, unchanged.  Nothing paid: `expectedLeaves`, `payment` and `leafPayers` untouched, no statement of a caller changed, no library line.**
+
+**The mandate.**  The coordinator's, which item 959's NEXT also names: "ITEM 964 = the COPY SWAP: alias + 956's copies onto 958's `content_added`/`content_no_directive`/`content_allowed`; `OwedAliasStep` the ONLY allowed break; anything else breaking is a finding to report, not absorb; report measured net lines; own PR."  Followed, with the finding below reported before the edit.  Item 959 is on another branch and items 962 and 963 are another lane's (gaps declared).
+
+**Predictions.**  Item 958's, written before this item: P1 the break set is `OwedAliasStep.lean` at two sites, later modules not read; P2 a call site costs about 10 lines per arm; P3 replacing both copies nets about −85 lines against the tree before item 958 (117 lines of general lemmas against 221 of copies).
+
+**The finding.**  `LeadingChar.lean` imports `OwedAliasStep.lean`: the general proofs read `armed_of_prefix`, `park_finished`, `unwind_added` and `alias_token` there.  A call from `OwedAliasStep.lean` into `LeadingChar.lean` is an import cycle, so the swap as worded cannot be done by editing call sites alone.  What was done: the three general lemmas are moved into `OwedAliasStep.lean`, each into the slot of the alias copy it replaces, with name, namespace (`OwedStepFacts`), statement and proof unchanged.  `LeadingChar.lean` keeps its header and its instances at `*`, the quotes and the characters where `CP` fails, and still builds unedited below the header.  This is a second edited file beside the one allowed break; it is a move and no caller of `LeadingChar.lean` changes.
+
+**The reading.**  With the six copies deleted and the three lemmas moved, `lake build Tests.Guards` reads:
+
+| module | sites | what the site now does |
+|---|---|---|
+| `OwedAliasStep.lean` | `alias_step`; the saved key in `cursor_alias_block` | `alias_token` then `content_added`; `content_allowed` on `content_no_directive`, `surf_preprocess` and `CP` at `*` |
+| `DoubleQuotedBare.lean` | `bareFacts_doubleQuoted`, twice | `dq_token` then `content_added`; `content_allowed` on `content_no_directive`, the landing from `dq_read`'s correspondence, and `q_cp` |
+
+No third module fails: every module behind these two in `Tests.Guards` builds unedited, read off the build and not off a search.  `DoubleQuotedBare.lean` is item 956's file, whose copies the mandate names; its failing is the swap, not a finding.  Item 959's `SingleQuotedBare.lean` is not on this base; copied onto this tree unedited it builds (exit 0), then removed.  No statement is new, so no row is new: the three statements' rows are item 958's (`P958 B`), unmoved.
+
+**Lines, measured.**
+
+| file | file lines | net counter (no blank, comment, docstring, header) |
+|---|---|---|
+| `OwedAliasStep.lean` | +46 −35 | 353 → 361 |
+| `LeadingChar.lean` | −121 | 142 → 31 |
+| `DoubleQuotedBare.lean` | +6 −116 | 284 → 182 |
+| total | −220 | −205 |
+
+The counter is this session's (item 959's caveat: it reads 284 where item 956 reported 294).  The call sites cost 8 lines at `*` (2 before) and 6 at `"` (2 before).
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | `OwedAliasStep.lean`, two sites; later modules not read | two sites there; behind it, `DoubleQuotedBare.lean` only once its copies go, nothing else | HELD; the import direction was not predicted |
+| P2 | about 10 lines per arm | 8 and 6 | HELD |
+| P3 | about −85 against the tree before 958 | item 958 added a 188-line file, this item removes 220: −32 file lines against that tree, −98 leaving out the 66 lines of instances `LeadingChar.lean` keeps | HELD without the instances, which the prediction did not count |
+
+**Gates.**  GATES_PLACEHOLDER
+
+**NEXT — item 965: the `prop` class for both quoted arms, PRICED.**  Rows first on a directed multi-line and two-property population, for `doubleQuoted` and `singleQuoted` together; the price before any proof, then a report; the coordinator sets the stop line from the price.
