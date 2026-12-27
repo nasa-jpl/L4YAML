@@ -92,17 +92,36 @@ def maxKnownUnbuilt : Nat := 0
 
 /-- Tracked paths the gate does not judge: the Lake configuration itself and
 the `doc/` package, which has its own `lakefile.toml` and its own CI build. -/
-def excluded (p : String) : Bool := p == "lakefile.lean" || p.startsWith "doc/"
+def excluded (p : String) : Bool :=
+  p == "lakefile.lean" || p == "suite/lakefile.lean" || p.startsWith "doc/"
 
 /-- The source path of module `m` under `srcDir`. -/
 def srcOf (srcDir m : String) : String :=
   (if srcDir == "." || srcDir == "" then "" else srcDir ++ "/") ++ pathOf m ++ ".lean"
 
-/-- The module of tracked file `p`, tried under each source directory. -/
-def moduleIn (srcDirs : List String) (p : String) : String :=
-  match srcDirs.find? fun d => d != "." && d != "" && p.startsWith (d ++ "/") with
-  | some d => moduleOf (p.drop (d.length + 1)).toString
+/-- The module of tracked file `p`.  Under a source directory `d` of some target it is
+the path below `d` when a target with that `srcDir` roots it there, or when no
+target of the package directory names a module `d.…`; otherwise (a directory that
+is both a `srcDir` and a module prefix, as `Tests/`) it is the path from the
+package directory. -/
+def moduleIn (decls : List Decl) (p : String) : String :=
+  let dirs := (decls.map (·.srcDir)).eraseDups.filter fun d => d != "." && d != ""
+  match dirs.find? fun d => p.startsWith (d ++ "/") with
   | none => moduleOf p
+  | some d =>
+    let bare := moduleOf (p.drop (d.length + 1)).toString
+    let pre := moduleOf (d ++ ".lean") ++ "."
+    let rooted := decls.any fun x => x.srcDir == d && x.roots.contains bare
+    let shared := decls.any fun x => (x.srcDir == "." || x.srcDir == "") &&
+      (x.roots ++ x.trees).any (·.startsWith pre)
+    if rooted || !shared then bare else moduleOf p
+
+-- A directory that is a `srcDir` of one target and a module prefix of another.
+#guard [moduleIn [{ isLib := false, isDefault := true, name := "x", srcDir := "T", roots := ["X"] },
+      { isLib := true, isDefault := true, name := "T.A", srcDir := ".", roots := ["T.A"] }],
+    moduleIn [{ isLib := false, isDefault := true, name := "x", srcDir := "tools", roots := ["X"] }]].map
+    (fun f => ["T/X.lean", "T/A.lean", "T/A/B.lean", "tools/Y.lean", "U/V.lean"].map f) ==
+  [["X", "T.A", "T.A.B", "tools.Y", "U.V"], ["T.X", "T.A", "T.A.B", "Y", "U.V"]]
 
 /-- The modules `d` builds before imports: its roots, and every tracked file
 strictly under one of its trees (`andSubmodules` passes the parent as a root). -/
@@ -133,9 +152,8 @@ def judge {M : Type → Type} [Monad M] (imports : String → M (Option (Array S
     (files : List String) (decls : List Decl)
     (allowed : List Allowed := allowed) (known : List Unbuilt := knownUnbuilt) :
     M (Array String) := do
-  let srcDirs := (decls.map (·.srcDir)).eraseDups
   let files := files.filter (!excluded ·)
-  let mods := files.map (moduleIn srcDirs)
+  let mods := files.map (moduleIn decls)
   let own := fun m => mods.contains m
   let seedsOf := fun (ds : List Decl) => ds.flatMap (·.seeds mods)
   let (built, noHeader) ← reach imports own (seedsOf (decls.filter (·.isDefault)))

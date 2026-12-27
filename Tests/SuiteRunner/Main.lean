@@ -24,6 +24,12 @@ public import Tests.AdversarialInstantiation.OwedLeafCensus
 public import Tests.AdversarialInstantiation.OwedRestatement
 public import Tests.AdversarialInstantiation.DoubleQuotedBareRows
 public import Tests.AdversarialInstantiation.OwedEmptyKey
+public import Tests.AdversarialInstantiation.LeadingCharRows
+public import Tests.AdversarialInstantiation.HereDirectiveRows
+public import Tests.AdversarialInstantiation.PropWalkRows
+public import Tests.AdversarialInstantiation.SingleQuotedBareRows
+public import Tests.AdversarialInstantiation.HeadPeelBareRows
+public import Tests.AdversarialInstantiation.PropFactsRows
 public import Tests.MutationSuiteTests
 public import Tests.PropertyTests
 public import Tests.ProductionCoverage
@@ -548,7 +554,7 @@ def main (args : List String) : IO UInt32 := do
       Tests.ScannerTests.collectTests,
       Tests.ScannerSpecExamples.collectTests,
       Tests.AdversarialGrammar.collectTests,
-      Tests.AdversarialInstantiation.P955.collect,
+      Tests.AdversarialInstantiation.P963.collect,
       Tests.MutationSuite.collectTests,
       Tests.PropertyTests.collectTests,
       Tests.ProdCoverage.collectTests,

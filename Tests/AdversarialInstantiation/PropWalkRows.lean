@@ -1,7 +1,7 @@
 module
 
-public import Tests.AdversarialInstantiation.OwedEmptyKey
-public meta import Tests.AdversarialInstantiation.OwedEmptyKey
+public import Tests.AdversarialInstantiation.HereDirectiveRows
+public meta import Tests.AdversarialInstantiation.HereDirectiveRows
 
 /-!
 # Item 954 — the `here` leaves of `anchor` and `tag`: rows
@@ -212,9 +212,9 @@ def expectedNames : List (List (List Nat)) :=
    [[1660, 0, 0, 0, 0], [1300, 0, 200, 0, 0], [860, 0, 0, 0, 0], [140, 0, 0, 0, 0]]]
 def rowNames : Bool := cellRow (popNames ()) == expectedNames && clean (popNames ())
 
-/-- item 955's rows and those before, then this item's -/
+/-- item 952's rows and those before, then this item's -/
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P955.collect
+  let r ← P952.collect
   let state ← IO.mkRef ({ category := "P954" } : Tests.TestCollector)
   check state "P954 N the steps of `anchor` and `tag` per class of the state in front, 5790 inputs of 15 property spellings: 6770 member and 250 non-member steps from the cursor twin, none lost, and no failure of the helper statements" rowNames
   return { r with tests := r.tests ++ (← Tests.finish state) }
