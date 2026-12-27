@@ -2248,4 +2248,281 @@ lemma parkTokenArms (input : String) : ParkTokenArms input := by
 lemma parkLineOff (input : String) : ParkLineOff input :=
   parkLineOff_of_token (parkToken_of_arms (parkTokenArms input))
 
+/-! ## Item 990: `ParkLineAt`, the line-start side, the at-or-left side (rows first, a population built for each) -/
+
+/-- Per base landing on `[` / `{` where one of the three holds — the park at a line's start (off a
+level), the landing at or left of the top level (off a level), the park's line at a level's column —
+the park's last token, the key, the step, what `ColonReads` reads.  A member is a passing step with
+the key saved on its line; a stop is a member that reads neither. -/
+def lastRows (r : String) : List String := Id.run do
+  let mut s := StreamBridge.scanSeed r
+  let mut out : List String := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    if s.flowLevel == 0 && landsOnOpen s then
+      let p := P205.prepS s
+      let off := !(P278.topB p || P278.seqTopB p)
+      let sides := (if s.col == 0 && !s.allowDirectives && off then ["line start"] else []) ++
+        (if decide ((p.col : Int) ≤ p.currentIndent) && off then ["at or left"] else []) ++
+        (if p.line == s.line && s.col != 0 && !off then ["park's line at a level"] else [])
+      let v := (p.implicitValueLine == some p.line) ||
+        (match p.indents.back? with | some e => e.isSequence && e.column == (p.col : Int) | none => false)
+      let key := p.simpleKeyAllowed && !v && p.simpleKey.pos.line == p.line
+      let pass := match scanNextToken s with | .ok (some t) => t.flowLevel != 0 | _ => false
+      if !sides.isEmpty then
+        out := out ++ [s!"{", ".intercalate sides} | last {lastTokB s} | {
+          if key && pass then "MEMBER" else if key then "key saved, step refused" else "key not saved or on a value's line"} | {
+          colonReadsB r p}"]
+    match scanNextToken s with
+    | .ok (some t) => s := t
+    | _ => fuel := 0
+  return out
+
+/-- Built for the line-start side: every park that could stand at column 0 in front of a flow key. -/
+def startPop : List String := Id.run do
+  let mut out : List String := []
+  for pre in ["|\n x\n", ">\n x\n", "a: |\n x\n", "- |\n x\n", "--- |\n x\n", "a: >-\n x\n\n", "- >+\n x\n\n", "a: |2\n   x\n",
+      "a:\n  b: |\n   x\n", "- - |\n  x\n", "|\n", ">\n\n", "a: |\n", "a:\n", "-\n", "?\n", "? a\n:\n", "---\n", "--- \n", "&x\n",
+      "!t\n", "[a]\n", "\"a\"\n", "a\n", "a\n\n", "a # c\n", "# c\n", "\n", "a: b\n", "- a\n", "---\n# c\n", "a: |\n x\n# c\n",
+      "*x\n", "'a\n'\n", "\"a\n\"\n", "a\n b\n", "...\n---\n", "a: |\n x\n...\n---\n"] do
+    for ind in ["", " ", "  ", "   "] do
+      for k in ["[c]", "{c: d}", "[c]: d", "{c: d}: e", "[c] : d", "[\n c]: d"] do
+        out := out ++ [pre ++ ind ++ k]
+  return out
+
+/-- Built for the at-or-left side: a flow key dedented to every column under nested levels. -/
+def leftPop : List String := Id.run do
+  let mut out : List String := []
+  for pre in ["a:\n    b: c\n", "a:\n  b:\n    c: d\n", "- a\n", "- - a\n", "-   - a\n", "a:\n- b\n", "a:\n  - b\n", "a:\n  - b: c\n",
+      "- a:\n    b: c\n", "- a:\n  - b\n", "? a\n", "?   a\n", "? - a\n", "a:\n    - b\n", "- a: b\n  c:\n      d: e\n", "--- a:\n      b: c\n",
+      "a:\n   b:\n      c:\n         d: e\n", "- - - a\n", "a:\n  b: c\n", "-\n  a: b\n", "a:\n  ? b\n", "a:\n  b: |\n   x\n"] do
+    for ind in ["", " ", "  ", "   ", "    ", "     ", "      "] do
+      for k in ["[c]", "[c]: d", "{c: d}: e", "[c] : d"] do
+        out := out ++ [pre ++ ind ++ k]
+  return out
+
+/-- Built for `ParkLineAt`, space-only: a park and an open on one line under open levels. -/
+def atPop : List String := Id.run do
+  let mut out : List String := []
+  for pre in ["", "a:\n", "a:\n  b: c\n", "- a\n", "a:\n- b\n", "a:\n  - b\n", "- - a\n", "- a: b\n", "a:\n  b:\n    c: d\n", "? a\n",
+      "--- a: b\n", "a:\n    b: c\n", "- a:\n    b: c\n"] do
+    for ind in ["", " ", "  ", "    "] do
+      for park in ["- ", "-  ", "-   ", "? ", "?   ", ": ", "- - ", "- ? ", "? - ", "--- ", "---   ", "- -   ", "? ? "] do
+        for k in ["[c]", "[c]: d", "{c: d}: e", "[c]\n: d"] do
+          out := out ++ [pre ++ ind ++ park ++ k]
+  return out
+
+/-- Every base state at column 0 with `allowDirectives = false`, off the input's start: its last token. -/
+def startParks (r : String) : List String := Id.run do
+  let mut s := StreamBridge.scanSeed r
+  let mut out : List String := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    if s.flowLevel == 0 && s.col == 0 && !s.allowDirectives && s.offset != 0 then out := out ++ ["last " ++ lastTokB s]
+    match scanNextToken s with
+    | .ok (some t) => s := t
+    | _ => fuel := 0
+  return out
+
+#guard ([startPop, leftPop, atPop].map fun rs => (rs.length, (rs.filter fun r => P869.cls r == 0).length)) ==
+  [(912, 492), (616, 166), (2704, 976)]
+#guard (rowHist lastRows startPop) ==
+  [("at or left | last - | key not saved or on a value's line | NEITHER", 0, 6),
+  ("at or left | last scalar | key not saved or on a value's line | NEITHER", 0, 18),
+  ("line start | last block scalar | key saved, step refused | NEITHER", 0, 42),
+  ("line start, at or left | last block scalar | key not saved or on a value's line | NEITHER", 0, 12)]
+#guard (rowHist lastRows leftPop) ==
+  [("at or left | last scalar | key not saved or on a value's line | NEITHER", 0, 64)]
+#guard (rowHist lastRows atPop) ==
+  []
+#guard (rowHist lastRows (emptyPop ++ fins ++ parks ++ lefts ++ dirs ++ props ++ propPop ++ parkPop ++ levelPop ++ compacts ++
+  pinned ++ savedPinned ++ contentPop ++ npPop ++ hashPop ++ aliasPop ++ armPop)) ==
+  [("at or left | last - | key not saved or on a value's line | NEITHER", 0, 90),
+  ("at or left | last ? | key not saved or on a value's line | NEITHER", 0, 2),
+  ("at or left | last alias | key not saved or on a value's line | NEITHER", 0, 10),
+  ("at or left | last anchor | key not saved or on a value's line | NEITHER", 0, 71),
+  ("at or left | last flow close | key not saved or on a value's line | NEITHER", 0, 18),
+  ("at or left | last implicit : | key not saved or on a value's line | NEITHER", 0, 2),
+  ("at or left | last scalar | key not saved or on a value's line | NEITHER", 0, 371),
+  ("at or left | last tag | key not saved or on a value's line | NEITHER", 0, 12),
+  ("line start | last block scalar | key saved, step refused | NEITHER", 0, 223),
+  ("line start, at or left | last block scalar | key not saved or on a value's line | NEITHER", 0, 57)]
+#guard (rowHist startParks (startPop ++ leftPop ++ atPop ++ emptyPop ++ fins ++ parks ++ lefts ++ dirs ++ props ++ propPop ++
+  parkPop ++ levelPop ++ compacts ++ pinned ++ savedPinned ++ contentPop ++ npPop ++ hashPop ++ aliasPop ++ armPop)) ==
+  [("last block scalar", 222, 765)]
+
+/-- Base states at column 0 with `allowDirectives = false` AT the input's start (`StartNode`'s other conjunct). -/
+def startAtZero (rs : List String) : Nat := Id.run do
+  let mut n := 0
+  for r in rs do
+    let mut s := StreamBridge.scanSeed r
+    let mut fuel := (r.utf8ByteSize + 1) * 4
+    while fuel > 0 do
+      fuel := fuel - 1
+      if s.flowLevel == 0 && s.col == 0 && !s.allowDirectives && s.offset == 0 then n := n + 1
+      match scanNextToken s with
+      | .ok (some t) => s := t
+      | _ => fuel := 0
+  return n
+
+#guard startAtZero (startPop ++ leftPop ++ atPop ++ emptyPop ++ npPop ++ armPop ++ propPop) == 0
+
+/-! ### The sample (item 990) -/
+
+/-- A base landing stands at or right of the top level. -/
+lemma landing_floor {input : String} {sc p : ScannerState} {c : Char} (path : ScanPrefix input sc)
+    (h0 : sc.flowLevel = 0) (hp : scanNextToken_preprocess sc = .ok (some (p, c))) :
+    p.currentIndent ≤ (p.col : Int) := by
+  have B := L4YAML.Proofs.IndentReplay.scanBundle_of_prefix path
+  have hR := L4YAML.Proofs.IndentReplay.repInv_of_prefix path
+  have hfl := L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hp
+  exact (L4YAML.Proofs.ColFloor.preprocess_colfloor hp B.cf B.base).floor
+    ((L4YAML.Proofs.IndentReplay.RepInv_preprocess sc p c hp (dirInv_of_prefix path).2 hR.2 hR.1).2.2
+      (by simp [ScannerState.inFlow, hfl, h0]))
+
+/-- The at-or-left side, PROVED empty: at or left of the top level and at or right of it is at it,
+where `landing_free` finds no level. -/
+lemma leftReads (input : String) : LeftReads input := by
+  intro p ⟨sc0, c, path, h0, hp, ⟨⟨hle, hoff⟩, _⟩, _⟩ hP _
+  exfalso
+  have hfree := landing_free path h0 hp hoff hP.1 hP.2.2
+  have hfl := landing_floor path h0 hp
+  unfold ScannerState.currentIndent at hle hfl
+  cases hb : p.indents.back? with
+  | none => rw [hb] at hle; simp at hle; omega
+  | some e =>
+    rw [hb] at hle hfl
+    have hm : e ∈ p.indents := Array.mem_of_back? hb
+    have : (p.indents.any fun e => e.column == (p.col : Int)) = true :=
+      Array.any_eq_true'.mpr ⟨e, hm, by simp at hle hfl ⊢; omega⟩
+    rw [hfree] at this; cases this
+
+/-- `ParkLineAt`, PROVED: behind `-`, `?` or an explicit `:` the top level is left of the cursor
+(`AtIndent`, `Behind`), so a landing on that line is at no level's column. -/
+lemma parkLineAt (input : String) : ParkLineAt input := by
+  intro p ⟨sc0, c, path, h0, hp, ⟨⟨⟨a, b, h₁, h₂, hws, hc⟩, hat⟩, _⟩, s1, hs1, h1⟩ hP hkl
+  have hin := L4YAML.Proofs.TabIndentBridge.preprocess_input hp
+  have hl := line_of_whites h₁ h₂ hin hws
+  rcases parkToken_of_arms (parkTokenArms input) sc0 p c path h0 hp ((open_step_bracket hs1 h0 h1).2 p c hp) hl hP.1
+    (by rw [← h₁.col_eq]; exact hc) with ⟨⟨t, hbk, ht⟩, -⟩ | hv | hd
+  · exfalso
+    have B := L4YAML.Proofs.IndentReplay.scanBundle_of_prefix path
+    have hbi : L4YAML.Proofs.StepFacts.blockInd t.val = true := by
+      rcases ht with h | h | ⟨h, -⟩ <;> rw [h] <;> rfl
+    have hwd : L4YAML.Proofs.StepFacts.indicator t.val = some 1 := by
+      rcases ht with h | h | ⟨h, -⟩ <;> rw [h] <;> rfl
+    obtain ⟨-, hti, -⟩ := L4YAML.Proofs.StepFacts.atIndent_of_prefix path h0 t hbk hbi
+    obtain ⟨-, -, hcol⟩ := (L4YAML.Proofs.StepFacts.behind_of_prefix path).1 t hbk 1 hwd
+    have hge := L4YAML.Proofs.Serialization.TraceOf.ContentTransports.preprocess_col_ge_of_line_eq hp hl
+    have hci := L4YAML.Proofs.StreamAccum.preprocess_currentIndent_le hp B.mono B.base
+    have hw : ∀ l ks, levelsOf p = l :: ks → (l.width : Int) = p.currentIndent := fun l ks h =>
+      levelsOf_head_width (L4YAML.Proofs.IndentStackBase.preprocess_base hp B.base)
+        (L4YAML.Proofs.IndentStackMono.preprocess_mono hp B.mono) h
+    apply hat
+    refine ⟨fun ⟨ks, h⟩ => ?_, fun ⟨ks, h⟩ => ?_⟩ <;> (have := hw _ _ h; simp at this; omega)
+  · have hv' : p.implicitValueLine = some p.line := by
+      rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_implicitValueLine sc0 p c hp, hl]; exact hv
+    exact absurd ⟨hv', hP.1⟩ hP.2.1
+  · left
+    unfold ScannerState.markerOnLine
+    rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_docStartLine sc0 p c hp, hl, hd]; simp
+
+/-- The white side, PROVED on the test tree. -/
+lemma whiteReads (input : String) : WhiteReads input :=
+  whiteReads_of_parkLine (parkLine_of_split (parkLineOff input) (parkLineAt input))
+
+/-- A base state of a scan at column 0 with
+`allowDirectives = false` is behind a node, past the input's start. -/
+def StartNode (input : String) : Prop :=
+  ∀ sc, ScanPrefix input sc → sc.flowLevel = 0 → sc.col = 0 → sc.allowDirectives = false →
+    NodeLast sc ∧ 0 < sc.offset
+
+/-- The line-start side off `StartNode`: behind a node it is the finished side's refusal. -/
+lemma startReads_of_node {input : String} (hN : StartNode input) : StartReads input := by
+  intro p ⟨sc0, c, path, h0, hp, ⟨⟨⟨sp, hcorr, hc0, had⟩, hoff⟩, _⟩, s1, hs1, h1⟩ hP hkl
+  obtain ⟨hn, ho⟩ := hN sc0 path h0 (by rw [← hcorr.col_eq]; exact hc0) had
+  exact (nodeBare input sc0 p c path h0 hp ((open_step_bracket hs1 h0 h1).2 p c hp) hn ho hoff hP hkl
+    (openChecks input sc0 p c s1 path h0 hp hs1 h1).2).elim
+
+/-- `StartNode`, PROVED, one arm per step kind: only a block scalar parks at column 0 with
+`allowDirectives = false`. -/
+lemma startNode (input : String) : StartNode input := by
+  intro sc path h0 hc had
+  cases path with
+  | seed =>
+    have : (StreamBridge.scanSeed input).allowDirectives = true := by
+      delta StreamBridge.scanSeed; split
+      · exact (L4YAML.Proofs.ScannerAllowDirectives.advance_preserves_allowDirectives _).trans rfl
+      · rfl
+    rw [this] at had; cases had
+  | step hprev hs =>
+    have hoff : 0 < sc.offset :=
+      Nat.lt_of_le_of_lt (Nat.zero_le _) (L4YAML.Proofs.ScannerCorrectness.scanNextToken_progress _ sc hs)
+    obtain ⟨q, d, hq, hk | hk | hk | hk | hk⟩ := step_kind hs
+    · rw [(L4YAML.Proofs.DirectiveRuns.scanDirective_fields q sc hk.2.2.2).2.2,
+        L4YAML.Proofs.ScannerAllowDirectives.scanDirective_allowDirectives hk.2.2.2] at had; cases had
+    · rcases hk with ⟨-, rfl⟩ | ⟨-, hk⟩
+      · obtain ⟨ends, ds, htk, -, hds⟩ := L4YAML.Proofs.Serialization.TraceOf.DocBridge.scanDocumentStart_tokens q
+        have := (L4YAML.Proofs.StepFacts.offset_behind_indicator (hprev.step hs) htk
+          (wd := 3) (by rw [hds]; rfl)).2.2
+        omega
+      · rw [L4YAML.Proofs.ColFloor.scanDocumentEnd_shape hk] at had; simp at had
+    · have hpk' := (adOf_peek q).trans (L4YAML.Proofs.StreamAccum.preprocess_some_peek hq)
+      have hk2 := hk.2
+      unfold scanNextToken_dispatchFlowIndicators at hk2
+      simp only [bind, Except.bind, pure, Except.pure] at hk2
+      repeat' split at hk2
+      all_goals first
+        | (cases hk2; done)
+        | (simp only [Except.ok.injEq, Option.some.injEq] at hk2; subst hk2
+           first
+            | (exfalso; revert h0; simp [scanFlowSequenceStart, scanFlowMappingStart]; done)
+            | (have := (L4YAML.Proofs.StaleCursorFloor.scanFlowSequenceEnd_cursor (s := adOf q)
+                (by rw [hpk']; simp_all)).2; omega)
+            | (have := (L4YAML.Proofs.StaleCursorFloor.scanFlowMappingEnd_cursor (s := adOf q)
+                (by rw [hpk']; simp_all)).2; omega))
+        | (rename_i hq' _ v hv; simp only [Except.ok.injEq, Option.some.injEq] at hk2; subst hk2
+           have := L4YAML.Proofs.ScannerCorrectness.scanFlowEntry_preserves_flowLevel _ _ hv
+           simp at hq'; omega)
+    · have := L4YAML.Proofs.LineOpenGuard.dispatchBlockIndicators_col_pos
+        ((adOf_peek q).trans (L4YAML.Proofs.StreamAccum.preprocess_some_peek hq)) hk.2.2
+      omega
+    · obtain ⟨-, hnd, hd⟩ := hk.2.2
+      change (adOf q).col = 0 → atDocumentBoundary (adOf q) = false at hnd
+      change scanNextToken_dispatchContent (adOf q) d = .ok sc at hd
+      have hpk' := (adOf_peek q).trans (L4YAML.Proofs.StreamAccum.preprocess_some_peek hq)
+      have hfl := L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ hd
+      by_cases hpr : d = '&' ∨ d = '!'
+      · have := L4YAML.Proofs.LineOpenGuard.dispatchContent_props_col_lt hpr hpk' hd; omega
+      · rcases L4YAML.Proofs.LineOpenGuard.dispatchContent_col_pos_or_armed
+          (by simp [ScannerState.inFlow]; omega) (fun h => hpr (.inl h)) (fun h => hpr (.inr h)) hpk' hnd hd
+          with ⟨hbs, -⟩ | h
+        · obtain ⟨str, sty, htk⟩ := L4YAML.Proofs.Serialization.TraceOf.ContentBridge.dispatchContent_blockScalar_tokens
+            hd (fun h => hpr (.inl h)) (by rcases hbs with rfl | rfl <;> decide) (fun h => hpr (.inr h)) hbs
+          exact ⟨⟨_, by rw [htk]; exact Array.back?_push, .inl rfl⟩, hoff⟩
+        · omega
+
+/-- The line-start side, PROVED on the test tree. -/
+lemma startReads (input : String) : StartReads input := startReads_of_node (startNode input)
+
+/-- **`SavedOnLine`, PROVED on the test tree** off its consumer and four producers.  Not a payment:
+`closeKeyRest` still asks `UnsavedOnLine`, and nothing here is in the library. -/
+lemma savedOnLine (input : String) : SavedOnLine input :=
+  savedOnLine_of_reads (colonRefused input) (whiteReads input) (finishedReads input) (startReads input)
+    (leftReads input)
+
+/-! ### `closeKeyRest` by build (item 990's skeleton; outside the sample's lines) -/
+
+/-- **`closeKeyRest` by build**: `SideCloseKeyRest` off `CloseLine`, `SavedOnLine` and a third
+hypothesis, `UnsavedOnLine` (the opens that did not save their key).  Route compiles; not a payment. -/
+lemma closeKeyRest_of {input : String} (C : CloseLine input) (S : SavedOnLine input)
+    (U : UnsavedOnLine input) : SideCloseKeyRest input :=
+  sides_of_goals C (savedOff_of_line S) (unsavedOff_of_line U)
+
+/-- With `CloseLine` (item 960) and `SavedOnLine` proved on the test tree, one hypothesis is left. -/
+lemma closeKeyRest_of_unsaved {input : String} (U : UnsavedOnLine input) : SideCloseKeyRest input :=
+  closeKeyRest_of (closeLine input) (savedOnLine input) U
+
 end Tests.AdversarialInstantiation.SavedOnLineRows
