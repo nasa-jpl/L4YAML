@@ -259,7 +259,7 @@ def dStops (rs : List String) : List (String × Bool × List String) :=
 
 #guard [dirs, lefts, fins, parks].map dStops == [[], [], [], []]
 
-/-- Item 960's `docStartLine` conjunct on `saved`: every owed close keeps it (a search). -/
+-- Item 960's `docStartLine` conjunct on `saved`: every owed close keeps it (a search).
 #guard (P960.docTally saved, saved.length) == (((738, 738), 3507, 3507), 6324)
 
 /-! ## The skeleton: `SavedOnLine` by disjunct (route compiles, not a payment; all six OPEN) -/
