@@ -537,7 +537,21 @@ def readPins (census text : String) : Array Pin :=
 
 #guard (readPins "X" "def expectedA : String :=\n  \"k=1\"\ndef expectedL : List String := [\"a\"]\n").map (·.name) == #["expectedA"]
 
-/-- The page's first line: how far 7.7 is, off `IffGapCensus.expectedLeaves`. -/
+/-- What moved below leaf level, off the two sub-censuses: the sides of the one `trace` leaf and the
+    step cases of `Owed`.  Neither is a leaf of `parse_iff_grammar`; an absent pin drops its clause. -/
+def belowLeaves (pins : Array Pin) : String :=
+  let clause (census pin total : String) (say : (String → String) → String) : Option String :=
+    (pins.find? fun p => p.census == census && p.name == pin).map fun p =>
+      let fs := pinFields p.literal
+      let get (k : String) : String := ((fs.find? (·.1 == k)).map (·.2)).getD "?"
+      let refuted := get "refuted"
+      say get ++ s!", {get "open"} open of {get total}" ++ (if refuted == "0" || refuted == "?" then "" else s!", {refuted} refuted")
+  let parts := [
+    clause "TraceSidesCensus" "expectedSides" "sides" (fun get => s!"{get "paid"} sides of the open `trace` leaf proved"),
+    clause "OwedStepSplit" "expectedLeaves" "leaves" (fun get => s!"{get "paid"} step cases of `Owed` proved")].filterMap id
+  if parts.isEmpty then "" else s!"; below the leaves, counting no leaf: {"; ".intercalate parts}"
+
+/-- The page's first line: how far 7.7 is, off `IffGapCensus.expectedLeaves`, then `belowLeaves`. -/
 def headline (pins : Array Pin) : Array String :=
   match pins.find? (fun p => p.census == "IffGapCensus" && p.name == "expectedLeaves") with
   | none => #[]
@@ -547,11 +561,21 @@ def headline (pins : Array Pin) : Array String :=
     let refuted := get "refuted"
     let legs := ", ".intercalate (["scans", "shape", "trace"].map fun g => s!"`{g}` {get g}")
     let stated := if refuted == "0" then "" else s!"; {refuted} refuted, so the statement is false as it stands"
-    #[s!"7.7 `parse_iff_grammar`: {get "paid"} of {get "leaves"} leaves paid, {get "open"} open{stated} ({legs})"]
+    #[s!"7.7 `parse_iff_grammar`: {get "paid"} of {get "leaves"} leaves paid, {get "open"} open{stated} ({legs}){belowLeaves pins}"]
 
 #guard headline #[{ census := "IffGapCensus", name := "expectedLeaves", literal := "leaves=5 paid=2 open=3 refuted=1 scans=1/2 shape=1/1 trace=0/1" }]
   == #["7.7 `parse_iff_grammar`: 2 of 5 leaves paid, 3 open; 1 refuted, so the statement is false as it stands (`scans` 1/2, `shape` 1/1, `trace` 0/1)"]
 #guard headline #[] == #[]
+-- Both sub-censuses present: the leaf line is a prefix, and `trace` stays 0/1 with 3 of its 4 sides proved.
+#guard headline #[{ census := "IffGapCensus", name := "expectedLeaves", literal := "leaves=5 paid=2 open=3 refuted=0 scans=1/2 shape=1/1 trace=0/1" },
+    { census := "TraceSidesCensus", name := "expectedSides", literal := "sides=4 paid=3 open=1 [a,b,c,d]" },
+    { census := "OwedStepSplit", name := "expectedLeaves", literal := "leaves=8 paid=5 refuted=1 open=2 (twin-false=0) | indents=2/2 here=1/2" }]
+  == #["7.7 `parse_iff_grammar`: 2 of 5 leaves paid, 3 open (`scans` 1/2, `shape` 1/1, `trace` 0/1); below the leaves, counting no leaf: 3 sides of the open `trace` leaf proved, 1 open of 4; 5 step cases of `Owed` proved, 2 open of 8, 1 refuted"]
+-- One sub-census absent: its clause is dropped; neither stands without the leaf pin.
+#guard headline #[{ census := "IffGapCensus", name := "expectedLeaves", literal := "leaves=5 paid=2 open=3 refuted=0 scans=1/2 shape=1/1 trace=0/1" },
+    { census := "OwedStepSplit", name := "expectedLeaves", literal := "leaves=8 paid=5 refuted=0 open=3" }]
+  == #["7.7 `parse_iff_grammar`: 2 of 5 leaves paid, 3 open (`scans` 1/2, `shape` 1/1, `trace` 0/1); below the leaves, counting no leaf: 5 step cases of `Owed` proved, 3 open of 8"]
+#guard headline #[{ census := "TraceSidesCensus", name := "expectedSides", literal := "sides=4 paid=3 open=1" }] == #[]
 
 /-- `(now, goal)` of a target against its pin's fields; `none` when the pin or the field is missing
     or not a count (the `--check` failure). -/
