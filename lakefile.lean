@@ -231,6 +231,11 @@ lean_exe owedsweep where
 lean_exe nodewalksweep where
   root := `Tests.AdversarialInstantiation.NodeWalkSweep
 
+/-- Search instrument: item 957's rows of the five open `trace` sides on the large populations, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe tracesidesweep where
+  root := `Tests.AdversarialInstantiation.TraceSideSweep
+
 lean_lib «Tests.AdversarialInstantiation» where
   roots := #[`Tests.AdversarialInstantiation, `Tests.AdversarialInstantiation.FoldStep,
     `Tests.AdversarialInstantiation.ContentRest,
@@ -254,6 +259,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.AboveLeftPrice,
     `Tests.AdversarialInstantiation.StrictRightRows,
     `Tests.AdversarialInstantiation.AboveLeftRows,
+    `Tests.AdversarialInstantiation.TraceSidePrice,
     `Tests.AdversarialInstantiation.AliasRest,
     `Tests.AdversarialInstantiation.PerSiteRows,
     `Tests.AdversarialInstantiation.FlowWalkPrice,
@@ -265,6 +271,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.NodeWalkRows,
     `Tests.AdversarialInstantiation.DoubleQuotedBareRows,
     `Tests.AdversarialInstantiation.OwedEmptyKey,
+    `Tests.AdversarialInstantiation.LeadingCharRows,
+    `Tests.AdversarialInstantiation.HereDirectiveRows,
     `Tests.AdversarialInstantiation.AheadRestCheck]
 
 @[default_target]
