@@ -75,7 +75,6 @@ def declaredGaps : List (Nat × String) :=
    (978, "item-979-2026-12-27"),
    -- 986 to 989 are taken by other lanes; each drops its row when it lands.
    (987, "item-990-2026-12-27"),
-   (988, "item-990-2026-12-27"),
    (989, "item-990-2026-12-27"),
    -- 991 to 995 are taken by other lanes; each drops its row when it lands.
    (991, "item-996-2026-12-27"),
