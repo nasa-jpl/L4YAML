@@ -41,11 +41,20 @@ toolchain) do not arise for header reads.
 namespace Scripts.Lean.ImportClosure
 
 /-- Closure roots: every `@[default_target]` whose root is a module — the
-library and the four emitter exes (`lakefile.lean`). -/
+library and the four emitter exes (`lakefile.lean`; `Tests/EmitEvents.lean` … are built as
+top-level modules, `srcDir := "Tests"`). -/
 def roots : List String :=
-  ["L4YAML", "Tests.EmitEvents", "Tests.EmitJson", "Tests.EmitEventsIx", "Tests.EmitJsonIx"]
+  ["L4YAML", "EmitEvents", "EmitJson", "EmitEventsIx", "EmitJsonIx"]
 
 def oleanDir : String := ".lake/build/lib/lean"
+
+/-- Where the test suite's `.olean`s are: the nested package `suite/` builds them. -/
+def suiteOleanDir : String := "suite/.lake/build/lib/lean"
+
+/-- Module `m`'s `.olean` under `root`: the suite's when it built one, else the library's. -/
+def oleanOf (root : System.FilePath) (rel : String) : IO System.FilePath := do
+  let p := root / suiteOleanDir / (rel ++ ".olean")
+  return if ← p.pathExists then p else root / oleanDir / (rel ++ ".olean")
 
 /-- `L4YAML/A/B.lean` → `L4YAML.A.B`. -/
 def moduleOf (rel : String) : String :=
