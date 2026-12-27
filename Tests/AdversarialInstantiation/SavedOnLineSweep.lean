@@ -8,6 +8,7 @@ Read by hand, twice; not a gate.  A search on Boolean mirrors, not a proof. -/
 
 def popOf : String → List String
   | "two" => P957.two | "pop" => P960.pop | "unsaved" => P960.unsaved | "saved" => saved
+  | "markers" => P960.markers | "shapes" => P957.shapes | "opens" => P957.opens | "named" => P957.named
   | "dirs" => dirs | "lefts" => lefts | "fins" => fins | "parks" => parks | "props" => props
   | _ => pinned
 
@@ -22,7 +23,9 @@ public def main (args : List String) : IO Unit := do
   | ["stops", sd, pop] => IO.println s!"stops {sd} {pop} {repr (stopsOf (sideOf sd) (popOf pop))}"
   | ["disj", pop] =>
     for (l, a, r) in dHist (popOf pop) do IO.println s!"disj {pop} ({a}, {r}) {l}"
+  | ["step", pop] =>
+    IO.println s!"step {pop} {repr (stepTally (popOf pop))} {repr (stepErrs (popOf pop))}"
   | ["dstops", pop] => IO.println s!"dstops {pop} {repr (dStops (popOf pop))}"
   | ["examples", sd, pop, pat] =>
     IO.println s!"examples {sd} {pop} {repr (examples (sideOf sd) pat 6 (popOf pop))}"
-  | _ => IO.println "savedonlinesweep (size POP | (hist|stops) (saved|unsaved) POP | examples (saved|unsaved) POP PATTERN | (disj|dstops) POP); POP: two pop unsaved saved pinned dirs lefts fins parks props"
+  | _ => IO.println "savedonlinesweep (size POP | (hist|stops) (saved|unsaved) POP | examples (saved|unsaved) POP PATTERN | (disj|dstops|step) POP); POP: two pop unsaved saved pinned dirs lefts fins parks props"

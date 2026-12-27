@@ -272,6 +272,78 @@ def dSummary (rs : List String) : List (String × Nat × Nat) :=
 
 #guard [dirs, lefts, fins, parks, props].map dStops == [[], [], [], [], []]
 
+/-! ## `Owed`'s new conjunct: the open's own step (a search)
+
+`Owed` now says the open's scan step succeeded and entered a flow collection.  At every base landing
+on `[` or `{`: (landings, the step entered a flow collection, the step was refused).  The third
+count is what the conjunct removes from `Owed`'s reach; in an accepted input it is 0 by the scan. -/
+
+/-- The preprocess succeeds and lands on a flow open. -/
+def landsOnOpen (s : ScannerState) : Bool :=
+  match scanNextToken_preprocess s with
+  | .ok (some (_, c)) => c == '[' || c == '{'
+  | _ => false
+
+def stepRow (r : String) : Nat × Nat × Nat := Id.run do
+  let mut s := StreamBridge.scanSeed r
+  let mut out : Nat × Nat × Nat := (0, 0, 0)
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    let here := s.flowLevel == 0 && landsOnOpen s
+    match scanNextToken s with
+    | .ok (some t) =>
+      if here then out := (out.1 + 1, out.2.1 + (if t.flowLevel != 0 then 1 else 0), out.2.2)
+      s := t
+    | .ok none => fuel := 0
+    | .error _ =>
+      if here then out := (out.1 + 1, out.2.1, out.2.2 + 1)
+      fuel := 0
+  return out
+
+/-- In accepted and in refused inputs. -/
+def stepTally (rs : List String) : (Nat × Nat × Nat) × (Nat × Nat × Nat) :=
+  rs.foldl (fun a r =>
+    let (n, k, e) := stepRow r
+    if P869.cls r == 0 then ((a.1.1 + n, a.1.2.1 + k, a.1.2.2 + e), a.2)
+    else (a.1, (a.2.1 + n, a.2.2.1 + k, a.2.2.2 + e))) ((0, 0, 0), (0, 0, 0))
+
+/-- The refused opens, by the error. -/
+def stepErrs (rs : List String) : List (String × Nat) :=
+  let m := rs.foldl (fun (m : List (String × Nat)) r => Id.run do
+    let mut s := StreamBridge.scanSeed r
+    let mut m := m
+    let mut fuel := (r.utf8ByteSize + 1) * 4
+    while fuel > 0 do
+      fuel := fuel - 1
+      match scanNextToken s with
+      | .ok (some t) => s := t
+      | .ok none => fuel := 0
+      | .error e =>
+        if s.flowLevel == 0 && landsOnOpen s then
+          let k := P260.kind e ++ (if (disjuncts s (P205.prepS s)).isEmpty then ", no disjunct read" else
+            ", read: " ++ ", ".intercalate (disjuncts s (P205.prepS s)))
+          m := if m.any (·.1 == k) then m.map fun x => if x.1 == k then (x.1, x.2 + 1) else x else m ++ [(k, 1)]
+        fuel := 0
+    return m) []
+  m.mergeSort fun a b => a.1 ≤ b.1
+
+/-- 957's and 960's populations that pin `Owed`. -/
+def owedPops : List (List String) :=
+  [P957.shapes, P957.opens, P957.named, P960.pop, P960.unsaved, saved, P960.markers]
+
+-- No accepted input has a refused open; the only refused opens are five in `opens`, behind a
+-- finished node on the previous line (`"b"⏎[c]: d`), refused by `invalidBareDocument`.
+#guard owedPops.map stepTally ==
+  [((0, 0, 0), 3, 3, 0), ((25, 25, 0), 18, 13, 5), ((4, 4, 0), 5, 5, 0), ((1007, 1007, 0), 3409, 3409, 0),
+   ((92, 92, 0), 1564, 1564, 0), ((844, 844, 0), 3653, 3653, 0), ((75, 75, 0), 609, 609, 0)]
+#guard owedPops.map stepErrs ==
+  [[], [("invalidBareDocument, read: finished node at the cursor", 3),
+        ("invalidBareDocument, read: finished node at the cursor, park at a line's start", 2)],
+   [], [], [], [], []]
+#guard (P957.opens.filter fun r => (stepRow r).2.2 != 0) ==
+  ["a: \"b\"\n [c]: d", "- \"b\"\n [c]: d", "\"b\"\n[c]: d", "--- |\n x\n[b]: c", "--- >\n x\n[b]"]
+
 -- Item 960's `docStartLine` conjunct on `saved`: every owed close keeps it (a search).
 #guard (P960.docTally saved, saved.length) == (((738, 738), 3507, 3507), 6324)
 
