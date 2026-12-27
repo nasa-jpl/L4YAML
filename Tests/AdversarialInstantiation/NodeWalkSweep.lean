@@ -1,6 +1,6 @@
 module
-public import Tests.AdversarialInstantiation.SingleQuotedBareRows
-public meta import Tests.AdversarialInstantiation.SingleQuotedBareRows
+public import Tests.AdversarialInstantiation.QuotedPropRows
+public meta import Tests.AdversarialInstantiation.QuotedPropRows
 open Tests.AdversarialInstantiation.P953 Tests.AdversarialInstantiation Tests.TraceEnum L4YAML
 open L4YAML.Tests.Guards.OwedStepSplit
 
@@ -16,6 +16,10 @@ def popOf : String → List String
   | "props" => arms.flatMap propPop
   | n => propPop (armOfName n)
 
+def qpop : String → Arm → List String
+  | "two", a => P965.pop a | "one", a => P965.pop1 a | "blanks", a => P965.popBlanks a
+  | "w3", _ => P941.sweep 3 | _, _ => P930.propSweep
+
 def par {α : Type} (pop : List String) (f : List String → α) : List α :=
   ((P941.parts pop 16).map fun p => Task.spawn fun _ => f p).map (·.get)
 
@@ -30,6 +34,10 @@ public def main (args : List String) : IO Unit := do
   | ["bare", pop] =>
     let r := (par (popOf pop) bareRow).foldl P941.addRows (List.replicate 4 (List.replicate 18 0))
     for (a, row) in arms.zip r do IO.println s!"bare {pop} {repr a} {row}"
+  | ["qprop", a, pop] =>
+    IO.println s!"qprop {a} {pop} {(par (qpop pop (armOfName a)) (P965.row (armOfName a))).foldl (List.zipWith (· + ·)) (List.replicate 30 0)}"
+  | ["qpropLost", a, pop, j, m] =>
+    IO.println s!"qpropLost {a} {pop} {j} {m} {repr ((par (qpop pop (armOfName a)) (P965.lost (armOfName a) · j.toNat! (m == "member"))).flatten.take 12)}"
   | ["quote", pop] =>
     IO.println s!"quote {pop} {(par (popOf pop) P959.quoteRow).foldl (List.zipWith (· + ·)) [0, 0, 0, 0, 0]}"
   | ["cause", pop, a] =>
@@ -41,4 +49,4 @@ public def main (args : List String) : IO Unit := do
     IO.println s!"lost {pop} {a} {k} {m} {repr ((par (popOf pop) (lostAt · (armOfName a) k.toNat! (m == "member"))).flatten.take 12)}"
   | ["bareLost", pop, a, j, m] =>
     IO.println s!"bareLost {pop} {a} {j} {m} {repr ((par (popOf pop) (bareLost · (armOfName a) j.toNat! (m == "member"))).flatten.take 12)}"
-  | _ => IO.println "nodewalksweep (size|cells|bare|quote) POP | cause POP ARM | refuters POP ARM (own|any) | lost POP ARM CLASS (member|non) | bareLost POP ARM J (member|non); POP: w2 w3 flow prop directed props props:ARM"
+  | _ => IO.println "nodewalksweep (size|cells|bare|quote) POP | qprop ARM QPOP | qpropLost ARM QPOP J (member|non) | cause POP ARM | refuters POP ARM (own|any) | lost POP ARM CLASS (member|non) | bareLost POP ARM J (member|non); POP: w2 w3 flow prop directed props props:ARM"
