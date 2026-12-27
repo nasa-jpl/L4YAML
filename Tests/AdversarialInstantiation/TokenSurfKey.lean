@@ -21,4 +21,25 @@ Tests only; no library edit.  Predictions, committed before anything is compiled
 
 namespace Tests.AdversarialInstantiation.P987
 
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.KeySlot L4YAML.Proofs.CouplingBridge
+open Tests.AdversarialInstantiation.P983
+
+/-- (0) From `TokenSurf` and `kept_along`: on a scan prefix with the key possible and `simpleKeyAllowed = false`,
+the saved key's offset is a prefix's byte size.  Read of `Kept` / `Filled` / `SlotOf` (quoted in full in
+`P986.phSlot`'s docstring): the first conjunct of `Kept` at the current key, `Filled`'s size bound, and the
+slot's `t.pos = k.pos`; unused: `t.val ≠ .key`, `Past k.pos s.currentPos`, the tokens behind the slot, the
+stack's keys (none of them is about the slot's position). -/
+lemma keySurf (hT : TokenSurf) {input : String} {sc : ScannerState} (path : ScanPrefix input sc)
+    (hk : sc.simpleKey.possible = true) (ha : sc.simpleKeyAllowed = false) :
+    ∃ pre suf, input.toList = pre ++ suf ∧ listByteSize pre = sc.simpleKey.pos.offset := by
+  obtain ⟨hs, hlt⟩ := ((kept_along path).1 hk).resolve_right (by simp [ha])
+  unfold SlotOf at hs
+  split at hs
+  · rename_i h; simp at h; omega
+  · rename_i t ts h
+    have hm : t ∈ sc.tokens.toList := List.mem_of_mem_drop (h ▸ List.mem_cons_self)
+    rw [← hs.1]; exact hT path t hm
+#print axioms keySurf
+
 end Tests.AdversarialInstantiation.P987
