@@ -72610,3 +72610,48 @@ So on these rows the bare-document half of `OpenChecks` is what empties the fini
 **Gates.**  On the author's machine: the rows module and the sweep built by targeted `lake -d suite build` (exit 0, 1097 jobs); axioms of `reads_of_checks`, `emptySides_of_checks`: the standard three.  One pin moved, NOT rebuilt there: `expectedGateVocab` names 125 → 127, mentions 568 → 570 — the two checks at an open's landing, named in this item's section of the rows module (the gate's script reading; the Lean pin was edited to it and compiles only in the full build).  NOT run there: the full build from empty, the test runners, the other gates.
 
 **NEXT — price `OpenChecks` and `FinishedChecked` (the only side the rows reach), predictions first; the line-start and at-or-left sides need a population that reaches them alone, or a statement of why none can.**  Beside them: the four remaining arms of `ParkTokenArms` and `ParkLineAt`.
+
+### Item 984 (2026-12-27)
+
+**`OpenChecks` is PROVED and the finished side of `LandingReads` (`FinishedReads`) is PROVED on the test tree, in 111 lines against the 150 halt; no library lemma is owed; nothing paid.**  Tests tree only; no library edit; `TraceSidesCensus` unmoved.
+
+**The mandate** (item 982's NEXT, as ruled): "`OpenChecks` on the finished side, rows first, constructed non-scan states first if stated over every state, stop 150 at the line; says whether a library lemma ("structural dispatch declined" at an open step) is owed."
+
+**Constructed states first** (`openStates`, NOT states of a scan; `OpenChecks` does not read `ScanPrefix`): 41,440 states at the base level — every offset of nine inputs, five indent stacks (one without a sentinel), seven token arrays, column 0 and 2, `simpleKeyAllowed`, `allowDirectives`, `directivesPresent` varied.  3,582 step into a flow collection; at all of them the structural dispatch declined and both checks read ok (`openTally`, pinned: `(41440, 3582, 0, 0, 0)`).
+
+**Rows** (`finRows`, pinned, read twice — an `#eval` build then the pinned build, identical; search readings).  Every base landing on `[`/`{` behind a node or a property, off a level's column; 16 populations with a new `propPop` (432 inputs, 190 accepted: a property, then a break or white space, in front of a flow key at columns 0–3).  (accepted, refused) landings with the key saved on its line:
+
+| park's last token | `FinishedLast` | an indent at the column | bare-document check | step | landings |
+|---|---|---|---|---|---|
+| node | member (`NodeLast`) | no | REFUSES | refused `invalidBareDocument` | (0, 1,555) |
+| property, read as dangling | member (`StayProp`) | no | ok | refused `invalidBareDocument` (the dangling check) | (0, 84) |
+| property, not dangling | not a member | no | ok | passes, reads neither | (867, 214) |
+
+No member landing passes its step.  The property half of `FinishedLast` is reached by `propPop` only.
+
+**The sample** (standard three axioms for `openChecks` and `finishedChecked_of_nodeBare`; `landing_free`, `nodeBare`, `finishedReads` also carry inherited library `native_decide` sites; no `sorry`):
+
+- `openChecks : OpenChecks input` — both library converses apply; the structural dispatch is read as declined off `dispatchStructural_preserves_flowLevel` (a structural step keeps the flow level, an open raises it).  The "structural dispatch declined at an open step" fact is four lines inside this proof: no library lemma is owed.  It belongs beside `open_step_bracket` at payment.
+- `finishedChecked_of_nodeBare : NodeBare input → FinishedChecked input` — the property half is refused by `StayProp`'s own `danglingNodePos? sc ≠ none` with the key allowed at the landing.
+- `NodeBare` (stated on scan states): behind a node, a landing on `[`/`{` off a level's column with the key saved on its line, off a value's line and a sequence level's column, is refused by the bare-document check.  Its two helper facts were read as rows before the proof (`freeTally`, pinned, every base landing and every landing character): 42,837 landings off a level with the key allowed and off a sequence level's column, 0 with an indent at the landing's column; 2,615 of them behind a node, 0 whose last real token at the landing does not complete a flow value.
+- `landing_free` — off a level, key allowed, off a sequence level's column: no indent at the landing's column (`ScanBundle`'s `mono`, `base`, `cf`; `RepInv_preprocess` for the spent indent check).
+- `nodeBare : NodeBare input` — the stack is unmoved (`preprocess_indents_eq_of_no_open_level`), so the last real token is the park's (`preprocess_lastRealTokenVal_of_indents_eq`).
+- `finishedReads : FinishedReads input`.
+
+Lines: 35 (`openChecks`, `NodeBare`, `finishedChecked_of_nodeBare`) + 76 (`landing_free`, `nodeBare`, `finishedReads`) = 111 of 150.  No goal is left on this side.  `finishedReads` is not a payment: `SavedOnLine` still asks `WhiteReads`, `StartReads`, `LeftReads`, and no census leaf moves.
+
+**Not stated here.**  The line-start side alone and the at-or-left side remain UNREACHED (item 982's rows); no population was built for them in this item, and nothing is said about their emptiness.
+
+**Predictions, scored** (committed before the rows)
+
+| | prediction | result |
+|---|---|---|
+| U1 | `OpenChecks` is a fact of every state; 0 exceptions on constructed states | HELD (3,582 steps) |
+| U2 | `OpenChecks` closes in ≤ 40 lines, the declined dispatch ≤ 15 of them; no library lemma owed | HELD |
+| U3 | behind a node the bare-document check refuses every member landing | HELD (1,555 of 1,555) |
+| U4 | the property half is reached by a population built for it; every such landing is at a level, on a value's line, or reads | REFUTED in its second half: reached (0, 84), off a level with the key saved, reading neither — and refused by the dangling check, which `StayProp` itself carries.  0 stops |
+| U5 | `FinishedChecked` does not close inside 150 | REFUTED: closed at 111; the library had the unwind and last-token lemmas |
+
+**Gates.**  Not run: the rows module and the sweep built (exit 0) on the local stack; the full build and gates wait for the base.
+
+**NEXT — the four remaining arms of `ParkTokenArms` as one sample (item 985), cheapest first.**  Beside it: populations built for the line-start side alone, the at-or-left side and `ParkLineAt` before any of them is called empty; `landing_free` is the fact the at-or-left side would read.

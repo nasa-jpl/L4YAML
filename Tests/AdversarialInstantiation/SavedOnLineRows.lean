@@ -1888,7 +1888,7 @@ lemma openChecks (input : String) : OpenChecks input := by
       have := L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hp
       subst hs; omega
 
-/-- OPEN, where the sample halts: behind a node, a landing off a level's column with the key saved on
+/-- Behind a node, a landing off a level's column with the key saved on
 its line, off a value's line, is refused by the bare-document check. -/
 def NodeBare (input : String) : Prop :=
   ∀ sc p c, ScanPrefix input sc → sc.flowLevel = 0 → scanNextToken_preprocess sc = .ok (some (p, c)) →
@@ -1908,5 +1908,123 @@ lemma finishedChecked_of_nodeBare {input : String} (hN : NodeBare input) : Finis
     split at hdn
     · cases hdn
     · exact hne ‹_›
+
+/-! ### Rows for the two helper facts of `NodeBare` (every base landing, every landing character) -/
+
+/-- (base landings off a level with the key allowed, off a sequence level's column; of those: an
+indent at the landing's column; behind a node; of those behind a node: the last real token at the
+landing does not complete a flow value). -/
+def freeTally (rs : List String) : Nat × Nat × Nat × Nat := Id.run do
+  let mut a : Nat × Nat × Nat × Nat := (0, 0, 0, 0)
+  for r in rs do
+    let mut s := StreamBridge.scanSeed r
+    let mut fuel := (r.utf8ByteSize + 1) * 4
+    while fuel > 0 do
+      fuel := fuel - 1
+      if s.flowLevel == 0 then
+        match scanNextToken_preprocess s with
+        | .ok (some (p, _)) =>
+          let seqLvl := match p.indents.back? with | some e => e.isSequence && e.column == (p.col : Int) | none => false
+          if !(P278.topB p || P278.seqTopB p) && p.simpleKeyAllowed && !seqLvl then
+            let node := match s.tokens.back? with
+              | some t => t.val.isNodeBody || t.val == .flowSequenceEnd || t.val == .flowMappingEnd | none => false
+            let comp := match lastRealTokenVal? p.tokens with | some t => t.completesFlowValue | none => false
+            a := (a.1 + 1, a.2.1 + (if p.indents.any (fun e => e.column == (p.col : Int)) then 1 else 0),
+              a.2.2.1 + (if node then 1 else 0), a.2.2.2 + (if node && !comp then 1 else 0))
+        | _ => pure ()
+      match scanNextToken s with
+      | .ok (some t) => s := t
+      | _ => fuel := 0
+  return a
+
+#guard freeTally (emptyPop ++ fins ++ parks ++ lefts ++ dirs ++ props ++ propPop) == (19203, 0, 1537, 0)
+#guard freeTally (parkPop ++ levelPop ++ compacts ++ pinned ++ savedPinned ++ contentPop ++ npPop ++ hashPop ++ aliasPop) ==
+  (23634, 0, 1078, 0)
+
+/-! ### The sample, continued: `NodeBare` and the finished side -/
+
+/-- Off a level, with the key allowed and off a sequence level's column, no indent sits at the
+landing's column. -/
+lemma landing_free {input : String} {sc p : ScannerState} {c : Char} (path : ScanPrefix input sc)
+    (h0 : sc.flowLevel = 0) (hp : scanNextToken_preprocess sc = .ok (some (p, c)))
+    (hoff : OffLevel p) (ha : p.simpleKeyAllowed = true) (hns : ¬ SeqLevelOpen p) :
+    (p.indents.any fun e => e.column == (p.col : Int)) = false := by
+  have B := L4YAML.Proofs.IndentReplay.scanBundle_of_prefix path
+  have hbase := L4YAML.Proofs.IndentStackBase.preprocess_base hp B.base
+  have hmono := L4YAML.Proofs.IndentStackMono.preprocess_mono hp B.mono
+  have hR := L4YAML.Proofs.IndentReplay.repInv_of_prefix path
+  have hfl := L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hp
+  have hnic := (L4YAML.Proofs.IndentReplay.RepInv_preprocess sc p c hp (dirInv_of_prefix path).2 hR.2 hR.1).2.2
+    (by simp [ScannerState.inFlow, hfl, h0])
+  have htop := (L4YAML.Proofs.ColFloor.preprocess_colfloor hp B.cf B.base).floor hnic
+  cases hany : (p.indents.any fun e => e.column == (p.col : Int)) with
+  | false => rfl
+  | true =>
+  exfalso
+  obtain ⟨e, he, hec⟩ := Array.any_eq_true'.mp hany
+  obtain ⟨i, hi, rfl⟩ := Array.mem_iff_getElem.mp he
+  have hle := hmono.le_last (p.indents.size - 1) (by omega) i hi (by omega)
+  have hback : p.indents.back? = some p.indents[p.indents.size - 1] := by
+    simp [Array.back?, Array.getElem?_eq_getElem (show p.indents.size - 1 < p.indents.size by omega)]
+  have hcol : p.indents[p.indents.size - 1].column = (p.col : Int) := by
+    have := beq_iff_eq.mp hec
+    have : p.currentIndent = p.indents[p.indents.size - 1].column := by simp [ScannerState.currentIndent, hback]
+    omega
+  have hsz : 1 < p.indents.size := by
+    rcases Nat.lt_or_ge 1 p.indents.size with h | h
+    · exact h
+    · have h1 : p.indents.size - 1 = 0 := by omega
+      have hb : p.indents[0]? = some p.indents[p.indents.size - 1] := by simp [h1]
+      rw [hbase] at hb; rw [← Option.some.inj hb] at hcol; simp at hcol
+  obtain ⟨l, hl⟩ : ∃ l, levelsOf p = frameOf p.tokens p.indents[p.indents.size - 1] ++ l := by
+    have hd : p.indents.toList = p.indents.toList.dropLast ++ [p.indents[p.indents.size - 1]] := by
+      have := (List.dropLast_concat_getLast (l := p.indents.toList) (List.ne_nil_of_length_pos (by simp; omega))).symm
+      rw [List.getLast_eq_getElem] at this; simpa using this
+    unfold levelsOf
+    rw [hd, List.drop_append_of_le_length (by simp; omega), List.reverse_append]
+    exact ⟨_, rfl⟩
+  unfold frameOf at hl
+  split at hl
+  · rename_i h; simp at h
+    exact hoff.2 ⟨l, by rw [hl]; simp [FrameLevel.ofEntry, hcol, h.1]⟩
+  · cases hq : p.indents[p.indents.size - 1].isSequence with
+    | true => exact hns ⟨ha, _, hback, hq, hcol⟩
+    | false => exact hoff.1 ⟨l, by rw [hl]; simp [FrameLevel.ofEntry, hcol, hq]⟩
+
+/-- `NodeBare`, PROVED: the stack is unmoved (`preprocess_indents_eq_of_no_open_level`), so the last
+real token is the park's node. -/
+lemma nodeBare (input : String) : NodeBare input := by
+  intro sc p c path h0 hp hc ⟨t, hbk, ht⟩ _ hoff hP _ hbd
+  have B := L4YAML.Proofs.IndentReplay.scanBundle_of_prefix path
+  have hfree := landing_free path h0 hp hoff hP.1 hP.2.2
+  have hfl := L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hp
+  have hnb : ¬ (p.col = 0 ∧ atDocumentBoundary p = true) := by
+    rintro ⟨_, hb⟩
+    have hpk := L4YAML.Proofs.StreamAccum.preprocess_some_peek hp
+    rcases L4YAML.Proofs.ScalarProduction.atDocumentBoundary_peek p hb with h | h <;>
+      rcases hc with rfl | rfl <;> simp [hpk] at h
+  have hind := L4YAML.Proofs.StreamAccum.preprocess_indents_eq_of_no_open_level hp hnb B.base hfree
+  have hsz : 0 < sc.tokens.size := by
+    rcases Nat.eq_zero_or_pos sc.tokens.size with h | h
+    · simp [Array.back?, h] at hbk
+    · exact h
+  have hbang : sc.tokens[sc.tokens.size - 1]! = t := by
+    rw [Array.back?, Array.getElem?_eq_getElem (by omega)] at hbk
+    rw [getElem!_pos sc.tokens _ (by omega)]; exact Option.some.inj hbk
+  have hreal : L4YAML.Proofs.FlowAdjacency.LastTokenReal sc.tokens :=
+    ⟨hsz, by rw [hbang]; rcases ht with h | h | h <;> (intro hq; simp [hq, YamlToken.isNodeBody] at h)⟩
+  have hlast := L4YAML.Proofs.StreamAccum.preprocess_lastRealTokenVal_of_indents_eq hind hreal hp
+  rw [hreal.lastRealTokenVal] at hlast
+  have hcomp : t.val.completesFlowValue = true := by
+    rcases ht with h | h | h
+    · cases hv : t.val <;> simp_all [YamlToken.isNodeBody, YamlToken.completesFlowValue]
+    · rw [h]; rfl
+    · rw [h]; rfl
+  unfold scanNextToken_checkBareDocument at hbd
+  simp [ScannerState.inFlow, hfl, h0, hP.1, hfree, hlast, hbang, hcomp] at hbd
+
+/-- The finished side of `LandingReads`, PROVED on the test tree (not a payment: no census leaf moves). -/
+lemma finishedReads (input : String) : FinishedReads input :=
+  reads_of_checks (openChecks input) (finishedChecked_of_nodeBare (nodeBare input))
 
 end Tests.AdversarialInstantiation.SavedOnLineRows
