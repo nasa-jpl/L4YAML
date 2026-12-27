@@ -22,6 +22,7 @@ public import Tests.AdversarialInstantiation.LeadingCharRows
 public import Tests.AdversarialInstantiation.HereDirectiveRows
 public import Tests.AdversarialInstantiation.PropWalkRows
 public import Tests.AdversarialInstantiation.AheadRestCheck
+public import Tests.AdversarialInstantiation.AheadRestWitness
 public import Tests.AdversarialInstantiation.SingleQuotedBareRows
 public import Tests.AdversarialInstantiation.HeadPeelBareRows
 public import Tests.AdversarialInstantiation.QuotedPropRows
