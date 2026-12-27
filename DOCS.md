@@ -71907,6 +71907,76 @@ The rows of S were read twice before the edit, all eight equal, and a third time
 
 **NEXT — item 958: PRICE stating `alias_added`, `star_no_directive` and `alias_allowed` once over the leading character,** rows first (each at `*`, `"`, `'` and at a character where it must fail), the break set by flip and build, then a report before any proved lemma is edited: lines saved per quoted arm against this item's copies, lines the generalisation costs, and whether these copies are then replaced.  `singleQuoted` waits for that ruling; `plain` and `alias` are not started.  Item 957 is the trace lane's.
 
+### Item 957 (2026-12-26)
+
+**The five open sides of the `trace` leaf, PRICED: `closeKeyRest` is the cheapest, with a compiling skeleton `sides_of_goals : CloseLine → SavedOff → UnsavedOff → SideCloseKeyRest` (68 MEASURED lines; route compiles, not a payment) and about 280 EXTRAPOLATED lines for its three open facts.  Nothing paid: `TraceSidesCensus` is 25 sides / 20 paid / 5 open, unmoved; `IffGapCensus` `trace` stays 0/1; no library line, no scanner or grammar line.  Tests only.**
+
+**The mandate.**  Item 951's NEXT: "the five sides of the `trace` leaf still open (`indicatorRest`, `colonRest`, `key`, `aheadRest`, `closeKeyRest`): price the next one before any proof, rows by exact text first.  `IffGapCensus` `trace` stays 0/1 until all five are paid."  Followed, with a directed population of multi-line inputs with two properties added to the existing ones.  Items 952, 954 and 955 are other branches' (gaps already declared by items 953 and 956); 958 and 959 are the scanner lane's.
+
+**Predictions.**  Written before any instrument ran: P0 the base builds at 3082 jobs, 118 warning lines; P1 `indicatorRest` stops at accepted inputs: 18 on `P901.pop 5`, more than 0 on `P918.pop2` and `P948.deep`, 0 on `P926.pop`, vacuous on `P928.flowPop`; P2 `colonRest` stops at accepted inputs only in the `?⏎ :` shape (8 on `P901.pop 5`, 6 on `P901.popF 5`, 0 elsewhere); P3 `key` stops nowhere; P4 `aheadRest` and `closeKeyRest` stop nowhere; P5 the cheapest is `closeKeyRest`, then `aheadRest`, then `key`; P6 its skeleton compiles with no `sorry` and at most 3 named open facts; P7 its price is 150 net library lines (100 to 250), no new carrier, no restatement, no scanner edit; P8 this item's build moves no pin; P9 the directed population gives stops the existing ones do not have on `indicatorRest` or `colonRest` and none on the other three; P10 `closeKeyRest`'s accepted reach is 0 on the `P918`, `P926`, `P948` populations and more than 0 on `P901.popF 5`.
+
+**The instrument** (`Tests/AdversarialInstantiation/TraceSidePrice.lean`, namespace `P957`).  `arms` walks the scan and, at each step a side asks about, reads the side's premises and then its conclusion through the Boolean mirrors of items 757 and 287 (`P757.noColonWhy`, `P287.keyColonB`, `P287.owedClearB`, `P287.colonClearB`).  A row is *asked* when every premise of the side holds at the step (reach); a population with no asked row of a side is vacuous for it.  A *stop* is an asked step none of the mirror's deciders clears.  A stop is a SEARCH reading on a mirror; it leaves the conclusion undecided there and is not a refutation of the side's `Prop`.  Pinned by `#guard`, 108 inputs: `shapes` (one or two inputs per shape the large populations stop at, 26), `opens` (53), `named` (the strings earlier items named, 29).  The large populations are read by `lake exe tracesidesweep (size|reading|classes|closeline) POP` only, by hand, twice with the same output, and are not pinned.  The first version of this module pinned them and cost 1583 s in every build; the pinned subset costs about a second.
+
+**The rows, by the side's exact text.**  Each cell: asked (accepted inputs, refused inputs) → stops (accepted, refused).
+
+| population (inputs, accepted) | `indicatorRest` | `colonRest` | `key` | `aheadRest` | `closeKeyRest` |
+|---|---|---|---|---|---|
+| `P918.pop2` (10752, 3307) | (3053, 7141) → (63, 0) | (6124, 8486) → (27, 0) | (1617, 4263) → (0, 0) | (151, 1193) → (0, 0) | vacuous |
+| `P918.pop 3` (19998, 8597) | (2629, 2039) → (80, 0) | (6752, 8183) → (26, 15) | (6948, 7235) → (0, 0) | (2240, 2537) → (0, 0) | vacuous |
+| `P926.pop` (39480, 13760) | (11960, 30880) → (0, 0) | (31400, 27760) → (0, 0) | (7045, 16040) → (0, 0) | (1755, 4650) → (1170, 0) | vacuous |
+| `P928.flowPop` (17640, 1725) | (520, 4520) → (0, 0) | (250, 7310) → (0, 0) | vacuous | vacuous | vacuous |
+| `P948.deep` (2772, 666) | (960, 2838) → (0, 0) | (2070, 5220) → (0, 0) | (756, 2712) → (0, 0) | (174, 876) → (0, 0) | vacuous |
+| `P901.pop 5` (23405, 12540) | (3980, 2603) → (18, 0) | (15342, 11377) → (8, 0) | (35, 99) → (0, 0) | vacuous | vacuous |
+| `P901.popF 5` (23405, 6401) | (1362, 3319) → (0, 0) | (7937, 17639) → (6, 0) | (25, 55) → (0, 0) | vacuous | vacuous |
+| `two`, new (40704, 23196) | (26656, 20192) → (704, 0) | (45596, 19870) → (128, 64) | (14053, 9358) → (0, 0) | (3920, 2631) → (688, 0) | (48, 315) → (0, 0) |
+| `opens`, pinned (53, 26) | (6, 8) → (0, 0) | (30, 11) → (0, 0) | (5, 4) → (0, 0) | (0, 1) → (0, 0) | (5, 8) → (0, 0) |
+| `named`, pinned (29, 24) | (27, 1) → (6, 0) | (35, 1) → (6, 0) | (3, 0) → (0, 0) | vacuous | (0, 5) → (0, 0) |
+| `shapes`, pinned (26, 19) | (14, 7) → (8, 0) | (25, 10) → (7, 4) | (19, 6) → (0, 0) | (9, 0) → (4, 0) | (0, 3) → (0, 0) |
+
+`two` is the directed population: a run of two properties (on one line, across a break, across a blank line, behind a comment, one column deeper, behind a tab, reversed) behind each opener, then each of 32 landings at each open level's column, behind a break, a space or a comment.  `colonRest`'s asked count holds the `:` steps behind a node, `colonNodeBreak`'s (paid) among them.
+
+- **`indicatorRest`: mirror stops at accepted inputs, unconfirmed at the `Prop`.**  Always behind a property: `a: &x⏎  !t⏎- b`, `a: &x !t⏎- b`, `a: &x !t⏎  ⏎-`, `&a a:⏎  &a⏎-`, `: !⏎-`.  No stop at a refused input.
+- **`colonRest`: mirror stops at accepted and refused inputs, unconfirmed at the `Prop`.**  Accepted: behind no node (`?⏎ :`, `&a a: b⏎? ⏎ :`) and behind a property under a `?` (`? &x !t⏎  : c`, `? &x⏎  !t⏎  : c`).  Refused: `? &x !t⏎  :⏎a`, `? &x !t⏎  : :`, `? &x !t⏎  :⏎  b`.
+- **`aheadRest`: asked, not refuted; undecided at Prop level, see item 961.**  At `a: &x⏎  !t⏎&y !u b: c` and `a: &x !t⏎!u &y b: c` the mirror clears the step by none of its deciders.  Items 896 and 901 read no stop on this side; this reading disagrees with theirs.  Item 961 (another session) checks these two inputs against the `Prop`.
+- **`key`, `closeKeyRest`: no stop on any population.**  `stops` pins both lists empty on the 108 inputs.  `closeKeyRest` is asked on no step of the seven earlier populations; only `two`, `opens`, `named` and `shapes` reach it.
+
+**Which is cheapest.**  `closeKeyRest`: no stop, and the narrowest reach, 53 accepted and 328 refused asked steps over `two`, `opens` and `named`.  At every accepted asked step no `:` follows, so the conclusion holds there with no refusal argument; the work is five scanner refusals at refused inputs.  `key` has no stop either, but about a hundred times the reach, in 26 residue classes (`classHist`).  The other three have mirror stops at accepted inputs, so none of them is ready for a proof.
+
+**The skeleton for `closeKeyRest`** (same file; compiles, no `sorry`; route compiles, not a payment).  `Owed input p`: `p` is the landing of a base open that owed the key's state (`KeyOpenPathOn.opened`'s premises).  `RefusedOn P input`: the scanner refuses the `:` that would read the key a close restored, at the opens on `P`.
+
+| fact | state | reach, asked (accepted, refused) | refusals read | MEASURED lines | EXTRAPOLATED lines | confidence |
+|---|---|---|---|---|---|---|
+| `owed_of_path`, `close_owed`: the path keeps what its open owed; off `KeyOpenPathOn.close` | compiles | every close | | 11 | 0 | high |
+| `refused_valueLine`: the open stands on an implicit value's line; off `scanValue_ok_sameLine_false`, `dispatchBlock_colon_scanValue`, `colon_key_line` | compiles | (51, 272) | `nestedMappingOnLine` 241, `invalidImplicitKey` 31 | 28 | 0 | high |
+| `sides_of_goals`: the reduction | compiles | every close | | 29 | 0 | high |
+| `CloseLine`: `close_owed`, and the open's landing is on no later line than the close | OPEN | holds at 59 of 59 closes in accepted inputs and 1686 of 1686 in refused ones (`closeLineTally`) | | 0 | 40 (25 to 80) | medium |
+| `SavedOff`: the open saved its own key, off a value's line and a sequence level's column (`--- [a]: b`, `⇥[a]: b`) | OPEN | (2, 10) | `tabInIndentation` 6, `contentOnDocumentStartLine` 2, `invalidImplicitKey` 2 | 0 | 120 (60 to 250) | low |
+| `UnsavedOff`: the open saved no key and stands on no value's line (`- &x b: &y⏎  !u [c]: d`) | OPEN | (0, 46) | `trailingContent` 45, `contentOnDocumentStartLine` 1 | 0 | 120 (60 to 300) | low |
+
+End to end, `closeKeyRest`: 68 MEASURED lines and about 280 EXTRAPOLATED, so about 350 library lines (200 to 650).  On this search it needs no new carrier, no restatement and no scanner edit: `owed_of_path` recovers what `KeyOpenPathOn.close` drops by strengthening the path's predicate.  The other four, all EXTRAPOLATED and coarser: `key` 600 to 1,500 lines, likely split by residue class as items 945 to 951 split `contentRest`; `indicatorRest`, `colonRest` and `aheadRest` have no line price until their stops are decided at the `Prop`.
+
+**What was not checked.**  Every count is a search over finite populations through Boolean mirrors; none is proved against the side's `Prop`.  `CloseLine`, `SavedOff` and `UnsavedOff` have no refuter and no proof, and their prices are extrapolated.  The mirror stops of `indicatorRest` and `colonRest` are unconfirmed; `aheadRest`'s is item 961's.
+
+**Predictions, scored.**
+
+| | said | result |
+|---|---|---|
+| P0 | base: 3082 jobs, 118 warning lines | HELD on `091ba85f` |
+| P1 | `indicatorRest` stops: 18 on `P901.pop 5`, >0 on `pop2` and `deep`, 0 on `P926.pop`, `flowPop` vacuous | REFUTED in part: `P948.deep` has 0 stops and `P928.flowPop` is reached (520, 4520); the rest HELD (18, 63, 0) |
+| P2 | `colonRest` stops only in the `?⏎ :` shape | REFUTED: 27 on `pop2`, 26 and 15 refused on `pop 3`, behind a property under a `?`; 8 and 6 HELD |
+| P3 | `key`: no stop | HELD |
+| P4 | `aheadRest`, `closeKeyRest`: no stop | REFUTED for `aheadRest` as a mirror reading (1170 on `P926.pop`, 688 on `two`; undecided at the `Prop`, item 961); HELD for `closeKeyRest` |
+| P5 | cheapest `closeKeyRest`, then `aheadRest`, then `key` | first place HELD; the order REFUTED: `key` is second |
+| P6 | skeleton compiles, at most 3 open facts | HELD: 3 |
+| P7 | 150 lines (100 to 250), no carrier, no restatement, no scanner edit | REFUTED on the figure: about 350, 280 of it extrapolated; the rest unrefuted |
+| P8 | no pin moved | HELD |
+| P9 | the directed population adds stops on `indicatorRest`, `colonRest` and on no other side | REFUTED in part: it adds the one-line shape (`a: &x !t⏎- b`) and refused `colonRest` stops, and also 688 on `aheadRest` |
+| P10 | `closeKeyRest` accepted reach 0 on `P918`, `P926`, `P948`, >0 on `P901.popF 5` | REFUTED in part: 0 on all seven, `P901.popF 5` included; it taught that only directed rows reach the side |
+
+**Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory (`lake clean` first), on the base at item 956 (`5e2541f9`, merged once): exit 0 read off the command itself, 3105 jobs (base 3097 by item 956's reading: the module, the instrument and its executable), 118 lines beginning `warning:` (the count this lane has quoted since item 951; 137 lines hold the word), none from the new files; `scripts-repin --check`: no moved pin; `census-dashboard -- --diff`: 0 directed, 0 population.  `TraceSidesCensus` reads `sides=25 paid=20 open=5`, unmoved.  `TraceSidePrice` builds in 1.9 s.  Green: `check-theorem-keyword` (27 sites), `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `run-all-tests` (exit 0), `suiterunner` 869 passed / 0 failed / 151 skipped, `eventscore` 347/358.  Axioms: `owed_of_path` the standard three; `close_owed`, `refused_valueLine`, `sides_of_goals` the standard three and the library's `native_decide` call sites they inherit; no `sorryAx`.  The large populations were read twice by `lake exe tracesidesweep`, with the same output both times.  No gap to declare: 957 follows 956.
+
+**NEXT — item 960: `closeKeyRest`, split, `CloseLine` first** (rows first, stop at 100 net lines); `SavedOff` and `UnsavedOff` each get rows and a measured skeleton before any proof and are reported before proof, both being low confidence.  No payment row moves until all three are proved.  Item 961, in another session, is the independent check of the `aheadRest` reading at the `Prop`; `indicatorRest` and `colonRest` need a check of the same kind before any restatement.  `key`, `indicatorRest` and `colonRest` are not started.  Items 958 and 959 are the scanner lane's.
+
 ### Item 958 (2026-12-26)
 
 **`alias_added`, `star_no_directive` and `alias_allowed` over the leading character, PRICED: three new lemmas, `content_added`, `content_no_directive`, `content_allowed`, each stated once over the character the step's preprocessing stops at and proved (117 lines, MEASURED); rows with no refuter at `*`, `"`, `'`.  No proved lemma is edited and no caller is swapped: nothing calls the three yet.  Nothing paid: `expectedLeaves` is unmoved (48 paid / 24 open), `payment` and `leafPayers` untouched, 0 restated, no library line.**
