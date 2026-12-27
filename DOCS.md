@@ -72329,6 +72329,38 @@ The counter is this session's (item 959's caveat: it reads 284 where item 956 re
 
 **NEXT — item 965: the `prop` class for both quoted arms, PRICED.**  Rows first on a directed multi-line and two-property population, for `doubleQuoted` and `singleQuoted` together; the price before any proof, then a report; the coordinator sets the stop line from the price.
 
+### Item 966 (2026-12-27)
+
+**`content_allowed`'s `CP` premise is weakened by a NEW lemma beside it: `content_allowed_ns` asks of the character only what the proof reads, `isNsChar c`, `c ≠ '#'` and `c ≠ ':'`, so it holds at `&` and `!`; `content_allowed` keeps its statement and is its 5-line corollary.  66 lines MEASURED for the weak lemma, break set by build EMPTY.  Nothing paid: `expectedLeaves`, `payment` and `leafPayers` untouched, no library line.**  Capstone 7.7 (`parse_iff_grammar`), through the `here` leaves of `anchor` and `tag`, whose saved key item 963 proves from a 66-line copy of this proof.
+
+**The mandate.**  The coordinator's, not a NEXT of this log: "weaken `content_allowed`'s `CP` premise […] to cover `&` and `!`", priced first, then: "OPTION 2 accepted — a NEW weak lemma beside `content_allowed` […] `content_allowed`'s statement kept, re-derived as the ~6-line corollary. Break set must stay EMPTY: any red module is a finding — stop and report, do not absorb."  Item 964 since moved the three general lemmas into `Tests/Guards/Proofs/OwedAliasStep.lean`; the weak lemma lands there, beside `content_allowed`.
+
+**Predictions.**  None of this item's own were written before its instruments ran; that is a departure from the protocol.  The two figures asked of it were read, not predicted: the weak lemma's lines and the break set.
+
+**Why `CP` is too strong.**  `CP c r` refuses `-` `.` `%` `?` `:` `&` `!` (item 958).  The proof of `content_allowed` reads three facts out of it: the character is an ns character, it is no `#`, and it is no `:` (through `colonVal_clash`).  `&` and `!` have all three.
+
+**Rows first.**  `Tests/AdversarialInstantiation/ContentAllowedRows.lean`, namespace `P966`: per leading character, the steps at which the candidate's hypotheses hold and those at which no key is then allowed, and the same with one hypothesis dropped alone.  Directed, 1,164 inputs, pinned and on the runner chain (`P966.collect`): with every hypothesis a key is allowed at every step, `&` (556 steps) and `!` (186) included.  Dropped alone, "outside flow" fails at `,` `]` `}`, "no property in front" at `&`, `!` and a letter, "no `:`" at 753 of 754 steps.  The cursor twin, "no directive", the landing and the ns character never fail alone with no key allowed on these inputs: those four sides are SILENT, the rows do not say the hypotheses are needed.
+
+**The large sweeps**, executable-only, two readings, byte-identical, by an out-of-tree probe over the same row: nine populations, 2,004,830 inputs, 1,088,536 steps with every hypothesis, 0 with no key allowed; `CP` is false at 744,132 of them (`&` 329,739, `!` 65,080).  Dropped alone: outside flow 106,026 failures of 265,828 steps, no property 362,935 of 600,639, no `:` 243,846 of 322,178; the cursor twin 0 of 3,364,064, no directive 0 of 7,067, the landing and the ns character 0 steps.  A search, not a proof.
+
+**The lemma.**
+
+| | MEASURED |
+|---|---|
+| `content_allowed_ns` | 66 lines |
+| `content_allowed`, the corollary | 5 lines, statement unchanged (60 before) |
+| `example` at `&` and `!` (`LeadingChar.lean`) | 2 lines |
+
+The 66 are the text measured before item 964's move, byte-identical apart from the file it stands in.  Against the old proof it drops the `CP` witness and inlines `colonVal_clash` on `c ≠ ':'`.
+
+**Break set, by build: EMPTY.**  `content_allowed` has four callers on this tree (`LeadingChar.lean` twice, `DoubleQuotedBare.lean`, `SingleQuotedBare.lean`); none changed, none red.
+
+**Not done here.**  `PropScanFacts.prop_allowed` (item 963) is the same 66 lines; swapping it onto `content_allowed_ns` is its own later item, since item 963 had not landed when this was built.
+
+**Gates.**  GATES
+
+**NEXT — the swap, then the walks.**  Once item 963 is on the tree, `prop_allowed` becomes a call of `content_allowed_ns` (66 lines to about 3), counted as its own group.  The `here` leaves of `anchor` and `tag` still wait for `HeadPeel .prop`'s restatement (item 971) and the flow fronts.
+
 ### Item 967 (2026-12-27)
 
 **`SavedOnLine`'s rows are read and the fact is REDUCED to FOUR open facts by a compiling skeleton (`savedOnLine_of_disjuncts`, 18 MEASURED lines; route compiles, not a payment), each split into a shared consumer and a producer (`savedOnLine_of_reads`); the FIRST statement of the white-run fact was FALSE at accepted inputs (`- [a]: b`) and is corrected here, before merge; one disjunct, `directivesPresent`, is PROVED empty as a measured sample (`savedOnLine_directives`, 18 lemma lines and 10 changed lines of a restatement, 28 MEASURED); `P957.Owed` is RESTATED to carry the open's own step.  `SavedOnLine` and `UnsavedOnLine` stay OPEN.  Nothing paid: `TraceSidesCensus` is 25 sides / 20 paid / 5 open, unmoved; `IffGapCensus` `trace` stays 0/1; no library line, no scanner or grammar line.  Tests only.**

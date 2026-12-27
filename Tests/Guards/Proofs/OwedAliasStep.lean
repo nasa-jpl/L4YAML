@@ -111,13 +111,14 @@ lemma park_finished {s : ScannerState} {L : List PT} {v : PT} (h : s.tokens.toLi
   simp only [parkOf, hp, h, List.reverse_append, List.reverse_singleton, List.singleton_append]
   cases hx : v.val <;> simp_all [finished, YamlToken.isNodeProperty, isDirective]
 
-/-- **allowed**: outside flow with no property in front, with the cursor relation in front, no directive pending and
-the preprocessed state standing where the separations in front of the cursor end, at a character that starts a
-node and no property (`CP`), a simple key is allowed at the preprocessed state. -/
-lemma content_allowed {c : Char} {i : String} {s p : ScannerState} (path : ScanPrefix i s) (hf : s.flowLevel = 0)
+/-- **allowed**, on the three facts its proof reads off the character: outside flow with no property in front, with
+the cursor relation in front, no directive pending and the preprocessed state standing where the separations in front
+of the cursor end, at an ns character that is neither `#` nor `:`, a simple key is allowed at the preprocessed state.
+`&` and `!` are such characters. -/
+lemma content_allowed_ns {c : Char} {i : String} {s p : ScannerState} (path : ScanPrefix i s) (hf : s.flowLevel = 0)
     (hp : (propsOf s).isEmpty = true) (hC : Cursor i s)
     (hpre : scanNextToken_preprocess s = .ok (some (p, c))) (hdp : p.directivesPresent = false)
-    (hland : surf i p = skipSep (surf i s)) (hch : ∀ r, CP c r) : p.simpleKeyAllowed = true := by
+    (hland : surf i p = skipSep (surf i s)) (hns : isNsChar c ∧ c ≠ '#') (hcol : c ≠ ':') : p.simpleKeyAllowed = true := by
   rcases armed_of_prefix path hf with h | h | ⟨t, ht, h⟩
   · exact L4YAML.Proofs.StreamAccum.preprocess_simpleKeyAllowed_mono h hpre
   · rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent s p _ hpre, hdp] at h
@@ -146,9 +147,6 @@ lemma content_allowed {c : Char} {i : String} {s p : ScannerState} (path : ScanP
   have hsp : skipSep (surf i s) = sp_prep := by
     rw [← hland]
     exact L4YAML.Tests.Guards.OwedHere.surf_of_corr ((L4YAML.Proofs.TabIndentBridge.preprocess_input hpre).trans hi) hcp
-  have hq := hch r
-  have hcp' : Hd CP (skipSep (surf i s)) := ⟨c, r, sp_prep.col, by rw [hsp, ← hr], hq⟩
-  have hns : isNsChar c ∧ c ≠ '#' := ⟨hq.1.1, hq.1.2.1⟩
   have hstar : ∀ {x : SurfPos} {ch : Char}, x.chars.head? = some ch → ch ≠ ' ' → ch ≠ '\t' → ch ≠ c →
       GStar SSWhite x sp_prep → False := by
     intro x ch hx h1 h2 h3 hg
@@ -160,7 +158,16 @@ lemma content_allowed {c : Char} {i : String} {s p : ScannerState} (path : ScanP
   simp only [OwedStatement.Head, hf, ↓reduceIte, BlockHead, hp, hpk] at hH
   cases hH with
   | right _ _ _ h =>
-    exact (L4YAML.Tests.Guards.OwedHere.colonVal_clash h.2 hcp').elim
+    generalize surf i s = a at h hsp
+    obtain ⟨-, h⟩ := h
+    cases h; rename_i hl _
+    obtain ⟨⟨m', ho, hc⟩, -⟩ := hl
+    cases hc; rename_i r' col' hv
+    have : skipSep a = ⟨':' :: r', col'⟩ := by
+      cases ho with
+      | none => exact skipSep_stop (s := ⟨':' :: r', col'⟩) (by simp [SepStop])
+      | some _ hs => rw [sepInLine_skip hs]; exact skipSep_stop (s := ⟨':' :: r', col'⟩) (by simp [SepStop])
+    rw [hsp] at this; rw [this] at hr; cases hr; exact (hcol rfl).elim
   | left _ _ _ h =>
     rw [hs] at h
     obtain ⟨-, h, h3⟩ := h
@@ -174,6 +181,13 @@ lemma content_allowed {c : Char} {i : String} {s p : ScannerState} (path : ScanP
     · exact (comments_whites_clash h (by omega) hws ⟨c, r, sp_prep.col, by rw [← hr], hns⟩).elim
     · cases ht
       exact (hstar (ch := '#') rfl (by decide) (by decide) (Ne.symm hns.2) hws).elim
+
+/-- **allowed** at a character that starts a node and no property (`CP`): `content_allowed_ns` at it. -/
+lemma content_allowed {c : Char} {i : String} {s p : ScannerState} (path : ScanPrefix i s) (hf : s.flowLevel = 0)
+    (hp : (propsOf s).isEmpty = true) (hC : Cursor i s)
+    (hpre : scanNextToken_preprocess s = .ok (some (p, c))) (hdp : p.directivesPresent = false)
+    (hland : surf i p = skipSep (surf i s)) (hch : ∀ r, CP c r) : p.simpleKeyAllowed = true :=
+  content_allowed_ns path hf hp hC hpre hdp hland ⟨(hch []).1.1, (hch []).1.2.1⟩ (hch []).2.2.2.2.2.2.2
 
 /-! ### (c) The step's own facts -/
 
