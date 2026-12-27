@@ -221,7 +221,7 @@ def keptPlain : List String := ["[\"q\" # c\n]", "['q' # c\n]", "[a ]", "[a\n]",
 
 def rowSize : Bool := (sweep 2).length == 12719
 def rowHere : Bool := (openAt .here).map (fun a => (armSum (census (sweep 2)) ((Arm.all.idxOf? a).getD 0)).take 2) ==
-  [[304, 0], [1059, 0], [953, 0], [645, 0], [585, 0], [1394, 0], [564, 0], [1753, 0], [1130, 0], [16, 0], [305, 0],
+  [[1059, 0], [953, 0], [645, 0], [585, 0], [1394, 0], [564, 0], [1753, 0], [1130, 0], [16, 0], [305, 0],
    [231, 0], [201, 0], [217, 0], [3672, 0]]
 def rowStart : Bool := (openAt .start).map (fun a =>
     let r := armSum (census (sweep 2)) ((Arm.all.idxOf? a).getD 0); [r.getD 0 0, r.getD 2 0, r.getD 3 0]) ==
@@ -266,7 +266,7 @@ def collect : IO Tests.VerifiedSuiteResult := do
   let r ← P942.collect
   let state ← IO.mkRef ({ category := "P941" } : Tests.TestCollector)
   check state "P941 S the sweep: 12719 inputs, every concatenation of up to 2 of 23 words behind 17 fronts, the flow fronts also closed" rowSize
-  check state "P941 H the 15 open `here` leaves, member steps from a state on `Owed`'s twin and the cursor twin false behind: directive 304/0, seqStart 1059/0, seqEnd 953/0, mapStart 645/0, mapEnd 585/0, blockEntry 1394/0, key 564/0, value 1753/0, anchor 1130/0, alias 16/0, tag 305/0, blockScalar 231/0, doubleQuoted 201/0, singleQuoted 217/0, plain 3672/0" rowHere
+  check state "P941 H the 14 open `here` leaves (15 at item 941; `directive`, 304/0, is paid by item 952 and rowed there), member steps from a state on `Owed`'s twin and the cursor twin false behind: seqStart 1059/0, seqEnd 953/0, mapStart 645/0, mapEnd 585/0, blockEntry 1394/0, key 564/0, value 1753/0, anchor 1130/0, alias 16/0, tag 305/0, blockScalar 231/0, doubleQuoted 201/0, singleQuoted 217/0, plain 3672/0" rowHere
   check state "P941 T the 9 open `start` leaves: a node pending behind every such step, the start twin false behind none" rowStart
   check state "P941 R `StartRest` by its text, per content arm: its hypotheses hold at 664, 0, 32, 52, 16, 18 and 986 member steps, behind the stream's start, a marker or a directive at all but 3 (a finished node); the start twin false behind none; the alias arm is empty" rowStartRest
   check state "P941 N `cursor_node`'s `hN` and `hY` by the enumerator, outside flow with no property in front: alias no step, doubleQuoted 103 and no failure, singleQuoted 113 with 10 and 10 failures, plain 1911 with 1200 and 896: the premises are false at a plain scalar" rowNode

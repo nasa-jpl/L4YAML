@@ -71570,6 +71570,70 @@ Axioms (`#print axioms`, scratch file) of `propPark_of_prefix`, `preprocess_col_
 
 **NEXT — the five sides of the `trace` leaf still open** (`indicatorRest`, `colonRest`, `key`, `aheadRest`, `closeKeyRest`): price the next one before any proof, rows by exact text first.  `IffGapCensus` `trace` stays 0/1 until all five are paid.
 
+### Item 952 (2026-12-26)
+
+**`here × directive` PAID: the cursor behind a directive's step is `cursor_directive` (`Tests/Guards/Proofs/OwedHereDirective.lean`), stated on `Cursor i s` alone and handed to the split by `leaf_of_hereLeaf`.  `OwedStepSplit.expectedLeaves` moves `paid=48 open=24` → `paid=49 open=23`, `here` 3/18 → 4/18, `directive` 3/4 → 4/4.  MEASURED: 460 lines of statements, proofs and docstrings against an estimate of 200–400 and a stop at 450; the overrun was reported before the payment and accepted as measured, with no compaction.**  Tests only: library 0, no scanner, grammar, parser or trace-lane edit, no change to `Owed`, `Node` or `FlowEntry`.  `IffGapCensus` does not move: no whole `scans.k` leaf is proved here, one of the 15 step leaves under them is.  Capstone 7.7 (`parse_iff_grammar`), the `scans` leaves.
+
+**The mandate.**  Item 943 ends: "NEXT — the main lane, as item 944 ordered it: the 15 open `here` leaves, each stated on `Cursor i s` where its proof allows and handed to the split by `leaf_of_hereLeaf`, cheapest first by item 941's table re-read on this text".  The coordinator's words for this item: "`here × directive` pilot, ITEM 952 [...] Stop 450 net proof lines; your listed stop conditions stand; rows first. It flips its own row (`expectedLeaves` 48/24 → 49/23) and reports MEASURED lines against the 200–400 estimate. `IffGapCensus` must NOT move unless a whole `scans.k` leaf is proved; say so in the entry. [...] if the proof spends membership, it is in the lemma's hypotheses (as `HereLeaf` has it), not silent".  Item 950's NEXT gave the number 952 to `sideContentRest`; the coordinator reassigned it, and that work keeps its own later number.
+
+**Predictions** (from the proposal that preceded the go; written before this item's rows and proof).
+
+| | said |
+|---|---|
+| P1 | every directive step at a member comes from one class: the stream's start, a `...` or a directive in front, no property, not in flow |
+| P2 | the cursor twin is false behind no directive step at a member (item 941's 5505 / 0, re-read on item 943's text) |
+| P3 | the proof reads, already proved: `scanDirective_prod`, `cursor_of_head`, `park_of_last`, `corr_of_prefix`, `scanDirective_allowDirectives`, the bridge to `levelsOf s = []` at a document park, `cursor_marker` as template |
+| P4 | it still needs three facts: (a) the head reads a directive document at the `%`; (b) the grammar's directive ends where `scanDirective` does; (c) `Node` at `.directive` reassembled behind the step |
+| P5 | 200–400 lines, all extrapolated from the marker family (about 330) |
+| P6 | it reads `Owed`'s field `here` only; the three axioms |
+| P7 | `expectedLeaves` 48/24 → 49/23 and no other pin |
+
+**The rows** (`Tests/AdversarialInstantiation/HereDirectiveRows.lean`, namespace `P952`, committed before the proof; `#guard`s and three runner rows; searches over the Bool twin and the trace enumerator, not proofs).  Population: 20 fronts by 10 directives by 12 tails, 2400 inputs, 1308 members.  Each directive step (`armOf`) is filed by the park in front and the directive's kind.
+
+| park in front | `%YAML` | `%TAG` | reserved |
+|---|---|---|---|
+| the stream's start | 152 | 176 | 288 |
+| a `...` | 144 | 144 | 192 |
+| a directive | 72 | 176 | 128 |
+| any other | 0 | 0 | 0 |
+
+1472 steps at members.  In every cell: the cursor twin false in front 0, false behind 0; a property, a flow level or an open block level in front 0; behind the step a park other than a directive's, a property or a level 0.  At non-members: 0 directive steps from a state on the cursor twin, so 0 lost.  Item 941's two-word sweep: 304 directive steps at members, all `%YAML` at the stream's start, 0 lost.  Five directed members (one per kind, two runs of three directives behind a `...` and at the stream's start) read no loss; two directed non-members (`%YAML` twice; a directive with no `---`) read 0 traces.
+
+**The proof** (`Tests/Guards/Proofs/OwedHereDirective.lean`, 517 lines with its header; 460 non-blank lines below the header).
+
+| part | lines (about) | what it proves |
+|---|---|---|
+| the grammar at a `%`: `flowNode_pct`, `node_pct`, `optAny_pct`, `rest_pct`, `park_pct` | 155 | no flow or block node starts at a `%` at column 0; at the three parks the head reads nothing, or a directive document (`Dir`); the rest of the stream reads no `%` |
+| the directive's line: `Line`, `Stop`, `sl_line`, `sc_line`, `tail_line` | 145 | the grammar's `SLDirective` and the scanner's `ScannedDirective` from the same `%` end on the same line, so the comments behind the scanner's cut end where the grammar's directive does |
+| the tokens where a directive may stand: `park_allow`, `AllowVals`, `allow_of_prefix`, `park_vals` | 135 | along `ScanPrefix`, `allowDirectives = true` gives no open level and tokens ending in the stream's start or a `...` followed by directives and key slots; read by the park: no property, one of three parks, a directive's park once a directive is present |
+| the assembly: `cursor_directive` | 50 | `Cursor i s'` behind the step |
+
+`hereLeaf_directive : HereLeaf .directive` and `here_directive : Leaf .here .directive := leaf_of_hereLeaf hereLeaf_directive` are in `PerSitePrice.lean`, where `HereLeaf` is defined (above `OwedStepSplit.lean`, which reads `cursor_directive` directly in `leaf_of_paid`).  `PerSitePrice.openArms` loses `.directive`, 16 → 15, so `hereStep`, `hereAlong` and the two `scansAt` reductions take one hypothesis fewer; `OwedLeafOrder.openLeaves` 24 → 23, held to `payment` by its `#guard`.
+
+**Membership is in the statement and is not spent.**  `cursor_directive` takes `(∃ ev, TraceOf i ev)` as `HereLeaf` has it and its proof does not use it: the binder is `_m`.  The rows agree (no directive step at a non-member from a state on the cursor twin loses it), and do not show it.
+
+**`allow_of_prefix` is reusable.**  `ScanPrefix i s → s.allowDirectives = true → levelsOf s = [] ∧ AllowVals s` needs no cursor and no membership.  The estimate missed it: the bridge P3 named (`levels_at_doc`, `doc_levels` in `OwedAliasBridges.lean`) sits above `OwedStepSplit.lean` in the import order and cannot be read by a file `leaf_of_paid` imports.  Any leaf whose step starts where a directive may stand can read it.
+
+**`BlockHead`'s `k'` is not read** (asked for before the PR: item 954 reads the corrected relation false at a member behind two properties, cause read as `k'`, and item 955 is to restate that text).  Read off the proof terms, not off rows: of the file's lemmas only `cursor_directive` names `BlockHead`; its term holds `List.getLast?` (the only constant `k'` adds) 10 times, 8 inside the else-branch of an `ite` on `(propsOf _).isEmpty = true` and 2 as the discarded else-branch argument of `ite_eq_left_of_eq_true`, once at `s` and once at `s'`; nowhere else.  The proof reads `BlockHead` only where no property is in front.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| P1 | HELD | three parks, 0 with a property, a flow level or an open level |
+| P2 | HELD | 0 of 1472, 0 of 304 |
+| P3 | REFUTED in part | `park_of_last` is not read, and the bridge to `levelsOf s = []` is not importable where the proof must sit; `allow_of_prefix` replaces both, 135 lines the estimate did not have |
+| P4 | HELD | (a) `park_pct`, (b) `tail_line`, (c) in `cursor_directive` |
+| P5 | REFUTED | 460, 1.15 times the estimate's top and 1.53 times its middle (300); over the stop by 10 |
+| P6 | HELD on the field; REFUTED on the axioms as worded | `Cursor i s` only.  `cursor_directive` and `allow_of_prefix` carry per-call-site `native_decide` axioms of library scanner lemmas besides the three; that is the accepted profile, not the one predicted |
+| P7 | REFUTED in part | `expectedLeaves` moved as predicted, and four more readings held to `payment` moved with it: `PerSitePrice.openArms` 16 → 15 (and its two `#guard`s 16/15 → 15/14), `OwedLeafOrder.openLeaves` 24 → 23 (`here` 15 → 14), item 941's runner row `P941 H` 15 → 14 open `here` leaves (the `directive` cell, 304/0, left it and is rowed by `P952 W`).  A leaf's payment moves every list that enumerates the open leaves off `payment`; the prediction counted only the string. |
+
+**What is not shown.**  The rows are searches on a bounded population; the proof does not rest on them.  Nothing here says another `here` leaf is true or cheaper.  The 1.15 ratio is one reading of one leaf, not a correction factor for item 941's table.
+
+**Gates.**  Pins moved, all by this item's payment of `here × directive`: `OwedStepSplit.expectedLeaves` `paid=48 open=24` → `paid=49 open=23`, `here=3/18` → `4/18`, `directive=3/4` → `4/4`; `PerSitePrice.openArms` 16 → 15; `OwedLeafOrder.openLeaves` 24 → 23; `OwedLeafCensus` row `P941 H` 15 → 14 cells.  No pin of the base moved on the merged tree.  `lake run census-dashboard -- --diff` against the base: 1 directed (`OwedStepSplit` `open` 24 → 23, toward), 2 population (`paid` 48 → 49, `here` 3/18 → 4/18).  `IffGapCensus` did not move: no whole `scans.k` leaf is proved by one `here` leaf.  From-scratch `lake build` on the tree with the base through item 956 merged: exit 0, 3103 jobs, 118 warning lines, no `expected:`/`got:` pair.  `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (928 entries, items 11..956, 18 gaps; gap row 952 dropped, 954 and 955 kept), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-build-closure`, `dead-census -- --check`, `check-hygiene` (22241 theorems, 0 sorries, 0 unvalidated axioms, 733/733 replayed) and `run-all-tests` green; adversarialinstantiation 66034 / 66034; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms: `cursor_directive` on `propext`, `Classical.choice`, `Quot.sound` and the per-call-site `native_decide` axioms of the library's scanner lemmas it reads; `park_pct`, `rest_pct`, `tail_line`, `park_allow`, `allow_of_prefix`, `park_vals` on the three alone.
+
+**NEXT — the remaining 14 `here` leaves, in item 943's order**: items 953 (the four node walks with `doubleQuoted`, `singleQuoted`, `alias`, `plain`) and 954 (`anchor`, `tag`) are priced in their own files and do not edit `payment`; item 955 restates `BlockHead` behind two properties before a leaf that reads `k'` is paid.  Each payment flips its own row in `OwedStepSplit.payment` and reports measured lines against item 941's estimate.
+
 ### Item 953 (2026-12-26)
 
 **The four node walks and the `here` leaves of `doubleQuoted`, `singleQuoted`, `alias`, `plain`, PRICED: rows with no refuter of a `HereLeaf` at a member, a compiling skeleton that derives the four leaves from named open walks, and one new proved lemma, `cursor_node_stop`.  Every per-leaf price is EXTRAPOLATED: 2,200 to 3,850 lines for the four, against item 941's 1,350 to 2,280.  Nothing paid: `expectedLeaves` is unmoved (48 paid / 24 open), `payment` and `leafPayers` untouched, 0 restated, no library line.**
@@ -71754,6 +71818,76 @@ The rows of S were read twice before the edit, all eight equal, and a third time
 **Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory (`lake clean` first), on the base at item 953 (`ce150aa4`): exit 0 read off the command itself, 3097 jobs, 118 lines beginning `warning`, none from the new files.  `census-dashboard -- --diff`: 0 directed, 0 population; `-- --check` agrees.  No pin of another file moved; no library line, so the closure pins are unmoved.  New pin, population, in `DoubleQuotedBareRows.lean`: `expected`.  `adversarialinstantiation` 66031/66031 (one new row); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `run-all-tests` exit 0.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 modules), `check-build-closure` (1209 files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (gaps 952, 954, 955 declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (0 sorries, 0 unvalidated axioms).  Axioms (`#print axioms`): `bareRead_doubleQuoted` and the ten helper lemmas (`dq_token`, `dq_added`, `dq_no_directive`, `dq_read`, `dq_of_node`, `dq_of_key`, `dq_allowed`, `char_span`, `key_span`, `lineBreaks_span`) the standard three; `bareFacts_doubleQuoted` and `walk_bare_doubleQuoted` the standard three and the call-site `native_decide` axioms of the proved lemmas they call; no `sorryAx`.  `OwedStepSplit.lean` untouched: `expectedLeaves` 48 paid / 24 open.  This paragraph was written after the build; `check-closure-log` and `check-gate-vocab` were run again after it.
 
 **NEXT — item 958: PRICE stating `alias_added`, `star_no_directive` and `alias_allowed` once over the leading character,** rows first (each at `*`, `"`, `'` and at a character where it must fail), the break set by flip and build, then a report before any proved lemma is edited: lines saved per quoted arm against this item's copies, lines the generalisation costs, and whether these copies are then replaced.  `singleQuoted` waits for that ruling; `plain` and `alias` are not started.  Item 957 is the trace lane's.
+
+### Item 957 (2026-12-26)
+
+**The five open sides of the `trace` leaf, PRICED: `closeKeyRest` is the cheapest, with a compiling skeleton `sides_of_goals : CloseLine → SavedOff → UnsavedOff → SideCloseKeyRest` (68 MEASURED lines; route compiles, not a payment) and about 280 EXTRAPOLATED lines for its three open facts.  Nothing paid: `TraceSidesCensus` is 25 sides / 20 paid / 5 open, unmoved; `IffGapCensus` `trace` stays 0/1; no library line, no scanner or grammar line.  Tests only.**
+
+**The mandate.**  Item 951's NEXT: "the five sides of the `trace` leaf still open (`indicatorRest`, `colonRest`, `key`, `aheadRest`, `closeKeyRest`): price the next one before any proof, rows by exact text first.  `IffGapCensus` `trace` stays 0/1 until all five are paid."  Followed, with a directed population of multi-line inputs with two properties added to the existing ones.  Items 952, 954 and 955 are other branches' (gaps already declared by items 953 and 956); 958 and 959 are the scanner lane's.
+
+**Predictions.**  Written before any instrument ran: P0 the base builds at 3082 jobs, 118 warning lines; P1 `indicatorRest` stops at accepted inputs: 18 on `P901.pop 5`, more than 0 on `P918.pop2` and `P948.deep`, 0 on `P926.pop`, vacuous on `P928.flowPop`; P2 `colonRest` stops at accepted inputs only in the `?⏎ :` shape (8 on `P901.pop 5`, 6 on `P901.popF 5`, 0 elsewhere); P3 `key` stops nowhere; P4 `aheadRest` and `closeKeyRest` stop nowhere; P5 the cheapest is `closeKeyRest`, then `aheadRest`, then `key`; P6 its skeleton compiles with no `sorry` and at most 3 named open facts; P7 its price is 150 net library lines (100 to 250), no new carrier, no restatement, no scanner edit; P8 this item's build moves no pin; P9 the directed population gives stops the existing ones do not have on `indicatorRest` or `colonRest` and none on the other three; P10 `closeKeyRest`'s accepted reach is 0 on the `P918`, `P926`, `P948` populations and more than 0 on `P901.popF 5`.
+
+**The instrument** (`Tests/AdversarialInstantiation/TraceSidePrice.lean`, namespace `P957`).  `arms` walks the scan and, at each step a side asks about, reads the side's premises and then its conclusion through the Boolean mirrors of items 757 and 287 (`P757.noColonWhy`, `P287.keyColonB`, `P287.owedClearB`, `P287.colonClearB`).  A row is *asked* when every premise of the side holds at the step (reach); a population with no asked row of a side is vacuous for it.  A *stop* is an asked step none of the mirror's deciders clears.  A stop is a SEARCH reading on a mirror; it leaves the conclusion undecided there and is not a refutation of the side's `Prop`.  Pinned by `#guard`, 108 inputs: `shapes` (one or two inputs per shape the large populations stop at, 26), `opens` (53), `named` (the strings earlier items named, 29).  The large populations are read by `lake exe tracesidesweep (size|reading|classes|closeline) POP` only, by hand, twice with the same output, and are not pinned.  The first version of this module pinned them and cost 1583 s in every build; the pinned subset costs about a second.
+
+**The rows, by the side's exact text.**  Each cell: asked (accepted inputs, refused inputs) → stops (accepted, refused).
+
+| population (inputs, accepted) | `indicatorRest` | `colonRest` | `key` | `aheadRest` | `closeKeyRest` |
+|---|---|---|---|---|---|
+| `P918.pop2` (10752, 3307) | (3053, 7141) → (63, 0) | (6124, 8486) → (27, 0) | (1617, 4263) → (0, 0) | (151, 1193) → (0, 0) | vacuous |
+| `P918.pop 3` (19998, 8597) | (2629, 2039) → (80, 0) | (6752, 8183) → (26, 15) | (6948, 7235) → (0, 0) | (2240, 2537) → (0, 0) | vacuous |
+| `P926.pop` (39480, 13760) | (11960, 30880) → (0, 0) | (31400, 27760) → (0, 0) | (7045, 16040) → (0, 0) | (1755, 4650) → (1170, 0) | vacuous |
+| `P928.flowPop` (17640, 1725) | (520, 4520) → (0, 0) | (250, 7310) → (0, 0) | vacuous | vacuous | vacuous |
+| `P948.deep` (2772, 666) | (960, 2838) → (0, 0) | (2070, 5220) → (0, 0) | (756, 2712) → (0, 0) | (174, 876) → (0, 0) | vacuous |
+| `P901.pop 5` (23405, 12540) | (3980, 2603) → (18, 0) | (15342, 11377) → (8, 0) | (35, 99) → (0, 0) | vacuous | vacuous |
+| `P901.popF 5` (23405, 6401) | (1362, 3319) → (0, 0) | (7937, 17639) → (6, 0) | (25, 55) → (0, 0) | vacuous | vacuous |
+| `two`, new (40704, 23196) | (26656, 20192) → (704, 0) | (45596, 19870) → (128, 64) | (14053, 9358) → (0, 0) | (3920, 2631) → (688, 0) | (48, 315) → (0, 0) |
+| `opens`, pinned (53, 26) | (6, 8) → (0, 0) | (30, 11) → (0, 0) | (5, 4) → (0, 0) | (0, 1) → (0, 0) | (5, 8) → (0, 0) |
+| `named`, pinned (29, 24) | (27, 1) → (6, 0) | (35, 1) → (6, 0) | (3, 0) → (0, 0) | vacuous | (0, 5) → (0, 0) |
+| `shapes`, pinned (26, 19) | (14, 7) → (8, 0) | (25, 10) → (7, 4) | (19, 6) → (0, 0) | (9, 0) → (4, 0) | (0, 3) → (0, 0) |
+
+`two` is the directed population: a run of two properties (on one line, across a break, across a blank line, behind a comment, one column deeper, behind a tab, reversed) behind each opener, then each of 32 landings at each open level's column, behind a break, a space or a comment.  `colonRest`'s asked count holds the `:` steps behind a node, `colonNodeBreak`'s (paid) among them.
+
+- **`indicatorRest`: mirror stops at accepted inputs, unconfirmed at the `Prop`.**  Always behind a property: `a: &x⏎  !t⏎- b`, `a: &x !t⏎- b`, `a: &x !t⏎  ⏎-`, `&a a:⏎  &a⏎-`, `: !⏎-`.  No stop at a refused input.
+- **`colonRest`: mirror stops at accepted and refused inputs, unconfirmed at the `Prop`.**  Accepted: behind no node (`?⏎ :`, `&a a: b⏎? ⏎ :`) and behind a property under a `?` (`? &x !t⏎  : c`, `? &x⏎  !t⏎  : c`).  Refused: `? &x !t⏎  :⏎a`, `? &x !t⏎  : :`, `? &x !t⏎  :⏎  b`.
+- **`aheadRest`: asked, not refuted; undecided at Prop level, see item 961.**  At `a: &x⏎  !t⏎&y !u b: c` and `a: &x !t⏎!u &y b: c` the mirror clears the step by none of its deciders.  Items 896 and 901 read no stop on this side; this reading disagrees with theirs.  Item 961 (another session) checks these two inputs against the `Prop`.
+- **`key`, `closeKeyRest`: no stop on any population.**  `stops` pins both lists empty on the 108 inputs.  `closeKeyRest` is asked on no step of the seven earlier populations; only `two`, `opens`, `named` and `shapes` reach it.
+
+**Which is cheapest.**  `closeKeyRest`: no stop, and the narrowest reach, 53 accepted and 328 refused asked steps over `two`, `opens` and `named`.  At every accepted asked step no `:` follows, so the conclusion holds there with no refusal argument; the work is five scanner refusals at refused inputs.  `key` has no stop either, but about a hundred times the reach, in 26 residue classes (`classHist`).  The other three have mirror stops at accepted inputs, so none of them is ready for a proof.
+
+**The skeleton for `closeKeyRest`** (same file; compiles, no `sorry`; route compiles, not a payment).  `Owed input p`: `p` is the landing of a base open that owed the key's state (`KeyOpenPathOn.opened`'s premises).  `RefusedOn P input`: the scanner refuses the `:` that would read the key a close restored, at the opens on `P`.
+
+| fact | state | reach, asked (accepted, refused) | refusals read | MEASURED lines | EXTRAPOLATED lines | confidence |
+|---|---|---|---|---|---|---|
+| `owed_of_path`, `close_owed`: the path keeps what its open owed; off `KeyOpenPathOn.close` | compiles | every close | | 11 | 0 | high |
+| `refused_valueLine`: the open stands on an implicit value's line; off `scanValue_ok_sameLine_false`, `dispatchBlock_colon_scanValue`, `colon_key_line` | compiles | (51, 272) | `nestedMappingOnLine` 241, `invalidImplicitKey` 31 | 28 | 0 | high |
+| `sides_of_goals`: the reduction | compiles | every close | | 29 | 0 | high |
+| `CloseLine`: `close_owed`, and the open's landing is on no later line than the close | OPEN | holds at 59 of 59 closes in accepted inputs and 1686 of 1686 in refused ones (`closeLineTally`) | | 0 | 40 (25 to 80) | medium |
+| `SavedOff`: the open saved its own key, off a value's line and a sequence level's column (`--- [a]: b`, `⇥[a]: b`) | OPEN | (2, 10) | `tabInIndentation` 6, `contentOnDocumentStartLine` 2, `invalidImplicitKey` 2 | 0 | 120 (60 to 250) | low |
+| `UnsavedOff`: the open saved no key and stands on no value's line (`- &x b: &y⏎  !u [c]: d`) | OPEN | (0, 46) | `trailingContent` 45, `contentOnDocumentStartLine` 1 | 0 | 120 (60 to 300) | low |
+
+End to end, `closeKeyRest`: 68 MEASURED lines and about 280 EXTRAPOLATED, so about 350 library lines (200 to 650).  On this search it needs no new carrier, no restatement and no scanner edit: `owed_of_path` recovers what `KeyOpenPathOn.close` drops by strengthening the path's predicate.  The other four, all EXTRAPOLATED and coarser: `key` 600 to 1,500 lines, likely split by residue class as items 945 to 951 split `contentRest`; `indicatorRest`, `colonRest` and `aheadRest` have no line price until their stops are decided at the `Prop`.
+
+**What was not checked.**  Every count is a search over finite populations through Boolean mirrors; none is proved against the side's `Prop`.  `CloseLine`, `SavedOff` and `UnsavedOff` have no refuter and no proof, and their prices are extrapolated.  The mirror stops of `indicatorRest` and `colonRest` are unconfirmed; `aheadRest`'s is item 961's.
+
+**Predictions, scored.**
+
+| | said | result |
+|---|---|---|
+| P0 | base: 3082 jobs, 118 warning lines | HELD on `091ba85f` |
+| P1 | `indicatorRest` stops: 18 on `P901.pop 5`, >0 on `pop2` and `deep`, 0 on `P926.pop`, `flowPop` vacuous | REFUTED in part: `P948.deep` has 0 stops and `P928.flowPop` is reached (520, 4520); the rest HELD (18, 63, 0) |
+| P2 | `colonRest` stops only in the `?⏎ :` shape | REFUTED: 27 on `pop2`, 26 and 15 refused on `pop 3`, behind a property under a `?`; 8 and 6 HELD |
+| P3 | `key`: no stop | HELD |
+| P4 | `aheadRest`, `closeKeyRest`: no stop | REFUTED for `aheadRest` as a mirror reading (1170 on `P926.pop`, 688 on `two`; undecided at the `Prop`, item 961); HELD for `closeKeyRest` |
+| P5 | cheapest `closeKeyRest`, then `aheadRest`, then `key` | first place HELD; the order REFUTED: `key` is second |
+| P6 | skeleton compiles, at most 3 open facts | HELD: 3 |
+| P7 | 150 lines (100 to 250), no carrier, no restatement, no scanner edit | REFUTED on the figure: about 350, 280 of it extrapolated; the rest unrefuted |
+| P8 | no pin moved | HELD |
+| P9 | the directed population adds stops on `indicatorRest`, `colonRest` and on no other side | REFUTED in part: it adds the one-line shape (`a: &x !t⏎- b`) and refused `colonRest` stops, and also 688 on `aheadRest` |
+| P10 | `closeKeyRest` accepted reach 0 on `P918`, `P926`, `P948`, >0 on `P901.popF 5` | REFUTED in part: 0 on all seven, `P901.popF 5` included; it taught that only directed rows reach the side |
+
+**Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory (`lake clean` first), on the base at item 956 (`5e2541f9`, merged once): exit 0 read off the command itself, 3105 jobs (base 3097 by item 956's reading: the module, the instrument and its executable), 118 lines beginning `warning:` (the count this lane has quoted since item 951; 137 lines hold the word), none from the new files; `scripts-repin --check`: no moved pin; `census-dashboard -- --diff`: 0 directed, 0 population.  `TraceSidesCensus` reads `sides=25 paid=20 open=5`, unmoved.  `TraceSidePrice` builds in 1.9 s.  Green: `check-theorem-keyword` (27 sites), `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `run-all-tests` (exit 0), `suiterunner` 869 passed / 0 failed / 151 skipped, `eventscore` 347/358.  Axioms: `owed_of_path` the standard three; `close_owed`, `refused_valueLine`, `sides_of_goals` the standard three and the library's `native_decide` call sites they inherit; no `sorryAx`.  The large populations were read twice by `lake exe tracesidesweep`, with the same output both times.  No gap to declare: 957 follows 956.
+
+**NEXT — item 960: `closeKeyRest`, split, `CloseLine` first** (rows first, stop at 100 net lines); `SavedOff` and `UnsavedOff` each get rows and a measured skeleton before any proof and are reported before proof, both being low confidence.  No payment row moves until all three are proved.  Item 961, in another session, is the independent check of the `aheadRest` reading at the `Prop`; `indicatorRest` and `colonRest` need a check of the same kind before any restatement.  `key`, `indicatorRest` and `colonRest` are not started.  Items 958 and 959 are the scanner lane's.
 
 ### Item 958 (2026-12-26)
 

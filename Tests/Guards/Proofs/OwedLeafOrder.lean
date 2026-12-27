@@ -7,11 +7,13 @@ public import Tests.Guards.Proofs.OwedAliasRest
 public meta import Tests.Guards.Proofs.OwedStepSplit
 
 /-!
-# The 24 open leaves of the `Owed` step, by name, and two reductions that price them (item 941, PRICED)
+# The open leaves of the `Owed` step, by name, and two reductions that price them (item 941, PRICED)
+
+24 at item 941; 23 since item 952 paid `here × directive`.
 
 No leaf is paid here and no open statement is proved.
 
-* `openLeaves`: the 24 leaves `payment` leaves open, by name, held to `payment` by a `#guard`.
+* `openLeaves`: the leaves `payment` leaves open, by name, held to `payment` by a `#guard`.
 * `leaf_start_content_of`: a content arm's `start` leaf from ONE open statement, `StartRest`: the two cases
   items 900 and 906 proved (behind a property, behind an indicator of a width) need nothing else.
 * `cursor_node`: `cursor_alias` with the alias read out of it.  The proof spends the alias at two places only,
@@ -37,16 +39,16 @@ open L4YAML.Proofs.StepFacts (cutLevels)
 
 /-! ## The open leaves, by name -/
 
-/-- The leaves no lemma pays, in dispatch order: 15 of the cursor, 9 of the pending start. -/
+/-- The leaves no lemma pays, in dispatch order: 14 of the cursor, 9 of the pending start. -/
 def openLeaves : List (Field × Arm) :=
-  [(.here, .directive), (.here, .seqStart), (.here, .seqEnd), (.here, .mapStart), (.here, .mapEnd),
+  [(.here, .seqStart), (.here, .seqEnd), (.here, .mapStart), (.here, .mapEnd),
    (.here, .blockEntry), (.here, .key), (.here, .value), (.here, .anchor), (.here, .alias), (.here, .tag),
    (.here, .blockScalar), (.here, .doubleQuoted), (.here, .singleQuoted), (.here, .plain),
    (.start, .seqEnd), (.start, .mapEnd), (.start, .anchor), (.start, .alias), (.start, .tag),
    (.start, .blockScalar), (.start, .doubleQuoted), (.start, .singleQuoted), (.start, .plain)]
 
 #guard openLeaves == (Field.all.flatMap fun f => Arm.all.map fun a => (f, a)).filter fun (f, a) => payment f a == .open
-#guard openLeaves.length == 24 && (openLeaves.filter (·.1 == .here)).length == 15 &&
+#guard openLeaves.length == 23 && (openLeaves.filter (·.1 == .here)).length == 14 &&
   (openLeaves.filter (·.1 == .start)).length == 9
 
 /-! ## The pending start behind a content arm -/
@@ -207,7 +209,7 @@ lemma owedAlong_of (hS : OwedSeed) (hF : OwedStepFree) : OwedAlong := fun i s m 
   | seed => exact hS i m
   | step q h ih => exact hF i _ _ m q ih h
 
-/-- The same from the seed and the 24 open leaves. -/
+/-- The same from the seed and the open leaves. -/
 lemma owedAlong_of_open (hS : OwedSeed) (L : ∀ f a, payment f a = .open → Leaf f a) : OwedAlong :=
   owedAlong_of hS (owedStepFree_of_open L)
 
