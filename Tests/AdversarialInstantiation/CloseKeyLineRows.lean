@@ -355,7 +355,7 @@ lemma path_line {P : ScannerState → Prop} {input : String} {sc : ScannerState}
   induction h with
   | opened path h_ok h0 h1 hp hr hP =>
     exact .opened path h_ok h0 h1 hp hr
-      ⟨hP, ⟨_, _, path, h0, hp, hr⟩, Nat.le_trans (open_line path h_ok h0 h1 hp) hn,
+      ⟨hP, ⟨_, _, path, h0, hp, hr, _, h_ok, h1⟩, Nat.le_trans (open_line path h_ok h0 h1 hp) hn,
         (open_doc h_ok h0 h1 hp).symm.trans hd⟩
   | step hprev h_ok h1 h1' ih =>
     obtain ⟨-, -, -, -, -, -, -, -, -, had, -⟩ := hprev.base
