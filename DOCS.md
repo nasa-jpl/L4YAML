@@ -72655,3 +72655,54 @@ Lines: 35 (`openChecks`, `NodeBare`, `finishedChecked_of_nodeBare`) + 76 (`landi
 **Gates.**  On the author's machine: the rows module and the sweep built by targeted `lake -d suite build` (exit 0), rows read twice; axioms read in a scratch file (`openChecks`, `finishedChecked_of_nodeBare`: the standard three; `landing_free`, `nodeBare`, `finishedReads`: those plus inherited library `native_decide` sites; no `sorryAx`).  NOT run there: the full build from empty, the test runners, the gates.  `declaredGaps` gains 983 (another lane's).  No pin moved.
 
 **NEXT — the four remaining arms of `ParkTokenArms` as one sample (item 985), cheapest first.**  Beside it: populations built for the line-start side alone, the at-or-left side and `ParkLineAt` before any of them is called empty; `landing_free` is the fact the at-or-left side would read.
+
+### Item 985 (2026-12-27)
+
+**The four remaining arms of `ParkTokenArms` are PROVED on the test tree in 86 lines against the 150 halt, so `ParkTokenArms`, `ParkToken` and the off-level half of `ParkLineReads` (`parkLineOff`) are proved; `ParkLineAt` stays OPEN and UNREACHED; nothing paid.**  Tests tree only; no library edit; `TraceSidesCensus` unmoved.
+
+**The mandate** (as ruled): "the four remaining arms of `ParkTokenArms` as ONE sample, cheapest first, stop 150 at the line."
+
+**Rows** (`restRows`, pinned, read twice — an `#eval` build then the pinned build, identical; search readings).  Every base state off column 0 behind a `%`, a `...`, a flow close or a block indicator, whatever its landing; 17 populations with a new `armPop` (512 inputs, 176 accepted: each step kind in front of an open, a non-open, a tab, a comment, a non-printable, on its line and on the next).  (accepted, refused) states.
+
+| arm | key allowed | lands on `[`/`{` on its line | lands on its line at all | conclusion at the open landings |
+|---|---|---|---|---|
+| `%` | always | UNREACHED (0, 0) | (0, 0); later line (260, 462), ends (0, 17) | — |
+| `...` | always | UNREACHED (0, 0) | (0, 0); later line (244, 168), ends (8, 0) | — |
+| flow close | never, (4,073, 4,321) states | — | | — |
+| `-` | always | (447, 457) | | holds, every state |
+| `?` | always | (107, 162) | | holds, every state |
+| explicit `:` | always | (43, 13) | | holds, every state |
+| implicit `:` | always | (120, 193) | | holds, every state |
+
+`allowDirectives` is false behind every indicator and flow close, true behind every `%` and `...`.
+
+**Constructed states** (`dirStates`, NOT states of a scan; `directive_end` is a fact of every state): 1,424 states — every offset of fifteen directive-shaped inputs, column 0 and 3, `allowDirectives`, `seenYamlDirective` varied; 682 directive scans pass, 0 parked anywhere but at a break or the end of input (`dirTally`, read in a scratch file, then pinned).
+
+**The sample** (cheapest first; no `sorry`):
+
+| piece | lines | says |
+|---|---|---|
+| `flow_flag` | 15 | a flow step ending at the base level leaves the key not allowed |
+| `indicator_last`, `indicatorArm` | 31 | a block indicator's last token is its own; `-`, `?`, explicit `:` are `EntryLast` with `allowDirectives = false` (`dispatchBlockIndicators_preserves_allowDirectives`), an implicit `:` sets `implicitValueLine` |
+| `docEndArm` | 8 | `scanDocumentEnd_restTailSuffix` and `LineTailSuffix.no_content_across_whites` across `sameLineWhites` |
+| `directive_end`, `directiveArm` | 20 | a directive's scan parks at a break or the end (`skipToEndOfLine_at_break_or_eof`); no white run from there heads an open |
+| `parkTokenArms`, `parkLineOff` | 12 | one arm per kind of `step_kind`, with item 981's `contentArm` |
+
+Total 86 of 150; no goal is left.  Axioms: the standard three for `parkTokenArms`; `parkLineOff` also carries the two inherited `consumeNewline_line_succ` `native_decide` sites.  `directive_end` is the one fact the library does not state: `scanDirective_next` proves it and concludes the weaker `NextIsSep`; it belongs beside that lemma at payment.  No statement was restated in this item.
+
+`parkLineOff` is not a payment: `WhiteReads` still asks `ParkLineAt`, `SavedOnLine` still asks `StartReads` and `LeftReads`, and no census leaf moves.
+
+**Predictions, scored** (committed before the rows)
+
+| | prediction | result |
+|---|---|---|
+| V1 | flow close: empty by the flag, ≤ 15 lines; 0 states with the key allowed | HELD (15) |
+| V2 | block indicator: members of the conclusion; ≤ 45 lines; risk at `allowDirectives` | HELD (31; the library had the lemma) |
+| V3 | `...`: key allowed, same-line open refused; ≤ 25 lines | HELD (8; by `scanDocumentEnd_restTailSuffix`, not item 568's lemma) |
+| V4 | `%`: needs a rest-of-line fact the library does not state in usable form; the sample halts here | HELD on the first half, REFUTED on the second: the fact is ten lines off `skipToEndOfLine_at_break_or_eof` |
+| V5 | the four arms do not close inside 150 | REFUTED: closed at 86 |
+| V6 | no stop at an accepted input; no restatement | HELD |
+
+**Gates.**  Not run: the rows module and the sweep built (exit 0) on the local stack; the full build and gates wait for the base.
+
+**NEXT — a population built for each of `ParkLineAt`, the line-start side alone and the at-or-left side, predictions first, before any of them is called empty; then `StartReads` and `LeftReads` priced off items 984's `openChecks` and `landing_free`.**  With those, `SavedOnLine` would close on the test tree; the move to the library with its caller is the payment.

@@ -2027,4 +2027,225 @@ lemma nodeBare (input : String) : NodeBare input := by
 lemma finishedReads (input : String) : FinishedReads input :=
   reads_of_checks (openChecks input) (finishedChecked_of_nodeBare (nodeBare input))
 
+/-! ## Item 985: the four remaining arms of `ParkTokenArms` (rows first) -/
+
+/-- Each step kind in front of an open, a non-open, a tab, a comment, a non-printable, on its line
+and on the next. -/
+def armPop : List String :=
+  ["%YAML 1.2", "%TAG ! x", "%FOO bar", "%YAML 1.2\n---\n%TAG ! x", "...", "a\n...", "---\n...", "a\n...\n...",
+   "[a]", "{a: b}", "- [a]", "a: [b]", "[a]: b\n[c]", "-", "- -", "?", "? a\n:", "a:", "a: b\nc:", "- a:", "? -", "- ?",
+   "\"a\":", "[a]:", "a:\n -", "- a\n-", "a: |\n x\nb:", "---\n-", "--- -", "? a\n: -", "&x a:", "!t ?"].flatMap fun f =>
+  [" [c]", "\t[c]", "[c]", " {c: d}", " [c]: d", "\n[c]", "\n [c]", " x", " # c\n[d]", " \x01", " \uFEFF[c]", "  \t [c]: d",
+   " [c] [d]", " [\n c]", "", " "].map fun e => f ++ e
+
+/-- Every base state off column 0 behind a `%`, a `...`, a flow close or a block indicator: the key,
+where the landing is and what it reads, `allowDirectives`, whether `ParkTokenArms`' conclusion holds. -/
+def restRows (r : String) : List String := Id.run do
+  let mut s := StreamBridge.scanSeed r
+  let mut out : List String := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    let lt := lastTok s
+    let arm := if lt == "%YAML" || lt == "%TAG" || (s.directivesPresent && lt != "---") then "%"
+      else if lt == "..." then "..." else if lt == "flow close" then "flow close"
+      else if lt == "-" || lt == "?" || lt == "explicit :" || lt == "implicit :" then "indicator " ++ lt else ""
+    if s.flowLevel == 0 && s.col != 0 && arm != "" then
+      let holds := (entryLastB s && !s.allowDirectives) || s.implicitValueLine == some s.line ||
+        s.docStartLine == some s.line
+      let land := match scanNextToken_preprocess s with
+        | .ok (some (p, c)) => if p.line != s.line then "lands on a later line"
+            else if c == '[' || c == '{' then "LANDS ON [ OR { ON ITS LINE" else "lands on its line, not an open"
+        | .ok none => "ends" | .error e => "preprocess refused " ++ P260.kind e
+      out := out ++ [s!"{arm} | key {if s.simpleKeyAllowed then "allowed" else "not allowed"} | {land} | allowDirectives {
+        s.allowDirectives} | {if holds then "holds" else "fails"}"]
+    match scanNextToken s with
+    | .ok (some t) => s := t
+    | _ => fuel := 0
+  return out
+
+#guard ((armPop.length, (armPop.filter fun r => P869.cls r == 0).length)) ==
+  (512, 176)
+#guard (rowHist restRows armPop) ==
+  [("% | key allowed | ends | allowDirectives true | fails", 0, 17),
+  ("% | key allowed | lands on a later line | allowDirectives true | fails", 0, 26),
+  ("... | key allowed | ends | allowDirectives true | fails", 8, 0),
+  ("... | key allowed | lands on a later line | allowDirectives true | fails", 18, 10),
+  ("flow close | key not allowed | ends | allowDirectives false | fails", 67, 41),
+  ("flow close | key not allowed | ends | allowDirectives false | holds", 23, 0),
+  ("flow close | key not allowed | lands on a later line | allowDirectives false | fails", 0, 12),
+  ("flow close | key not allowed | lands on a later line | allowDirectives false | holds", 0, 3),
+  ("flow close | key not allowed | lands on its line, not an open | allowDirectives false | fails", 18, 34),
+  ("flow close | key not allowed | lands on its line, not an open | allowDirectives false | holds", 0, 14),
+  ("indicator - | key allowed | LANDS ON [ OR { ON ITS LINE | allowDirectives false | holds", 33, 32),
+  ("indicator - | key allowed | ends | allowDirectives false | holds", 14, 0),
+  ("indicator - | key allowed | lands on a later line | allowDirectives false | holds", 3, 15),
+  ("indicator - | key allowed | lands on its line, not an open | allowDirectives false | holds", 38, 47),
+  ("indicator - | key allowed | preprocess refused trailingContent | allowDirectives false | holds", 0, 3),
+  ("indicator ? | key allowed | LANDS ON [ OR { ON ITS LINE | allowDirectives false | holds", 7, 5),
+  ("indicator ? | key allowed | ends | allowDirectives false | holds", 4, 0),
+  ("indicator ? | key allowed | lands on a later line | allowDirectives false | holds", 1, 4),
+  ("indicator ? | key allowed | lands on its line, not an open | allowDirectives false | holds", 26, 28),
+  ("indicator ? | key allowed | preprocess refused trailingContent | allowDirectives false | holds", 0, 1),
+  ("indicator explicit : | key allowed | LANDS ON [ OR { ON ITS LINE | allowDirectives false | holds", 4, 2),
+  ("indicator explicit : | key allowed | ends | allowDirectives false | holds", 2, 0),
+  ("indicator explicit : | key allowed | lands on a later line | allowDirectives false | holds", 1, 2),
+  ("indicator explicit : | key allowed | lands on its line, not an open | allowDirectives false | holds", 9, 10),
+  ("indicator implicit : | key allowed | LANDS ON [ OR { ON ITS LINE | allowDirectives false | holds", 29, 36),
+  ("indicator implicit : | key allowed | ends | allowDirectives false | holds", 14, 0),
+  ("indicator implicit : | key allowed | lands on a later line | allowDirectives false | holds", 14, 22),
+  ("indicator implicit : | key allowed | lands on its line, not an open | allowDirectives false | holds", 33, 46),
+  ("indicator implicit : | key allowed | preprocess refused trailingContent | allowDirectives false | holds", 0, 1)]
+#guard (rowHist restRows (emptyPop ++ fins ++ parks ++ lefts ++ dirs ++ props ++ propPop ++ parkPop ++ levelPop ++ compacts ++
+  pinned ++ savedPinned ++ contentPop ++ npPop ++ hashPop ++ aliasPop)) ==
+  [("% | key allowed | lands on a later line | allowDirectives true | fails", 260, 436),
+  ("... | key allowed | lands on a later line | allowDirectives true | fails", 226, 158),
+  ("flow close | key not allowed | ends | allowDirectives false | fails", 1229, 890),
+  ("flow close | key not allowed | ends | allowDirectives false | holds", 249, 0),
+  ("flow close | key not allowed | lands on a later line | allowDirectives false | fails", 71, 902),
+  ("flow close | key not allowed | lands on a later line | allowDirectives false | holds", 9, 169),
+  ("flow close | key not allowed | lands on its line, not an open | allowDirectives false | fails", 2407, 1622),
+  ("flow close | key not allowed | lands on its line, not an open | allowDirectives false | holds", 0, 614),
+  ("flow close | key not allowed | preprocess refused trailingContent | allowDirectives false | fails", 0, 20),
+  ("indicator - | key allowed | LANDS ON [ OR { ON ITS LINE | allowDirectives false | holds", 414, 425),
+  ("indicator - | key allowed | ends | allowDirectives false | holds", 11, 0),
+  ("indicator - | key allowed | lands on a later line | allowDirectives false | holds", 30, 91),
+  ("indicator - | key allowed | lands on its line, not an open | allowDirectives false | holds", 1401, 3583),
+  ("indicator - | key allowed | preprocess refused tabInIndentation | allowDirectives false | holds", 0, 63),
+  ("indicator ? | key allowed | LANDS ON [ OR { ON ITS LINE | allowDirectives false | holds", 100, 157),
+  ("indicator ? | key allowed | ends | allowDirectives false | holds", 1, 0),
+  ("indicator ? | key allowed | lands on a later line | allowDirectives false | holds", 71, 25),
+  ("indicator ? | key allowed | lands on its line, not an open | allowDirectives false | holds", 617, 849),
+  ("indicator explicit : | key allowed | LANDS ON [ OR { ON ITS LINE | allowDirectives false | holds", 39, 11),
+  ("indicator explicit : | key allowed | lands on its line, not an open | allowDirectives false | holds", 153, 151),
+  ("indicator implicit : | key allowed | LANDS ON [ OR { ON ITS LINE | allowDirectives false | holds", 91, 157),
+  ("indicator implicit : | key allowed | ends | allowDirectives false | holds", 462, 4),
+  ("indicator implicit : | key allowed | lands on a later line | allowDirectives false | holds", 1272, 1868),
+  ("indicator implicit : | key allowed | lands on its line, not an open | allowDirectives false | holds", 2989, 2455),
+  ("indicator implicit : | key allowed | preprocess refused trailingContent | allowDirectives false | holds", 0, 15)]
+
+/-! ### `directive_end` at constructed states (it is a fact of every state) -/
+
+/-- Constructed states, not states of a scan: every offset of directive-shaped inputs. -/
+def dirStates : List ScannerState :=
+  ["%YAML 1.2", "%YAML 1.2 [a]", "%TAG ! x\n", "%TAG ! x {a: b}", "%FOO", "%FOO bar [a]\n", "%FOO bar # c\r\n[a]", "% [a]",
+   "%YAML 1.2\t[a]", "%\uFEFF [a]", "%YAML 1.2 \x01", "%%", "a %YAML 1.2 [b]", "%TAG !e! tag:x,2000: [a]", "%YAML"].flatMap fun inp =>
+  (List.range (inp.utf8ByteSize + 1)).flatMap fun off => [0, 3].flatMap fun cl =>
+  [true, false].flatMap fun ad => [true, false].map fun sy =>
+    { input := inp, inputEnd := inp.utf8ByteSize, offset := off, line := 1, col := cl, allowDirectives := ad,
+      seenYamlDirective := sy }
+/-- (states, directive scans that pass, of those: not parked at a break or the end). -/
+def dirTally : Nat × Nat × Nat :=
+  dirStates.foldl (fun a s => match scanDirective s with
+    | .ok t => (a.1 + 1, a.2.1 + 1, a.2.2 + (match t.peek? with
+        | none => 0 | some c => if L4YAML.CharPredicates.isLineBreakBool c then 0 else 1))
+    | .error _ => (a.1 + 1, a.2)) (0, 0, 0)
+#guard dirTally == (1424, 682, 0)
+
+/-! ### The sample (item 985) -/
+
+/-- A flow step that ends at the base level is a close: the key is not allowed behind it. -/
+lemma flow_flag {q sc : ScannerState} {d : Char}
+    (h : scanNextToken_dispatchFlowIndicators q d = .ok (some sc)) (h0 : sc.flowLevel = 0) :
+    sc.simpleKeyAllowed = false := by
+  unfold scanNextToken_dispatchFlowIndicators at h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  repeat' split at h
+  all_goals first
+    | cases h; done
+    | (simp only [Except.ok.injEq, Option.some.injEq] at h; subst h
+       first
+        | rfl
+        | (exfalso; revert h0; simp [scanFlowSequenceStart, scanFlowMappingStart]; done))
+    | (rename_i hq _ v hv; simp only [Except.ok.injEq, Option.some.injEq] at h; subst h
+       have := L4YAML.Proofs.ScannerCorrectness.scanFlowEntry_preserves_flowLevel _ _ hv
+       simp at hq; omega)
+
+/-- A block-indicator step's last token is the indicator's. -/
+lemma indicator_last {q sc : ScannerState} {d : Char}
+    (h : scanNextToken_dispatchBlockIndicators q d = .ok (some sc)) :
+    ∃ t, sc.tokens.back? = some t ∧ (t.val = .blockEntry ∨ t.val = .key ∨ t.val = .value) := by
+  have hemit : ∀ (u : ScannerState) (v : YamlToken), ∃ t, (u.emit v).tokens.back? = some t ∧ t.val = v := by
+    intro u v; refine ⟨?_, ?_, ?_⟩
+    rotate_left
+    · simp only [ScannerState.emit]; exact Array.back?_push
+    · rfl
+  unfold scanNextToken_dispatchBlockIndicators at h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  repeat' split at h
+  all_goals try (cases h; done)
+  all_goals (rename_i v hv; simp only [Except.ok.injEq, Option.some.injEq] at h; subst h)
+  · obtain ⟨t, ht, hv'⟩ := hemit _ .blockEntry
+    rw [← L4YAML.Proofs.DirectiveRuns.scanBlockEntry_tokens _ _ hv] at ht
+    exact ⟨t, ht, .inl hv'⟩
+  · obtain ⟨t, ht, hv'⟩ := hemit _ .key
+    rw [← L4YAML.Proofs.DirectiveRuns.scanKey_tokens _ _ hv] at ht
+    exact ⟨t, ht, .inr (.inl hv')⟩
+  · obtain ⟨t, ht, hv'⟩ := L4YAML.Proofs.IndentReplay.scanValue_tokens _ _ hv
+    exact ⟨t, by rw [← Array.getLast?_toList, ht]; simp, .inr (.inr hv')⟩
+
+/-- The block-indicator arm: `-`, `?` and an explicit `:` are `EntryLast`; an implicit `:` sets
+`implicitValueLine`. -/
+lemma indicatorArm {q sc : ScannerState} {d : Char} (h : IndicatorStep q sc d) :
+    (EntryLast sc ∧ sc.allowDirectives = false) ∨ sc.implicitValueLine = some sc.line := by
+  obtain ⟨-, h⟩ := h
+  have had : sc.allowDirectives = false := by
+    rw [L4YAML.Proofs.ScannerAllowDirectives.dispatchBlockIndicators_preserves_allowDirectives h]
+    split <;> simp_all
+  obtain ⟨t, ht, hv⟩ := indicator_last h
+  by_cases hi : sc.implicitValueLine = some sc.line
+  · exact .inr hi
+  · exact .inl ⟨⟨t, ht, by rcases hv with h | h | h <;> simp [h, hi]⟩, had⟩
+
+/-- The `...` arm: `scanDocumentEnd` leaves only a comment on the marker's line. -/
+lemma docEndArm {input : String} {sc p q : ScannerState} {c : Char} (path : ScanPrefix input sc)
+    (hd : scanDocumentEnd q = .ok sc) (hp : scanNextToken_preprocess sc = .ok (some (p, c)))
+    (hb : OpenLanding c) (hl : p.line = sc.line) (hc : sc.col ≠ 0) : False := by
+  obtain ⟨sp, hcorr⟩ := corr_of_prefix path
+  obtain ⟨sp', hws, hh⟩ := sameLineWhites input sc p c sp path hcorr hp hl hc
+  exact L4YAML.Proofs.LineOpenGuard.LineTailSuffix.no_content_across_whites
+    ((L4YAML.Proofs.LineOpenGuard.scanDocumentEnd_restTailSuffix hcorr.end_eq hd).to_surface hcorr) hws hh (by rcases hb with rfl | rfl <;> decide)
+    (by rcases hb with rfl | rfl <;> decide) (by rcases hb with rfl | rfl <;> decide)
+
+/-- A directive's scan parks at a break or at the end of input. -/
+lemma directive_end {s s' : ScannerState} (hok : scanDirective s = .ok s') :
+    s'.peek? = none ∨ ∃ c, s'.peek? = some c ∧ L4YAML.CharPredicates.isLineBreakBool c = true := by
+  unfold scanDirective at hok
+  split at hok
+  · cases hok
+  · simp only at hok
+    repeat' split at hok
+    all_goals first
+      | (cases hok; done)
+      | (cases hok; exact L4YAML.Proofs.StructureProduction.skipToEndOfLine_at_break_or_eof _)
+
+/-- The `%` arm: no landing on the directive's line. -/
+lemma directiveArm {input : String} {sc p q : ScannerState} {c : Char} (path : ScanPrefix input sc)
+    (hd : scanDirective q = .ok sc) (hp : scanNextToken_preprocess sc = .ok (some (p, c)))
+    (hb : OpenLanding c) (hl : p.line = sc.line) (hc : sc.col ≠ 0) : False := by
+  obtain ⟨sp, hcorr⟩ := corr_of_prefix path
+  obtain ⟨sp', hws, hh⟩ := sameLineWhites input sc p c sp path hcorr hp hl hc
+  have hpk := directive_end hd
+  rw [L4YAML.Proofs.CouplingBridge.peek_eq_head_of_corr hcorr] at hpk
+  cases hws with
+  | nil => rw [hh] at hpk; rcases hb with rfl | rfl <;> simp at hpk <;> revert hpk <;> decide
+  | cons _ m _ hw _ => cases hw <;> simp at hpk <;> revert hpk <;> decide
+
+/-- `ParkTokenArms`, PROVED: one arm per step kind. -/
+lemma parkTokenArms (input : String) : ParkTokenArms input := by
+  intro s sc p c path hs hne h0 hp hb hl ha hc
+  obtain ⟨q, d, -, hk | hk | hk | hk | hk⟩ := step_kind hs
+  · exact (directiveArm (path.step hs) hk.2.2.2 hp hb hl hc).elim
+  · rcases hk with ⟨-, rfl⟩ | ⟨-, hk⟩
+    · exact (hne q rfl).elim
+    · exact (docEndArm (path.step hs) hk hp hb hl hc).elim
+  · rw [flow_flag hk.2 h0] at ha; cases ha
+  · exact (indicatorArm hk.2).elim .inl (fun h => .inr (.inl h))
+  · exact (contentArm path hs hk.2.2.2.2 hp hb hl ha hc).elim
+
+/-- `ParkToken` and the off-level half of `ParkLineReads`, PROVED on the test tree (not a payment:
+`ParkLineAt` is open and no census leaf moves). -/
+lemma parkLineOff (input : String) : ParkLineOff input :=
+  parkLineOff_of_token (parkToken_of_arms (parkTokenArms input))
+
 end Tests.AdversarialInstantiation.SavedOnLineRows
