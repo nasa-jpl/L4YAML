@@ -72499,4 +72499,6 @@ No library edit, no `sorry`.  Axioms: the standard three; `allowed_of_line` and 
     sc.docStartLine = some sc.line
 ```
 
+**Gates.**  On the author's machine: the rows module and the sweep built by targeted `lake -d suite build` (exit 0), rows read twice; axioms read in a scratch file (the standard three; `allowed_of_line` and `parkToken_of_arms` also the two inherited `consumeNewline_line_succ` `native_decide` sites).  NOT run there: the full build from empty, the test runners, the gates.  No pin moved.
+
 **NEXT — item 981: ONE arm of `ParkTokenArms` measured (the most expensive, named with its reason), predictions first, stop 150, the fact stated once on scan states; plus one row asking what excludes `ParkLineAt`.  Item 982: a compiling skeleton for the three "expected empty" `LandingReads` sides naming their shared inversion, rows unfiltered, stop 120, no proof.**  `UnsavedOnLine` follows `SavedOnLine`; the payment (`TraceSidesCensus` open 5 → 4) is its own PR after both.  `key`, `indicatorRest` and `colonRest` are not started.
