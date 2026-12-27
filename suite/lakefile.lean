@@ -161,6 +161,11 @@ lean_exe owedsweep where
 lean_exe nodewalksweep where
   root := `Tests.AdversarialInstantiation.NodeWalkSweep
 
+/-- Search instrument: item 970's rows of the bare `plain` reading on the large sweeps, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe plainwalksweep where
+  root := `Tests.AdversarialInstantiation.PlainWalkSweep
+
 /-- Search instrument: item 957's rows of the five open `trace` sides on the large populations, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe tracesidesweep where
@@ -204,7 +209,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.OwedEmptyKey,
     `Tests.AdversarialInstantiation.LeadingCharRows,
     `Tests.AdversarialInstantiation.HereDirectiveRows,
-    `Tests.AdversarialInstantiation.AheadRestCheck]
+    `Tests.AdversarialInstantiation.AheadRestCheck,
+    `Tests.AdversarialInstantiation.PlainWalkRows]
 
 @[default_target]
 lean_exe adversarialinstantiation where
