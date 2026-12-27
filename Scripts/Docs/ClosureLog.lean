@@ -64,9 +64,7 @@ def declaredGaps : List (Nat × String) :=
    -- 946 is reserved for another branch; it drops the row when it lands.
    (946, "item-947-2026-12-25"),
    -- 949 is not used: its work was split into items 950, 951 and 952.
-   (949, "item-950-2026-12-26"),
-   -- 954 is open: its rows refuted the relation's text, item 955 restates it, and 954 resumes on that text.
-   (954, "item-955-2026-12-26")]
+   (949, "item-950-2026-12-26")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
 structure Entry where

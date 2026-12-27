@@ -71655,6 +71655,94 @@ The two-word column is pinned (`P953 B`), the three-word one is executable only.
 
 **NEXT — item 956: the pilot, `BareFacts .doubleQuoted` and `BareRead .doubleQuoted`,** in its own file and PR, rows first, stop at 350 net proof lines, no `payment` edit; its measured figure re-prices `singleQuoted` and `alias`, which wait for it.  `plain` is not started: its bare reading gets its own pricing item (statement and rows).  Item 955 (another branch) restates `BlockHead`'s empty-key column; item 956 rebuilds on it.
 
+### Item 954 (2026-12-26)
+
+**The `here` leaves of `anchor` and `tag`, PRICED on item 955's text: no member refutes either `HereLeaf` on any row, and a compiling skeleton derives both from named open statements, five of them shared by the two arms.  Every price per statement is EXTRAPOLATED: 710 to 1,270 lines for the two leaves, against item 941's 360 to 670.  Two helper statements were read false at members while they were drafts, and are corrected.  Nothing paid: `expectedLeaves` is unmoved by this item, `payment` and `leafPayers` untouched, 0 restated, no library line.**  Capstone 7.7 (`parse_iff_grammar`), the `scans` leaves.
+
+**The mandate.**  Item 955's NEXT: "item 954 on this text: the `here` leaves `anchor` and `tag` priced, each stated on `Cursor i s` where its proof allows: the directed populations of this item as its first rows, a skeleton whose helpers are premises, lines measured where a piece compiles.  No proof before the price is ruled on."  Followed.  The item's first rows, on the text before item 955, read both leaves false at members (`k: &a⏎&b :⏎ c`); item 955 is the correction, and those inputs are member rows here.
+
+**Predictions.**  None were written before the rows ran; that is a departure from the protocol.  What stood were item 941's two prices, scored below.
+
+**The statements** (`Tests/Guards/Proofs/PropWalkPrice.lean`, by exact text there).  `Front`, `WalkM` and `hereLeaf_of_walks` are item 953's, unchanged: its split of a step by the state in front fits.  Its bare walk does not: `BareFacts` asks for a finished node and no property behind the step.  An arm supplies its own scanner facts; the grammar's side names no arm.  No statement spends membership, and none has an index over the scan's history.
+
+| statement | says | state |
+|---|---|---|
+| `PropFacts a` | the scanner's facts of the arm's step (`PropBehind`): depth, stack, properties, park, `?` states, levels cut, key saved | OPEN, per arm |
+| `PropExtent a` | a property the grammar reads there, with no `!` or `<` behind it (`TagStop`), ends at the cursor | OPEN, per arm |
+| `PropHead a` | the step starts at `&` or `!` | OPEN, per arm |
+| `PropStar a` | no `*` behind the property on its line, outside flow | OPEN, per arm |
+| `HeadPeel k`, `k` = `bare`, `prop` | a finished reading of the head stops in front of the property, or is read by the head behind it with every level kept | OPEN, shared |
+| `TailPeel` | where the head stops there, the next key of an open mapping starts at the property | OPEN, shared |
+| `FlowPeel k`, `k` = `flow`, `flowKey` | a finished reading of the head inside flow is one of the head behind | OPEN, shared |
+| `propStep_of`, `tails_kept`, `cursor_block_of`, `cursor_flow_of`, `hereLeaf_prop_of`, `hereLeaf_anchor_of`, `hereLeaf_tag_of`, `leaves_of` | the glue: the four `PropX a` and the five shared statements give `HereLeaf a`, hence `Leaf .here a` | proved |
+
+**Two drafts read false at members.**  Neither is a leaf; both are helper statements this item wrote.
+
+| draft | refuting members | member steps | as corrected |
+|---|---|---|---|
+| the property run behind the step is the run in front plus one, the park unchanged | `k:⏎  - &x⏎!t a: b` at `tag`, `k:⏎  - !t⏎&x a: b` and `? - &a⏎&b :⏎` at `anchor`; the park alone, with no property in front, `k:⏎  - a⏎&x b: c` and `a:⏎ b:⏎&b :⏎` | behind a property 4,224 (`anchor`) and 4,308 (`tag`), the park with none in front 385 and 204 | both asked only where the step closes no level (`PropBehind.run`): a level closed at the property puts a block end between it and the run |
+| every property the grammar reads there ends at the cursor | `!!str x` (the grammar also reads the lone `!`), at every spelling of `!!…`, `!<…>` and `!e!x` | 1,980, `tag` only | asked under `TagStop`, the hypothesis of the library's `tag_det` |
+
+Each is a `#guard` in the rows file.  The second was invisible on every population whose tag is `!t`; the spelling population was added for it.
+
+**The rows** (`Tests/AdversarialInstantiation/PropWalkRows.lean`, namespace `P954`; searches over the grammar's mirror and the Bool twin `P868B.cursorB`, none proved against its `Prop`).  Cells: member steps of the arm from a state on the cursor twin / of those, the twin false behind; then the same at non-members.
+
+| population, inputs | arm | `bare` | `prop` | `flow` | `flowKey` |
+|---|---|---|---|---|---|
+| property spellings (15, in 39 places), 5,790 | `anchor` | 1,060/0; 0/0 | 850/0; 50/0 | 780/0; 0/0 | 120/0; 0/0 |
+| | `tag` | 1,660/0; 0/0 | 1,300/0; 200/0 | 860/0; 0/0 | 140/0; 0/0 |
+| item 955's `places`, 122,400 | each | 8,622/0; 0/0 | 15,092/0; 18,702/0 | 480/0; 4,128/0 | none |
+| item 955's `ends`, 332,640 | `anchor` | 14,298/0; 0/0 | 15,780/0; 44,416/0 | 996/0; 8,715/0 | 126/0; 18/0 |
+| | `tag` | 9,614/0; 0/0 | 15,780/0; 44,416/0 | 912/0; 8,715/0 | 126/0; 18/0 |
+| item 955's `indent`, 26,208 | `anchor` | 2,680/0; 0/0 | 5,988/0; 3,154/0 | none | none |
+| | `tag` | 3,804/0; 0/0 | 4,864/0; 2,020/0 | none | none |
+| item 955's `levels`, 125,440 | `anchor` | 15,200/0; 0/0 | 21,320/0; 7,672/0 | none | none |
+| | `tag` | 13,990/0; 0/0 | 22,060/0; 8,212/0 | none | none |
+| item 955's `tabs`, 25,500 | `anchor` | 5,678/0; 0/0 | 507/0; 492/0 | none | none |
+| | `tag` | 1,096/0; 0/0 | 3,948/0; 1,282/0 | none | none |
+| two-word sweep, 12,719 | `anchor` | 1,006/0; 0/0 | 10/0; 0/0 | 108/0; 0/0 | 6/0; 0/0 |
+| | `tag` | 181/0; 0/0 | 10/0; 0/0 | 108/0; 0/0 | 6/0; 0/0 |
+| three-word sweep, 292,560 | `anchor` | 17,352/0; 0/0 | 186/0; 31/0 | 1,689/0; 8/0 | 100/0; 0/0 |
+| | `tag` | 3,049/0; 0/0 | 186/0; 31/0 | 1,689/0; 8/0 | 100/0; 0/0 |
+| item 930's property sweep, 488,169 | `anchor` | 252,905/0; 0/0 | 5,306/0; 3,937/0 | none | none |
+| | `tag` | 24,724/0; 0/0 | 3,495/0; 1,986/0 | none | none |
+| item 930's flow sweep, 579,194 | `anchor` | 11,998/0; 0/0 | none | 50,686/0; 16/0 | 1,068/0; 3/0 |
+| the same with `!` for `&`, 579,194 | `tag` | 11,998/0; 0/0 | none | 50,561/0; 16/0 | 1,061/0; 3/0 |
+
+The spelling population is pinned (runner row `P954 N`, with every helper row below).  All the others are executable only, `lake exe propwalksweep`, read twice with identical output, by hand; they are not gates.  In sum 451,997 member and 91,342 non-member steps at `anchor`, 201,516 and 89,737 at `tag`, none lost.
+
+- **Empty sides.**  `bare` has no non-member step from the cursor twin, for either arm, on any population.  `prop` is empty on the two flow sweeps; `flow` and `flowKey` on `indent`, `levels`, `tabs` and the property sweep; `flowKey` on `places`.  Item 930's flow sweep holds no `!`, so `tag` is empty on it; the last population was added for that.
+- **The helpers.**  `PropFacts`, `PropExtent` and `PropStar` conjunct by conjunct, on every population: 0 failures as stated, members and non-members.  `PropExtent` in its corrected form was run on the spellings and on the flow sweep with `!`; on the others the stronger draft already read true.  `PropHead`: every step of every population.  `HeadPeel`: 0 on all but item 930's own flow sweep, where it was not run.  `FlowPeel`: 0 on the spellings, `places`, `ends`, the two- and three-word sweeps and both flow sweeps.
+- **`TailPeel` is rowed only through its conclusion.**  The cells say that the cursor twin holds behind every step from the cursor twin; no row reads its own hypotheses.  It is the least tested statement of the skeleton, and gets direct rows before any proof.
+- **Membership.**  No non-member cell loses, so no statement carries it, where item 953's node walks do inside flow.
+
+**The price.**
+
+| statement | MEASURED lines | EXTRAPOLATED lines | reads, proved | nearest measured proof |
+|---|---|---|---|---|
+| the skeleton | 51 glue, 47 statements | | `hereLeaf_of_walks` | |
+| `PropFacts .anchor` | none | 150 to 220 | `dispatchContent_anchor_tokens`, `dispatchContent_anchor_simpleKey`, `explicitOpen_append` | item 956's scanner side of `doubleQuoted`, 186 |
+| `PropFacts .tag` | none | 40 to 80 | `dispatchContent_tag_tokens`, `dispatchContent_tag_simpleKey`, and the above if stated over the arm | |
+| `PropExtent`, each arm | none | 10 to 20 | `anchor_det`, `tag_det`, `dispatchContent_anchorProp_prod`, `dispatchContent_tagProp_prod` | |
+| `PropHead`, both arms | none | 10 | | `star_at`, 10 |
+| `PropStar`, both arms | none | 40 to 80 | | |
+| `HeadPeel .bare` | none | 180 to 320 | `parkProp_opens`, `blockNode_opens`, `blockIndented_opens` | `cursor_node_stop`, 108 |
+| `HeadPeel .prop` | none | 100 to 180 | the same | |
+| `TailPeel` | none | 60 to 120 | `tails_key` | `tails_key`, 32 |
+| `FlowPeel .flow` | none | 80 to 150 | `flowEntry_here`, `flowEntry_at` | 53 and 49 |
+| `FlowPeel .flowKey` | none | 30 to 70 | the same | |
+
+By leaf, extrapolated: `anchor`, carrying the shared statements, 660 to 1,170; `tag` behind it 50 to 100.  The estimates of this family have run low: item 952 measured 460 against 200 to 400, item 956 measured 294 for one class of one arm.
+
+| | item 941 said | result |
+|---|---|---|
+| R1 | `anchor` 300 to 550 lines | REFUTED upward, by extrapolation only: 660 to 1,170; the block grammar behind a property is most of it |
+| R2 | `tag` 60 to 120 lines | HELD, by extrapolation only: 50 to 100, once `anchor` is paid |
+
+**Gates.**  GATES-PENDING
+
+**NEXT — item 962: the pilot, `HeadPeel .bare` alone,** in its own file and PR, rows first, stop at 350 net proof lines, no `payment` edit; its measured figure re-prices `HeadPeel .prop`, `TailPeel` and `FlowPeel`.  Before any proof of `TailPeel`: rows on its own hypotheses.  Item 963 (another branch) takes `PropFacts` and `PropExtent` for both arms.
+
 ### Item 955 (2026-12-26)
 
 **The relation's text was wrong at members again, corrected: behind properties, the `:` of an empty implicit key is read at the saved key's column, not at the column of the first property of the whole run.  BUILT; the twin is not proved equal to `Cursor` or `Owed`.**  Tests only: library 0, no scanner, grammar or parser edit, no `OwedStepFree` leaf proved or paid; `expectedLeaves` keeps `paid=48 open=24`.  One proof is touched, on one line (`blockProp`); no lemma's statement text changes.  Capstone 7.7 (`parse_iff_grammar`), the `scans` leaves.
