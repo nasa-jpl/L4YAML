@@ -72595,3 +72595,43 @@ The saved key's own position reads at all 8,133 steps.  The 768 candidates are e
 **Gates.**  NOT RUN on the authoring machine: no from-scratch `lake -d suite build`, no test executables, no `collect-stats` or `check-hygiene`.  Checked: single-file elaboration; the sweep pin evaluated `true`; one targeted build of this module and the two runner files.  Axioms: `keySurf` is the standard three plus library `native_decide` sites.  The chain head moves to `P988.collect`.  Gap 987 is declared by this item.  No library file edited.
 
 **NEXT — item 989 (the coordinator's ruling):** two facts stated once each — (S), scanner side: at an asked step outside B′'s rest the tokens from the slot on are exactly one property token, ending at or before the preprocessed cursor; (G), grammar side: a `[96]` reading that ends at `sp_gram` with exactly one property's characters behind a position `q` and a non-property character in front of `q` starts at `q` — FIRST a skeleton of at most 30 lines showing that they and `TokenSurf` close B′'s first lack; then their rows, (G) on constructed grammar readings; then the rest on (G).
+
+### Item 989 (2026-12-27)
+
+**One property behind the saved key: PRICED as a stop.  (G) as worded REFUTED by search; its restatement (G′) not reached, because `sp_key`'s column is not given by any conjunct of `TKeyFramesOn`; nothing paid.**  Tests only: `Tests/AdversarialInstantiation/OnePropertyKey.lean` (61 non-blank lines against a stop of 150), rooted in `suite/lakefile.lean`.  **No from-scratch build and no full gates were run on the authoring machine (disk); the coordinator builds this item.**
+
+**The mandate.**  Item 988's `**NEXT —`.  DEPARTURE, accepted by the coordinator: (G)'s rows were read before the skeleton, because (G) was predicted false before anything was compiled and a skeleton on a false hypothesis shows nothing.
+
+**Predictions** (committed before anything was compiled or read).  X1 (G) as worded is refuted by the enumerator on `&a !t x` (`q` at `!t`, a space in front, `[96]` also reading from `&a`); with white space in front of `q` excluded the row has no refuter.  X2 the refuter is reported before the skeleton is spent.  X3 (S) holds at every asked step outside B′'s rest.  X4 at most 150 lines.  Then, for (G′), committed before its skeleton and rows: Y1 `sp_key.col = k` is NOT given by a conjunct of `TKeyFramesOn`, and the item stops there; Y2, Y3 conditional on Y1 being refuted.
+
+**(G) as worded, REFUTED by search** (`P989.expectedG`; 20 directed inputs; the enumerator's `tProperties 0 .blockKey`, `tAnchor`, `tTag`; read twice, identical; no `TCNsProperties` term was constructed).  (G): a `[96]` reading from `sp` that ends at `sp_gram`, with exactly one property's characters between a position `q` and `sp_gram` and a non-property character in front of `q`, starts at `q`.  Sixteen triples have `sp ≠ q`, in two classes.
+
+| `sp` against `q` | in front of `q` | triples |
+|---|---|---|
+| in front | a space | 9 |
+| in front | a tab | 1 |
+| in front | another character | 3 |
+| behind | the start of the input | 3 |
+
+Class 1, white space in front of `q`: on `&a !t x`, `!t` reads from offset 3 and `[96]` also reads from offset 0.  Class 2, `sp` behind `q`, not predicted: a property's suffix can read as a property — on `!!t &a` one property reads from offset 0 and `[96]` also from offset 1; on `&a!t x` the anchor's name is `a!t` and `[96]` also reads from offset 2.  So excluding white space in front of `q` does not repair (G).  No triple on `&a  x`, `&a⏎!t x`, `!<t> x`, `&a ␁!t x`, `&a⏎  !t x`, `&a &b x`, `!t !u x`.  LIMITS: a search; the boundary list omits the end of the input, so readings ending there are not read, which can only hide triples.
+
+**(G′), not reached.**  The coordinator's restatement by column: two surface positions of one input at the same column, with no line break between either and a common end, are equal; its inputs (a) `sp_key`'s column is `k`, (b) `sc.simpleKey.pos.col = k`, (c) the saved key at a surface position, (d) the saved key on the cursor's line, (e) no line break between `sp_key` and `sp_gram`.
+
+**The finding: (a) is not given by any conjunct of `TKeyFramesOn` — a search.**  With every conjunct of `TKeyFramesOn true` destructured into scope, `sp_key.col = k` is closed by none of `exact?`, `subst_vars; simp_all`, `omega`; `omega` reports `k > sp_key.col` consistent with the hypotheses.  Read off the definition: `k` occurs in `sc.simpleKey.pos.col = k` and as the level of `TBlockMapEntry k sp_key sp_e ev_e`, the premise of an implication; the other conjuncts on `sp_key` name no column.  Whether the producers can supply it is not checked.
+
+**(d), as proposed, is not there.**  The proposal (the coordinator's lane's, not this item's) cited `SavedOnLine`; in `Tests/AdversarialInstantiation/CloseKeyLineRows.lean` that name is an OPEN statement about a refused `:` step on an open's landing line, not "the saved key is on the cursor's line".  The library has lemmas concluding that the saved key's line is the cursor's; their premises were not read here.  (b) is a conjunct; (c) is item 988's `keySurf`, which needs `TokenSurf` (OPEN in item 986); (e) was not examined.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| X1 | refuted on `&a !t x`; no refuter once white space is excluded | first half HELD; second half REFUTED by class 2 |
+| X2 | refuter reported first | HELD |
+| X3 | (S) at 4,373 steps | NOT READ |
+| X4 | ≤ 150 lines | HELD (61) |
+| Y1 | (a) not given; stop | HELD, as a search |
+| Y2, Y3 | conditional | not reached |
+
+**Gates.**  NOT RUN on the authoring machine: no from-scratch `lake -d suite build`, no test executables, no `collect-stats` or `check-hygiene`.  Checked: single-file elaboration; the two `#guard`s; one targeted build of this module and the two runner files.  The module has no lemma and no sweep row; the chain head stays `P988.collect`.  No gap declared.  No library file edited.
+
+**NEXT — item 991 (the coordinator's ruling), price only:** item 988's candidate row on the class-2 shapes as keys (`!!t &a : b`, `&a!t x: y`, `!t&a x: y`, `- !!t &a : b`, flow and later-line variants); a candidate where B′ must hold is followed by an attempt at the full `TKeyFramesOn true` witness; then the conjunct in offset form, every producer of `TKeyFramesOn true` read by source, and the flip, on the coordinator's machine.

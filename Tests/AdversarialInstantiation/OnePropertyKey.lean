@@ -52,9 +52,10 @@ def gRows (input : String) : List String :=
 def gPop : List String :=
   ["&a !t x", "!t &a x", "&a  x", "&a\n!t x", "!<t> x", "!!t &a", "&a\t!t x", "\uFEFF&a !t x", "&a \u0001!t x",
    "&a  !t x", "&a !t &b x", "! &a x", "&a ! x", "&a!t x", "!t&a x", "&a\n  !t x", "- &a !t x", "&a !t", "&a &b x", "!t !u x"]
-#eval gPop.map fun i => (i, tallyOf gRows [i])
-#eval tallyOf gRows gPop
-#eval tallyOf gRows gPop
+def expectedG : List (String × Nat) :=
+  [("q<s front=start", 3), ("s<q front=other", 3), ("s<q front=space", 9), ("s<q front=tab", 1)]
+#guard tallyOf gRows gPop == expectedG
+#guard tallyOf gRows ["&a !t x"] == [("s<q front=space", 1)] && tallyOf gRows ["&a!t x"] == [("q<s front=start", 1), ("s<q front=other", 1)]
 
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
 open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.IndentStackCover in
