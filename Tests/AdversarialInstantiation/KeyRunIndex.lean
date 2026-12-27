@@ -8,18 +8,9 @@ public import L4YAML.Proofs.Scanner.KeySlot
 /-!
 # Item 976 — the `tokenIndex` lead of candidate B, priced (no proof of B, no library edit)
 
-## B′, predictions (committed before its rows are read)
-
 B′ = `KeyPropsB` with `ScanPrefix input sc` as a premise and `KeyRunFull` in the slot form
-(`sc.simpleKey.tokenIndex + 2 ≤` the index of `t₁`).
-* S0 (already READ, not a prediction): the slot and offset readings agree at all 7,888 asked steps.
-* S1: so B′'s classes are item 975's, row for row: no `REFUTE?`; 4,128 kept, each with the grammar mark.
-* S2: item 961's two inputs: step 5 is `kept gain key gram` under B′.
-* S3: of B′'s six sides, two are EMPTY on the asked steps: `sc.col = 0` and `s_prep.offset = sc.offset`;
-  the landing side, the slot run, and both duplicate sides are inhabited at members and at non-members.
-* S4: the skeleton compiles in at most 60 lines; `path` is in scope at all three call sites; `kept_along`
-  is read in one place only, behind the slot run (not on the caller's side).
-* S5: at most 150 non-blank lines in all (56 spent).
+(`sc.simpleKey.tokenIndex + 2 ≤` the index of `t₁`).  Rows and a caller skeleton only; nothing here proves
+B′, and the predictions are in the DOCS entry.
 -/
 
 namespace Tests.AdversarialInstantiation.P976
@@ -74,9 +65,12 @@ def ixTally (ins : List String) : List (String × Nat) :=
   let all := ins.flatMap ixRows
   (all.eraseDups.mergeSort (· ≤ ·)).map fun k => (k, (all.filter (· == k)).length)
 
-#eval ixTally pop
-#eval ixTally pop
-#eval (fullB cm.tokens.toList, keyFullB cm, keyFullIxB cm, keyFullSlotB cm)
+def expectedIx : List (String × Nat) :=
+  [("acc full=false off=false ix=false slot=false", 1872), ("acc full=true off=false ix=false slot=false", 1404),
+   ("acc full=true off=true ix=true slot=true", 320), ("ref full=false off=false ix=false slot=false", 2520),
+   ("ref full=true off=false ix=false slot=false", 1324), ("ref full=true off=true ix=true slot=true", 448)]
+-- The model of item 975 is the one state where the readings part: offset false, both index forms true.
+#guard fullB cm.tokens.toList && !keyFullB cm && keyFullIxB cm && keyFullSlotB cm
 
 /-- B′'s row at an asked step (item 975's filter; every state is a scan prefix by construction): member or
 not, the class with the slot run for `KeyRunFull`, the sides that hold (`L` landing on a later line, `C` column 0,
@@ -105,9 +99,13 @@ def tallyB' (ins : List String) : List (String × Nat) :=
     match r.splitOn " | " with | [a, _, c] => a ++ " " ++ c | _ => r
   (all.eraseDups.mergeSort (· ≤ ·)).map fun k => (k, (all.filter (· == k)).length)
 
-#eval tallyB' pop
-#eval tallyB' pop
-#eval [in1, in2].map rowsB'
+def expectedB' : List (String × Nat) :=
+  [("acc kept gain gram", 1092), ("acc kept gram", 896), ("acc residue L", 932), ("acc residue LA", 280),
+   ("acc residue LR", 280), ("acc residue LRT", 40), ("acc residue LT", 76), ("ref kept gain gram", 972),
+   ("ref kept gram", 1168), ("ref residue L", 1212), ("ref residue LA", 392), ("ref residue LR", 392),
+   ("ref residue LRT", 56), ("ref residue LT", 100)]
+#guard rowsB' in1 == ["acc | 3 | residue L", "acc | 4 | residue L", "acc | 5 | kept gain gram"]
+#guard rowsB' in2 == ["acc | 3 | kept gram", "acc | 4 | residue LRT", "acc | 5 | kept gain gram"]
 
 /-! ## B′ and its skeleton: the caller with `path`, the slot run in the rest -/
 
@@ -159,8 +157,13 @@ lemma propKey_of_propKeyB' (B : KeyPropsB') {input : String} {sp_start : SurfPos
 
 #print axioms propKey_of_propKeyB'
 
--- The converse, searched and not found (`exact?` closed nothing; a search, not a proof that none can be stated):
---   ScanPrefix input sc → sc.simpleKey.possible = true → sc.simpleKeyAllowed = false →
---     ∀ t ∈ sc.tokens.toList.take sc.simpleKey.tokenIndex, Past t.pos sc.simpleKey.pos
+public def collect : IO Tests.VerifiedSuiteResult := do
+  let r ← P975.collect
+  let state ← IO.mkRef ({ category := "P976" } : Tests.TestCollector)
+  check state "P976 offset, index and slot readings of the key's run agree at all 7,888 asked steps"
+    (ixTally pop == expectedIx)
+  check state "P976 B′ on 7,888 asked steps: no decidable refutation; the slot run never holds off a later-line landing"
+    (tallyB' pop == expectedB')
+  return { r with tests := r.tests ++ (← Tests.finish state) }
 
 end Tests.AdversarialInstantiation.P976
