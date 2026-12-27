@@ -231,6 +231,11 @@ lean_exe owedsweep where
 lean_exe nodewalksweep where
   root := `Tests.AdversarialInstantiation.NodeWalkSweep
 
+/-- Search instrument: item 954's property rows on the large sweeps, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe propwalksweep where
+  root := `Tests.AdversarialInstantiation.PropWalkSweep
+
 lean_lib «Tests.AdversarialInstantiation» where
   roots := #[`Tests.AdversarialInstantiation, `Tests.AdversarialInstantiation.FoldStep,
     `Tests.AdversarialInstantiation.ContentRest,
@@ -264,7 +269,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.OwedRestatement,
     `Tests.AdversarialInstantiation.NodeWalkRows,
     `Tests.AdversarialInstantiation.DoubleQuotedBareRows,
-    `Tests.AdversarialInstantiation.OwedEmptyKey]
+    `Tests.AdversarialInstantiation.OwedEmptyKey,
+    `Tests.AdversarialInstantiation.PropWalkRows]
 
 @[default_target]
 lean_exe adversarialinstantiation where
