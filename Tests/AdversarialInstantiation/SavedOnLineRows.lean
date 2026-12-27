@@ -2525,4 +2525,75 @@ lemma closeKeyRest_of {input : String} (C : CloseLine input) (S : SavedOnLine in
 lemma closeKeyRest_of_unsaved {input : String} (U : UnsavedOnLine input) : SideCloseKeyRest input :=
   closeKeyRest_of (closeLine input) (savedOnLine input) U
 
+/-! ## Item 992: `UnsavedOnLine` (rows first, on the statement's own text) -/
+
+/-- Per base open that did not save its key off a value's line (`UnsavedOnLine`'s `P`), followed to
+its base close: whether the walk owes it (a mirror of `Owed`), which disjunct of `PropOpenOwed` the
+two states read, the park's last token, and what stands behind the close.  A MEMBER has the old key
+possible on the landing's line and a `:` on that line that the block-indicator dispatch TAKES
+(`IndicatorStep`): the conclusion fails there. -/
+def unsavedRows (r : String) : List String := Id.run do
+  let mut s := StreamBridge.scanSeed r
+  let mut b := false
+  let mut cur : Option (String × ScannerState) := none
+  let mut out : List String := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      let nb := P287.nextFlag s b t
+      if s.flowLevel == 0 && t.flowLevel != 0 then
+        let p := P205.prepS s
+        cur := if !p.simpleKeyAllowed && p.implicitValueLine != some p.line then
+          some (s!"{if nb then "owed" else "not owed"} | {
+            if decide (s.line < p.line) then "open on a later line" else if s.col == 0 then "park at column 0"
+            else if p.offset == s.offset then "open right behind the park"
+            else if s.simpleKey.pos.line != p.line then "key saved on another line" else "no PropOpenOwed disjunct"} | last {
+            lastTokB s}", p) else none
+      if s.flowLevel != 0 && t.flowLevel == 0 then
+        match cur with
+        | some (lab, p) =>
+          let behind := match scanNextToken_preprocess t with
+            | .ok (some (q, ':')) =>
+              if !(p.simpleKey.possible && p.simpleKey.pos.line == p.line) then "the open's key not possible on its line"
+              else if q.simpleKey != t.simpleKey || !q.simpleKey.possible then "the `:` saves or loses the key"
+              else if q.line != p.line then "the `:` on a later line"
+              else if !(match q.explicitKeyLine with
+                  | some l => l == q.line || (q.simpleKey.pos.offset != q.offset && q.simpleKey.pos.line != l) | none => true) then
+                "a `?` pending on another line"
+              else (match scanNextToken_dispatchBlockIndicators (P146.ad q) ':', scanNextToken t with
+                | .ok (some _), .ok (some _) => "MEMBER: the `:` PASSES"
+                | .ok none, .ok (some _) => "the block dispatch declines the `:`, the step passes"
+                | _, .error e => "the `:` refused " ++ P260.kind e
+                | _, _ => "ends")
+            | .ok (some _) => "no `:` next" | .ok none => "ends" | .error e => "preprocess refused " ++ P260.kind e
+          out := out ++ [lab ++ " | " ++ behind]
+          cur := none
+        | none => pure ()
+      b := nb
+      s := t
+    | _ => fuel := 0
+  return out
+
+/-- Built for the unsaved opens: a property run, a scalar, an alias or a flow close in front of a flow
+key on its line, adjacent, behind a tab, across a line; after `-`, `?`, an explicit `:`, `---`, and
+inside a compact mapping. -/
+def unsavedPop : List String := Id.run do
+  let mut out : List String := []
+  for ctx in ["", "- ", "? ", "? a\n: ", "--- ", "- - ", "a:\n  - ", "- a: b\n  ", "- &x b: &y\n  ", "a:\n  - &x !t b: &y\n  ",
+      "? &x a\n: ", "- ? ", "a: b\n", "--- |\n x\n"] do
+    for park in ["&x ", "!t ", "&x !t ", "!t &x ", "&x", "!t", "&x\t", "&x  ", "&x\n", "&x\n  ", "!u\n !v ", "*x ", "\"a\" ", "'a' ",
+        "[a] ", "{a: b} ", "[a]", "a ", "&x &y ", "!t !u "] do
+      for k in ["[c]", "{c: d}", "[c]: d", "{c: d}: e", "[c] : d", "[\n c]: d", "[c]\n: d", "[c]:\n  d", "[[c]]: d"] do
+        out := out ++ [ctx ++ park ++ k]
+  return out
+
+#eval (unsavedPop.length, (unsavedPop.filter fun r => P869.cls r == 0).length)
+#eval rowHist unsavedRows unsavedPop
+#eval rowHist unsavedRows P960.unsaved
+#eval rowHist unsavedRows P960.pop
+#eval rowHist unsavedRows P960.markers
+#eval rowHist unsavedRows (propPop ++ npPop ++ hashPop ++ aliasPop ++ armPop ++ contentPop ++ props ++ pinned ++ savedPinned)
+
 end Tests.AdversarialInstantiation.SavedOnLineRows
