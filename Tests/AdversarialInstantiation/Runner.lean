@@ -16,6 +16,7 @@ public import Tests.AdversarialInstantiation.OwedSeedProof
 public import Tests.AdversarialInstantiation.OwedLeafCensus
 public import Tests.AdversarialInstantiation.OwedRestatement
 public import Tests.AdversarialInstantiation.DoubleQuotedBareRows
+public import Tests.AdversarialInstantiation.OwedEmptyKey
 public import Tests.AdversarialInstantiation.AheadRestCheck
 public import Tests.AdversarialInstantiation.ContentTransportsPrice
 public import Tests.AdversarialInstantiation.ContentTransportsRows
@@ -30,6 +31,6 @@ public import Tests.VerifiedResult
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P956.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P955.collect >>= reportSuite
 
 end Blanket

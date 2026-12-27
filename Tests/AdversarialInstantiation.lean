@@ -57771,8 +57771,7 @@ def step (t : Tally) (i : String) : Tally := Id.run do
       let nSeq := if pk == Park.value || pk == Park.key then n₀ - 1 else n₀
       let coll : T := fun a => bindR (sSLComments a) fun a₁ => (List.range (i.length + 1)).flatMap fun m =>
         tBlockSeqEntries (nSeq + m) a₁ ++ tBlockMapEntries (n₀ + m) a₁
-      let k' := ((propsOf s).getLast?.map (·.pos.col)).getD 0
-      let heads : List T := [P868B.done blank, content, coll, P868B.node i s, P868B.gd (keyOk s) (P868B.propKey k), P868B.colonVal k']
+      let heads : List T := [P868B.done blank, content, coll, P868B.node i s, P868B.gd (keyOk s) (P868B.propKey k), P868B.gd (keyOk s) (P868B.colonVal k)]
       t := { t with alts := (t.alts.zip heads).map fun (c, hd) => c + (!(hd a).isEmpty).toNat }
       -- `sep_opens`
       for n in List.range (a.col + 3) do

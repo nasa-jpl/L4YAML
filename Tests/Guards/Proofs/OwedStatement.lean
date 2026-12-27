@@ -246,12 +246,11 @@ def BlockHead (i : String) (s : ScannerState) : TRel :=
     let nSeq := if parkOf s = .value ∨ parkOf s = .key then n₀ - 1 else n₀
     let coll : TRel := fun a b e => ∃ a₁ m, SSLComments a a₁ ∧
       (TBlockSeqEntries (nSeq + m) a₁ b e ∨ TBlockMapEntries (n₀ + m) a₁ b e)
-    -- the properties of an empty implicit key: its `:` and value, at the properties' column
-    let k' := ((propsOf s).getLast?.map (·.pos.col)).getD 0
     let next := ((surf i s).chars.dropWhile fun c => c == ' ' || c == '\t').head?
     Guard (next ≠ some '*')
       (TAlt (Done blank) (TAlt content (TAlt coll (TAlt (Node i s)
-        (TAlt (Guard (keyOk s = true) (PropKey k)) (ColonVal k'))))))
+        -- last: the `:` and value of an empty implicit key, at the saved key's column
+        (TAlt (Guard (keyOk s = true) (PropKey k)) key)))))
 
 /-- The position of the outermost open flow collection's first token: its opener, or the first of
 the properties on the opener's line in front of it. -/

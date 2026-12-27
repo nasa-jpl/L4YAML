@@ -264,6 +264,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.OwedRestatement,
     `Tests.AdversarialInstantiation.NodeWalkRows,
     `Tests.AdversarialInstantiation.DoubleQuotedBareRows,
+    `Tests.AdversarialInstantiation.OwedEmptyKey,
     `Tests.AdversarialInstantiation.AheadRestCheck]
 
 @[default_target]
