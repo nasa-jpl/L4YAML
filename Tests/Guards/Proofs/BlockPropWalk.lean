@@ -308,6 +308,6 @@ lemma blockProp : BlockProp := by
     · exact ho
   rcases h with ⟨_, _, _, h⟩ | ⟨_, _, _, h⟩
   · exact propKey_opens h.2
-  · exact (colonVal_clash h (hq.mono fun _ _ => q_cp)).elim
+  · exact (colonVal_clash h.2 (hq.mono fun _ _ => q_cp)).elim
 
 end L4YAML.Tests.Guards.QuoteReadingAt

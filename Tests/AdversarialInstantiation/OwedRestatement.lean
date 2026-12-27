@@ -22,11 +22,15 @@ open P868B (here nope gd optT val colonVal propKey done oSep flowColonVal close 
 
 /-- The switches.  `docEnd`: behind a property at the document end's park, 1 adds the bare document, 2 reads only it.
 `comment`: inside flow behind a finished node and a blank, a comment may run to the line's end first.
-`sep`: behind a flow `?`, the `:` of an open entry needs a separation in front of its value unless adjacent to JSON. -/
+`sep`: behind a flow `?`, the `:` of an open entry needs a separation in front of its value unless adjacent to JSON.
+`emptyKey` (item 955): the column of an empty key's `:` behind properties: 0 the run's first property, 1 the first on the
+cursor's line, 2 the run's last, 3 the saved key, 4 the saved key where no level is open, the column is right of the top
+level or a mapping is open there. -/
 structure Fix where
   docEnd : Nat := 0
   comment : Bool := false
   sep : Bool := false
+  emptyKey : Nat := 0
 deriving Repr, BEq
 
 def node (fx : Fix) (i : String) (s : ScannerState) : T :=
@@ -52,11 +56,17 @@ def blockHead (fx : Fix) (i : String) (s : ScannerState) : T :=
     let nSeq := if parkOf s == .value || parkOf s == .key then n₀ - 1 else n₀
     let coll : T := fun a => bindR (sSLComments a) fun a₁ => (List.range (i.length + 1)).flatMap fun m =>
       tBlockSeqEntries (nSeq + m) a₁ ++ tBlockMapEntries (n₀ + m) a₁
-    let k' := ((propsOf s).getLast?.map (·.pos.col)).getD 0
+    let at_ (t : Option (Positioned YamlToken)) : T := colonVal ((t.map (·.pos.col)).getD 0)
+    let emptyKey : T := match fx.emptyKey with
+      | 0 => at_ (propsOf s).getLast?
+      | 1 => at_ ((propsOf s).filter (·.pos.line == s.line)).getLast?
+      | 2 => at_ (propsOf s).head?
+      | 3 => key
+      | _ => gd ((levelsOf s).isEmpty || topWidth s < k || s.indents.any fun e => !e.isSequence && e.column == (k : Int)) key
     let next := ((surf i s).chars.dropWhile fun c => c == ' ' || c == '\t').head?
     gd (next != some '*')
       (talt (done blank) (talt content (talt coll (talt (node fx i s)
-        (talt (gd (keyOk s) (propKey k)) (colonVal k'))))))
+        (talt (gd (keyOk s) (propKey k)) emptyKey)))))
 
 section Flow
 variable (n : Nat) (c : YamlContext)
@@ -207,8 +217,8 @@ def admitted : List (String × Nat) :=
     [(s!"&x a: [{w} # c{b}\n]", 5), (s!"- &x a\n- \{{w} # c{b}\n}", 6)]) ++
   [("a\n...\n&x &x |\n", 3), ("a\n...\n!t !t |\n", 3)]
 
-/-- the twin in `OwedTwin` against the mirror: the restated text -/
-def twinIs : Fix := narrow
+/-- the twin in `OwedTwin` against the mirror: item 943's text with item 955's empty key -/
+def twinIs : Fix := {narrow with emptyKey := 3}
 
 -- members: one trace each; the first four off both twins at one state as the text stood, at none restated
 #guard members.map (witness narrow) ==
