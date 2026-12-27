@@ -754,4 +754,31 @@ def markerHist (rs : List String) : List (String × Nat) :=
 #guard ([compacts, pinned, savedPinned, dirs, lefts, fins, parks, props].flatMap markerHist).all fun e =>
   !(e.1 == "marker | the validate PASSES")
 
+/-! ## `MarkerRefuses` at constructed states (directed; NOT states of a scan)
+
+`flowLevel = 0` and the marker on the line, every other field the validate reads varied, including
+shapes no scan reaches (no indent level, a sequence level at the key's column, a stale flow stack). -/
+
+def builtStates : List ScannerState :=
+  [0, 3].flatMap fun ln => [0, 4].flatMap fun cl =>
+  ([{}, { possible := true, pos := ⟨0, ln, 0⟩ }, { possible := true, pos := ⟨2, ln, 4⟩, tokenIndex := 1 },
+    { possible := true, pos := ⟨0, ln + 1, 0⟩ }, { possible := true, pos := ⟨7, ln, cl⟩, tokenIndex := 2 }] :
+      List SimpleKeyState).flatMap fun k =>
+  ([#[], #[⟨-1, false⟩], #[⟨-1, false⟩, ⟨0, true⟩], #[⟨-1, false⟩, ⟨4, false⟩, ⟨4, true⟩], #[⟨4, true⟩],
+    #[⟨-1, false⟩, ⟨0, false⟩, ⟨7, false⟩]] : List (Array IndentEntry)).flatMap fun ind =>
+  ([none, some ln, some (ln + 1)] : List (Option Nat)).flatMap fun ek =>
+  ([none, some ln, some (ln + 2)] : List (Option Nat)).flatMap fun iv =>
+  ([#[], #[{ pos := ⟨0, 0, 0⟩, val := .streamStart }, { pos := ⟨0, 0, 0⟩, val := .value }, { pos := ⟨0, 0, 0⟩, val := .key }]] :
+      List (Array (Positioned YamlToken))).flatMap fun tk =>
+  ([#[], #[true], #[false]] : List (Array Bool)).map fun fs =>
+    { input := "--- a: b", inputEnd := 8, offset := 5, line := ln, col := cl, indents := ind, simpleKey := k,
+      explicitKeyLine := ek, implicitValueLine := iv, tokens := tk, flowStack := fs,
+      docStartLine := some ln, simpleKeyAllowed := cl == 0, allowDirectives := ln == 0 }
+
+#guard builtStates.length == 6480
+#guard builtStates.all fun s => s.inFlow == false && s.markerOnLine
+#guard builtStates.all fun s => match scanValueValidate s with | .ok _ => false | .error _ => true
+-- The marker's own error is reached, not only earlier refusals.
+#guard (builtStates.filter fun s => match scanValueValidate s with
+  | .error (.contentOnDocumentStartLine ..) => true | _ => false).length == 2232
 end Tests.AdversarialInstantiation.SavedOnLineRows
