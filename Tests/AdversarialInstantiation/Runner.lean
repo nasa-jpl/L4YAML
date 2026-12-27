@@ -36,12 +36,13 @@ public import Tests.AdversarialInstantiation.AboveLeftRows
 public import Tests.AdversarialInstantiation.TraceSidePrice
 public import Tests.AdversarialInstantiation.CloseKeyLineRows
 public import Tests.AdversarialInstantiation.SavedOnLineRows
+public import Tests.AdversarialInstantiation.KeyRunRows
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P971.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P975.collect >>= reportSuite
 
 end Blanket
