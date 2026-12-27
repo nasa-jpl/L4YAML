@@ -1736,4 +1736,177 @@ lemma emptySides_of_checks {input : String} (hC : OpenChecks input) (hF : Finish
   ⟨reads_of_checks hC hF, reads_of_checks hC hS, reads_of_checks hC hL⟩
 
 
+/-! ## Item 984: `OpenChecks` and the finished side (rows first; constructed states NOT of a scan) -/
+
+/-- Constructed states, not states of a scan: base level, every offset of a few inputs, tokens,
+indents, flags varied, including shapes no scan reaches. -/
+def openStates : List ScannerState :=
+  ["[a]", "a\n [b]", "--- [a]", "\"a\"\n{b: c}", "...\n[a]", "%YAML 1.2\n[a]", "- [a]", "&x\n [a]", "---\n[a]"].flatMap fun inp =>
+  (List.range (inp.utf8ByteSize + 1)).flatMap fun off => [0, 2].flatMap fun cl =>
+  ([#[], #[⟨-1, false⟩], #[⟨-1, false⟩, ⟨0, false⟩], #[⟨-1, false⟩, ⟨1, false⟩], #[⟨-1, false⟩, ⟨0, true⟩, ⟨2, false⟩]] :
+      List (Array IndentEntry)).flatMap fun ind =>
+  ([#[], #[{ pos := ⟨0, 0, 0⟩, val := .streamStart }], #[{ pos := ⟨0, 0, 0⟩, val := .streamStart }, { pos := ⟨0, 0, 0⟩, val := .scalar "a" .plain }],
+    #[{ pos := ⟨0, 0, 0⟩, val := .streamStart }, { pos := ⟨0, 0, 0⟩, val := .flowSequenceEnd }],
+    #[{ pos := ⟨0, 0, 0⟩, val := .streamStart }, { pos := ⟨0, 0, 0⟩, val := .anchor "x" }],
+    #[{ pos := ⟨0, 0, 0⟩, val := .streamStart }, { pos := ⟨0, 0, 0⟩, val := .alias "x" }, { pos := ⟨0, 0, 0⟩, val := .placeholder }],
+    #[{ pos := ⟨0, 0, 0⟩, val := .documentStart }]] : List (Array (Positioned YamlToken))).flatMap fun tk =>
+  [true, false].flatMap fun ska => [true, false].flatMap fun ad => [true, false].map fun dp =>
+    { input := inp, inputEnd := inp.utf8ByteSize, offset := off, line := 1, col := cl, indents := ind, tokens := tk,
+      simpleKeyAllowed := ska, allowDirectives := ad, directivesPresent := dp }
+
+/-- (states, steps into a flow collection, of those: structural dispatch not declined, dangling
+check refusing, bare-document check refusing). -/
+def openTally (ss : List ScannerState) : Nat × Nat × Nat × Nat × Nat :=
+  ss.foldl (fun (a : Nat × Nat × Nat × Nat × Nat) s =>
+    match scanNextToken_preprocess s, scanNextToken s with
+    | .ok (some (p, c)), .ok (some t) =>
+      if s.flowLevel == 0 && t.flowLevel != 0 then
+        (a.1 + 1, a.2.1 + 1,
+          a.2.2.1 + (match scanNextToken_dispatchStructural p c with | .ok none => 0 | _ => 1),
+          a.2.2.2.1 + (match scanNextToken_checkDanglingNode s p with | .ok _ => 0 | _ => 1),
+          a.2.2.2.2 + (match scanNextToken_checkBareDocument p with | .ok _ => 0 | _ => 1))
+      else (a.1 + 1, a.2)
+    | _, _ => (a.1 + 1, a.2)) (0, 0, 0, 0, 0)
+
+#guard (openTally openStates) ==
+  (41440, 3582, 0, 0, 0)
+
+/-- Per base landing on `[` / `{` behind a node or a property, off a level's column: what the last
+token is (`FinishedLast`'s two sides), the key, an indent at the landing's column anywhere in the
+stack, the bare-document check, the step, what `ColonReads` reads. -/
+def finRows (r : String) : List String := Id.run do
+  let mut s := StreamBridge.scanSeed r
+  let mut out : List String := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    if s.flowLevel == 0 && landsOnOpen s && s.offset != 0 then
+      let p := P205.prepS s
+      let last := match s.tokens.back? with
+        | some t => if t.val.isNodeBody || t.val == .flowSequenceEnd || t.val == .flowMappingEnd then "node"
+            else if t.val.isNodeProperty then
+              (if (danglingNodePos? s).isSome && !s.needIndentCheck && !s.simpleKeyAllowed then "property (StayProp)"
+               else "property (not StayProp)")
+            else ""
+        | none => ""
+      let off := !(P278.topB p || P278.seqTopB p)
+      let v := (p.implicitValueLine == some p.line) ||
+        (match p.indents.back? with | some e => e.isSequence && e.column == (p.col : Int) | none => false)
+      let key := p.simpleKeyAllowed && !v && p.simpleKey.pos.line == p.line
+      let step := match scanNextToken s with
+        | .ok (some t) => if t.flowLevel != 0 then "passes" else "passes, no flow"
+        | .ok none => "ends" | .error e => "refused " ++ P260.kind e
+      if last != "" && off then
+        out := out ++ [s!"last {last} | {if key then "key saved on its line" else "key not saved or on a value's line"} | {
+          if p.indents.any (fun e => e.column == (p.col : Int)) then "an indent at the column" else "no indent at the column"} | bare {
+          match scanNextToken_checkBareDocument p with | .ok _ => "ok" | .error _ => "REFUSES"} | step {step} | {colonReadsB r p}"]
+    match scanNextToken s with
+    | .ok (some t) => s := t
+    | _ => fuel := 0
+  return out
+
+/-- A property, then a break or white space, in front of a flow key at columns 0–3. -/
+def propPop : List String := Id.run do
+  let mut out : List String := []
+  for pre in ["&x\n", "!t\n", "a: b\n&x\n", "a: b\n&x ", "- &x\n", "a: &x\n", "&x !t\n", "a:\n  b: c\n  &x\n", "- a\n- &x\n",
+      "--- &x\n", "a: b\n!t\n", "&x\n\n", "a: b\n&x # c\n", "a: b\n&x\t", "? &x\n", "a: b\n!t &x\n", "- a: b\n  &x\n", "a: b\n&x\n&y\n"] do
+    for ind in ["", " ", "  ", "   "] do
+      for k in ["[c]", "{c: d}", "[c]: d", "{c: d}: e", "[c] : d", "[\n c]: d"] do
+        out := out ++ [pre ++ ind ++ k]
+  return out
+
+#guard ((propPop.length, (propPop.filter fun r => P869.cls r == 0).length)) ==
+  (432, 190)
+#guard (rowHist finRows propPop) ==
+  [("last property (StayProp) | key not saved or on a value's line | an indent at the column | bare ok | step refused invalidBareDocument | NEITHER",
+  0, 6),
+  ("last property (StayProp) | key not saved or on a value's line | no indent at the column | bare ok | step passes | NEITHER",
+  24, 24),
+  ("last property (StayProp) | key saved on its line | no indent at the column | bare ok | step refused invalidBareDocument | NEITHER",
+  0, 84),
+  ("last property (not StayProp) | key not saved or on a value's line | an indent at the column | bare ok | step passes | NEITHER",
+  0, 12),
+  ("last property (not StayProp) | key saved on its line | no indent at the column | bare ok | step passes | NEITHER",
+  160, 32)]
+#guard (rowHist finRows (emptyPop ++ fins ++ parks ++ lefts ++ dirs ++ props)) ==
+  [("last node | key not saved or on a value's line | an indent at the column | bare ok | step passes | NEITHER", 0, 200),
+  ("last node | key saved on its line | no indent at the column | bare REFUSES | step refused invalidBareDocument | NEITHER",
+  0, 1000),
+  ("last property (StayProp) | key not saved or on a value's line | no indent at the column | bare ok | step passes | NEITHER",
+  20, 20),
+  ("last property (not StayProp) | key not saved or on a value's line | an indent at the column | bare ok | step passes | NEITHER",
+  0, 40),
+  ("last property (not StayProp) | key not saved or on a value's line | no indent at the column | bare ok | step passes | NEITHER",
+  373, 187),
+  ("last property (not StayProp) | key not saved or on a value's line | no indent at the column | bare ok | step passes | marker",
+  30, 90),
+  ("last property (not StayProp) | key not saved or on a value's line | no indent at the column | bare ok | step passes | marker and tab",
+  10, 30),
+  ("last property (not StayProp) | key not saved or on a value's line | no indent at the column | bare ok | step passes | tab",
+  20, 60),
+  ("last property (not StayProp) | key saved on its line | no indent at the column | bare ok | step passes | NEITHER",
+  530, 182)]
+#guard (rowHist finRows (parkPop ++ levelPop ++ compacts ++ pinned ++ savedPinned ++ contentPop ++ npPop ++ hashPop ++ aliasPop)) ==
+  [("last node | key not saved or on a value's line | an indent at the column | bare ok | step passes | NEITHER", 0, 245),
+  ("last node | key not saved or on a value's line | an indent at the column | bare ok | step refused invalidBareDocument | NEITHER",
+  0, 9),
+  ("last node | key saved on its line | no indent at the column | bare REFUSES | step refused invalidBareDocument | NEITHER",
+  0, 555),
+  ("last property (StayProp) | key not saved or on a value's line | no indent at the column | bare ok | step passes | NEITHER",
+  2, 4),
+  ("last property (not StayProp) | key not saved or on a value's line | an indent at the column | bare ok | step passes | NEITHER",
+  0, 25),
+  ("last property (not StayProp) | key not saved or on a value's line | no indent at the column | bare ok | step passes | NEITHER",
+  88, 42),
+  ("last property (not StayProp) | key not saved or on a value's line | no indent at the column | bare ok | step passes | marker",
+  20, 61),
+  ("last property (not StayProp) | key saved on its line | no indent at the column | bare ok | step passes | NEITHER",
+  177, 0)]
+
+/-! ### The sample (item 984) -/
+
+/-- `OpenChecks`, PROVED: both library converses apply once the structural dispatch is read as
+declined, which a step into a flow collection gives (`dispatchStructural_preserves_flowLevel`). -/
+lemma openChecks (input : String) : OpenChecks input := by
+  intro sc p c s1 _ h0 hp hs h1
+  have hdn := L4YAML.Proofs.EmitterScannability.scanNextToken_ok_checkDanglingNode hp hs
+  have hfv := L4YAML.Proofs.EmitterScannability.scanNextToken_ok_checkFlowValueIndent hp hs
+  refine ⟨hdn, L4YAML.Proofs.EmitterScannability.scanNextToken_ok_checkBareDocument hp ?_ hs⟩
+  cases h : scanNextToken_dispatchStructural p c with
+  | error e =>
+    unfold scanNextToken at hs
+    simp only [bind, Except.bind, hp, hdn, hfv, h] at hs
+    cases hs
+  | ok o =>
+    cases o with
+    | none => rfl
+    | some s' =>
+      exfalso
+      unfold scanNextToken at hs
+      simp only [bind, Except.bind, pure, Except.pure, hp, hdn, hfv, h, Except.ok.injEq, Option.some.injEq] at hs
+      have := L4YAML.Proofs.ScannerCorrectness.dispatchStructural_preserves_flowLevel _ _ _ h
+      have := L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hp
+      subst hs; omega
+
+/-- OPEN, where the sample halts: behind a node, a landing off a level's column with the key saved on
+its line, off a value's line, is refused by the bare-document check. -/
+def NodeBare (input : String) : Prop :=
+  ∀ sc p c, ScanPrefix input sc → sc.flowLevel = 0 → scanNextToken_preprocess sc = .ok (some (p, c)) →
+    OpenLanding c → NodeLast sc → 0 < sc.offset → OffLevel p →
+    (p.simpleKeyAllowed = true ∧ ¬ ValueLineOpen p ∧ ¬ SeqLevelOpen p) → p.simpleKey.pos.line = p.line →
+    scanNextToken_checkBareDocument p ≠ .ok ()
+
+/-- The finished side with the checks, off `NodeBare`: the property half is refused by the dangling
+check (`StayProp`'s own `danglingNodePos? sc ≠ none` with the key allowed at the landing). -/
+lemma finishedChecked_of_nodeBare {input : String} (hN : NodeBare input) : FinishedChecked input := by
+  intro p ⟨sc0, c, path, h0, hp, ⟨⟨⟨⟨_, _, _, _, _, hoffs, hlast⟩, hoff⟩, _⟩, hdn, hbd⟩, s1, hs1, h1⟩ hP hkl
+  exfalso
+  rcases hlast with hn | ⟨_, hne, _, _⟩
+  · exact hN sc0 p c path h0 hp ((open_step_bracket hs1 h0 h1).2 p c hp) hn hoffs hoff hP hkl hbd
+  · unfold scanNextToken_checkDanglingNode at hdn
+    rw [if_pos hP.1] at hdn
+    split at hdn
+    · cases hdn
+    · exact hne ‹_›
+
 end Tests.AdversarialInstantiation.SavedOnLineRows
