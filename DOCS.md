@@ -73293,6 +73293,54 @@ Total 119 of 150; no goal is left.  No statement was restated in this item.  `St
 
 **NEXT — price `UnsavedOnLine`, the one hypothesis left under `closeKeyRest`: rows first on item 960's populations and one built for it, predictions first, then a measured sample.**  After it: the payment price — the chain 979–990 moved to the library beside `SideCloseKeyRest`'s caller, with the census move stated before it is made.
 
+### Item 991 (2026-12-27)
+
+**The conjunct "`sp_key` is the saved key's surface position" PRICED: a second `sp_key` candidate exists where B′ speaks (rows, a search), and one flip reading of the conjunct breaks 4 declarations, all sorried; nothing landed, nothing paid.**  Tests only: `Tests/AdversarialInstantiation/SuffixKeyRows.lean` (39 non-blank lines), rooted in `suite/lakefile.lean`.  **No from-scratch build and no full gates were run on the authoring machine (disk); the coordinator builds this item.  The flip below is one reading, by the parent session's machine, not rebuilt here.**
+
+**The mandate.**  Item 989's `**NEXT —`.  The witness step was ruled out before it was spent (below).
+
+**Predictions** (the row's, committed before the row).  Z1 `!!t &a : b` is accepted and has one asked step, not a landing, with one candidate at offset 1; the same on `- !!t &a : b`.  Z2 `&a!t x: y` and `!t&a x: y` have no asked step.  Z3 no candidate at the saved key's column, none in front of it.  Z4 the full `TKeyFramesOn true` witness is not built and stops at the entry conjunct.  The flip's (the parent session's, stated to the coordinator before the flip).  P1 at most 12 declarations sorried.  P2 0 to 2 restated.  P3 no test pin counted.
+
+**The row** (`P991.expectedSuf`; item 988's `candRows` on 616 inputs — 8 openers × 11 runs × 7 keys — of which 372 are accepted; read twice, identical).  A candidate is a position other than the saved key's from which the enumerator's `[96]` properties read up to the step's cursor.
+
+| at the asked step | members | non-members |
+|---|---|---|
+| one candidate, not a landing (B′ speaks) | 184 | 68 |
+| one candidate, later-line landing | 22 | 20 |
+| no candidate, not a landing | 37 | 5 |
+| a candidate at the saved key's column, or in front of it | 0 | 0 |
+
+The 184 / 68 states, and `!!t &a` as the smallest input, are **a second candidate by the properties shadow where B′ speaks; `TKeyFramesOn true` not proved there; a search**.  The candidate is the start of a property's suffix that itself reads as a property (offset 1, `!t`, in `!!t &a`; also `&a!t !u …`, `&a&b !t …`, `!!t &a!u …`).  Accepted with no asked step: `&a!t x: y`, `!t&a x: y`, and the closed flow form `[!!t &a : b]` (depth 1).  `!!t⏎&a : b` has its candidate at a landing.  The rejected rows are the `!a!b &c …` shapes.
+
+**The witness outcome, as ruled.**  The coordinator's words: "My ruled outcome "BUILT = B′ FALSE" was wrong": `sp_key` is under the premise's existential, a second witness proves the same premise; it would show only that a proof destructuring the premise may not assume `sp_key` is the saved key.  No witness was attempted; no conjunct of `TKeyFramesOn true` was constructed at a candidate.
+
+**The flip — one reading, by the parent session's machine, not rebuilt here** (on a detached `f66dc484`; spec `scripts/flips/item991_key_at_saved.json`, untracked and not part of this item's branch; tag KEY-AT-SAVED, target `L4YAML`).  One anchor in `TKeyFramesOn`: the `pr = true →` block gains as its first conjunct `(∃ pre, sc.input.toList = pre ++ sp_key.chars ∧ listByteSize pre = sc.simpleKey.pos.offset)`.  Working hash 135902b1b73f5095, flipped 6cc716a8b9d97559; `KEY-AT-SAVED exit=1 errors=9 decls=4`; round 2 exit 0, a fixpoint after 2 rounds; restored identical; rebuilt exit 0.  FLOOR: the guard modules behind `L4YAML` are unmeasured.
+
+| declaration | messages | role |
+|---|---|---|
+| `keyContentOn_of_entry` | 6 | PRODUCER: owes the conjunct at `sp_key := sp_prep` |
+| `keyContentOn_of_props` | 1 | consumer pattern |
+| `keyProps_of_props` | 1 | consumer pattern; its producer half is hidden by the sorry and was read off source |
+| `flowKeyOpen_of_props` | 1 | consumer pattern |
+
+All 4 sorried, 0 restated, 0 deleted.  Not broken: `propKey_of_propKey`, `unpend`, `remark`, `keyFrames0_of_right`, the `pr = false` producers.  By build on the copy, then removed: offset twins of `preprocess_saved_key_line_post` and `preprocess_saved_key_line` concluding `s_prep.simpleKey.pos.offset = s_prep.offset` under identical premises (28 lines; the `StreamBridge` module built, exit 0, 300 jobs).  That the five sites feeding `KeyEntry`'s line can feed the offset is an inference from equal signatures.  UNMEASURED: input preservation at the two producers, test-tree users, pins.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| Z1 | candidate where B′ speaks on `!!t &a : b`, `- !!t &a : b` | HELD |
+| Z2 | no asked step on the one-token shapes | HELD |
+| Z3 | none at the key's column, none in front | HELD |
+| Z4 | witness stops at the entry conjunct | NOT TESTED (ruled out; by reading, probably wrong on `!!t &a`, where no entry reads from the candidate) |
+| P1 | ≤ 12 sorried | HELD (4) |
+| P2 | 0–2 restated | HELD (0) |
+| P3 | no test pin counted | HELD trivially, which is the gap |
+
+**Gates.**  NOT RUN on the authoring machine: no from-scratch `lake -d suite build`, no test executables, no `collect-stats` or `check-hygiene`.  Checked: single-file elaboration and the `#guard`s; one targeted build of this module and the two runner files.  Chain head `P991.collect` (one sweep row, not run as an executable).  Gap 990 declared.  No library file edited; no lemma added.
+
+**NEXT — item 993, measurement only:** the same flip repeated with the suite built behind it (a second reading, test-tree users, pins), the five call sites compiled, input preservation by build; the conjunct lands only after the owner rules.
+
 ### Item 996 (2026-12-27)
 
 **`colonRest`, one side of the `trace` leaf, is PAID: `sideColonRest_complete (input) : SideColonRest input`, named in `sidePayers`; `TraceSidesCensus` reads 25 sides, 21 paid, 4 open; the `trace` leaf stays open.  A record written after the merge: the work is #826 (`f66dc484`), which landed without an entry.  No full build: the targets built are named under Gates.**  The text of `SideColonRest` did not change; `ColonOwedRest`, which it negates, lost one of its three sides in the same commit, served now by `colonOpen_of_frames0`.
