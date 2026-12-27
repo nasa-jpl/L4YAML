@@ -30,6 +30,13 @@ public import Tests.AdversarialInstantiation.PropWalkRows
 public import Tests.AdversarialInstantiation.SingleQuotedBareRows
 public import Tests.AdversarialInstantiation.HeadPeelBareRows
 public import Tests.AdversarialInstantiation.TailPeelRows
+public import Tests.AdversarialInstantiation.KeyRunRows
+public import Tests.AdversarialInstantiation.KeyRunIndex
+public import Tests.AdversarialInstantiation.SlotTokenRows
+public import Tests.AdversarialInstantiation.TokenSurfSample
+public import Tests.AdversarialInstantiation.SpKeyRows
+public import Tests.AdversarialInstantiation.OnePropertyKey
+public import Tests.AdversarialInstantiation.SuffixKeyRows
 public import Tests.MutationSuiteTests
 public import Tests.PropertyTests
 public import Tests.ProductionCoverage
@@ -554,7 +561,7 @@ def main (args : List String) : IO UInt32 := do
       Tests.ScannerTests.collectTests,
       Tests.ScannerSpecExamples.collectTests,
       Tests.AdversarialGrammar.collectTests,
-      Tests.AdversarialInstantiation.P971.collect,
+      Tests.AdversarialInstantiation.P991.collect,
       Tests.MutationSuite.collectTests,
       Tests.PropertyTests.collectTests,
       Tests.ProdCoverage.collectTests,
