@@ -6,20 +6,21 @@ import all Tests.AdversarialInstantiation.SlotTokenRows
 public meta import Tests.AdversarialInstantiation.TokenSurfSample
 
 /-!
-# Item 987 — `TokenSurf` spent on B′'s first lack; `CursorSurf`; `PushAt`; the slot's token
+# Item 988 — is the grammar's `sp_key` the saved key's position?  (item 987's step (0), `keySurf`, folded in)
 
-Tests only; no library edit.  Predictions, committed before anything is compiled:
-* V0: with `TokenSurf` as hypothesis, `kept_along`'s `t.pos = k.pos` gives a surface position of the input at the
-  saved key's offset in at most 30 lines; this does NOT close B′'s lack (1): `TKeyFramesOn` has `sp_key` under an
-  existential and ties it to the scanner by `simpleKey.pos.col = k` only, so nothing says that surface position
-  is `sp_key`.  Step (0) STOPS there.
-* V1 (spent only if V0 is refuted): `CursorSurf` in at most 15 lines from `corr_of_prefix`, the preprocessing
-  step's correspondence and `ScannerSurfCorr.input_prefix`, given `sc.input = input` on a scan prefix.
-* V2: `PushAt` as stated has no refuter among constructed non-scan states (it reads no key field).
-* V3: at most 150 non-blank lines.
+Tests only; no library edit.  Item 987's prediction V0 (`keySurf` compiles in at most 30 lines and does not close
+B′'s lack (1)) HELD.  Item 988's predictions, committed before its row is read:
+* W1: at asked steps, a position other than the saved key's from which `[96]` properties parse up to the cursor
+  exists whenever two properties stand in line in front of the cursor (the later property's own position), at
+  members and non-members; without the column shadow the row is inhabited.
+* W2: with the column shadow (`col = simpleKey.pos.col`) a candidate remains only where the saved key is on an
+  earlier line at the cursor line's first property's column (`&x⏎&y !u b: c` shapes); none at a `kept` row.
+* W3: the witness is NOT DECIDED within 60 lines (a full `TKeyFramesOn true` needs `TSLYamlStream` and the
+  entry's resume frames).
+* W4: `sc.input = input` on `ScanPrefix`: no lemma found by `exact?`.
 -/
 
-namespace Tests.AdversarialInstantiation.P987
+namespace Tests.AdversarialInstantiation.P988
 
 open L4YAML L4YAML.Scanner L4YAML.Surface
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.KeySlot L4YAML.Proofs.CouplingBridge
@@ -42,4 +43,4 @@ lemma keySurf (hT : TokenSurf) {input : String} {sc : ScannerState} (path : Scan
     rw [← hs.1]; exact hT path t hm
 #print axioms keySurf
 
-end Tests.AdversarialInstantiation.P987
+end Tests.AdversarialInstantiation.P988
