@@ -72187,3 +72187,53 @@ End to end, `closeKeyRest`: 253 MEASURED lines (item 957's 68, this item's 185).
 **Gates.**  Full `lake build` on Lean v4.37.1 from an empty build directory (`lake clean` first), on the base at item 956 (`5e2541f9`): exit 0 read off the command itself, 3097 jobs; that build did not compile the new module, which `check-build-closure` then refused as an unreached root.  With the import in `Runner.lean`, the build on top of it: exit 0, 3100 jobs.  The base then moved twice, to item 955 (`cde424af`) and to items 952, 957 and 958 (`ef9b512f`), each merged once; the builds on top: exit 0, 3103 jobs, then exit 0, 3122 jobs.  Every reading below is taken on the last merged tree.  Warnings, both conventions, the same in all four builds: 118 lines beginning `warning:`, 137 lines containing it; none from the new file.  No pin moved (`census-dashboard -- --diff`: 0 directed, 0 population; `-- --check` agrees); no library line, so the closure pins are unmoved.  No new row: `adversarialinstantiation` 66037/66037 (the base's rows); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `run-all-tests` exit 0.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 modules), `check-build-closure` (1217 files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (on the branch gaps 959 and 960 were declared; at the merge item 960 had landed and its row is dropped, 959 stays declared by item 960), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms).
 
 **NEXT — the coordinator's decision on `SideAheadRest`, with the fact still open.**  `TKeyStay0 false` behind the scalar is neither proved nor refuted at the two inputs, so the ruling's condition for pricing B ("only after (1) says the fact holds") is not met and no candidate is chosen.  What would settle it, either one: the frames at `s4` and `s6` and `keyProps_of_props` with the key's own `PropsShape` as a premise (then `stay7_of_producer` gives the fact, and B is that lemma); or a refutation of `TKeyStay0 false` at `s7`, which with the two invariants at `s5` refutes the side by `side_fails_of`.  Items 959 and 960 are other branches'.
+
+### Item 962 (2026-12-26)
+
+**`HeadPeel .bare` PROVED on the test tree, by exact text: with no property in front and outside flow, a finished reading of the head stops in front of the property, or is read by the head behind it with every level kept.  319 net proof lines against item 954's extrapolated 180 to 320 and a stop of 350.  Nothing paid: `payment`, `expectedLeaves` and `leafPayers` untouched, 0 restated, no library line.**  Capstone 7.7 (`parse_iff_grammar`), through `HereLeaf .anchor` and `HereLeaf .tag` (`hereLeaf_prop_of`), both still open.
+
+**The mandate.**  Item 954's NEXT: "the pilot, `HeadPeel .bare` alone, in its own file and PR, rows first, stop at 350 net proof lines, no `payment` edit; its measured figure re-prices `HeadPeel .prop`, `TailPeel` and `FlowPeel`.  Before any proof of `TailPeel`: rows on its own hypotheses."  Followed, with one departure: a first population (1,344 inputs) was read before the proof was drafted, and the pinned one (2,304, which adds the contexts that close a level at the property) after it.  The proof did not change.  No `TailPeel` proof is attempted, so its rows are still owed.
+
+**Predictions.**  None were written beyond item 954's price, scored below.
+
+**The rows** (`Tests/AdversarialInstantiation/HeadPeelBareRows.lean`, namespace `P962`; searches over the grammar's mirror and the Bool twin, neither proved against its `Prop`).  Read twice with identical output, then pinned as two runner rows.
+
+| park in front | member steps | non-member steps | readings that stop in front | read behind | neither |
+|---|---|---|---|---|---|
+| `streamStart` | 92 | 0 | 0 | 92 | 0 |
+| `documentStart` | 264 | 0 | 0 | 264 | 0 |
+| `documentEnd` | 184 | 0 | 0 | 184 | 0 |
+| `directive` | 0 | 0 | 0 | 0 | 0 |
+| `value` | 312 | 0 | 40 | 272 | 0 |
+| `blockEntry` | 152 | 0 | 0 | 152 | 0 |
+| `key` | 108 | 0 | 12 | 96 | 0 |
+| `finished` | 40 | 0 | 40 | 0 | 0 |
+| `other` | 0 | 0 | 0 | 0 | 0 |
+
+The second row reads the proof's core outside any scan, at every property of an input: of 71,176 readings of a block node, 29,568 are comments, 37,128 a node behind the property, 4,480 a mapping's first key at it, 0 none of these.
+
+- **Empty sides.**  No non-member step, as in item 954; no bare step behind `directive` or at `other`; a reading stops in front only at `value`, `key` and `finished`.
+- **Membership.**  `HeadPeel .bare` carries none and none was needed.
+
+**The proof** (`Tests/Guards/Proofs/HeadPeelBare.lean`; no lemma has a `TraceOf` premise or an index over the scan's history).
+
+| part | lemmas | MEASURED net lines |
+|---|---|---|
+| a property and its run taken off | `prop_ns`, `prop_clash`, `props_peel`, `prop_tabNext`, `comments_tagStop`, `topTab_behind` and three definitions | 41 |
+| the nodes at a property: flow, block scalar, block collection, the key that opens a mapping, the block node | `flow_peel`, `scalar_peel`, `coll_peel`, `entry_key'`, `keyAt_of`, `node_peel` | 87 |
+| the productions around the node | `Peeled`, `indented_peel`, `bare_peel`, `optAny_peel`, `key_peel` | 64 |
+| the park's production, by park | `Stops`, `Reads`, `park_peel` | 86 |
+| the head | `colonVal_prop`, `headPeel_bare` | 41 |
+| in all | | 319 |
+
+**What it says of the remaining prices.**  The figure is the top of the range, so the ranges of `HeadPeel .prop`, `TailPeel` and `FlowPeel` are likelier low than high; none is re-priced here by a number, since none has a compiled piece.  The first three parts (192 lines) name neither the park nor the state, so `HeadPeel .prop` can read them as they are; its own cost is the counterpart of the last two (127 lines).  That is an EXTRAPOLATION.
+
+| | item 954 said | result |
+|---|---|---|
+| R1 | `HeadPeel .bare` 180 to 320 lines | HELD, at the top: 319 |
+
+**Axioms.**  `headPeel_bare`: the standard three and the library's `native_decide` sites, inherited through `ScalarProduction`, `ScannerPlainContent`, `ScannerPlainScalar` and `ScannerProofs`; no `sorryAx`.
+
+**Gates.**  GATES-PENDING
+
+**NEXT — item 954's order, with the pilot in hand:** rows on `TailPeel`'s own hypotheses, then the coordinator's choice between `HeadPeel .prop` and `TailPeel`, one statement per PR.  Item 963 (another branch) takes `PropFacts` and `PropExtent`.  No payment before all the statements of `hereLeaf_prop_of` are proved.
