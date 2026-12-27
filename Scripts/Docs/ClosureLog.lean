@@ -69,7 +69,6 @@ def declaredGaps : List (Nat × String) :=
    (964, "item-969-2026-12-27"),
    (965, "item-969-2026-12-27"),
    (966, "item-969-2026-12-27"),
-   (967, "item-969-2026-12-27"),
    (968, "item-969-2026-12-27")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
