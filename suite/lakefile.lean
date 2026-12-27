@@ -166,6 +166,11 @@ lean_exe nodewalksweep where
 lean_exe plainwalksweep where
   root := `Tests.AdversarialInstantiation.PlainWalkSweep
 
+/-- Search instrument: item 1000's `StartRest` rows on the large sweeps, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe startrestsweep where
+  root := `Tests.AdversarialInstantiation.StartRestSweep
+
 /-- Search instrument: item 954's property rows on the large sweeps, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe propwalksweep where
@@ -219,6 +224,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.OwedSeedPrice,
     `Tests.AdversarialInstantiation.OwedSeedProof,
     `Tests.AdversarialInstantiation.OwedLeafCensus,
+    `Tests.AdversarialInstantiation.StartRestRows,
     `Tests.AdversarialInstantiation.OwedRestatement,
     `Tests.AdversarialInstantiation.NodeWalkRows,
     `Tests.AdversarialInstantiation.DoubleQuotedBareRows,
