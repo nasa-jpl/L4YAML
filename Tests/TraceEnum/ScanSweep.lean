@@ -258,12 +258,10 @@ def owedPark (i : String) (s : ScannerState) : List (SurfPos × List Event) :=
     let n₀ := if park == "streamStart" || park == "documentStart" then 0 else w + 1
     let coll := bindR (sSLComments sp) fun s₂ => (List.range (i.length + 1)).flatMap fun m =>
       tBlockSeqEntries ((if park == "value" || park == "key" then n₀ - 1 else n₀) + m) s₂ ++ tBlockMapEntries (n₀ + m) s₂
-    -- behind the properties of an empty implicit key: its `:` and value, at the properties' column
-    let k' := (props.getLast?.map (·.pos.col)).getD 0
-    let emptyKey := bindT (bindR (gseq (gopt sSepInLine) (glit ':') sp) (value k')) (tCompactMapTail k')
     let next := (sp.chars.dropWhile fun c => c == ' ' || c == '\t').head?
     let other := done ++ content ++ coll ++ node
-    let keys := propKey ++ emptyKey
+    -- the last: the `:` and value of an empty implicit key, at the saved key's column
+    let keys := propKey ++ key
     -- an alias has no properties
     if next == some '*' then [] else (other ++ keys).eraseDups
 

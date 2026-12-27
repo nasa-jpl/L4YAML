@@ -1,7 +1,7 @@
 module
 
-public import Tests.AdversarialInstantiation.DoubleQuotedBareRows
-public meta import Tests.AdversarialInstantiation.DoubleQuotedBareRows
+public import Tests.AdversarialInstantiation.OwedEmptyKey
+public meta import Tests.AdversarialInstantiation.OwedEmptyKey
 
 /-!
 # Item 958 — `alias_added`, `star_no_directive`, `alias_allowed` over the leading character: rows
@@ -97,9 +97,9 @@ def expected : List (String × List Nat) :=
 
 open Tests
 
-/-- item 956's rows and those before, then this item's -/
+/-- item 955's rows and those before, then this item's -/
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P956.collect
+  let r ← P955.collect
   let state ← IO.mkRef ({ category := "P958" } : Tests.TestCollector)
   check state "P958 B the three statements over the leading character on 324 directed inputs: with its hypothesis none fails at `*`, `\"`, `'` or any other character; with it dropped, added fails at `:` `?` `-`, no directive at `-` `%`, allowed at `:`" (row directed == expected)
   return { r with tests := r.tests ++ (← Tests.finish state) }
