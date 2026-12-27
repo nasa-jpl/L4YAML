@@ -72841,6 +72841,89 @@ The sides `sc.col = 0` and `s_prep.offset = sc.offset` hold at no asked step.  *
 
 **NEXT — item 983, rows only (the coordinator's ruling):** (1) token position ↔ surface position at every scan prefix with `ScannerSurfCorr`, and a search by build for a library lemma giving a grammar position for a token index; if none, the fact stated once with its rows; (2) a placeholder at the slot's token, constructed and swept; (3) `simpleKeyAllowed = false` at the asked steps; plus the population where the slot run holds without a later-line landing — if empty, the side is proposed for dropping.  Unfiltered, members and non-members, read twice, predictions first, stop 150, no proof, no library edit.
 
+### Item 977 (2026-12-27)
+
+**The relation's text was too wide at non-members, corrected: behind a property, `-`, `?` and an explicit `:` read a block node or comments, no compact collection.  BUILT; nothing paid, no leaf proved.**  Tests only: library 0, no scanner, grammar or parser edit; `payment`, `expectedLeaves` and `leafPayers` untouched.  Two proofs repaired (`blockProp`, `headPeel_bare`), their statements unchanged.  The pricing, item 973, is recorded here and has no entry of its own.  Capstone 7.7 (`parse_iff_grammar`), the `scans` leaves.
+
+**The mandate.**  Item 971's NEXT: item 973, pricing only, of this text on a copy of the twin.  On its report the coordinator ruled the edit: "ITEM 977 = the block text EDIT of `OwedStatement` [...] protocol of 955", under conditions: directed pins 0, break set exactly `BlockPropWalk` and `HeadPeelBare`, members 0 dropped and 0 admitted re-read on the final text, no file under `L4YAML/`, no statement of `blockProp` or `headPeel_bare` changed.
+
+**The cause.**  Behind a property, `BlockHead` read the park's production `Node`, which at those three parks is `TBlockIndented`: a compact collection opening on the same line, at a column counted from the blanks in front of the cursor.  In `- &x  k: v⏎   z: w` that column is not the one of the key saved at `&x`.  YAML allows a compact collection directly behind the indicator only.
+
+**The restatement** (`Tests/Guards/Proofs/OwedStatement.lean`).  `PropNode`: at `-`, a block node one deeper or comments; at `?` and `:`, `Val`; at every other park, `Node` as before.  `BlockHead` reads it behind a property.  No ghost index: it reads what `Node` read.  Changed with it, the four copies of its text found by search: `Tests/TraceEnum/OwedTwin.lean` (the twin), `Tests/AdversarialInstantiation/OwedRestatement.lean` (the switch `propNode` of `P943.Fix`), `Tests/TraceEnum/ScanSweep.lean` (`owedPark`) and `Tests/AdversarialInstantiation.lean` (`P933.heads`).
+
+**Do the copies agree.**  Now read by the build and the runner, on fixed inputs: a `#guard` of `CompactCopies.lean` (a default library of its own, since `ScanSweep`'s `main` keeps it out of the runner) compares `ScanSweep`'s and `OwedRestatement`'s cursor searches with the twin's at 206 touched states, 0 differ; row `P933 E` compares `P933.heads` with the twin's head at 272 states in front of a quote, 0 differ.  By hand, `ScanSweep`'s at 16,170 touched states: 0 differ.  That there is no further copy is a search, not a check.  Found on the way, not of this item: at states this text does not touch, `ScanSweep`'s cursor search differs from the twin's at 124 block states (`a⏎...⏎&x |⏎   v`) and 836 flow states of the same populations; not looked into.
+
+**The states it touches** (`Tests/AdversarialInstantiation/CompactBehindProp.lean`, `P977`, and `compactsweep`; searches on the Bool twin, none proved against its `Prop`).  Fourteen populations, 2,662,186 inputs: item 971's 2,592,688 and 69,498 by position.
+
+| | touched | dropped from `Cursor`'s twin | newly on it | moved on `Owed`'s twin |
+|---|---|---|---|---|
+| member states | 171,927 | 0 | 0 | 0 |
+| non-member states | 550,955 | 9,737 | 0 | 0 |
+
+Read twice before the edit, on a copy of the twin (base at item 954 with items 962 and 971), equal; read twice again on the final text at `f66dc484`, equal to each other and to the first two.  The dropped states by park: `-` 5,035, `?` 1,878, explicit `:` 2,824.
+
+**By position** (steps from a state on the cursor twin; a failure ends off it; blanks 1 to 3 on each side of the property run).
+
+| position | member steps | failures | non-member steps, old text | failures, old text | failures now |
+|---|---|---|---|---|---|
+| `-` | 1,611 | 0 | 288 | 272 | 0 |
+| `?` | 1,836 | 0 | 288 | 272 | 0 |
+| explicit `:` | 1,836 | 0 | 288 | 272 | 0 |
+| implicit `:` | 351 | 0 | 882 | 0 | 0 |
+| flow `[` | 1,818 | 0 | 504 | 504 | 504 |
+| flow `,` | 1,818 | 0 | 504 | 504 | 504 |
+| flow `{` | 2,364 | 0 | 0 | | |
+| flow `?` | 2,298 | 0 | 0 | | |
+| flow `:` | 312 | 0 | 1,512 | 0 | 0 |
+
+- `anchor` and `tag` read the same at every position.
+- The block failures stand only where the blanks in front of the property run and behind it differ in number.
+- Empty sides: no non-member step with no property in front, at any number of blanks; none at `-`, `?` and an explicit `:` with equal blanks; none at flow `{` and flow `?`.
+
+**A gap in earlier rows.**  Of the 272 failures at each block indicator, 256 are at plain, double-quoted, `[` and `:` steps.  The landed statements that need no membership, for those steps behind a property, had been tested only on populations with no unequal blanks.  No proof is affected: a proved statement cannot fail there.
+
+**Not corrected here.**  In a flow sequence, `[&x k⏎ : w]`: the parser refuses it, the relation holds in front of `k` and not behind it.  All 1,008 failures are at plain steps, none at `anchor` or `tag`, none at a member.  One is a `#guard`.
+
+**What broke, by build.**  `BlockPropWalk.lean` (the helper `parkProp_opens` reads `PropNode`; +11 −10) and `HeadPeelBare.lean` (three helpers, one of which, `park_peel`, loses a premise; +13 −14).  `TailPeel` did NOT break, although the ruling expected it to: it reads only the head's last two alternatives.  `blockIndented_opens` has no consumer left; it is kept, and `P933`'s rows still read it.  Moved by design: item 971's two refuter `#guard`s, whose state in front of the step is off the cursor twin now.  `OwedEmptyKey.lean`'s `#guard` that item 955's text is the twin's, now told apart by the switch.  And two rows of the runner:
+
+| row | count | old | new | states |
+|---|---|---|---|---|
+| `P933 R` | the park's production reads something; `parkProp_opens` readings | 1,424; 1,776 (246) | 1,420; 1,772 (242) | behind `!t` in `- !t "": `, `- !t '': `, `? !t "": `, `? !t '': ` |
+| `P933 E` | the same | 14; 18 (14) | 13; 17 (13) | behind `&a` in `- !t &a "x": v` |
+
+One reading each: the compact mapping keyed by the quote.
+
+**Moved in item 965's rows** (`QuotedPropRows.lean`, read there on the old text).  `rowLost` (`- &x !t  "q": v⏎   z: w`, `- - !t  &x  "q": v⏎     z: w`, `- &x !t  'q': v⏎   z: w`) and the three non-members of `rowUneven` (`-  &x "q": v⏎  z: w`, `- &x  "q": v⏎   z: w`, `- !t   'q': v⏎    z: w`): one non-member step from the cursor twin, one losing it, became none and none; the state in front of the step is off the twin now.  Its two sweeps with unequal or more blanks, read twice on this text, equal, both arms the same:
+
+| population | member steps | twin lost | non-member steps, old | twin lost, old | non-member steps now | twin lost now |
+|---|---|---|---|---|---|---|
+| one to three blanks between and behind two properties | 2,088 | 0 | 1,080 | 180 | 900 | 0 |
+| blanks before and behind the property that differ | 1,590 | 0 | 525 | 225 | 300 | 0 |
+
+So these populations no longer refute `Walk .prop` without membership at the quoted arms outside flow, which item 965 found false on the old text.  A search, not a proof.
+
+**Predictions, scored** (written before any run of item 973).
+
+| | | |
+|---|---|---|
+| P1 | no member lost | HELD |
+| P2 | no non-member admitted | HELD |
+| P3 | 5,000 to 50,000 non-member states dropped, 0 on `Owed`'s twin | HELD: 9,737, 0 |
+| P4 | failures where the blanks differ, at other arms than `anchor` and `tag` too | HELD |
+| P5 | none of this cause in flow | HELD; flow has 1,008 of another cause, not predicted |
+| P6 | `anchor` and `tag` alike | HELD |
+| P7 | 0 failures left at every position | REFUTED: the flow sequence's 1,008 |
+| P8 | `blockProp` and `headPeel_bare` break, `tailPeel` does not | HELD |
+| P9 | only item 971's refuter `#guard`s move | REFUTED: `P943 T` compares the twin with a second copy of the text, and `P933 R`, `P933 E` and `OwedEmptyKey`'s `#guard` moved |
+
+**What is not shown.**  The twin is not proved equal to `Cursor` or `Owed`: every row is a search, and a zero is not absence.  `HeadPeel .prop` and the `PropStar` exclusion are not proved on this text.
+
+**Axioms.**  `parkProp_opens`, `indented_peel`, `park_peel`: the standard three.  `blockProp`, `headPeel_bare` and, unedited, `tailPeel`: the standard three plus the library's `native_decide` sites, 20 each.
+
+**Gates.**  Full `lake -d suite build` on Lean v4.37.1, from empty build directories (root and suite), on the base at item 971 (`750c57f0`): exit 0 read off the command itself, 3137 jobs, 119 lines beginning `warning`, one more than item 971's reading and in `SavedOnLineRows.lean`, no file of this item.  `check-build-closure` was red there: no default target reached `CompactCopies.lean`, so its `#guard` had not been compiled.  Given a default library, and the base at item 996 (`0c26f580`, documentation only) merged, the build was repeated incrementally: exit 0, 3141 jobs, no `expected:` / `got:` pair; everything below is on that tree.  Pins, `census-dashboard -- --diff`: 0 directed, 0 population.  Exit 0: `check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check`.  `check-hygiene` on a fresh `stats.json`: 22242 theorems, 0 sorries, 0 unvalidated axioms, 733 of 733 raw nonstandard axioms replay-validated.  RUNNERS-PENDING
+
+**NEXT — item 978, pricing only:** the flow sequence's defect, on a copy of the twin, by position and by step, its population re-run against the statements already proved without membership.  Then item 974, the `PropStar` exclusion, and `HeadPeel .prop`, re-priced on this text.
+
 ### Item 979 (2026-12-27)
 
 **`ColonRefused`, the shared consumer of `SavedOnLine`'s four open facts, is NARROWED to a key on the `:`'s line and PROVED on the test tree (`colonRefused`, 60 MEASURED lines against the 120 halt; a sample, not a payment); the marker's refusal it needed, `MarkerRefuses`, is proved beside it (`markerRefuses`) after 6,480 constructed states refused it no counterexample.  `SavedOnLine` is NOT proved: its four producers (`LandingReads`) are open.  `TraceSidesCensus` reads `sides=25 paid=20 open=5`, unmoved; nothing paid.**
