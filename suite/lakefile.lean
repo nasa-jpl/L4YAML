@@ -212,7 +212,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.AheadRestCheck,
     `Tests.AdversarialInstantiation.PropWalkRows,
     `Tests.AdversarialInstantiation.SingleQuotedBareRows,
-    `Tests.AdversarialInstantiation.HeadPeelBareRows]
+    `Tests.AdversarialInstantiation.HeadPeelBareRows,
+    `Tests.AdversarialInstantiation.AheadRestWitness]
 
 @[default_target]
 lean_exe adversarialinstantiation where
