@@ -71655,6 +71655,67 @@ The two-word column is pinned (`P953 B`), the three-word one is executable only.
 
 **NEXT — item 956: the pilot, `BareFacts .doubleQuoted` and `BareRead .doubleQuoted`,** in its own file and PR, rows first, stop at 350 net proof lines, no `payment` edit; its measured figure re-prices `singleQuoted` and `alias`, which wait for it.  `plain` is not started: its bare reading gets its own pricing item (statement and rows).  Item 955 (another branch) restates `BlockHead`'s empty-key column; item 956 rebuilds on it.
 
+### Item 955 (2026-12-26)
+
+**The relation's text was wrong at members again, corrected: behind properties, the `:` of an empty implicit key is read at the saved key's column, not at the column of the first property of the whole run.  BUILT; the twin is not proved equal to `Cursor` or `Owed`.**  Tests only: library 0, no scanner, grammar or parser edit, no `OwedStepFree` leaf proved or paid; `expectedLeaves` keeps `paid=48 open=24`.  One proof is touched, on one line (`blockProp`); no lemma's statement text changes.  Capstone 7.7 (`parse_iff_grammar`), the `scans` leaves.
+
+**The mandate.**  Item 953's NEXT (the `doubleQuoted` pilot) is item 956, landed from another branch; item 951's (the five open sides of the `trace` leaf) belongs to a third; neither is taken here.  This item departs from item 944's order for the `here` leaves, and why: item 954 was to price the `here` leaves `anchor` and `tag`.  Its rows, written before any proof, read both leaves false at members (`k: &a⏎&b :⏎ c`, `k: &a⏎!t :⏎ c`), so it stopped.  The coordinator: "the restatement is ITEM 955 [...] under item 943's protocol", nothing edited before a report; then, on the report: "text S. GO under these conditions [...] Stop 60 net PROOF lines"; the second reading of S before any edit; the statement, the twin and its three other mirrors changed together; the break set by build `blockProp` only.
+
+**A correction to item 943.**  Its "82 → 0" member states off the cursor twin, and its headline's "no longer read false on any row", are readings on the two- and three-word sweeps.  They do not say that the leaves hold.  The inputs here are longer: two properties on two lines, a `:` and a value.  The sweeps of item 943 do not contain them, and read 0 before and after this item.
+
+**The cause.**  In `BlockHead`, behind properties, the last alternative read `ColonVal k'` with `k'` the column of the first property of the run (`propsOf`).  In `k: &a⏎&b :⏎ c` the run is `&a &b`.  `&a` belongs to the empty value of `k`, `&b` starts the next key, whose node is empty: the key stands at column 0, `k'` was 3, and the value at column 1 was refused.  The two `here` leaves are read false there because the state behind `&b` is off the cursor.
+
+**Which side is wrong.**  The relation.  Nine refuter shapes (`P955.refuters`, a `#guard`): each has one trace, `parseYamlRaw` accepts it, and one of its states is off the cursor twin and off `Owed`'s as the text stood, none as restated.  Traces and parser agree at every input of the five directed populations below (`owedsweep disagree`, executable only).
+
+**The restatement** (`Tests/Guards/Proofs/OwedStatement.lean`; in the same commit its mirrors in `OwedTwin.lean`, `ScanSweep.lean`, `Tests/AdversarialInstantiation.lean` and `OwedRestatement.lean`).  `k'` is deleted and the last alternative is `key`, the text the head already uses with no property in front: `Guard (keyOk s = true) (ColonVal s.simpleKey.pos.col)`.  No ghost index: `keyOk` and `simpleKey` are read from the scanner state, and the head read both before.
+
+**The texts compared** (the switch `emptyKey` of `P943.Fix`).
+
+| text | the column | member states off, directed populations | kept and lost | non-member states newly on `Cursor` | |
+|---|---|---|---|---|---|
+| as it stood | the run's first property | 11,304 | | | |
+| S | the saved key's, `keyOk` | 0 | 0 | 888 | taken |
+| R | the first property on `s.line` | 0 | 0 | 888 | not taken |
+| L | the run's last property | loses members | 752 on `levels` alone | not totaled | refuted at `k: &a⏎&b !t :⏎ c` (`#guard`) |
+| N | S, where no level is open, or the column is right of the top level, or a mapping is open there | 0 | 0 | 12 | NOT ADOPTED |
+
+- Why not R: no row separates it from S.  The columns allowed differ at 0 states of `levels` and `tabs`, and the two rows are equal on every population.  R reads `s.line`, a field `head_core` does not carry, so `OwedStart.core` and `core_eq` would grow; S reads no new field.
+- Why not N: it is not refuted.  It loses no member on any row, and its flip builds `Tests.Guards` (the run ended after the choice was put to the coordinator, which had it as unfinished) once `head_core`, one small lemma and `blockProp` are repaired.  It refuses 876 of the 888 states, all with no trace and off `Owed`'s twin already, and the price is a condition on the open levels that each per-arm proof would have to show.
+
+**The rows** (`Tests/AdversarialInstantiation/OwedEmptyKey.lean`, `P955`; searches, none proved against its `Prop`).  Members: inputs, states, off `Cursor` before → after (off `Owed` is the same); non-members: states, newly on `Cursor`, newly off.  No member is kept and lost, and no state moves on `Owed`'s twin at a non-member, on any row.
+
+| population | inputs | member states | off before → after | non-member states | newly on | newly off | pinned by |
+|---|---|---|---|---|---|---|---|
+| `places`: 20 places, two and three properties over 1–5 lines, comments and blank lines between | 122,400 | 140,314 | 1,820 → 0 | 529,724 | 216 | 1,496 | executable only, not pinned |
+| `ends`: 33 places, other ends | 332,640 | 177,620 | 5,940 → 0 | 1,753,036 | 480 | 4,368 | executable only, not pinned |
+| `indent`: the first property indented | 26,208 | 51,526 | 920 → 0 | 106,180 | 16 | 0 | executable only, not pinned |
+| `levels`: two and three levels closed by the last property's line | 125,440 | 286,048 | 2,274 → 0 | 763,104 | 96 | 24 | executable only, not pinned |
+| `tabs`: tabs, finished nodes, indicators in front | 25,500 | 43,268 | 350 → 0 | 70,643 | 80 | 16 | runner row `P955 M` |
+| item 943's three-word sweep | 292,560 | 312,448 | 0 → 0 | 906,920 | 0 | 0 | executable only, not pinned |
+| item 930's property sweep | 488,169 | 1,198,688 | 0 → 0 | 1,605,170 | 0 | 0 | executable only, not pinned |
+| item 930's flow sweep | 579,194 | 438,482 | 0 → 0 | 3,428,246 | 0 | 0 | executable only, not pinned |
+
+The rows of S were read twice before the edit, all eight equal, and a third time after it through `lake exe owedsweep`, equal.  The 888 states newly on the cursor twin: 413 behind `anchor`, 475 behind `tag`, none on `Owed`'s (runner row `P955 A`, recomputed at every run); the scan refuses the next token at each.  The shape is `- &a⏎!t :⏎ c` (`#guard`: no trace, the parser refuses, on `Cursor`, off `Owed`), a key left of the open sequence, and with a tab `--- &a⏎⇥&b :⏎  c`.
+
+**What broke, by build.**  `blockProp` only (`BlockPropWalk.lean`), where the alternative's hypothesis is now behind the guard; its statement is unchanged.  Not moved: item 943's five (`flowEntry_here`, `park_land`, `not_flowInner_at_colon`, `parkProp_opens`, `partOpens`), the six quoted sites, the 48 paid cases, `owedSeed`, `site_walk`; none of their lines is in the diff, and the build is green.  The `here` leaves change meaning through `Cursor`, none in its text.  Item 952's `cursor_directive` is not on this base, so it is not read here; its own item rebuilds it on this text after merging.
+
+**Items 953 and 956 on this text.**  `NodeWalkPrice.lean` builds unchanged, and item 953's five runner rows (`P953 D`, `L`, `C`, `B`, `P`) hold with no value re-written.  Its executable-only `cells` table, read once on this text over the two- and three-word sweeps, the flow and property sweeps and the two-property population: every cell equals item 953's, so no member step of its four arms loses the cursor twin here either.  Its remark that item 954's input loses the twin at the second `anchor` step is a reading of the old text; on this one that input is a member row above.  Item 956's `DoubleQuotedBare.lean`, proved on the old text, builds unchanged on this one, and its row (`P956 B`, a compile-time `#guard` too) holds as written.
+
+**Predictions, scored** (P1 is the ruling's condition; P2 and P3 are the report's readings on a copy of the tree; P4 was written while the first build ran, before the runner, the report having left it unmeasured).
+
+| | | |
+|---|---|---|
+| P1, the second reading of S repeats the first on eight populations | HELD | |
+| P2, the break set is `blockProp` alone, one line | HELD | |
+| P3, item 943's sweeps do not move | HELD | |
+| P4, no member state on a pinned row moves off a twin | HELD | the twin rows of earlier items all pass unchanged in the build and in the runner; no pin re-written |
+
+**What is not shown.**  The twin is not proved equal to `Cursor` or `Owed`, nor the enumerator to `TraceOf`: every row is a search and a zero is not absence, as item 943's was not.  That `anchor` and `tag` hold: they are open and no longer read false on these rows.  That S and R agree everywhere: no row separates them, and nothing is proved.  The sweeps `scansweep` runs by hand read the changed mirror; none is pinned and none was re-read.
+
+**Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory, on the base at item 956 (`5e2541f9`), merged: exit 0, 3100 jobs, 118 lines beginning `warning`, as many as on `edec782b`; no `expected:` / `got:` pair.  Pins, `census-dashboard -- --diff`: 0 directed, 0 population.  `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`: exit 0.  `check-hygiene` on a fresh `stats.json`: 22241 theorems, 0 sorries, 0 unvalidated axioms, 733 of 733 raw nonstandard axioms replay-validated.  `run-all-tests` exit 0; `adversarialinstantiation` 66033 / 66033; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358, 95 of 95 error tests.  Axioms: `blockProp` the standard three and the library's per-site `native_decide` ones; `BlockHead`, `Cursor`, `Owed` the standard three; no `sorryAx`.  Proof lines: one changed, 0 net, against the stop of 60.  Gap 954 (open) is declared here; 952 (another branch) already was.
+
+**NEXT — item 954 on this text**: the `here` leaves `anchor` and `tag` priced, each stated on `Cursor i s` where its proof allows: the directed populations of this item as its first rows, a skeleton whose helpers are premises, lines measured where a piece compiles.  No proof before the price is ruled on.  Then the open `here` leaves in item 944's order.
+
 ### Item 956 (2026-12-26)
 
 **The double-quoted bare walk, PROVED: `bareFacts_doubleQuoted : BareFacts .doubleQuoted`, `bareRead_doubleQuoted : BareRead .doubleQuoted`, and from them `walk_bare_doubleQuoted : Walk .bare .doubleQuoted` with no premise left.  MEASURED: 294 net proof lines against a stop line of 350 (343 lines of file).  One of the four classes of the `doubleQuoted` leaf is closed; `prop`, `flow` and `flowKey` stay open and their prices stay EXTRAPOLATED.  Nothing paid: `expectedLeaves` is unmoved (48 paid / 24 open), `payment` and `leafPayers` untouched, 0 restated, no library line.**

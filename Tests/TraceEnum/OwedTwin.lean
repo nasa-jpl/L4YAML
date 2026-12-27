@@ -77,11 +77,10 @@ def blockHead (i : String) (s : ScannerState) : T :=
     let nSeq := if L4YAML.Tests.Guards.OwedStatement.parkOf s == .value || L4YAML.Tests.Guards.OwedStatement.parkOf s == .key then n₀ - 1 else n₀
     let coll : T := fun a => bindR (sSLComments a) fun a₁ => (List.range (i.length + 1)).flatMap fun m =>
       tBlockSeqEntries (nSeq + m) a₁ ++ tBlockMapEntries (n₀ + m) a₁
-    let k' := ((L4YAML.Tests.Guards.OwedStatement.propsOf s).getLast?.map (·.pos.col)).getD 0
     let next := ((L4YAML.Tests.Guards.OwedStatement.surf i s).chars.dropWhile fun c => c == ' ' || c == '\t').head?
     gd (next != some '*')
       (talt (done blank) (talt content (talt coll (talt (node i s)
-        (talt (gd (L4YAML.Tests.Guards.OwedStatement.keyOk s) (propKey k)) (colonVal k'))))))
+        (talt (gd (L4YAML.Tests.Guards.OwedStatement.keyOk s) (propKey k)) key)))))
 
 section Flow
 variable (n : Nat) (c : YamlContext)
