@@ -412,17 +412,20 @@ lemma close_owed {P : ScannerState → Prop} {input : String} {sc s' : ScannerSt
   obtain ⟨_, p, _, _, _, ⟨hP, hO⟩, he, hiv, hin⟩ := (owed_of_path hk).close C.1 C.2.2.1
   exact ⟨p, hO, hP, he, hiv, hin⟩
 
-/-- OPEN.  `close_owed`, and the open's landing is not on a later line than the close. -/
+/-- OPEN.  `close_owed`, the open's landing is not on a later line than the close, and the close reads
+the `---` line the landing read (item 960's restatement: `contentOnDocumentStartLine` reads it). -/
 def CloseLine (input : String) : Prop :=
   ∀ (P : ScannerState → Prop) sc s', CloseStep input sc s' → KeyOpenPathOn P input sc →
     ∃ p, Owed input p ∧ P p ∧ s'.simpleKey = p.simpleKey ∧
-      s'.implicitValueLine = p.implicitValueLine ∧ s'.indents = p.indents ∧ p.line ≤ s'.line
+      s'.implicitValueLine = p.implicitValueLine ∧ s'.indents = p.indents ∧ p.line ≤ s'.line ∧
+      s'.docStartLine = p.docStartLine
 
 /-- The scanner refuses the `:` that would read the key a close restored, at the opens on `P`. -/
 def RefusedOn (P : ScannerState → Prop) (input : String) : Prop :=
   ∀ p s' q s'', Owed input p → P p → ScanPrefix input s' → s'.flowLevel = 0 →
     s'.simpleKey = p.simpleKey → s'.implicitValueLine = p.implicitValueLine → s'.indents = p.indents →
-    p.line ≤ s'.line → scanNextToken_preprocess s' = .ok (some (q, ':')) → IndicatorStep q s'' ':' →
+    p.line ≤ s'.line → s'.docStartLine = p.docStartLine →
+    scanNextToken_preprocess s' = .ok (some (q, ':')) → IndicatorStep q s'' ':' →
     q.simpleKey = s'.simpleKey → q.simpleKey.possible = true → q.simpleKey.pos.line = q.line →
     KeyKept q → False
 
@@ -440,7 +443,7 @@ line, so is the `:`, and the scanner refuses a second block `:` there (`a: &x [b
 argument without the key saved at the open). -/
 lemma refused_valueLine (input : String) :
     RefusedOn (fun p => p.implicitValueLine = some p.line) input := by
-  intro p s' q s'' ⟨sc0, c, path0, h00, hp0, _⟩ hv _ h0' he hiv _ hline hq hi hqk hposs h_cl h_kk
+  intro p s' q s'' ⟨sc0, c, path0, h00, hp0, _⟩ hv _ h0' he hiv _ hline _ hq hi hqk hposs h_cl h_kk
   have h_nfq : q.inFlow = false := by
     unfold ScannerState.inFlow
     rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hq, h0']; rfl
@@ -471,7 +474,7 @@ none of the three is proved. -/
 lemma sides_of_goals {input : String} (L : CloseLine input) (S : SavedOff input)
     (U : UnsavedOff input) : SideCloseKeyRest input := by
   intro sc s' C hk
-  obtain ⟨p, hO, ⟨hnv, hns⟩, he, hiv, hind, hline⟩ := L _ sc s' C hk
+  obtain ⟨p, hO, ⟨hnv, hns⟩, he, hiv, hind, hline, hdoc⟩ := L _ sc s' C hk
   have path' : ScanPrefix input s' := C.2.2.2.1.step C.1
   refine .inr fun q s'' hq hi => ?_
   have h_nfq : q.inFlow = false := by
@@ -492,10 +495,10 @@ lemma sides_of_goals {input : String} (L : CloseLine input) (S : SavedOff input)
       Classical.byContradiction fun h => hn (.inr ⟨h_beh, h⟩)⟩
   have h_cl := colon_key_line hi h_nfq hposs h_kk
   by_cases ha : p.simpleKeyAllowed = true
-  · exact S p s' q s'' hO ⟨ha, hnv, hns⟩ path' C.2.2.1 he hiv hind hline hq hi h hposs h_cl h_kk
+  · exact S p s' q s'' hO ⟨ha, hnv, hns⟩ path' C.2.2.1 he hiv hind hline hdoc hq hi h hposs h_cl h_kk
   · replace ha : p.simpleKeyAllowed = false := by simpa using ha
     by_cases hv : p.implicitValueLine = some p.line
-    · exact refused_valueLine input p s' q s'' hO hv path' C.2.2.1 he hiv hind hline hq hi h hposs h_cl h_kk
-    · exact U p s' q s'' hO ⟨ha, hv⟩ path' C.2.2.1 he hiv hind hline hq hi h hposs h_cl h_kk
+    · exact refused_valueLine input p s' q s'' hO hv path' C.2.2.1 he hiv hind hline hdoc hq hi h hposs h_cl h_kk
+    · exact U p s' q s'' hO ⟨ha, hv⟩ path' C.2.2.1 he hiv hind hline hdoc hq hi h hposs h_cl h_kk
 
 end Tests.AdversarialInstantiation.P957
