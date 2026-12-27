@@ -416,4 +416,74 @@ lemma savedOnLine_of_disjuncts {input : String}
     · exact absurd hm hn1
   · exact L p s' q s'' ⟨sc0, c, path, h0, hp, ⟨hl, hn1, hn2⟩, hs⟩
 
+/-! ## The four open facts, each split at the landing (skeletons; nothing proved)
+
+The `:` of `SavedOnLine` is refused by one of two reads at the landing: the `---` marker on its line
+(`scanValueValidate`, `contentOnDocumentStartLine`) or a tab in the white run in front of the saved
+key (`scanValueIndentTabCheck`, `tabInIndentation`).  `ColonRefused` is the consumer, shared by the
+four; `LandingReads R` is the producer for the side `R`: an owed open by `R` that saved its key on
+its own line reads one of the two, or does not exist. -/
+
+/-- What the `:` reads at the landing of a saved key. -/
+def ColonReads (input : String) (p : ScannerState) : Prop :=
+  p.markerOnLine = true ∨
+    ScannerState.hasTabInPrecedingWhitespaceLoop input p.simpleKey.pos.offset p.simpleKey.pos.offset = true
+
+/-- OPEN, the consumer.  Would read `scanValue`'s two checks through `IndicatorStep` and
+`KeyKept.clearKey`; `preprocess_preserves_docStartLine` and `line_le_of_corr` carry the marker.
+Missing: no library lemma inverts `IndicatorStep _ _ ':'` to `scanValueValidate` /
+`scanValueIndentTabCheck` succeeding at a block-level key. -/
+def ColonRefused (input : String) : Prop :=
+  ∀ p s' q s'', ColonReads input p → ScanPrefix input s' → s'.flowLevel = 0 →
+    s'.simpleKey = p.simpleKey → s'.docStartLine = p.docStartLine →
+    scanNextToken_preprocess s' = .ok (some (q, ':')) → IndicatorStep q s'' ':' →
+    q.simpleKey = s'.simpleKey → q.simpleKey.possible = true → q.line = p.line → KeyKept q → False
+
+/-- OPEN, the producer for the side `R`. -/
+def LandingReads (R : ScannerState → ScannerState → Prop) (input : String) : Prop :=
+  ∀ p, OwedBy R input p → (p.simpleKeyAllowed = true ∧ ¬ ValueLineOpen p ∧ ¬ SeqLevelOpen p) →
+    p.simpleKey.pos.line = p.line → ColonReads input p
+
+/-- A side of `SavedOnLine` off its consumer and its producer. -/
+lemma savedOnLineBy_of_reads {R : ScannerState → ScannerState → Prop} {input : String}
+    (hC : ColonRefused input) (hL : LandingReads R input) : SavedOnLineBy R input := by
+  intro p s' q s'' hO hP path' h0' he _ _ hdoc hq hi hqk hposs h_cl h_kl h_kk
+  exact hC p s' q s'' (hL p hO hP h_kl) path' h0' he hdoc hq hi hqk hposs h_cl h_kk
+
+/-- The white run / tab side.  Would read `KeyWhiteRun`'s two shapes: the tab shape gives the tab
+read off `GStar SSWhite` and the corr of the landing; the park's-line shape with `CompactGuard`
+gives `RunTab` (a tab again) or a park not behind an entry.  Missing: at a park behind neither an
+entry nor a finished node, that the last token is `---` on the landing's line
+(`MarkerLine.of_docStart` is its only library relative), and the saved key standing at the landing. -/
+def WhiteReads (input : String) : Prop := LandingReads KeyWhiteRun input
+
+/-- The finished-node side, off a level's column.  Expected empty: behind a finished node a saved
+key right of the level is refused by the open's own step (`invalidBareDocument` in the rows).
+Would read `OpenFinished`'s `FinishedLast`, `step_kind`'s flow side.  Missing: an inversion of the
+flow open's dispatch to its bare-document check; nothing in the library states it. -/
+def FinishedReads (input : String) : Prop :=
+  LandingReads (fun sc p => OpenFinished ⟨input.toList, 0⟩ sc ∧ OffLevel p) input
+
+/-- The line-start side, off a level's column.  Expected empty for the same reason as the
+finished-node side when the park is behind a node; behind `---` or a directive's end the landing
+reads the marker.  Missing: the same inversion, and the park's last token by cases. -/
+def StartReads (input : String) : Prop :=
+  LandingReads (fun sc p => (∃ sp, ScannerSurfCorr sc sp ∧ sp.col = 0 ∧ sc.allowDirectives = false) ∧
+    OffLevel p) input
+
+/-- The at-or-left side, off a level's column.  Expected empty: the open's preprocess unwinds the
+levels right of the landing, so the landing at or left of the level stands at a level's column, at
+a sequence level's column or left of every level (the root).  Would read the unwind's shape
+(`preprocess_some_savedKey_shape`, the `levelsOf` lemmas).  Missing: the root case, a landing left
+of every level with a key saved. -/
+def LeftReads (input : String) : Prop :=
+  LandingReads (fun _ p => (p.col : Int) ≤ p.currentIndent ∧ OffLevel p) input
+
+/-- **`SavedOnLine` off five open facts**: the consumer and one producer per side.  Route compiles,
+not a payment. -/
+lemma savedOnLine_of_reads {input : String} (hC : ColonRefused input) (W : WhiteReads input)
+    (F : FinishedReads input) (S : StartReads input) (L : LeftReads input) : SavedOnLine input :=
+  savedOnLine_of_disjuncts (savedOnLineBy_of_reads hC W) (savedOnLineBy_of_reads hC F)
+    (savedOnLineBy_of_reads hC S) (savedOnLineBy_of_reads hC L)
+
 end Tests.AdversarialInstantiation.SavedOnLineRows
