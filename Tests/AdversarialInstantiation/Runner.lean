@@ -39,12 +39,13 @@ public import Tests.AdversarialInstantiation.SavedOnLineRows
 public import Tests.AdversarialInstantiation.KeyRunRows
 public import Tests.AdversarialInstantiation.KeyRunIndex
 public import Tests.AdversarialInstantiation.SlotTokenRows
+public import Tests.AdversarialInstantiation.TokenSurfSample
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P983.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P986.collect >>= reportSuite
 
 end Blanket
