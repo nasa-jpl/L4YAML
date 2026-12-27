@@ -71,7 +71,9 @@ def declaredGaps : List (Nat × String) :=
    (965, "item-969-2026-12-27"),
    (966, "item-969-2026-12-27"),
    (967, "item-969-2026-12-27"),
-   (968, "item-969-2026-12-27")]
+   (968, "item-969-2026-12-27"),
+   -- 970 is not on this base; the PR that lands it drops the row.
+   (970, "item-971-2026-12-27")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
 structure Entry where

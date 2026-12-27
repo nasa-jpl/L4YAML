@@ -72281,3 +72281,82 @@ The suite's verbose build names 48 jobs fewer than the two packages together: th
 **Gates.**  `lake -d suite build` exit 0, 3075 jobs, 137 warning lines (137 before).  From the repository root, exit 0: `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure` (1216 files, 30 libraries), `census-dashboard` (also `--check`, `--diff`), `dead-census -- --check`, `run-all-tests`, `check-hygiene` off a fresh `collect-stats` (0 sorries, 0 unvalidated axioms).  `suiterunner` 869/0/151; `eventscore` 347/358; `adversarialinstantiation` 66037/66037.  `scripts-repin` on a real moved pin: `expectedSplit` of `ColumnAdvanceCensus.lean` set wrong, the suite build red on it, the pin rewritten to the built value, the tree clean, the rebuild green.  Not a gate of §3: `capstone-path -- --check` exits 1 with `expectedSummary not found`, and reads the same on the single package.  Not run: the instruments that edit library files in place, the two workflows, `scripts/generate-all.sh`, the docs build.
 
 **NEXT — the campaign's mandate is not moved by this item:** it is the NEXT of the highest-numbered proof item of the log; on this base that is item 960's.
+
+### Item 971 (2026-12-27)
+
+**`TailPeel` PROVED on the test tree, by exact text: outside flow, where the head stops in front of a property, an open mapping's next key starts at it and the head behind reads the key's rest.  190 net proof lines against item 954's extrapolated 60 to 120.  `HeadPeel .prop` as item 954 states it reads FALSE at non-members, so no proof of it was started; `PropStar` is an exclusion on every row, not proved.  Nothing paid: `payment`, `expectedLeaves` and `leafPayers` untouched, 0 restated, no library line.**  Capstone 7.7 (`parse_iff_grammar`), through `HereLeaf .anchor` and `HereLeaf .tag` (`hereLeaf_prop_of`), both still open.
+
+**The mandate.**  Item 962's NEXT asked for rows on `TailPeel`'s own hypotheses, then one of `HeadPeel .prop` and `TailPeel`.  The coordinator took both, in that order of proof: "FIRST `TailPeel`'s DIRECT rows on its own hypotheses [...] `TailPeel`, then `HeadPeel .prop`.  Stop 400 net proof lines for the whole item"; `PropStar` held until rows said whether its premises can hold with a `*` behind the property.  The rows came before the proof.  The item closes at `TailPeel`: the rows aimed at `HeadPeel .prop` before its proof refuted it, and a change of the relation's text is another item's.
+
+**Predictions.**  None were written beyond item 954's price, scored below.
+
+**The rows of `TailPeel`** (`Tests/AdversarialInstantiation/TailPeelRows.lean`, namespace `P971`; searches over the grammar's mirror and the Bool twin, neither proved against its `Prop`).  Thirteen populations, 2,592,688 inputs, read twice with identical output, executable only (`tailpeelsweep`); one of 570 inputs is pinned in the runner.
+
+| | steps that meet the hypotheses | conclusion fails | of them at a non-member |
+|---|---|---|---|
+| no property in front | 5,110 | 0 | 0 met |
+| behind a property | 27,036 | 0 | 0 met |
+
+At each, a mapping is open at the property's column and a key is saved there.
+
+**`HeadPeel .prop` is false as stated, at non-members only.**  A correction first: this item's first reading, "0 failures over 132,545 member and 155,449 non-member steps", was a population miss.  No failing input of the shape below is in those thirteen populations.  On 2,160 inputs directed at that shape, read twice with equal output:
+
+| blanks between the two properties | member steps | fail | non-member steps | fail |
+|---|---|---|---|---|
+| 1 | 382 | 0 | 16 | 0 |
+| 2 | 382 | 0 | 30 | 30 |
+| 3 | 382 | 0 | 36 | 36 |
+
+- The shape is `- &x  !t k: v⏎   z: w`; the 66 failing steps meet every fact of `PropStep`.  Three refuters and two members beside them are `#guard`s.
+- The cause is the relation's text.  Behind a property `Node` still reads `TBlockIndented` at the parks `-`, `?` and an explicit `:`, whose compact mapping opens at a column counted from the blanks in front of `!t`; the key is saved at `&x`.  In YAML a compact collection stands directly behind the indicator.
+- `HereLeaf .anchor` and `.tag` are not refuted: they assume membership, and no member step fails on any row.  `hereLeaf_prop_of` cannot be used until the statement or the text changes.
+
+**`PropStar`: an exclusion on every row.**  20,163 inputs with a `*` directed behind a property (`&x *b : c` and its variants, both arms, 25 block and 22 flow contexts, 13 property runs), read twice with equal output; the 17,342 block steps of the thirteen populations read the same.
+
+| steps with a `*` behind the property on its line | tried | from the cursor twin | at members |
+|---|---|---|---|
+| block | 8,910 | 0 | 0 |
+| flow | 7,821 | 0 | 0 |
+
+The same contexts with no `*` reach the twin in all four classes of both arms, so the zero is not a missing context.  The statement to prove, one for both arms: `s.flowLevel = 0 → PropStep i s s' → nextChar (surf i s') = some '*' → ¬ Cursor i s`.  The block walk needs it, bare and behind a property, because `BlockHead` behind a property is guarded by no `*`; `FlowPeel` needs nothing of it, `FlowHead` has no such guard.
+
+**Empty sides.**  `TailPeel`: no non-member step meets its hypotheses; the head stops at a line start only, never at the end of the input or with no level open.  `HeadPeel .prop`: no step stands behind a directive.  `PropStar`: no step from the cursor twin, so its conclusion is never tested from inside its premises.
+
+**The proof** (`Tests/Guards/Proofs/TailPeel.lean`; no lemma has a `TraceOf` premise or an index over the scan's history).
+
+| part | lemmas | MEASURED net lines |
+|---|---|---|
+| the tails, the stream's rest and an implicit key, read at a property | `lit_clash`, `tails_prop`, `rest_prop`, `key_behind` | 77 |
+| a property in front stands on an earlier line, so the key is saved | `skip_col`, `line_of_col`, `lk_props`, `right_of_level` | 60 |
+| the statement | `tailPeel` | 53 |
+| in all | | 190 |
+
+`cursor_alias` was the expected pattern and served for the third part only: its lemmas `tails_key` and `rest_land` ask for a character that starts no property, and it assumes none in front, so the first part is redone at a property and the second has no counterpart there.  The hypothesis that the head reads to `m` (`BlockHead i s (surf i s) m e₁`) is not used.
+
+**The prices, kept apart.**  Net proof lines.  Item 963's figure is that item's, from another branch.
+
+| | MEASURED | item 954 said |
+|---|---|---|
+| `PropFacts` and `PropExtent`, both arms (item 963) | 417 | 220 to 350, with `PropHead` |
+| `HeadPeel .bare` (item 962) | 319 | 180 to 320 |
+| `TailPeel` (this item) | 190 | 60 to 120 |
+
+| | EXTRAPOLATED, probably low |
+|---|---|
+| `HeadPeel .prop`, on a corrected text | 100 to 180 |
+| the `PropStar` exclusion | 120 to 200 |
+| `FlowPeel`, both classes | 110 to 220 |
+| `PropHead` | 10 |
+
+The change of the relation's text is not priced here.
+
+| | item 954 said | result |
+|---|---|---|
+| R1 | `TailPeel` 60 to 120 lines | REFUTED: 190.  The key's line was not in the price |
+| R2 | `HeadPeel .prop` reads true at non-members | REFUTED: 66 steps |
+
+**Axioms.**  `tailPeel`: the standard three and the library's `native_decide` sites, the same as `headPeel_bare`'s; no `sorryAx`.
+
+**Gates.**  GATES-PENDING
+
+**NEXT — item 973, pricing only:** the text "behind a property, `-`, `?` and an explicit `:` read a block node or comments, no compact collection", on a copy of the twin, over the full populations, with its break set by build, before any edit of `OwedStatement`.  `HeadPeel .prop` and the `PropStar` exclusion (item 974) wait for that text.  No payment before all the statements of `hereLeaf_prop_of` are proved.
