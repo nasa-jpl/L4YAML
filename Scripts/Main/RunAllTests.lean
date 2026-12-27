@@ -13,7 +13,7 @@ lake exe scripts-run-all-tests [-C ROOT] [--probe] [OUT]
 ```
 
 Builds the suites it is about to run (`lake build`, one list: `suites`), runs
-each from `.lake/build/bin`, writes its output under OUT (default `docs`) and
+each from `suite/.lake/build/bin`, writes its output under OUT (default `docs`) and
 collects the failures.  Exit 1 when a suite failed, 2 when the build did.
 
 A suite fails on one of three named grounds: its binary is missing, it exits
@@ -81,7 +81,7 @@ def build (root : System.FilePath) : IO Bool := do
   let exes := suites.map (·.2) ++ #["suiterunner"]
   IO.println s!"=== Building {exes.size} test binaries ==="
   (← IO.getStdout).flush
-  let child ← IO.Process.spawn { cmd := "lake", args := #["build"] ++ exes, cwd := some root }
+  let child ← IO.Process.spawn { cmd := "lake", args := #["-d", "suite", "build", "L4YAML/tryparse"] ++ exes, cwd := some root }
   return (← child.wait) == 0
 
 /-- The instances.  A suite whose binary is absent is reported `binary missing`;
@@ -90,7 +90,7 @@ is one, and so is a non-zero exit. -/
 def probe (root : System.FilePath) : IO Bool := do
   let mut ok := true
   let rows : Array (String × System.FilePath × Array String × String) := #[
-    ("absent binary", root / ".lake" / "build" / "bin" / "no-such-suite", #[], "binary missing"),
+    ("absent binary", root / "suite" / ".lake" / "build" / "bin" / "no-such-suite", #[], "binary missing"),
     ("non-UTF-8 output, exit 0", "/bin/sh", #["-c", "printf 'a\\377\\376b\\n'; printf '\\303' >&2"], "passed"),
     ("panic line, exit 0", "/bin/sh", #["-c", "echo 'Error: index out of bounds' >&2"], "panicked"),
     ("PANIC line, exit 0", "/bin/sh", #["-c", "echo 'PANIC at f M:1:2: x'"], "panicked"),
@@ -111,7 +111,7 @@ def run (root out : System.FilePath) : IO UInt32 := do
     IO.eprintln "=== FAILED: lake build of the test binaries ==="
     return 2
   IO.FS.createDirAll out
-  let bin := root / ".lake" / "build" / "bin"
+  let bin := root / "suite" / ".lake" / "build" / "bin"
   let mut failed : Array String := #[]
   for (name, exe) in suites do
     IO.println s!"=== Running: {name} ==="
