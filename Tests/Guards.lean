@@ -308,6 +308,7 @@ import Tests.Guards.Proofs.OwedSeedProof
 import Tests.Guards.Proofs.OwedLeafOrder
 import Tests.Guards.Proofs.PerSitePrice
 import Tests.Guards.Proofs.NodeWalkPrice
+import Tests.Guards.Proofs.DoubleQuotedBare
 import Tests.Guards.Proofs.DirectiveReplayAxioms
 import Tests.Guards.Proofs.ParseStops
 import Tests.Guards.Proofs.ContentOnDocStartLineUnraised
