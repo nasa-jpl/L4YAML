@@ -166,6 +166,11 @@ lean_exe nodewalksweep where
 lean_exe plainwalksweep where
   root := `Tests.AdversarialInstantiation.PlainWalkSweep
 
+/-- Search instrument: item 954's property rows on the large sweeps, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe propwalksweep where
+  root := `Tests.AdversarialInstantiation.PropWalkSweep
+
 /-- Search instrument: item 957's rows of the five open `trace` sides on the large populations, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe tracesidesweep where
@@ -210,6 +215,10 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.LeadingCharRows,
     `Tests.AdversarialInstantiation.HereDirectiveRows,
     `Tests.AdversarialInstantiation.AheadRestCheck,
+    `Tests.AdversarialInstantiation.PropWalkRows,
+    `Tests.AdversarialInstantiation.SingleQuotedBareRows,
+    `Tests.AdversarialInstantiation.HeadPeelBareRows,
+    `Tests.AdversarialInstantiation.AheadRestWitness,
     `Tests.AdversarialInstantiation.PlainWalkRows]
 
 @[default_target]
