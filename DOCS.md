@@ -73144,3 +73144,48 @@ Total 119 of 150; no goal is left.  No statement was restated in this item.  `St
 **Gates.**  On the author's machine: the rows module and the sweep built by targeted `lake -d suite build` (exit 0, 728 jobs; the rows module takes 157 s), rows read twice; axioms read in a scratch file (above; no `sorryAx`).  `check-closure-log` and `check-gate-vocab`'s script reading run on this head.  NOT run there: the full build from empty, the test runners, the other gates; this branch sits on item 985's and was not merged with a later base.  `declaredGaps` gains 986–989 (other lanes').  No pin moved.
 
 **NEXT — price `UnsavedOnLine`, the one hypothesis left under `closeKeyRest`: rows first on item 960's populations and one built for it, predictions first, then a measured sample.**  After it: the payment price — the chain 979–990 moved to the library beside `SideCloseKeyRest`'s caller, with the census move stated before it is made.
+
+### Item 996 (2026-12-27)
+
+**`colonRest`, one side of the `trace` leaf, is PAID: `sideColonRest_complete (input) : SideColonRest input`, named in `sidePayers`; `TraceSidesCensus` reads 25 sides, 21 paid, 4 open; the `trace` leaf stays open.  A record written after the merge: the work is #826 (`f66dc484`), which landed without an entry.  No full build: the targets built are named under Gates.**  The text of `SideColonRest` did not change; `ColonOwedRest`, which it negates, lost one of its three sides in the same commit, served now by `colonOpen_of_frames0`.
+
+**The mandate.**  None of the log's: no `NEXT` asked for this payment.  Item 957's `NEXT` held `colonRest` "not started" and asked for a check at the `Prop` "before any restatement"; item 990's `NEXT` (price `UnsavedOnLine`) is another lane's and is not answered here.
+
+**Predictions.**  None were written before the work, so none is written or scored here.  Item 957 priced `colonRest` at "no line price until their stops are decided at the `Prop`"; this entry reads the result against that below and scores nothing.
+
+**What the commit holds** (`git show f66dc484 --stat`: 7 files, 569 insertions, 79 deletions).
+
+| file | + / − | what |
+|---|---|---|
+| `Tests/Guards/Proofs/TraceColonRest.lean` (new) | 484 / 0 | 15 lemmas, 13 private; the two public ones are `not_colonOwedRest` and `sideColonRest_complete` |
+| `L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean` | 67 / 59 | one new lemma, `scanValueClearKey_right_of_valid`; five lemmas lose a premise; one conclusion and two definitions lose a side |
+| `Tests/Guards/Proofs/TraceSidesCensus.lean` | 7 / 2 | `colonRest_all`, its row in `sidePayers`, the pin |
+| `Tests/AdversarialInstantiation.lean` | 6 / 13 | the callers of the changed library lemmas |
+| `ExplicitRoutePrice.lean`, `DeadDeclarationCensus.lean`, `DispatchPrice.lean` (`Tests/Guards/Proofs/`) | 3 / 3, 1 / 1, 1 / 1 | pins |
+
+**The library edit.**  `scanValueClearKey_right_of_valid`: outside a flow, right of the current level, where `scanValueValidate (scanValueClearKey s)` succeeds, `scanValueClearKey s = s`.  With it `levelsOf_open_colon_of_right` drops its premise that no `?` is pending on another line (`h_nek`), and so do `compactColon_of_block`, `colon_of_landing`, `rootColon_of_landing` and `colonOpen_of_park`: five premises deleted, read off the diff.  `colonOpen_of_frames0` then concludes with three sides where it had four: the side "a `?` pending on another line" is gone.  Two definitions follow it:
+
+- `ColonOwed`: its side on a pending `?` now asks `emptyKeyNested s_prep = false` beside the key saved at the `:`;
+- `ColonOwedRest`: its third side, the key saved at the `:` with `emptyKeyNested s_prep = true` under a `?` pending on another line, is deleted.  Its docstring had read "the scanner opens a level there; the frames' step is not proved".
+
+So the step at §8.2.1's empty key under a pending `?` (`?⏎ :`) is no longer owed: `colonOpen_of_frames0` gives the frames there.  This is the shape item 957's mirror reported as `colonRest`'s stops at accepted inputs behind no node; whether every stop of that table lies in the deleted side was not checked here.
+
+**The payment.**  `not_colonOwedRest`: at a base step that takes a block `:`, `ColonOwedRest` is false.  Its two halves, both private to the file: `colon_rest_only_stay` leaves only "at or left of the top level, with `StayResidue`" (the mapping level is there, and right of the level a fresh key has no `ColonOpenResidue`); `left_colon_no_stay` refutes that: a same-line landing off column zero would stand behind an indicator strictly past the top level.  `sideColonRest_complete` is `not_colonOwedRest` with the side's partition hypothesis `¬ (NodeLast sc ∧ ¬ StayResidue …)` unused.  The file adds no invariant, no scanner change and no index (its header says so; the diff touches no file under `L4YAML/Scanner/`).
+
+**Not checked here.**  No rows were read for this entry: no population was run against `SideColonRest` or the narrowed `ColonOwed` after the fact.  The full build, the test runners and the gates other than those below were not run on this head; #826's own readings are not quoted because they are not in the tree.
+
+**Gates.**  Pins as the commit moved them, each read off `git show f66dc484` and found unchanged on this tree:
+
+| pin | before | after | cause |
+|---|---|---|---|
+| `TraceSidesCensus.expectedSides` | `sides=25 paid=20 open=5` | `sides=25 paid=21 open=4` | the `colonRest` row of `sidePayers` |
+| `ExplicitRoutePrice.expectedReach` | `payerReach=19 of 20` | `payerReach=20 of 21` | the new payer |
+| `ExplicitRoutePrice.expectedUse` | `FrameLevel=325/373`, `levelsOf=64/142`, `frameOf=11/38` | `330/381`, `67/148`, `11/39` | population; which declarations was not read off the census |
+| `DeadDeclarationCensus.expectedDeadCensus` | `population=16930 thm=12485`, `unreached=8520 thm=6321`, `A-campaign=2743` | `16931`, `12486`, `8521`, `6322`, `2744` | each count +1, as one library lemma added gives; the name was not read off the census |
+| `DispatchPrice.expectedSteps` | `stepHolders=2736` | `stepHolders=2737` | not stated by the commit; not re-derived here |
+
+The four open sides, the pin's 25 names less the 21 of `sidePayers`: `indicatorRest`, `key`, `aheadRest`, `closeKeyRest`.  `IffGapCensus.expectedLeaves` is unmoved, `leaves=97 paid=57 open=40 … trace=0/1`, and `lake run census-dashboard` prints "57 of 97 leaves paid, 40 open": one side of five does not pay the leaf.
+
+Built for this entry, on the base at item 990 (`750c57f0`) with this change, Lean v4.37.1, each exit 0 read off the command itself and no `expected:` / `got:` pair in any log: `lake -d suite build Tests.Guards.Proofs.TraceSidesCensus Scripts.Docs.ClosureLog scripts-check-closure-log` (423 jobs, 86 lines beginning `warning`); `lake build L4YAML` (615 jobs, 86 such lines) and `lake build L4YAML.Output.Events L4YAML.Output.EventsIx L4YAML.Output.JsonIx` (114 jobs), which `check-gate-vocab` needs since it reads every built module; `lake -d suite build Tests.Reflections.ProviderCloseGate Tests.Guards.Proofs.ColumnWalkPrice Tests.AdversarialInstantiation` (686 jobs, 110 such lines), the three modules that hold the six names the gate found unresolved before they were built.  The job counts are of a tree partly built already, not of an empty one.  Axioms, `#print axioms` in a scratch file outside the tree: `sideColonRest_complete`, `not_colonOwedRest` and `colonRest_all` on `propext`, `Classical.choice`, `Quot.sound` and 20 per-call-site `native_decide` axioms of 10 library lemmas, none of the file's own; `scanValueClearKey_right_of_valid` on the standard three; no `sorryAx`.  `lake run check-closure-log` exits 0 (950 entries, items 11..996, 36 gaps declared) and `lake run check-gate-vocab` exits 0 (`names=127 mentions=570 … unresolved=0`, 2846 modules read).  `declaredGaps` gains 991–995 (other lanes').  No pin moved in this entry.
+
+**NEXT — unchanged from item 990: price `UnsavedOnLine`, the one hypothesis left under `closeKeyRest`, rows first.**  For the `trace` leaf: three sides besides `closeKeyRest` are open and unpriced at the `Prop` (`indicatorRest`, `key`, `aheadRest`); `IffGapCensus` `trace` stays 0/1 until all four are paid.
