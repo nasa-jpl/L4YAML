@@ -56,4 +56,15 @@ def gPop : List String :=
 #eval tallyOf gRows gPop
 #eval tallyOf gRows gPop
 
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.IndentStackCover in
+/-- (a) searched by build: with every conjunct of `TKeyFramesOn true` in scope, `sp_key.col = k` is closed by
+none of `exact?`, `subst_vars; simp_all`, `omega` (tried at the `trivial` below, then removed: a search). -/
+example {ks : List FrameLevel} {sp_start : SurfPos} {sc : L4YAML.Scanner.ScannerState}
+    (h : TKeyFramesOn true ks sp_start sc) : True := by
+  obtain ⟨sp_block, sp_scan, sp_key, sp_gram, k, ev_c, ev_b, ev_k, hS, h_corr, h_head, h_run, h_gate, h_ent,
+    h_free, h_poss, h_col, h_dir, h_base, h_mono, h_pr⟩ := h
+  obtain ⟨h_props, h_eq, h_next, h_nic, h_ska, h_pl, h_shape⟩ := h_pr rfl
+  trivial
+
 end Tests.AdversarialInstantiation.P989
