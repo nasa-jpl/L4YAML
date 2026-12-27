@@ -31,6 +31,7 @@ public import Tests.AdversarialInstantiation.SingleQuotedBareRows
 public import Tests.AdversarialInstantiation.HeadPeelBareRows
 public import Tests.AdversarialInstantiation.TailPeelRows
 public import Tests.AdversarialInstantiation.PropFactsRows
+public import Tests.AdversarialInstantiation.KeyRunRows
 public import Tests.MutationSuiteTests
 public import Tests.PropertyTests
 public import Tests.ProductionCoverage
