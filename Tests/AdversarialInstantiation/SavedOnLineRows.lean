@@ -593,4 +593,77 @@ lemma savedOnLine_of_reads {input : String} (hC : ColonRefused input) (W : White
   savedOnLine_of_disjuncts (savedOnLineBy_of_reads hC W) (savedOnLineBy_of_reads hC F)
     (savedOnLineBy_of_reads hC S) (savedOnLineBy_of_reads hC L)
 
+/-! ## `ColonRefused`'s rows (a search; NOT filtered by the walk's owed flag)
+
+Every base state of the scan whose preprocess lands on a `:` with its key possible and kept, whatever
+opened before it: what `ColonReads` reads there (through `s'.docStartLine`, `q.line` and the key, as
+the statement does) against what the step does.  A stop is a read with the step passing. -/
+
+def keyKeptB (q : ScannerState) : Bool :=
+  match q.explicitKeyLine with
+  | none => true
+  | some l => l == q.line || (q.simpleKey.pos.offset != q.offset && q.simpleKey.pos.line != l)
+
+def colonRows (r : String) : List String := Id.run do
+  let mut s := StreamBridge.scanSeed r
+  let mut out : List String := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    let res := scanNextToken s
+    if s.flowLevel == 0 then
+      match scanNextToken_preprocess s with
+      | .ok (some (q, ':')) =>
+        if q.simpleKey.possible && q.simpleKey.pos.offset == s.simpleKey.pos.offset && s.simpleKey.possible && keyKeptB q then
+          let m := s.docStartLine == some q.line
+          let t := ScannerState.hasTabInPrecedingWhitespaceLoop r q.simpleKey.pos.offset q.simpleKey.pos.offset
+          let rd := match m, t with
+            | true, true => "marker and tab" | true, false => "marker" | false, true => "tab" | false, false => "neither"
+          let kl := if q.simpleKey.pos.line == q.line then "the key on the `:`'s line" else "the key on an earlier line"
+          let st := match res with
+            | .ok (some _) => "the step PASSES" | .ok none => "the step ends" | .error e => s!"refused ({P260.kind e})"
+          out := out ++ [s!"{rd} | {kl} | {st}"]
+      | _ => pure ()
+    match res with
+    | .ok (some t) => s := t
+    | _ => fuel := 0
+  return out
+
+def colonHist (rs : List String) : List (String × Nat × Nat) :=
+  let m := rs.foldl (fun (m : List (String × Nat × Nat)) r =>
+    let ok := P869.cls r == 0
+    (colonRows r).foldl (fun m l =>
+      if m.any (·.1 == l) then m.map fun e =>
+        if e.1 == l then (if ok then (e.1, e.2.1 + 1, e.2.2) else (e.1, e.2.1, e.2.2 + 1)) else e
+      else m ++ [(l, if ok then (1, 0) else (0, 1))]) m) []
+  m.mergeSort fun a b => a.1 ≤ b.1
+
+/-- A read with the step passing. -/
+def colonStops (rs : List String) : List (String × Bool × List String) :=
+  rs.filterMap fun r =>
+    let ls := (colonRows r).filter fun l => (l.splitOn "neither").length == 1 && (l.splitOn "PASSES").length > 1
+    if ls.isEmpty then none else some (r, P869.cls r == 0, ls)
+
+/-- The compact shapes that exposed the white side's first statement, and their marker / tab kin,
+in front of plain, quoted and flow keys. -/
+def compacts : List String :=
+  ["- ", "? ", "- - ", "a:\n  - ", "- ? ", "-\t", "?\t", "- \t", "? \t", "--- ", "---\t", "--- - ", "--- ? ",
+   "---\n- ", "\t", " \t", "-\n\t", "- a\n- ", "? a\n: b\n? "].flatMap fun f =>
+  ["a", "\"a\"", "'a'", "[a]", "{a: b}", "[a,\n b]", "a b", "&x a", "*a"].flatMap fun k =>
+  [": b", " : b", ":", ":\n  b", ":\tb", "\t: b", ": [b]"].map fun e => f ++ k ++ e
+
+#guard (compacts.length, (compacts.filter (P869.cls · == 0)).length) == (1197, 336)
+
+#guard colonHist compacts ==
+  [("marker and tab | the key on the `:`'s line | refused (contentOnDocumentStartLine)", 0, 49),
+   ("marker | the key on the `:`'s line | refused (contentOnDocumentStartLine)", 0, 49),
+   ("neither | the key on an earlier line | refused (invalidImplicitKey)", 0, 28),
+   ("neither | the key on the `:`'s line | the step PASSES", 378, 77),
+   ("tab | the key on an earlier line | refused (invalidImplicitKey)", 0, 35),
+   ("tab | the key on the `:`'s line | refused (tabInIndentation)", 0, 217)]
+
+-- No read with the step passing (a search).  The full tables are the sweep's (`colon POP`).
+#guard ([compacts, pinned, savedPinned, dirs, lefts, fins, parks, props].map colonStops) ==
+  [[], [], [], [], [], [], [], []]
+
 end Tests.AdversarialInstantiation.SavedOnLineRows
