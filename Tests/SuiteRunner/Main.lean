@@ -27,6 +27,7 @@ public import Tests.AdversarialInstantiation.OwedEmptyKey
 public import Tests.AdversarialInstantiation.LeadingCharRows
 public import Tests.AdversarialInstantiation.HereDirectiveRows
 public import Tests.AdversarialInstantiation.PropWalkRows
+public import Tests.AdversarialInstantiation.SingleQuotedBareRows
 public import Tests.AdversarialInstantiation.HeadPeelBareRows
 public import Tests.AdversarialInstantiation.TailPeelRows
 public import Tests.MutationSuiteTests

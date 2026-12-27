@@ -1,6 +1,6 @@
 module
-public import Tests.AdversarialInstantiation.NodeWalkRows
-public meta import Tests.AdversarialInstantiation.NodeWalkRows
+public import Tests.AdversarialInstantiation.SingleQuotedBareRows
+public meta import Tests.AdversarialInstantiation.SingleQuotedBareRows
 open Tests.AdversarialInstantiation.P953 Tests.AdversarialInstantiation Tests.TraceEnum L4YAML
 open L4YAML.Tests.Guards.OwedStepSplit
 
@@ -30,6 +30,8 @@ public def main (args : List String) : IO Unit := do
   | ["bare", pop] =>
     let r := (par (popOf pop) bareRow).foldl P941.addRows (List.replicate 4 (List.replicate 18 0))
     for (a, row) in arms.zip r do IO.println s!"bare {pop} {repr a} {row}"
+  | ["quote", pop] =>
+    IO.println s!"quote {pop} {(par (popOf pop) P959.quoteRow).foldl (List.zipWith (· + ·)) [0, 0, 0, 0, 0]}"
   | ["cause", pop, a] =>
     let r := (par (popOf pop) (causeRow · (armOfName a))).foldl (List.zipWith (· + ·)) [0, 0, 0, 0]
     IO.println s!"cause {pop} {a} {r}"
@@ -39,4 +41,4 @@ public def main (args : List String) : IO Unit := do
     IO.println s!"lost {pop} {a} {k} {m} {repr ((par (popOf pop) (lostAt · (armOfName a) k.toNat! (m == "member"))).flatten.take 12)}"
   | ["bareLost", pop, a, j, m] =>
     IO.println s!"bareLost {pop} {a} {j} {m} {repr ((par (popOf pop) (bareLost · (armOfName a) j.toNat! (m == "member"))).flatten.take 12)}"
-  | _ => IO.println "nodewalksweep (size|cells|bare) POP | cause POP ARM | refuters POP ARM (own|any) | lost POP ARM CLASS (member|non) | bareLost POP ARM J (member|non); POP: w2 w3 flow prop directed props props:ARM"
+  | _ => IO.println "nodewalksweep (size|cells|bare|quote) POP | cause POP ARM | refuters POP ARM (own|any) | lost POP ARM CLASS (member|non) | bareLost POP ARM J (member|non); POP: w2 w3 flow prop directed props props:ARM"
