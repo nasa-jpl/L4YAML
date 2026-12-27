@@ -35,6 +35,7 @@ public import Tests.AdversarialInstantiation.KeyRunIndex
 public import Tests.AdversarialInstantiation.SlotTokenRows
 public import Tests.AdversarialInstantiation.TokenSurfSample
 public import Tests.AdversarialInstantiation.SpKeyRows
+public import Tests.AdversarialInstantiation.OnePropertyKey
 public import Tests.MutationSuiteTests
 public import Tests.PropertyTests
 public import Tests.ProductionCoverage
