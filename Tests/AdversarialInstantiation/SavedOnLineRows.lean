@@ -368,6 +368,11 @@ def SavedOnLineBy (R : ScannerState → ScannerState → Prop) (input : String) 
     q.simpleKey = s'.simpleKey → q.simpleKey.possible = true → q.line = p.line →
     p.simpleKey.pos.line = p.line → KeyKept q → False
 
+/-- A side of `KeyOpenOwed` with what the open owes behind a property's step, which `KeyOpenOwed`
+states beside every side.  Kept so that no side asks more than `Owed` gives; no row needs it. -/
+def Side (input : String) (R : ScannerState → ScannerState → Prop) (sc p : ScannerState) : Prop :=
+  R sc p ∧ (PropStepClear input sc → PropOpenOwed sc p)
+
 /-- The landing stands off every level's column. -/
 def OffLevel (p : ScannerState) : Prop :=
   (¬ ∃ ks, levelsOf p = FrameLevel.map p.col :: ks) ∧ ¬ SeqTop p
@@ -398,23 +403,23 @@ lemma savedOnLine_directives (input : String) :
 sample, the `&`/`!` side of `KeyResidue` contradicts its own branch of `KeyOpenResidue` (it asks for
 the level the branch denies); none of the four is proved. -/
 lemma savedOnLine_of_disjuncts {input : String}
-    (W : SavedOnLineBy (fun sc p => KeyWhiteRun sc p ∧ (OffLevel p → CompactGuard sc p)) input)
-    (F : SavedOnLineBy (fun sc p => OpenFinished ⟨input.toList, 0⟩ sc ∧ OffLevel p) input)
-    (S : SavedOnLineBy (fun sc p => (∃ sp, ScannerSurfCorr sc sp ∧ sp.col = 0 ∧ sc.allowDirectives = false) ∧
+    (W : SavedOnLineBy (Side input fun sc p => KeyWhiteRun sc p ∧ (OffLevel p → CompactGuard sc p)) input)
+    (F : SavedOnLineBy (Side input fun sc p => OpenFinished ⟨input.toList, 0⟩ sc ∧ OffLevel p) input)
+    (S : SavedOnLineBy (Side input fun sc p => (∃ sp, ScannerSurfCorr sc sp ∧ sp.col = 0 ∧ sc.allowDirectives = false) ∧
       OffLevel p) input)
-    (L : SavedOnLineBy (fun _ p => (p.col : Int) ≤ p.currentIndent ∧ OffLevel p) input) :
+    (L : SavedOnLineBy (Side input fun _ p => (p.col : Int) ≤ p.currentIndent ∧ OffLevel p) input) :
     SavedOnLine input := by
   intro p s' q s'' ⟨sc0, c, path, h0, hp, hr, hs⟩
-  rcases hr with hd | ⟨hres, -⟩
+  rcases hr with hd | ⟨hres, ho⟩
   · exact savedOnLine_directives input p s' q s'' ⟨sc0, c, path, h0, hp, hd, hs⟩
   rcases hres with ⟨hres', hw⟩ | ⟨hn1, hn2, hk | hl⟩
-  · exact W p s' q s'' ⟨sc0, c, path, h0, hp, ⟨hw, fun h => (hres'.elim h.1 h.2).elim⟩, hs⟩
+  · exact W p s' q s'' ⟨sc0, c, path, h0, hp, ⟨⟨hw, fun h => (hres'.elim h.1 h.2).elim⟩, ho⟩, hs⟩
   · rcases hk with f | st | ⟨w, g⟩ | ⟨-, -, hm⟩
-    · exact F p s' q s'' ⟨sc0, c, path, h0, hp, ⟨f, hn1, hn2⟩, hs⟩
-    · exact S p s' q s'' ⟨sc0, c, path, h0, hp, ⟨st, hn1, hn2⟩, hs⟩
-    · exact W p s' q s'' ⟨sc0, c, path, h0, hp, ⟨w, fun _ => g⟩, hs⟩
+    · exact F p s' q s'' ⟨sc0, c, path, h0, hp, ⟨⟨f, hn1, hn2⟩, ho⟩, hs⟩
+    · exact S p s' q s'' ⟨sc0, c, path, h0, hp, ⟨⟨st, hn1, hn2⟩, ho⟩, hs⟩
+    · exact W p s' q s'' ⟨sc0, c, path, h0, hp, ⟨⟨w, fun _ => g⟩, ho⟩, hs⟩
     · exact absurd hm hn1
-  · exact L p s' q s'' ⟨sc0, c, path, h0, hp, ⟨hl, hn1, hn2⟩, hs⟩
+  · exact L p s' q s'' ⟨sc0, c, path, h0, hp, ⟨⟨hl, hn1, hn2⟩, ho⟩, hs⟩
 
 /-! ## The four open facts, each split at the landing (skeletons; nothing proved)
 
@@ -542,6 +547,11 @@ def rawHist (rs : List String) : List (String × Nat × Nat) :=
 #guard (["- [a]: b", "- [a]", "? [a]: b", "a:\n  - [b]: c", "- - [a]: b"].map fun r => (P869.cls r == 0, rawReadRows r)) ==
   List.replicate 5 (true, ["white run on the park's line | not owed | NEITHER"])
 
+-- Behind a property on the landing's line the key is not allowed at the landing: no row here
+-- (`UnsavedOnLine`'s opens).
+#guard (["&x [a]: b", "!t [a]: b", "- &x [a]: b"].map fun r => (P869.cls r == 0, rawReadRows r)) ==
+  List.replicate 3 (true, [])
+
 -- Every base open that reads neither is one the walk does not owe.
 #guard ([pinned, savedPinned, dirs, lefts, fins, parks, props].map fun rs =>
   ((rawHist rs).filter fun e => (e.1.splitOn "not owed").length == 1).length) == [0, 0, 0, 0, 0, 0, 0]
@@ -552,20 +562,20 @@ gives `RunTab` (a tab again) or a park not behind an entry.  Missing: at a park 
 entry nor a finished node, that the last token is `---` on the landing's line
 (`MarkerLine.of_docStart` is its only library relative), and the saved key standing at the landing. -/
 def WhiteReads (input : String) : Prop :=
-  LandingReads (fun sc p => KeyWhiteRun sc p ∧ (OffLevel p → CompactGuard sc p)) input
+  LandingReads (Side input fun sc p => KeyWhiteRun sc p ∧ (OffLevel p → CompactGuard sc p)) input
 
 /-- The finished-node side, off a level's column.  Expected empty: behind a finished node a saved
 key right of the level is refused by the open's own step (`invalidBareDocument` in the rows).
 Would read `OpenFinished`'s `FinishedLast`, `step_kind`'s flow side.  Missing: an inversion of the
 flow open's dispatch to its bare-document check; nothing in the library states it. -/
 def FinishedReads (input : String) : Prop :=
-  LandingReads (fun sc p => OpenFinished ⟨input.toList, 0⟩ sc ∧ OffLevel p) input
+  LandingReads (Side input fun sc p => OpenFinished ⟨input.toList, 0⟩ sc ∧ OffLevel p) input
 
 /-- The line-start side, off a level's column.  Expected empty for the same reason as the
 finished-node side when the park is behind a node; behind `---` or a directive's end the landing
 reads the marker.  Missing: the same inversion, and the park's last token by cases. -/
 def StartReads (input : String) : Prop :=
-  LandingReads (fun sc p => (∃ sp, ScannerSurfCorr sc sp ∧ sp.col = 0 ∧ sc.allowDirectives = false) ∧
+  LandingReads (Side input fun sc p => (∃ sp, ScannerSurfCorr sc sp ∧ sp.col = 0 ∧ sc.allowDirectives = false) ∧
     OffLevel p) input
 
 /-- The at-or-left side, off a level's column.  Expected empty: the open's preprocess unwinds the
@@ -574,7 +584,7 @@ a sequence level's column or left of every level (the root).  Would read the unw
 (`preprocess_some_savedKey_shape`, the `levelsOf` lemmas).  Missing: the root case, a landing left
 of every level with a key saved. -/
 def LeftReads (input : String) : Prop :=
-  LandingReads (fun _ p => (p.col : Int) ≤ p.currentIndent ∧ OffLevel p) input
+  LandingReads (Side input fun _ p => (p.col : Int) ≤ p.currentIndent ∧ OffLevel p) input
 
 /-- **`SavedOnLine` off five open facts**: the consumer and one producer per side.  Route compiles,
 not a payment. -/
