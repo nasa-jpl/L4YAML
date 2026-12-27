@@ -232,6 +232,13 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.AheadRestWitness,
     `Tests.AdversarialInstantiation.PlainWalkRows,
     `Tests.AdversarialInstantiation.TailPeelRows,
+    `Tests.AdversarialInstantiation.KeyRunRows,
+    `Tests.AdversarialInstantiation.KeyRunIndex,
+    `Tests.AdversarialInstantiation.SlotTokenRows,
+    `Tests.AdversarialInstantiation.TokenSurfSample,
+    `Tests.AdversarialInstantiation.SpKeyRows,
+    `Tests.AdversarialInstantiation.OnePropertyKey,
+    `Tests.AdversarialInstantiation.SuffixKeyRows,
     `Tests.AdversarialInstantiation.ContentAllowedRows]
 
 @[default_target]

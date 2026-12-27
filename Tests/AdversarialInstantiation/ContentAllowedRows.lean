@@ -1,7 +1,7 @@
 module
 
-public import Tests.AdversarialInstantiation.TailPeelRows
-public meta import Tests.AdversarialInstantiation.TailPeelRows
+public import Tests.AdversarialInstantiation.SuffixKeyRows
+public meta import Tests.AdversarialInstantiation.SuffixKeyRows
 
 /-!
 # Item 966 — `content_allowed` without `CP`: rows
@@ -80,9 +80,9 @@ def expected : List (String × List Nat) :=
 #guard row directed == expected
 #guard clean (row directed)
 
-/-- item 971's rows and those before, then this item's -/
+/-- item 991's rows and those before, then this item's -/
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P971.collect
+  let r ← P991.collect
   let state ← IO.mkRef ({ category := "P966" } : Tests.TestCollector)
   check state "P966 D 1164 directed inputs: with `content_allowed_ns`'s hypotheses a key is allowed at every step, `&` (556) and `!` (186) included" (row directed == expected && clean (row directed))
   return { r with tests := r.tests ++ (← Tests.finish state) }
