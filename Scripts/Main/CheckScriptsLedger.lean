@@ -104,7 +104,7 @@ def collect (o : Options) : IO Inventory := do
   let mut sites : Array Site := #[]
   for f in shFiles ++ ymlFiles do
     sites := sites ++ sitesOfText f (← readText o.root f)
-  let exes := leanExesOfText (← readText o.root "lakefile.lean")
+  let exes := leanExesOfText (← readText o.root "lakefile.lean") ++ leanExesOfText (← readText o.root "suite/lakefile.lean")
   return { pyFiles, sites, exes }
 
 def PyCall.describe : PyCall → String
