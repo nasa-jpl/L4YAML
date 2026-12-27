@@ -72684,6 +72684,59 @@ No proof price is extrapolated: the statement changes first.
 
 **NEXT — item 976, pricing only (the coordinator's ruling):** first the `tokenIndex` lead — whether the library proves, on scan prefixes, an invariant relating `simpleKey.tokenIndex` to the tokens, by build; rows for the index reading against the offset reading at members and non-members; then price the two repairs: (i) `PropsShape`'s third arm carrying the key-run fact from the key's birth, break set by flip; (ii) a scan-prefix premise with a token-position invariant, and which callers of `keyProps_of_props` can supply a scan prefix.  The campaign's mandate is not moved by this item.
 
+### Item 976 (2026-12-27)
+
+**The `tokenIndex` lead of candidate B PRICED-partial: the library already keeps the saved key's slot at every scan prefix (`KeySlot.kept_along`), the offset, index and slot readings of the key's run agree at all 7,888 asked steps, and B′ (B on a scan prefix, the run read by slot) is stated with rows and a caller skeleton — UNREFUTED, UNPRICED; nothing proved, nothing paid.**  Tests only: `Tests/AdversarialInstantiation/KeyRunIndex.lean` (149 non-blank lines against a stop of 150), rooted in `suite/lakefile.lean`.  Repair (i) is NOT PRICED (disk), not rejected.  Three facts B′'s proof lacks are named OPEN.  The slot-run side of B′ is UNTESTED by these rows: it never holds alone.  **No from-scratch build and no full gates were run on the authoring machine (724M free of 124G); every reading below is a single-file `lake -d suite env lean` reading, and the coordinator builds this item.**
+
+**The mandate.**  Item 975's `**NEXT —`, then the coordinator's ruling on its first report: "976: skip the (i) flip, recorded as NOT PRICED (disk), not as rejected. Restate B as B′ = `KeyPropsB` with `ScanPrefix input sc` and `KeyRunFull` in the slot form `tokenIndex + 2 ≤ index of t₁`; ROWS FIRST on B′ (the 7,888 steps + the two 961 inputs, read twice, members and non-members, empty sides named); then a compiling skeleton showing the three `propKey_of_propKey` call sites supply `path` and where `kept_along` is read; stop 150 at the line; no library edit; break set of the eventual library edit estimated by a build of a copy only if disk allows, else stated as read off source. Docstring quotes `kept_along`'s/`SlotOf`'s full conclusion and names what is not used."  Departure: the ruling's last report made it land "PRICED-partial: rows + skeleton, the three lacks named OPEN, repair (i) NOT PRICED (disk), the slot-run side recorded as untested (never holds alone), B′ = 'unrefuted, unpriced'", pushed without a from-scratch build.
+
+**Predictions** (R1–R6 written before the first check; S1–S5 committed before B′'s rows were read, in the local commit that precedes them).  R1 the library has a usable invariant and its corollary takes at most 20 lines.  R2 the converse is not in the library.  R3 the index and offset readings agree at all 7,888 steps, members and non-members, and part only at item 975's model.  R4 flip (i) breaks at most 8 declarations, all in `StreamBridge.lean`.  R5 `keyProps_of_props` has at most three direct callers and none has a scan prefix in scope.  R6 at most 150 lines.  S1 B′'s classes are item 975's row for row: no `REFUTE?`, 4,128 kept each with the grammar mark.  S2 item 961's two inputs are kept and gained with the grammar mark at step 5.  S3 two of B′'s six sides are empty on the asked steps (`sc.col = 0`, `s_prep.offset = sc.offset`) and the other four are inhabited at members and at non-members.  S4 the skeleton compiles in at most 60 lines, with `kept_along` read in one place, not on the caller's side.  S5 at most 150 lines in all.
+
+**The lead: the invariant is in the library.**  `KeySlot.kept_along : ScanPrefix input s → Kept s` has no other premise.  `P976.behind_of_prefix` (14 lines, compiled) reads it at a saved key the cursor has left (`simpleKey.possible = true`, `simpleKeyAllowed = false`): every token from `tokenIndex + 2` on stands at the key's `pos` or `Past` it.  Its docstring quotes the full conclusions of `Kept`, `Filled` and `SlotOf` and names the five parts it does not use (the stacked keys, the size bound, `t.val ≠ .key`, the cursor's `Past`, `u.pos.line ≤ s.line`).  Two limits: the fact is in line and column, not offsets; and the converse (a token in front of the slots is in front of the key) was searched with `exact?` and not found — a search, not a proof that none can be stated.
+
+**The readings agree** (`P976.expectedIx`, read twice, identical).  Over item 975's population (5,376 inputs, 1,992 members), at the 7,888 asked steps (3,596 at members, 4,292 at non-members), the offset reading, `tokenIndex ≤` the index of `t₁`, and `tokenIndex + 2 ≤` that index are all true at 320 member and 448 non-member steps and all false at the rest (1,404 and 1,324 of them with `PropFull`); no step has two readings apart.  They part at item 975's model `P975.cm`, which is not a scan prefix: offset false, both index readings true (`#guard`).
+
+**B′, the rows** (`P976.expectedB'`, read twice, identical; classes as in item 975, the slot run for `KeyRunFull`; sides `L` later-line landing, `R` slot run, `A` / `T` duplicate anchor / tag).
+
+| class | members | non-members |
+|---|---|---|
+| kept, grammar mark | 896 | 1,168 |
+| kept, gained, grammar mark | 1,092 | 972 |
+| residue `L` | 932 | 1,212 |
+| residue `LA` | 280 | 392 |
+| residue `LT` | 76 | 100 |
+| residue `LR` | 280 | 392 |
+| residue `LRT` | 40 | 56 |
+| `REFUTE?` | 0 | 0 |
+
+The sides `sc.col = 0` and `s_prep.offset = sc.offset` hold at no asked step.  **The slot run holds only together with `L`**, so these rows do not test it: B′ without that side has the same table.  Item 961's inputs (`#guard`s): input 1 is `L`, `L`, kept-gained at step 5; input 2 is kept, `LRT`, kept-gained at step 5.  The grammar mark has item 975's scope exactly: the `TCNsProperties` conjunct only, `sp_key` assumed at the saved key, a search.  The reading is "no decidable refutation", not "holds".
+
+**The skeleton.**  `P976.KeyRunSlot` is `PropFull` with `sc.simpleKey.tokenIndex + 2 ≤ ts.length`; by rule 8 the index is a projection of the scanner state.  `P976.KeyPropsB'` is B with `ScanPrefix input sc` as a premise and the slot run in the rest.  `P976.propKey_of_propKeyB' (B : KeyPropsB') (path : ScanPrefix input sc) … (hno : ¬ PropRunOwed sc s_prep c) : PropKey sp_start s'` compiles from exactly what each of the three call sites of `propKey_of_propKey` holds, plus `path`.  That `path` is in scope there is READ OFF THE SOURCE, not compiled: all three sit in `FramesColonGap.framesKeyGap`'s `block`, whose binder is `⟨hK, hA, path, hPK⟩`.  `kept_along` is not read on the caller's side; it would be read inside B′'s own proof, at `PropFull` without the slot run.
+
+**OPEN — what B′'s proof lacks (read off the source, unmeasured).**  (1) Nothing ties a token's `pos` to a grammar position: `kept_along` gives `t.pos = k.pos` for the slot's token, and `TKeyFramesOn true` ties `sp_key` to the scanner by the key's column only — the gap item 975 found in B.  (2) `SlotOf` says the slot's token is not `.key`; it does not say it is not a placeholder, which identifying it with `t₂` needs.  (3) `behind_of_prefix` needs `simpleKeyAllowed = false`, not checked at the asked steps.
+
+**The repairs.**  (i) A third arm of `PropsShape` carrying the key-run fact from the key's birth: NOT PRICED (disk) — no throwaway copy could be made and an in-place flip edits a library file; by grep only, `PropsShape` is read at five places in `StreamBridge.lean` and once in `Tests/AdversarialInstantiation.lean`, which is not a break set.  (ii) A scan-prefix premise: `keyProps_of_props` has one caller, `propKey_of_propKey`, whose three call sites have `path`; read off the source, two signatures gain a premise and three call sites pass it, all in `StreamBridge.lean`.  The restatement of the `PropFull` arm on top is not estimated.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| R1 | invariant in the library, corollary ≤ 20 lines | HELD (14) |
+| R2 | converse not in the library | HELD, as a search |
+| R3 | readings agree at all steps, part only at the model | HELD |
+| R4 | flip (i) breaks ≤ 8 declarations | NOT RUN (disk) |
+| R5 | no caller has a scan prefix in scope | REFUTED: the one caller's three call sites all do — which is what makes (ii) the cheap repair |
+| R6 | ≤ 150 lines | HELD (149) |
+| S1 | classes are item 975's, no `REFUTE?` | HELD |
+| S2 | item 961's inputs kept-gained at step 5 | HELD |
+| S3 | two sides empty, four inhabited | HELD, but the slot run only with `L` — not predicted, and the reason the side is recorded untested |
+| S4 | skeleton ≤ 60 lines, `kept_along` not on the caller's side | HELD (about 45) |
+| S5 | ≤ 150 lines | HELD (149) |
+
+**Gates.**  NOT RUN on the authoring machine: no from-scratch `lake -d suite build`, no `run-all-tests`, `suiterunner`, `eventscore`, `collect-stats` or `check-hygiene`; the P976 sweep rows have not been run as executables.  Checked single-file with `lake -d suite env lean` on item 975's tree, then one three-module build (`KeyRunIndex`, `Runner`, `SuiteRunner.Main`: exit 0, 826 jobs): the module elaborates with no error; both sweep pins evaluated `true` once after the two readings; axioms of `P976.behind_of_prefix` and `P976.propKey_of_propKeyB'` are the standard three plus library `native_decide` sites, no `sorryAx`.  The chain head moves to `P976.collect` in `Tests/AdversarialInstantiation/Runner.lean` and `Tests/SuiteRunner/Main.lean`.  No library file edited; no pin read.
+
+**NEXT — item 983, rows only (the coordinator's ruling):** (1) token position ↔ surface position at every scan prefix with `ScannerSurfCorr`, and a search by build for a library lemma giving a grammar position for a token index; if none, the fact stated once with its rows; (2) a placeholder at the slot's token, constructed and swept; (3) `simpleKeyAllowed = false` at the asked steps; plus the population where the slot run holds without a later-line landing — if empty, the side is proposed for dropping.  Unfiltered, members and non-members, read twice, predictions first, stop 150, no proof, no library edit.
+
 ### Item 979 (2026-12-27)
 
 **`ColonRefused`, the shared consumer of `SavedOnLine`'s four open facts, is NARROWED to a key on the `:`'s line and PROVED on the test tree (`colonRefused`, 60 MEASURED lines against the 120 halt; a sample, not a payment); the marker's refusal it needed, `MarkerRefuses`, is proved beside it (`markerRefuses`) after 6,480 constructed states refused it no counterexample.  `SavedOnLine` is NOT proved: its four producers (`LandingReads`) are open.  `TraceSidesCensus` reads `sides=25 paid=20 open=5`, unmoved; nothing paid.**
