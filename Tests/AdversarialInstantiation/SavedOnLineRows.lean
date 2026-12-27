@@ -1347,4 +1347,267 @@ def blockParkRows (rs : List String) : (Nat × Nat × Nat) × (Nat × Nat × Nat
 #guard ([contentPop, npPop, parkPop ++ levelPop ++ compacts ++ pinned ++ savedPinned ++ dirs ++ lefts ++ fins ++ parks ++ props].map blockParkRows) ==
   [((176, 0, 0), 66, 66, 0), ((28, 0, 0), 76, 76, 0), ((145, 0, 0), 0, 0, 0)]
 
+/-! ## Item 981: the content arm of `ParkTokenArms`, and what excludes `ParkLineAt` (rows; a search) -/
+
+/-- Base states behind a content token with the key allowed, by token and column (`S1`, `S3`). -/
+def contentFlagRows (r : String) : List String := Id.run do
+  let mut s := StreamBridge.scanSeed r
+  let mut out : List String := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    let lt := lastTokB s
+    if s.flowLevel == 0 && (lt == "scalar" || lt == "block scalar" || lt == "anchor" || lt == "tag" || lt == "alias") then
+      let bs : Bool := match s.tokens.back? with
+        | some t => (match t.val with
+          | .scalar _ .literal => true | .scalar _ .folded => true | _ => false)
+        | none => false
+      out := out ++ [s!"last {if bs then "block scalar" else lt} | key {
+        if s.simpleKeyAllowed then "allowed" else "not allowed"} | {if s.col == 0 then "column 0" else "off column 0"}"]
+    match scanNextToken s with
+    | .ok (some t) => s := t
+    | _ => fuel := 0
+  return out
+
+/-- What excludes `ParkLineAt`: at a base state off column 0 whose landing is on its line across
+spaces and tabs with the key allowed, where the top indent stands against the landing. -/
+def atRows (r : String) : List String := Id.run do
+  let mut s := StreamBridge.scanSeed r
+  let mut out : List String := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken_preprocess s with
+    | .ok (some (p, _)) =>
+      if s.flowLevel == 0 && s.col != 0 && p.line == s.line && p.simpleKeyAllowed &&
+          p.col + s.offset == s.col + p.offset then
+        let top : Int := match p.indents.back? with | some e => e.column | none => -1
+        out := out ++ [s!"last {lastTokB s} | top indent {if top < (s.col : Int) then "left of the park" else
+          if top < (p.col : Int) then "between park and landing" else "AT OR RIGHT of the landing"} | {
+          if P278.topB p || P278.seqTopB p then "AT A LEVEL" else "off a level"}"]
+    | _ => pure ()
+    match scanNextToken s with
+    | .ok (some t) => s := t
+    | _ => fuel := 0
+  return out
+
+#guard (rowHist contentFlagRows (contentPop ++ npPop)) ==
+  [("last anchor | key not allowed | off column 0", 60, 38), ("last block scalar | key allowed | column 0", 33, 105),
+  ("last block scalar | key allowed | off column 0", 204, 142),
+  ("last scalar | key not allowed | off column 0", 353, 343), ("last tag | key not allowed | off column 0", 29, 19)]
+#guard (rowHist atRows (contentPop ++ npPop ++ parkPop ++ levelPop ++ compacts ++ pinned ++ savedPinned ++ dirs ++ lefts ++ fins ++ parks ++ props)) ==
+  [("last - | top indent left of the park | off a level", 836, 2345),
+  ("last --- | top indent left of the park | off a level", 301, 1495),
+  ("last ? | top indent left of the park | off a level", 473, 474),
+  ("last block scalar | top indent left of the park | off a level", 0, 142),
+  ("last explicit : | top indent left of the park | off a level", 176, 134),
+  ("last implicit : | top indent left of the park | off a level", 2189, 1375)]
+
+/-- The characters of `r` from byte offset `off`. -/
+def restAt (r : String) (off : Nat) : List Char :=
+  (r.toList.foldl (fun (acc : Nat × List Char) ch =>
+    if acc.1 ≥ off then (acc.1, acc.2 ++ [ch]) else (acc.1 + ch.utf8Size, acc.2)) (0, [])).2
+
+/-- Every scan state off column 0 whose preprocess lands on its line: is the stretch between the two
+cursors white space only, and does the landing head the rest?  (accepted, refused) states. -/
+def whiteLineRows (r : String) : List String := Id.run do
+  let mut s := StreamBridge.scanSeed r
+  let mut out : List String := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken_preprocess s with
+    | .ok (some (p, c)) =>
+      if s.col != 0 && p.line == s.line then
+        let mid := (r.toList.drop (r.toList.length - (restAt r s.offset).length)).take
+          ((restAt r s.offset).length - (restAt r p.offset).length)
+        out := out ++ [s!"{if s.flowLevel == 0 then "base" else "flow"} | {
+          if mid.all (fun x => x == ' ' || x == '\t') then "white only" else "NOT WHITE"} | {
+          if (restAt r p.offset).head? == some c then "heads the rest" else "NOT THE HEAD"}"]
+    | _ => pure ()
+    match scanNextToken s with
+    | .ok (some t) => s := t
+    | _ => fuel := 0
+  return out
+
+#guard (rowHist whiteLineRows (contentPop ++ npPop)) ==
+  [("base | white only | heads the rest", 570, 948), ("flow | white only | heads the rest", 152, 186)]
+#guard (rowHist whiteLineRows (parkPop ++ levelPop ++ compacts ++ pinned ++ savedPinned ++ dirs ++ lefts ++ fins ++ parks ++ props)) ==
+  [("base | white only | heads the rest", 7792, 10838), ("flow | white only | heads the rest", 8055, 8887)]
+
+/-- `#` directly behind every content kind and flow close, behind white space and tabs, in front of
+a break and an open; and aliases with same-line landings. -/
+def hashPop : List String := Id.run do
+  let mut out : List String := []
+  for pre in ["", "- ", "a: ", "--- ", "? ", "- - ", "a:\n  "] do
+    for body in ["\"a\"", "'a'", "[a]", "{a: b}", "a", "&x a", "!t a", "&x", "!t", "|", ">-", "a: b", "\"a\": b",
+        "[a]: b", "&x a\n*x", "*x"] do
+      for sep in ["#b", " #b", "\t#b", " \t #b", "#", " #", "\uFEFF#b"] do
+        for suf in ["", "\n", "\n[d]", "\n [d]", "\n [d]: e", "\r\n- [d]"] do
+          out := out ++ [pre ++ body ++ sep ++ suf]
+  return out
+
+def aliasPop : List String := Id.run do
+  let mut out : List String := []
+  for pre in ["&a x\n", "- &a x\n", "&a x\n- ", "- &a x\n- ", "k: &a x\nl: ", "&a x\n? ", "&a [x]\n"] do
+    for al in ["*a", "*a ", "*a\t", "*a [b]", "*a : b", "*a: b", "*a #c", "*a#c", "*a\n", "*a\n[b]", "*a {b: c}",
+        "*a \x01", "*a\uFEFF", "[*a] [b]", "*a\n- [b]"] do
+      out := out ++ [pre ++ al]
+  return out
+
+/-- `BreakMovesLine` restated with `SSLComments sp sp_mid ∨ CommentOk sc` (a reduction item 981
+dropped once `sameLineWhites` closed without it), through its scanner mirror: at every scan state off
+column 0 with a landing, the rest of the line and whether the landing is on the state's line.  A stop
+is a walk inside the hypotheses on the state's line. -/
+def breakRows (r : String) : List String := Id.run do
+  let mut s := StreamBridge.scanSeed r
+  let mut out : List String := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken_preprocess s with
+    | .ok (some (p, _)) =>
+      if s.col != 0 then
+        let rest := restAt r s.offset
+        let ws := rest.takeWhile fun x => x == ' ' || x == '\t'
+        let aft := rest.drop ws.length
+        let isBr := fun (x : Char) => x == '\n' || x == '\r'
+        let cok : Bool := match s.peekBack? with
+          | none => true
+          | some ch => ch == ' ' || ch == '\t' || isBr ch || ch == '\uFEFF'
+        let cls := match aft with
+          | [] => "no walk (end)"
+          | x :: _ =>
+            if isBr x then "walk: break after whites"
+            else if x == '#' then
+              (match aft.dropWhile (fun y => !isBr y) with
+              | [] => "no walk (comment to the end)"
+              | _ => if !ws.isEmpty then "walk: separated comment, break"
+                else if cok then "walk: adjacent comment, CommentOk"
+                else "OUTSIDE: adjacent comment, not CommentOk")
+            else "no walk (content)"
+        out := out ++ [s!"{cls} | {if p.line == s.line then "SAME LINE" else "later line"}"]
+    | _ => pure ()
+    match scanNextToken s with
+    | .ok (some t) => s := t
+    | _ => fuel := 0
+  return out
+
+#guard (hashPop.length, (hashPop.filter fun r => P869.cls r == 0).length, aliasPop.length,
+  (aliasPop.filter fun r => P869.cls r == 0).length) == (4704, 1538, 105, 42)
+#guard (rowHist breakRows hashPop) ==
+  [("OUTSIDE: adjacent comment, not CommentOk | SAME LINE", 0, 280), ("no walk (comment to the end) | SAME LINE", 0, 56),
+  ("no walk (content) | SAME LINE", 3990, 8218), ("walk: adjacent comment, CommentOk | later line", 48, 440),
+  ("walk: break after whites | later line", 310, 796), ("walk: separated comment, break | later line", 200, 504)]
+#guard (rowHist breakRows (aliasPop ++ contentPop ++ npPop)) ==
+  [("no walk (content) | SAME LINE", 803, 1325), ("walk: adjacent comment, CommentOk | later line", 0, 2),
+  ("walk: break after whites | later line", 30, 118)]
+#guard (rowHist breakRows (parkPop ++ levelPop ++ compacts ++ pinned ++ savedPinned ++ dirs ++ lefts ++ fins ++ parks ++ props)) ==
+  [("no walk (content) | SAME LINE", 15847, 19725), ("walk: adjacent comment, CommentOk | later line", 0, 40),
+  ("walk: break after whites | later line", 3572, 5838), ("walk: separated comment, break | later line", 143, 61)]
+#guard (rowHist whiteLineRows (hashPop ++ aliasPop)) ==
+  [("base | white only | heads the rest", 2793, 6165), ("flow | white only | heads the rest", 1278, 2580)]
+#guard (rowHist contentFlagRows (aliasPop ++ hashPop)) ==
+  [("last alias | key not allowed | off column 0", 12, 132), ("last anchor | key not allowed | off column 0", 404, 541),
+  ("last block scalar | key allowed | column 0", 72, 80), ("last block scalar | key allowed | off column 0", 184, 0),
+  ("last scalar | key not allowed | off column 0", 1375, 3060), ("last tag | key not allowed | off column 0", 326, 220)]
+#guard (rowHist armRows (hashPop ++ aliasPop)) ==
+  [("MEMBER | last - | lands on [ or { | holds", 289, 169), ("MEMBER | last --- | lands on [ or { | holds", 16, 110),
+  ("MEMBER | last ? | lands on [ or { | holds", 28, 98),
+  ("MEMBER | last implicit : | lands on [ or { | holds", 16, 111),
+  ("non-member | last - | lands on another printable | holds", 624, 1184),
+  ("non-member | last --- | lands on another printable | holds", 208, 338),
+  ("non-member | last ? | lands on another printable | holds", 174, 372),
+  ("non-member | last implicit : | lands on another printable | holds", 455, 823)]
+
+/-- The grammar half of the first (dropped) `BreakMovesLine`'s refuter `"a"#b⏎`: from the position behind the
+scalar (column 3, rest `#b⏎`) the walk reaches the next line's start with no separator. -/
+example : L4YAML.Proofs.PreprocessProduction.SSLCommentsFrom ⟨['#', 'b', '\n'], 3⟩ ⟨[], 0⟩ :=
+  .inr ⟨by decide, ⟨['\n'], 5⟩, ⟨[], 0⟩, .mk _ _ _ (.cons _ ⟨['\n'], 5⟩ _ (by constructor <;> decide) (.nil _)),
+    .break _ _ (.lf [] 5), .nil _⟩
+
+/-! ### The content arm (item 981's sample) -/
+
+/-- A content step that is not a block scalar leaves the key not allowed. -/
+lemma content_flag {s s' : ScannerState} {c : Char}
+    (h : scanNextToken_dispatchContent s c = .ok s') (hb : ¬ (c = '|' ∨ c = '>')) :
+    s'.simpleKeyAllowed = false := by
+  unfold scanNextToken_dispatchContent at h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  repeat' split at h
+  all_goals try (simp at h; done)
+  all_goals try (simp only [Except.ok.injEq] at h)
+  all_goals try subst h
+  all_goals try dsimp only
+  all_goals first
+    | exact L4YAML.Proofs.EntryBoundaryLayout.scanAnchorOrAlias_simpleKeyAllowed_false ‹_›
+    | exact L4YAML.Proofs.EntryBoundaryLayout.scanTag_simpleKeyAllowed_false ‹_›
+    | exact L4YAML.Proofs.StreamAccum.scanDoubleQuoted_simpleKeyAllowed_false ‹_›
+    | exact L4YAML.Proofs.StreamAccum.scanSingleQuoted_simpleKeyAllowed_false ‹_›
+    | exact L4YAML.Proofs.StreamAccum.scanPlainScalar_simpleKeyAllowed_false ‹_›
+    | (rename_i hc _; exact absurd (by simpa using hc) hb)
+
+/-- A landing on the scan state's line, off column 0, is across white space only and heads the rest. -/
+def SameLineWhites (input : String) : Prop :=
+  ∀ sc p c sp, ScanPrefix input sc → ScannerSurfCorr sc sp →
+    scanNextToken_preprocess sc = .ok (some (p, c)) → p.line = sc.line → sc.col ≠ 0 →
+    ∃ sp', GStar SSWhite sp sp' ∧ sp'.chars.head? = some c
+
+/-- `SameLineWhites`, off `preprocess_some_ssl_comments_anyCol`, whose conclusion is: a left disjunct
+`SSLCommentsFrom sp sp_mid ∧ sp_mid.col = 0 ∧ (SSLComments sp sp_mid ∨ CommentOk sc) ∧ (fresh save,
+flag, floor)` or a right one `sp_mid = sp ∧ (line, tokens, stack and key kept)`; then
+`GStar SSWhite sp_mid sp_ws ∧ GOpt SCNbCommentText sp_ws sp_prep ∧ ScannerSurfCorr s_prep sp_prep ∧
+(sp_prep = sp_ws ∨ s_prep.peek? = none) ∧ LandingTabFacts …`.  READ: the walk and `sp_mid = sp`, the
+white run, the comment, the correspondence, the peek.  NOT READ: `sp_mid.col = 0`, `CommentOk`, the
+save/flag/floor, the right disjunct's kept fields, `LandingTabFacts` — none speaks of the line.  The
+left disjunct puts a break between the two cursors (`not_breakBetween_of_line`) or ends the input. -/
+lemma sameLineWhites (input : String) : SameLineWhites input := by
+  intro sc p c sp path hcorr hp hl hc
+  obtain ⟨sp_mid, sp_ws, sp_prep, hd, hws, hcmt, hcp, hpk, -⟩ :=
+    L4YAML.Proofs.StreamAccum.preprocess_some_ssl_comments_anyCol sc sp p c hcorr hp
+  have hpeek := L4YAML.Proofs.StreamAccum.preprocess_some_peek hp
+  rw [L4YAML.Proofs.CouplingBridge.peek_eq_head_of_corr hcp] at hpeek
+  rcases hd with ⟨hf, h0, -⟩ | ⟨rfl, -⟩
+  · exfalso
+    have hsuf : sp_prep.chars <:+ sp_mid.chars := by
+      refine List.IsSuffix.trans ?_ (L4YAML.Proofs.SurfaceSpan.gstar_suffix
+        (fun _ _ => L4YAML.Proofs.SurfaceSpan.sswhite_suffix) hws)
+      cases hcmt with
+      | none => exact List.suffix_refl _
+      | some _ h => exact L4YAML.Proofs.SurfaceSpan.scNbCommentText_suffix h
+    have hbe : L4YAML.Proofs.SurfaceSpan.BreakBetween sp sp_mid ∨ atEnd sp_mid := by
+      rcases hf with hssl | ⟨-, sp_cmt, sp_brk, hct, hbc, hst⟩
+      · rcases L4YAML.Proofs.SurfaceSpan.sslComments_inline_or_breakOrEnd hssl with ⟨-, hz⟩ | h
+        · exact absurd (hcorr.col_eq ▸ hz) hc
+        · exact h
+      · exact L4YAML.Proofs.SurfaceSpan.breakOrEnd_extend_left
+          (L4YAML.Proofs.SurfaceSpan.scNbCommentText_suffix hct)
+          (L4YAML.Proofs.SurfaceSpan.breakOrEnd_extend_right
+            (L4YAML.Proofs.SurfaceSpan.gstar_suffix (fun _ _ => L4YAML.Proofs.SurfaceSpan.slComment_suffix) hst)
+            (L4YAML.Proofs.SurfaceSpan.sbComment_breakOrEnd hbc))
+    rcases L4YAML.Proofs.SurfaceSpan.breakOrEnd_extend_right hsuf hbe with hb | he
+    · exact not_breakBetween_of_line hcorr hcp (L4YAML.Proofs.TabIndentBridge.preprocess_input hp)
+        (Nat.le_of_eq hl) hb
+    · simp [atEnd] at he; rw [he] at hpeek; cases hpeek
+  · rcases hpk with rfl | hn
+    · exact ⟨sp_prep, hws, hpeek⟩
+    · rw [L4YAML.Proofs.CouplingBridge.peek_eq_head_of_corr hcp, hpeek] at hn; cases hn
+
+/-- The content arm of `ParkTokenArms`: no content step is in it. -/
+lemma contentArm {input : String} {s sc p : ScannerState} {c : Char}
+    (path : ScanPrefix input s) (hs : scanNextToken s = .ok (some sc))
+    {q : ScannerState} {d : Char} (hd : scanNextToken_dispatchContent q d = .ok sc)
+    (hp : scanNextToken_preprocess sc = .ok (some (p, c))) (hb : OpenLanding c)
+    (hl : p.line = sc.line) (ha : sc.simpleKeyAllowed = true) (hc : sc.col ≠ 0) : False := by
+  by_cases hbs : d = '|' ∨ d = '>'
+  · obtain ⟨sp, hcorr⟩ := corr_of_prefix (path.step hs)
+    rcases L4YAML.Proofs.LineOpenGuard.dispatchContent_blockScalar_restOffLine hbs hcorr.end_eq hd
+      with h0 | hoff
+    · exact hc h0
+    · obtain ⟨sp', hws, hh⟩ := sameLineWhites input sc p c sp (path.step hs) hcorr hp hl hc
+      have := (hoff.to_surface hcorr).across_whites hws hh
+        (by rcases hb with rfl | rfl <;> decide)
+      rcases hb with rfl | rfl <;> rcases this with h | h <;> revert h <;> decide
+  · rw [content_flag hd hbs] at ha; cases ha
+
 end Tests.AdversarialInstantiation.SavedOnLineRows

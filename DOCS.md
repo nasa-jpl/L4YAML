@@ -72502,3 +72502,56 @@ No library edit, no `sorry`.  Axioms: the standard three; `allowed_of_line` and 
 **Gates.**  On the author's machine: the rows module and the sweep built by targeted `lake -d suite build` (exit 0), rows read twice; axioms read in a scratch file (the standard three; `allowed_of_line` and `parkToken_of_arms` also the two inherited `consumeNewline_line_succ` `native_decide` sites).  NOT run there: the full build from empty, the test runners, the gates.  No pin moved.
 
 **NEXT — item 981: ONE arm of `ParkTokenArms` measured (the most expensive, named with its reason), predictions first, stop 150, the fact stated once on scan states; plus one row asking what excludes `ParkLineAt`.  Item 982: a compiling skeleton for the three "expected empty" `LandingReads` sides naming their shared inversion, rows unfiltered, stop 120, no proof.**  `UnsavedOnLine` follows `SavedOnLine`; the payment (`TraceSidesCensus` open 5 → 4) is its own PR after both.  `key`, `indicatorRest` and `colonRest` are not started.
+
+### Item 981 (2026-12-27)
+
+**The content arm of `ParkTokenArms` is PROVED on the test tree (`contentArm`), in 67 lines kept and 85 spent, against the 150 halt; nothing paid.  Two statements of this item were false as first written (`ParkTokenArms` itself, restated in item 980; a reduction `BreakMovesLine`, dropped).  `ParkTokenArms`' other four arms and `ParkLineAt` stay OPEN.**  Tests tree only; no library edit.
+
+**The mandate** (item 980's NEXT): "ONE arm of `ParkTokenArms` measured (the most expensive, named with its reason), predictions first, stop 150, the fact stated once on scan states; plus one row asking what excludes `ParkLineAt`."
+
+**Arm picked: content** (the step is `scanNextToken_dispatchContent`).  It is the widest dispatch (anchor, alias, tag, block scalar, two quoted scalars, plain scalar), and its block scalar is the only non-entry step that leaves the key allowed with the cursor possibly off column 0.
+
+**Rows** (all pinned by `#guard`, each read twice — an `#eval` build then the pinned build, identical; (accepted, refused) states; search readings: REACHED is the most they say, and a (0, 0) is not emptiness).
+
+| row | populations | reading |
+|---|---|---|
+| key behind a content token (`contentFlagRows`) | `contentPop`, `npPop` | block scalar allowed: off column 0 (204, 142), column 0 (33, 105); anchor (60, 38), tag (29, 19), other scalars (353, 343) never allowed |
+| the same | `aliasPop` (105 inputs, 42 accepted: `&a x⏎*a` with same-line landings on an open, `:`, `#`, tab, non-printable, BOM), `hashPop` | alias REACHED, (12, 132), never allowed; anchor (404, 541), tag (326, 220), scalar (1,375, 3,060) never; block scalar allowed (184, 0) off column 0, (72, 80) at column 0 |
+| a same-line landing off column 0 is across white space and heads the rest (`whiteLineRows`) | all 14 | base (11,155, 17,951), flow (9,485, 11,653); 0 exceptions |
+| what excludes `ParkLineAt` (`atRows`) | 12 | the top indent is left of the park at all (3,975, 5,965) states; last token `-`, `---`, `?`, `:` or (refused only, (0, 142)) a block scalar; 0 at a level |
+| `ParkTokenArms`' members (`armRows`) | `hashPop`, `aliasPop` | members behind `-` (289, 169), `---` (16, 110), `?` (28, 98), implicit `:` (16, 111), all hold; no member behind content |
+
+`ParkLineAt` is excluded, on these rows, by the indent: a park off column 0 with the key allowed on its landing's line has the top indent left of it, so the landing is not at a level's column.  Not proved.
+
+**The restated `ParkTokenArms`.**  Recorded in item 980: over every landing character it was false at refused inputs behind a block scalar stopped by a non-printable character or a BOM; `OpenLanding c` was added.  Behind a block scalar the restated fact is UNREACHED (no state there lands on `[`/`{` on the scalar's line); `contentArm` proves it holds there by contradiction, which no row could say.
+
+**A false reduction, dropped.**  `SameLineWhites` was first reduced to `BreakMovesLine`: a walk `SSLCommentsFrom sp sp_mid` to a line start from a state off column 0 puts the landing on a later line.  REFUTED at `"a"#b⏎` (`'a'#b⏎`, `[a]#b⏎`): the scanner lands on the `#` on its own line — row `OUTSIDE: adjacent comment, not CommentOk | SAME LINE`, (0, 280) in `hashPop` (4,704 inputs, 1,538 accepted: `#` directly, behind spaces, a tab, a BOM, after every content kind and flow close, in front of a break and an open) — while the grammar walks from behind the scalar to the next line's start with no separator (a constructed `SSLCommentsFrom ⟨['#','b','\n'], 3⟩ ⟨[], 0⟩`, an `example` in the module).  Restated with the conjunct `SSLComments sp sp_mid ∨ CommentOk sc` its rows read no stop (`breakRows`, 14 populations: every walk inside the hypotheses lands on a later line — adjacent comment with `CommentOk` (48, 482), break after whites (3,912, 6,752), separated comment (343, 565)).  It was then not needed: `sameLineWhites` reads the library lemma's own `sp_mid`, tied to the landing by the white run, the comment and the correspondence, and refutes the left disjunct by `not_breakBetween_of_line`.  What the first reduction lost was that tie, by quantifying over every `sp_mid`; `CommentOk` is not read by the proof.  The definition and its bridge (18 lines) are deleted; they count in the 85.
+
+**Three lossy extractions, one cause.**  Each time a side was cut out of a library statement and a conjunct or a binding left behind made it false: `CompactGuard` (item 967, `- [a]: b`), the landing's character (item 980, `|⏎ x\x01`), the walk's tie to the landing with `CommentOk` beside it (this item, `"a"#b⏎`).  The rule since: an extracted side quotes the full statement it comes from in its docstring and names what it drops and why (`ParkToken`, `ParkLineOff`, `sameLineWhites`).  Item 979's `ColonRefused` and `MarkerRefuses` are read off the scanner's code, not off a lemma's conclusion; `ColonRefused` names its dropped `KeyKept`.
+
+**Predictions, scored** (committed before the rows)
+
+| | prediction | result |
+|---|---|---|
+| S1 | seven content kinds leave the key not allowed; only the block scalar allows it | HELD (rows, alias included; proved, `content_flag`) |
+| S2 | `ParkTokenArms` over every character has a refuter at refused inputs, none at accepted | HELD (66 states) |
+| S3 | behind every other content kind the hypothesis is empty | HELD |
+| S4 | top indent left of the landing, last token `---`, `-`, `?`, `:` only | HELD at accepted inputs; REFUTED on the token at refused ones (block scalar, (0, 142)) |
+| S5 | ≤ 60 lines for the seven kinds; the block scalar does not close inside 150 | REFUTED on the second half: the scalar's stop crosses the preprocess by `LineStop.across_whites`, and the arm closes at 67 lines |
+
+**The measured sample: 85 lines spent, 67 kept, against the 150 halt.**  The arm closed before the line, so there is no remaining goal for it.
+
+| piece | lines | says |
+|---|---|---|
+| `content_flag` | 17 | a content step that is not a block scalar leaves the key not allowed |
+| `SameLineWhites`, `sameLineWhites` | 35 | a landing on the scan state's line, off column 0, is across white space only and heads the rest |
+| `contentArm` | 15 | no content step is in `ParkTokenArms`: the block scalar's rest stops off the line (`dispatchContent_blockScalar_restOffLine`), and `[`/`{` is printable |
+| `BreakMovesLine` and its bridge, deleted | 18 | |
+
+No library edit, no `sorry`.  Axioms of `content_flag`, `sameLineWhites`, `contentArm`: the standard three.
+
+**What stays open** (`ParkTokenArms input`, as in item 980, less its content arm): the `%`, `...`, flow-close-to-the-base and block-indicator arms; and `ParkLineAt`.
+
+**Gates.**  Not run: the rows module and the sweep built (exit 0, 1097 jobs with the sweep) on the local stack; the full build and gates wait for the base.
+
+**NEXT — item 982: a compiling skeleton for the three "expected empty" `LandingReads` sides naming their shared inversion, rows unfiltered, stop 120, no proof.**  Then the four remaining arms of `ParkTokenArms` and `ParkLineAt`, priced before paid.
