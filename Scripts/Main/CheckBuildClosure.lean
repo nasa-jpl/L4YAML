@@ -38,7 +38,7 @@ options:
 exit status: 0 green, 1 violations, 2 usage or I/O error."
 
 def headerImports (root m : String) : IO (Option (Array String)) := do
-  let olean : System.FilePath := (root : System.FilePath) / oleanDir / (pathOf m ++ ".olean")
+  let olean ← oleanOf root (pathOf m)
   if !(← olean.pathExists) then return none
   let (data, _) ← Lean.readModuleData olean
   return some (data.imports.map (·.module.toString))

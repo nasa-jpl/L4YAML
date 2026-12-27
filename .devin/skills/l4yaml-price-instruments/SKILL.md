@@ -1,6 +1,6 @@
 ---
 name: l4yaml-price-instruments
-description: Run L4YAML's "price before proving" instruments — scripts/*_price.py, `lake exe scripts-flip scripts/flips/*.json`, `lake run flip-beta5`, `lake run beta5-arms`, `lake run punt-price`, `lake run drop-sweep` — safely (they edit library source in place and rebuild), read their classifications, and keep their pins agreeing. Use before any deletion, arity change, carrier addition, or when an item needs a count it must not recollect.
+description: Run L4YAML's "price before proving" instruments — scripts/*_price.py, `lake -d suite exe scripts-flip scripts/flips/*.json`, `lake run flip-beta5`, `lake run beta5-arms`, `lake run punt-price`, `lake run drop-sweep` — safely (they edit library source in place and rebuild), read their classifications, and keep their pins agreeing. Use before any deletion, arity change, carrier addition, or when an item needs a count it must not recollect.
 ---
 
 # Pricing instruments
@@ -14,14 +14,14 @@ its output.
 
 | Script | Question it answers | Pin that must agree |
 |---|---|---|
-| `lake exe scripts-flip scripts/flips/<item>.json` (Lean, Rule 9) — one spec per flip: file, `rev`, anchored `old`/`new` pairs (each must match exactly once), target, tag; `--dry` checks anchors, `--rev` overrides, `--keep` leaves the patched tree; refuses when another `L4YAML/**` file differs between REV and the working tree (use a `git worktree` of REV) | A flip at a revision: which declarations break, how many sites, by owner | the item that cites it (416: `errors=4 decls=2`) |
+| `lake -d suite exe scripts-flip scripts/flips/<item>.json` (Lean, Rule 9) — one spec per flip: file, `rev`, anchored `old`/`new` pairs (each must match exactly once), target, tag; `--dry` checks anchors, `--rev` overrides, `--keep` leaves the patched tree; refuses when another `L4YAML/**` file differs between REV and the working tree (use a `git worktree` of REV) | A flip at a revision: which declarations break, how many sites, by owner | the item that cites it (416: `errors=4 decls=2`) |
 | `lake run flip-beta5 [-- --max-rounds N --log-dir DIR --probe LEAN]` (Lean, Rule 9; `-- --dry` checks the anchors) | If `pendingFlow`/`scannerDrop` were deleted, what breaks to a fixpoint: `sorried / restated / deleted / pins` | `FIX-PIN` (`expectedFixpoint` in `ParkBill.lean`) |
 | `lake run beta5-arms [-- --end control|arms --log-dir DIR]` (Lean, Rule 9) | Which constructor arms are dead vs live obligations | `ARM-PIN` (`expectedArms` in `ParkBill.lean`) |
 | `lake run beta5-map -- LOG` | The declarations enclosing a build log's error locations (item 230's mapper) | — |
-| `scripts/flips/item210_implicit_continue.json`, `item375_flip211_stage1.json` (the `[211]` price), `item415_inl_declines.json` (via `scripts-flip`); `item238_scanner_drop.json`, `item233_flow_key_head.json`, `item246_carrier_{arm,retire}.json`, `item240_supplier_{weak,field,retire,producer}.json` (the four loaders of `flip_210.py`, as specs; the `rev` of each is the last tree its anchors matched); `lake exe scripts-flip-census` (Lean, Rule 9) | Narrowing / carrier / supply-side flips | see each docstring |
+| `scripts/flips/item210_implicit_continue.json`, `item375_flip211_stage1.json` (the `[211]` price), `item415_inl_declines.json` (via `scripts-flip`); `item238_scanner_drop.json`, `item233_flow_key_head.json`, `item246_carrier_{arm,retire}.json`, `item240_supplier_{weak,field,retire,producer}.json` (the four loaders of `flip_210.py`, as specs; the `rev` of each is the last tree its anchors matched); `lake -d suite exe scripts-flip-census` (Lean, Rule 9) | Narrowing / carrier / supply-side flips | see each docstring |
 | `lake run price -- carrier|wire [--wide]|arm|coordinate|transport|ride|close [MODE]`, `lake run price -- inline-class feeders|arms|census` (items 266–287, Lean; inline-class pins live in `BlockDeferralClasses.lean`; the `wide` mode of the last three is a `lake build`; `all`/`arm` check `expectedCarrierPrice`/`expectedWirePrice`/`expectedArmTable`), `lake run punt-price`, `lake run price -- park-top|vslot-top|mv-slot-top|open-map|park-nic0|landing-nic0` (items 205–210, Lean) | Cost of one specific change, by producer/consumer | `expected…` strings in `Tests/Guards/Proofs/` |
 | `lake run drop-sweep [-- -q]` | Acceptance sweep (generates `L4YAML/Scratch/*.lean`, removes them) | — (a sweep says REACHED at most; it is not a proof obligation) |
-| `lake run restate -- narrow-conclusion MODULE NAME… [--all] [--deep]`, `lake run restate -- pay-chain-optional`, `lake run restate -- decline-all-optional` (items 226–228, Lean; each builds first, edits behind a `.lean.item22N-backup`, restores and rebuilds), `lake exe scripts-theorem-keyword --rewrite` | Mechanical source transforms used by items | — |
+| `lake run restate -- narrow-conclusion MODULE NAME… [--all] [--deep]`, `lake run restate -- pay-chain-optional`, `lake run restate -- decline-all-optional` (items 226–228, Lean; each builds first, edits behind a `.lean.item22N-backup`, restores and rebuilds), `lake -d suite exe scripts-theorem-keyword --rewrite` | Mechanical source transforms used by items | — |
 
 ## Protocol
 

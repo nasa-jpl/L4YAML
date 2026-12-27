@@ -80,7 +80,8 @@ def pathLt (a b : System.FilePath) : Bool :=
   go a.components b.components
 
 def run_ (root : System.FilePath) (args : Array String) : IO (UInt32 × String) := do
-  let r ← IO.Process.output { cmd := "lake", args, cwd := some root }
+  -- in the nested package `suite/`: the walk imports test modules
+  let r ← IO.Process.output { cmd := "lake", args := #["-d", "suite"] ++ args, cwd := some root }
   return (r.exitCode, r.stdout ++ r.stderr)
 
 def pin? (text name : String) : Option String := do
@@ -92,6 +93,7 @@ def pin? (text name : String) : Option String := do
 def sweep (o : Opts) : IO UInt32 := do
   let scratch := o.root / "L4YAML" / "Scratch"
   let lib := o.root / ".lake" / "build" / "lib" / "lean"
+  let suiteLib := o.root / "suite" / ".lake" / "build" / "lib" / "lean"
   IO.FS.createDirAll scratch
   let files := ((← leanFiles o.root "L4YAML") ++ (← leanFiles o.root "Tests")).qsort pathLt
   let mut mods : Array String := #[]
@@ -99,7 +101,8 @@ def sweep (o : Opts) : IO UInt32 := do
   let mut unbuilt : Array String := #[]
   for f in files do
     let m := moduleOf f.toString
-    if !(← (lib / (f.withExtension "olean")).pathExists) then unbuilt := unbuilt.push m
+    if !(← (lib / (f.withExtension "olean")).pathExists) && !(← (suiteLib / (f.withExtension "olean")).pathExists) then
+      unbuilt := unbuilt.push m
     else if hasMain (← IO.FS.readFile (o.root / f)) then excluded := excluded.push m
     else mods := mods.push m
   for m in unbuilt do

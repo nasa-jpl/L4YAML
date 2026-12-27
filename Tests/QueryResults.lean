@@ -14,22 +14,22 @@ Eliminates the need for ad-hoc `jq`/`python` one-liners to analyze test outcomes
 
 ```bash
 # List all UPs grouped by stage
-.lake/build/bin/queryresults docs/coverage-summary.json ups --by-stage
+suite/.lake/build/bin/queryresults docs/coverage-summary.json ups --by-stage
 
 # List all verified test failures with error messages
-.lake/build/bin/queryresults docs/coverage-summary.json verified-failures
+suite/.lake/build/bin/queryresults docs/coverage-summary.json verified-failures
 
 # Summary table (README-ready markdown)
-.lake/build/bin/queryresults docs/coverage-summary.json summary
+suite/.lake/build/bin/queryresults docs/coverage-summary.json summary
 
 # Filter by test ID pattern (prefix match)
-.lake/build/bin/queryresults docs/coverage-summary.json filter --id "Y79Y"
+suite/.lake/build/bin/queryresults docs/coverage-summary.json filter --id "Y79Y"
 
 # Export UP list (IDs only, one per line)
-.lake/build/bin/queryresults docs/coverage-summary.json ups --ids-only
+suite/.lake/build/bin/queryresults docs/coverage-summary.json ups --ids-only
 
 # Diff two runs (additions, removals, outcome changes)
-.lake/build/bin/queryresults diff results-before.json results-after.json
+suite/.lake/build/bin/queryresults diff results-before.json results-after.json
 ```
 -/
 

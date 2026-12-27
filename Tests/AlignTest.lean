@@ -15,7 +15,7 @@ Every `Tests/align/NAME.in.yaml` is formatted with the options in
 * have the same token values and comments as the input (`scanShape`).
 
 ```
-lake build aligntest && lake exe aligntest [fixture-dir]
+lake -d suite build aligntest && lake -d suite exe aligntest [fixture-dir]
 ```
 -/
 

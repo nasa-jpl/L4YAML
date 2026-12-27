@@ -21,7 +21,7 @@ This repo overrides the generic Open-MBEE git-flow note: there is no
 - **Commit subjects** (from the log): `feat(row 12): step 12.3.3 — …`,
   `docs(row 12): item N — …`, `test(guards): re-pin … after …`,
   `proof(<module>): …`, `fix(scanner): …`, `chore(scripts): …`.
-- **Before pushing:** full `lake build` exit 0, the text gates and
+- **Before pushing:** full `lake -d suite build` exit 0, the text gates and
   `lake run check-gate-vocab` green, `lake run check-closure-log` green if DOCS.md
   changed, `git status --porcelain` empty (pricing scripts restored).
 - **PR body:** what moved, the numbers with the pin that re-derives each, the

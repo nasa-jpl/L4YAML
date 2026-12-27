@@ -1,7 +1,7 @@
 module
 
-public import Tests.AdversarialInstantiation.HereDirectiveRows
-public meta import Tests.AdversarialInstantiation.HereDirectiveRows
+public import Tests.AdversarialInstantiation.PropWalkRows
+public meta import Tests.AdversarialInstantiation.PropWalkRows
 
 /-!
 # Item 959 — `BareFacts .singleQuoted` and `BareRead .singleQuoted`: rows
@@ -103,7 +103,7 @@ open Tests
 
 /-- item 958's rows and those before, then this item's -/
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P952.collect
+  let r ← P954.collect
   let state ← IO.mkRef ({ category := "P959" } : Tests.TestCollector)
   check state "P959 B `BareFacts .singleQuoted` and `BareRead .singleQuoted` on 4,320 directed inputs: 1,683 member steps, no failure of the facts, the node's stop, the key's blanks or the key saved" (row pop == expected)
   check state "P959 Q the `''` reading: the grammar stops in front of a `'` at 687 of 1,683 steps, the scanner at none; no such node has comments behind, no such key blanks then a `:`" (quoteRow pop == expectedQuote)
