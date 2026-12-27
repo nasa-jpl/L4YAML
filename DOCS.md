@@ -72226,7 +72226,7 @@ The second row reads the proof's core outside any scan, at every property of an 
 | the head | `colonVal_prop`, `headPeel_bare` | 41 |
 | in all | | 319 |
 
-**What it says of the remaining prices.**  The figure is the top of the range, so the ranges of `HeadPeel .prop`, `TailPeel` and `FlowPeel` are likelier low than high; none is re-priced here by a number, since none has a compiled piece.  The first three parts (192 lines) name neither the park nor the state, so `HeadPeel .prop` can read them as they are; its own cost is the counterpart of the last two (127 lines).  That is an EXTRAPOLATION.
+**What it says of the remaining prices.**  What is left of item 954's shared statements and `PropHead` (`HeadPeel .prop`, `TailPeel`, `PropStar`, `FlowPeel` at both classes) stands at 320 to 610 lines, EXTRAPOLATED and probably low: both prices measured since landed at or above the top of their range, this one 319 against 180 to 320, item 963's 417 against 220 to 350.  The first three parts (192 lines) name neither the park nor the state, so `HeadPeel .prop` can read them as they are; its own cost is the counterpart of the last two (127 lines).  That is an EXTRAPOLATION.
 
 | | item 954 said | result |
 |---|---|---|
