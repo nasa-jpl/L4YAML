@@ -24,11 +24,17 @@ B′ = `KeyPropsB` with `ScanPrefix input sc` as a premise and `KeyRunFull` in t
 
 namespace Tests.AdversarialInstantiation.P976
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface
-open L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.KeySlot
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.KeySlot
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.IndentStackCover
 open Tests.AdversarialInstantiation.P961 Tests.AdversarialInstantiation.P975
 
-/-- The library's invariant on a scan prefix, read at a saved key the cursor has left: every token from
-`tokenIndex + 2` on stands at the key's position or strictly behind it. -/
+/-- The library's invariant read at a saved key the cursor has left.  `kept_along`'s full conclusion is
+`Kept s` = `(possible → Filled s s.simpleKey ∨ simpleKeyAllowed = true ∧ inFlow = false) ∧ ∀ k ∈ simpleKeyStack,
+possible → Filled s k`, `Filled s k` = `SlotOf s k ∧ k.tokenIndex + 2 < s.tokens.size`, and `SlotOf` on
+`tokens.drop (tokenIndex + 2) = t :: ts` = `t.pos = k.pos ∧ t.val ≠ .key ∧ Past k.pos s.currentPos ∧
+∀ u ∈ ts, Past k.pos u.pos ∧ u.pos.line ≤ s.line`.  NOT USED here: the stacked keys (flow only; the step is at
+depth 0), the size bound, `t.val ≠ .key`, the cursor's `Past`, and `u.pos.line ≤ s.line` (none speaks of a
+token's place against the key, which is all the slot run reads). -/
 lemma behind_of_prefix {input : String} {sc : ScannerState} (path : ScanPrefix input sc)
     (hk : sc.simpleKey.possible = true) (ha : sc.simpleKeyAllowed = false) :
     ∀ t ∈ sc.tokens.toList.drop (sc.simpleKey.tokenIndex + 2),
@@ -71,6 +77,87 @@ def ixTally (ins : List String) : List (String × Nat) :=
 #eval ixTally pop
 #eval ixTally pop
 #eval (fullB cm.tokens.toList, keyFullB cm, keyFullIxB cm, keyFullSlotB cm)
+
+/-- B′'s row at an asked step (item 975's filter; every state is a scan prefix by construction): member or
+not, the class with the slot run for `KeyRunFull`, the sides that hold (`L` landing on a later line, `C` column 0,
+`O` no offset moved, `R` the slot run, `A` / `T` the duplicate kinds), and 975's `gain` / `gram` marks. -/
+def rowsB' (input : String) : List String :=
+  let acc := match parseYaml input with | .ok _ => "acc" | .error _ => "ref"
+  (steps input).zipIdx.filterMap fun ((sc, s'), n) =>
+    match scanNextToken_preprocess sc with
+    | .ok (some (p, c)) =>
+      let content := (match scanNextToken_dispatchFlowIndicators (adOf p) c with | .ok (some _) => false | _ => true) &&
+        (match scanNextToken_dispatchBlockIndicators (adOf p) c with | .ok none => true | _ => false) &&
+        !atDocumentStart p && !atDocumentEnd p
+      if sc.flowLevel == 0 && (c == '&' || c == '!') && content && keyNec sc then
+        let sides := [("L", decide (sc.line < p.line)), ("C", sc.col == 0), ("O", p.offset == sc.offset),
+          ("R", keyFullSlotB sc), ("A", c == '&' && lastKind sc == some true), ("T", c == '!' && lastKind sc == some false)]
+        let held := String.join ((sides.filter (·.2)).map (·.1))
+        let keptNec := keyNec s' && s'.simpleKey.pos.col == sc.simpleKey.pos.col && levelsOf s' == levelsOf sc
+        let cls := if held != "" then "residue " ++ held else if keptNec then "kept" else "REFUTE?"
+        some s!"{acc} | {n} | {cls}{if held == "" && fullB sc.tokens.toList then " gain" else ""}{
+          if gramB input sc s' then " gram" else ""}"
+      else none
+    | _ => none
+
+def tallyB' (ins : List String) : List (String × Nat) :=
+  let all := ins.flatMap fun i => (rowsB' i).map fun r =>
+    match r.splitOn " | " with | [a, _, c] => a ++ " " ++ c | _ => r
+  (all.eraseDups.mergeSort (· ≤ ·)).map fun k => (k, (all.filter (· == k)).length)
+
+#eval tallyB' pop
+#eval tallyB' pop
+#eval [in1, in2].map rowsB'
+
+/-! ## B′ and its skeleton: the caller with `path`, the slot run in the rest -/
+
+/-- `PropFull` with its first property at or behind the saved key's slot: a scanner-state index (rule 8). -/
+def KeyRunSlot (sc : ScannerState) : Prop :=
+  ∃ ts t₁ mid t₂, sc.tokens.toList = ts ++ t₁ :: (mid ++ [t₂]) ∧ t₁.val.isNodeProperty = true ∧
+    t₂.val.isNodeProperty = true ∧ (∀ m ∈ mid, m.val = .placeholder) ∧ sc.simpleKey.tokenIndex + 2 ≤ ts.length
+
+/-- `PropRunOwed` with the slot run for `PropFull`. -/
+def PropRunOwedB' (sc s_prep : ScannerState) (c : Char) : Prop :=
+  sc.line < s_prep.line ∨ sc.col = 0 ∨ s_prep.offset = sc.offset ∨
+    KeyRunSlot sc ∨ (c = '&' ∧ AnchorLast sc) ∨ (c = '!' ∧ TagLast sc)
+
+/-- **B′, stated, not proved**: `keyProps_of_props` on a scan prefix, its three landing sides folded as
+`propLanding_sides` folds them, the slot run for `PropFull`.  Its proof is where `behind_of_prefix` (hence
+`kept_along`) would be read: at `¬ KeyRunSlot sc` under `PropFull sc`, the slot's token is `t₂` or in `mid`. -/
+def KeyPropsB' : Prop :=
+  ∀ {input : String} {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char} {ks : List FrameLevel},
+    ScanPrefix input sc → TKeyFramesOn true ks sp_start sc → sc.flowLevel = 0 →
+    scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c → c = '&' ∨ c = '!' →
+    (∀ e, ForbiddenFree.DocFree s' e → ForbiddenFree.DocFree sc e) →
+    (TKeyFramesOn true ks sp_start s' ∧ s'.simpleKey.pos.col = sc.simpleKey.pos.col ∧
+        levelsOf s' = levelsOf sc) ∨ PropRunOwedB' sc s_prep c
+
+/-- What each of the three call sites of `propKey_of_propKey` holds (`hT`, `hPK hcl`, `h0`, `hp`, `hcs`, `h_ok`,
+`hc`) plus the `path` its `block` binds, gives the key off B′; `¬ PropRunOwed` refutes the rest as today. -/
+lemma propKey_of_propKeyB' (B : KeyPropsB') {input : String} {sp_start : SurfPos} {sc s_prep s' : ScannerState}
+    {c : Char} (path : ScanPrefix input sc) (hT : TFrames0 sp_start sc) (hK : PropKey sp_start sc)
+    (h0 : sc.flowLevel = 0) (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_c : ContentStep s_prep s' c) (h_ok : scanNextToken sc = .ok (some s')) (hc : c = '&' ∨ c = '!')
+    (hno : ¬ PropRunOwed sc s_prep c) : PropKey sp_start s' := by
+  have h_back : ∀ e, ForbiddenFree.DocFree s' e → ForbiddenFree.DocFree sc e := by
+    obtain ⟨_, _, _, _, _, _, _, _, h_corr, _⟩ := id hT
+    exact docFree_back h_corr h_ok h_pre h_c.not_boundary
+  have hMc := (ContentStep.marksLe_prep h_c).trans (L4YAML.Proofs.PendingKeySound.preprocess_marksLe h_pre)
+  have hno' : ¬ PropRunOwedB' sc s_prep c := fun h => hno <| by
+    rcases h with h | h | h | ⟨ts, t₁, mid, t₂, h, h1, h2, hm, -⟩ | h
+    · exact .inl h
+    · exact .inr (.inl h)
+    · exact .inr (.inr (.inl h))
+    · exact .inr (.inr (.inr (.inl ⟨ts, t₁, mid, t₂, h, h1, h2, hm⟩)))
+    · exact .inr (.inr (.inr (.inr h)))
+  rcases hK with hK | ⟨ks, hK, hl⟩
+  · obtain ⟨hK', hcol, hlv⟩ := (B path hK.1 h0 h_pre h_c hc h_back).resolve_right hno'
+    exact .inl ⟨by rw [pendLevels_of_eq hlv]; exact hK'.remark hMc _, fun l ks hl => by
+      rw [hlv] at hl; rw [hcol]; exact hK.2 l ks hl⟩
+  · obtain ⟨hK', hcol, hlv⟩ := (B path hK h0 h_pre h_c hc h_back).resolve_right hno'
+    exact .inr ⟨ks, hK'.remark hMc _, by rw [hlv, hcol]; exact hl⟩
+
+#print axioms propKey_of_propKeyB'
 
 -- The converse, searched and not found (`exact?` closed nothing; a search, not a proof that none can be stated):
 --   ScanPrefix input sc → sc.simpleKey.possible = true → sc.simpleKeyAllowed = false →
