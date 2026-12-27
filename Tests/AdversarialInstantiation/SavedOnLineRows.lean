@@ -118,4 +118,194 @@ def savedPinned : List String :=
 
 #guard (stopsOf true savedPinned, stopsOf false savedPinned, stopsOf false P960.unsaved) == ([], [], [])
 
+/-! ## The disjuncts of `KeyOpenOwed` at a saved key, priced by rows (a search)
+
+Off a level's column no population built for it reaches a finished node at the cursor, a park at a
+line's start, a landing at or left of the level or `directivesPresent` at an owed open: those inputs
+are refused before the open, stand at a level's column (where only the white run is owed) or at a
+sequence level's column.  Not reached is not evidence that the disjunct is empty. -/
+
+/-- The sides of `KeyOpenOwed` the deciders read at a base open, each by name (all that hold, not
+the first), whatever the level. -/
+def rawSides (s p : ScannerState) : List String :=
+  (if s.directivesPresent then ["directivesPresent"] else []) ++
+  (if s.col != 0 && p.col + s.offset == s.col + p.offset then ["white run on the park's line"] else []) ++
+  (if !P278.noTabB p then ["tab in the run"] else []) ++
+  (if s.offset != 0 && P269.finLastB s then ["finished node at the cursor"] else []) ++
+  (if s.col == 0 && !s.allowDirectives then ["park at a line's start"] else []) ++
+  (if decide ((p.col : Int) ≤ p.currentIndent) then ["at or left of the level"] else [])
+
+/-- The disjuncts of `KeyOpenOwed` among them: at a level's column only the white run counts
+(`KeyStayResidue`). -/
+def disjuncts (s p : ScannerState) : List String :=
+  (rawSides s p).filter fun d => !(P278.topB p || P278.seqTopB p) || d == "directivesPresent" ||
+    d == "white run on the park's line" || d == "tab in the run"
+
+/-- Per disjunct at an open that saved its key off a value's line and a sequence level's column
+(`SavedOnLine`'s opens): `open` rows, one per such open, with the level and whether the walk's flag
+calls it owed; and for the owed ones `close` rows, by lines and by what the mirror reads of the `:`. -/
+def disjRows (r : String) : List String := Id.run do
+  let mut s := StreamBridge.scanSeed r
+  let mut b := false
+  let mut ds : List String := []
+  let mut ol := 0
+  let mut out : List String := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      let p := P205.prepS s
+      if s.flowLevel == 0 && t.flowLevel != 0 then
+        let v := (p.implicitValueLine == some p.line) ||
+          (match p.indents.back? with | some e => e.isSequence && e.column == (p.col : Int) | none => false)
+        let fl := P287.nextFlag s b t
+        let lv := if P278.topB p || P278.seqTopB p then "at a level's column" else "off a level's column"
+        ds := []
+        ol := p.line
+        if p.simpleKeyAllowed && !v then
+          out := out ++ (rawSides s p).map fun d => s!"{d} | open {lv}, {if fl then "owed" else "not owed"}"
+          if fl then
+            ds := disjuncts s p
+            if ds.isEmpty then ds := ["no named disjunct"]
+      if s.flowLevel != 0 && t.flowLevel == 0 then
+        let q := P205.prepS t
+        let ln := if t.line != ol || q.line != ol then "off the open's line" else "on the open's line"
+        let w := if t.simpleKeyAllowed then "the key allowed behind the close" else P957.why t
+        out := out ++ ds.map fun d => s!"{d} | {ln} | {w}"
+        ds := []
+      b := P287.nextFlag s b t
+      s := t
+    | _ => fuel := 0
+  return out
+
+def dKeys : List String := ["[a]", "{a: b}", "[[a]]", "[]", "[a,\n b]"]
+def dEnds : List String := [": b", "", ":", " : b", ":\n  b", "\n: b", ": b\n", " # c"]
+def mk (fs : List String) : List String := fs.flatMap fun f => dKeys.flatMap fun k => dEnds.map fun e => f ++ k ++ e
+
+/-- A directive, with and without its `---`, in front of a flow key. -/
+def dirs : List String := mk
+  ["%YAML 1.2\n---\n", "%YAML 1.2\n--- ", "%TAG ! x\n---\n", "%YAML 1.2\n", "%TAG !e! x\n", "%TAG !e! x\n--- \t",
+   "%YAML 1.2\n---\n\t", "%FOO\n---\n", "%FOO\n", "%YAML 1.2\n--- # c\n", "a\n...\n%YAML 1.2\n---\n", "%YAML 1.2\n\t", "%YAML 1.2\n "]
+
+/-- A flow key at or left of an open block level. -/
+def lefts : List String := mk
+  ["a:\n  b: c\n ", "a:\n  b: c\n", "- a\n", "- - a\n ", "- - a\n", "a:\n  - b\n ", "a:\n  - b\n", "a:\n    b\n  ",
+   "- a:\n    b\n ", "- a: b\n", "- a: b\n ", "a:\n- b\n", "? a\n", "? a\n: b\n", "  a: b\n", "  a: b\n ", "- a\n ", " - a\n", "a:\n    - b\n  ", "a:\n  b:\n    c\n ", "- a:\n    - b\n  ", "- - a\n  - b\n ",
+   "a:\n  b: c\n\t", "- a\n\t", "  a: b\n\t"]
+
+/-- A flow key at a line's start (and off it) behind a finished node. -/
+def fins : List String := mk
+  ["a\n", "'a'\n", "\"a\"\n", "[a]\n", "{a: b}\n", "a\n\n", "a # c\n", "a\r\n", "a\r", "&x a\n", "!t a\n", "|\n a\n",
+   "--- a\n", "--- |\n a\n", "a\n ", "a\n\t", "[a]\n ", "--- [a]\n", "a: b\n", "a: b\n ", "- a\n  ", "a:\n  b\n",
+   "a:\n  b\n  ", "--- a\n  ", "a\n...\n", "a\n---\n", "[a] ", "a ", "'a' ", "'a'", "- 'a'\n  ", "a:\n  'b'\n  ", "a: 'b'\n  ", "- [a]\n  ", "- 'a'\n ", "--- 'a'\n  ",
+   "'a'\n  ", "- 'a' ", "a: 'b' ", "- |\n  a\n  ", "a: !t\n  'b'\n  ", "- a: 'b'\n   ", "? 'a'\n  ", "- ? 'a'\n   "]
+
+/-- A flow key behind a park at a line's start. -/
+def parks : List String := mk
+  ["---\n", "a:\n", "-\n", "?\n", "--- \n", "...\n---\n", "a:\n\n", "- a\n-\n", "&x\n", "!t\n", "---\n\n", "--- # c\n",
+   "a: # c\n", "a:\n ", "-\n ", "?\n ", "---\n ", "&x\n ", "a:\r\n", "a:\r", "- a\n- ", "a: b\nc:\n", "a:\n  b:\n", "a:\n  b:\n  ", "a:\n  b:\n   ", "a: |\n b\n", "- |\n a\n", "--- |\n a\n", "|\n a\n", "-   a: |\n      b\n  ",
+   "- |\n a\n ", "a: |\n b\n ", "- - |\n   a\n ", "? |\n a\n ", "--- >\n a\n ", "- a: |\n    b\n ", "a:\n  - |\n   b\n "]
+
+def dHist (rs : List String) : List (String × Nat × Nat) :=
+  let m := rs.foldl (fun (m : List (String × Nat × Nat)) r =>
+    let ok := P869.cls r == 0
+    (disjRows r).foldl (fun m l =>
+      if m.any (·.1 == l) then m.map fun e =>
+        if e.1 == l then (if ok then (e.1, e.2.1 + 1, e.2.2) else (e.1, e.2.1, e.2.2 + 1)) else e
+      else m ++ [(l, if ok then (1, 0) else (0, 1))]) m) []
+  m.mergeSort fun a b => a.1 ≤ b.1
+
+/-- On the open's line, the mirror clears the `:` by none of its deciders. -/
+def dStops (rs : List String) : List (String × Bool × List String) :=
+  (rs.filterMap fun r =>
+    let ls := (disjRows r).filter fun l => (l.splitOn "on the open's line").length > 1 && P957.isStop l
+    if ls.isEmpty then none else some (r, P869.cls r == 0, ls))
+
+#guard ([dirs, lefts, fins, parks].map fun rs => (rs.length, (rs.filter (P869.cls · == 0)).length)) ==
+  [(520, 180), (1000, 136), (1760, 266), (1480, 770)]
+
+#guard dHist dirs ==
+  [("tab in the run | off the open's line | no `:` next", 4, 0),
+    ("tab in the run | off the open's line | the `:` refused (invalidImplicitKey)", 0, 10),
+    ("tab in the run | off the open's line | the key saved at the `:`", 0, 10),
+    ("tab in the run | on the open's line | no `:` next", 16, 0),
+    ("tab in the run | on the open's line | the `:` refused (contentOnDocumentStartLine)", 0, 20),
+    ("tab in the run | on the open's line | the `:` refused (tabInIndentation)", 0, 20),
+    ("tab in the run | open off a level's column, owed", 20, 60),
+    ("white run on the park's line | off the open's line | no `:` next", 4, 0),
+    ("white run on the park's line | off the open's line | the `:` refused (invalidImplicitKey)", 0, 10),
+    ("white run on the park's line | off the open's line | the key saved at the `:`", 0, 10),
+    ("white run on the park's line | on the open's line | no `:` next", 16, 0),
+    ("white run on the park's line | on the open's line | the `:` refused (contentOnDocumentStartLine)", 0, 40),
+    ("white run on the park's line | open off a level's column, owed", 20, 60)]
+
+#guard dHist lefts ==
+  [("at or left of the level | open at a level's column, not owed", 116, 124),
+    ("finished node at the cursor | open at a level's column, not owed", 116, 124)]
+
+#guard dHist fins ==
+  [("at or left of the level | open at a level's column, not owed", 40, 40),
+    ("finished node at the cursor | open at a level's column, not owed", 40, 40),
+    ("white run on the park's line | off the open's line | no `:` next", 0, 40),
+    ("white run on the park's line | open off a level's column, not owed", 0, 40),
+    ("white run on the park's line | open off a level's column, owed", 0, 40)]
+
+#guard dHist parks ==
+  [("at or left of the level | open at a level's column, not owed", 196, 204),
+    ("finished node at the cursor | open at a level's column, not owed", 20, 20),
+    ("park at a line's start | open at a level's column, not owed", 20, 20),
+    ("white run on the park's line | open off a level's column, not owed", 26, 14)]
+
+#guard [dirs, lefts, fins, parks].map dStops == [[], [], [], []]
+
+/-- Item 960's `docStartLine` conjunct on `saved`: every owed close keeps it (a search). -/
+#guard (P960.docTally saved, saved.length) == (((738, 738), 3507, 3507), 6324)
+
+/-! ## The skeleton: `SavedOnLine` by disjunct (route compiles, not a payment; all six OPEN) -/
+
+open P957 P960
+open L4YAML.Proofs.IndentStackCover L4YAML.Proofs.CouplingBridge
+
+/-- A landing a base open owed the key's state at, by the side `R` of the park and the landing. -/
+def OwedBy (R : ScannerState → ScannerState → Prop) (input : String) (p : ScannerState) : Prop :=
+  ∃ sc0 c, ScanPrefix input sc0 ∧ sc0.flowLevel = 0 ∧
+    scanNextToken_preprocess sc0 = .ok (some (p, c)) ∧ R sc0 p
+
+/-- `SavedOnLine` with the open owed by `R` alone. -/
+def SavedOnLineBy (R : ScannerState → ScannerState → Prop) (input : String) : Prop :=
+  ∀ p s' q s'', OwedBy R input p →
+    (p.simpleKeyAllowed = true ∧ ¬ ValueLineOpen p ∧ ¬ SeqLevelOpen p) → ScanPrefix input s' → s'.flowLevel = 0 →
+    s'.simpleKey = p.simpleKey → s'.implicitValueLine = p.implicitValueLine → s'.indents = p.indents →
+    s'.docStartLine = p.docStartLine →
+    scanNextToken_preprocess s' = .ok (some (q, ':')) → IndicatorStep q s'' ':' →
+    q.simpleKey = s'.simpleKey → q.simpleKey.possible = true → q.line = p.line →
+    p.simpleKey.pos.line = p.line → KeyKept q → False
+
+/-- The landing stands off every level's column. -/
+def OffLevel (p : ScannerState) : Prop :=
+  (¬ ∃ ks, levelsOf p = FrameLevel.map p.col :: ks) ∧ ¬ SeqTop p
+
+/-- **`SavedOnLine` off its six disjuncts.**  A reduction; none of the six is proved. -/
+lemma savedOnLine_of_disjuncts {input : String}
+    (D : SavedOnLineBy (fun sc _ => sc.directivesPresent = true) input)
+    (W : SavedOnLineBy KeyWhiteRun input)
+    (F : SavedOnLineBy (fun sc p => OpenFinished ⟨input.toList, 0⟩ sc ∧ OffLevel p) input)
+    (S : SavedOnLineBy (fun sc p => (∃ sp, ScannerSurfCorr sc sp ∧ sp.col = 0 ∧ sc.allowDirectives = false) ∧
+      OffLevel p) input)
+    (A : SavedOnLineBy (fun _ p => p.peek? = some '&' ∨ p.peek? = some '!') input)
+    (L : SavedOnLineBy (fun _ p => (p.col : Int) ≤ p.currentIndent ∧ OffLevel p) input) :
+    SavedOnLine input := by
+  intro p s' q s'' ⟨sc0, c, path, h0, hp, hr⟩
+  rcases hr with hd | ⟨hres, -⟩
+  · exact D p s' q s'' ⟨sc0, c, path, h0, hp, hd⟩
+  rcases hres with ⟨-, hw⟩ | ⟨hn1, hn2, hk | hl⟩
+  · exact W p s' q s'' ⟨sc0, c, path, h0, hp, hw⟩
+  · rcases hk with f | st | ⟨w, -⟩ | ⟨pk, -, -⟩
+    · exact F p s' q s'' ⟨sc0, c, path, h0, hp, f, hn1, hn2⟩
+    · exact S p s' q s'' ⟨sc0, c, path, h0, hp, st, hn1, hn2⟩
+    · exact W p s' q s'' ⟨sc0, c, path, h0, hp, w⟩
+    · exact A p s' q s'' ⟨sc0, c, path, h0, hp, pk⟩
+  · exact L p s' q s'' ⟨sc0, c, path, h0, hp, hl, hn1, hn2⟩
+
 end Tests.AdversarialInstantiation.SavedOnLineRows
