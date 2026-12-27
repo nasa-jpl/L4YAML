@@ -21,4 +21,30 @@ Tests only; no library edit.  Predictions, committed before anything is compiled
 
 namespace Tests.AdversarialInstantiation.P989
 
+open L4YAML L4YAML.Surface Tests.AdversarialInstantiation.P983 Tests.AdversarialInstantiation.P988
+
+/-- (G) rows, by the enumerator (a search): on one input, every start `s`, every `q ≠ s` and every end `e` with
+`[96]` (`tProperties 0 .blockKey`) reading `s → e` and exactly one property (`tAnchor` / `tTag`) reading
+`q → e`; the row names what stands in front of `q`. -/
+def gRows (input : String) : List String :=
+  let n := input.utf8ByteSize
+  let bs := bounds input (n + 1)
+  let cs := input.toList
+  let reads := fun (t : Tests.TraceEnum.T) (a b : Nat × Nat × Nat) =>
+    (t (P944.posAt input a.1 a.2.2)).any fun (p, _) => p.chars.length == (P944.posAt input b.1 b.2.2).chars.length
+  bs.zipIdx.flatMap fun (q, qi) => bs.flatMap fun e =>
+    if reads Tests.TraceEnum.tAnchor q e || reads Tests.TraceEnum.tTag q e then
+      (bs.filter fun s => s.1 != q.1 && reads (Tests.TraceEnum.tProperties 0 .blockKey) s e).map fun s =>
+        let front := match (if qi == 0 then none else cs[qi - 1]?) with
+          | none => "start" | some ' ' => "space" | some '\t' => "tab" | some '\n' => "break" | some _ => "other"
+        s!"{if s.1 < q.1 then "s<q" else "q<s"} front={front}"
+    else []
+
+def gPop : List String :=
+  ["&a !t x", "!t &a x", "&a  x", "&a\n!t x", "!<t> x", "!!t &a", "&a\t!t x", "\uFEFF&a !t x", "&a \u0001!t x",
+   "&a  !t x", "&a !t &b x", "! &a x", "&a ! x", "&a!t x", "!t&a x", "&a\n  !t x", "- &a !t x", "&a !t", "&a &b x", "!t !u x"]
+#eval gPop.map fun i => (i, tallyOf gRows [i])
+#eval tallyOf gRows gPop
+#eval tallyOf gRows gPop
+
 end Tests.AdversarialInstantiation.P989
