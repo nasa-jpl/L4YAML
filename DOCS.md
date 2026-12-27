@@ -72720,7 +72720,7 @@ Total 86 of 150; no goal is left.  Axioms: the standard three for `parkTokenArms
 | `startPop`, the line-start side | 912 (492) | line start, off a level | 0 | (0, 42) key saved, step refused; (0, 12) key not saved; park's last token a block scalar at every one |
 | `leftPop`, the at-or-left side | 616 (166) | at or left, off a level | 0 | (0, 64), key not saved or on a value's line |
 | `atPop`, `ParkLineAt` (space-only) | 2,704 (976) | park's line at a level's column | 0 | no landing at all |
-| the 17 earlier populations | | line start; at or left | 0 | line start (0, 280), all behind a block scalar; at or left (0, 576), key not saved |
+| the 17 earlier populations | | line start; at or left | 0 | line start (0, 280), all behind a block scalar; at or left (0, 633), key not saved; (0, 57) are both |
 
 Each of the three sides is empty of members on a population built for it; a search.  No side is reached at an accepted input, so no stop.  `startParks` (pinned): every base state of a scan at column 0 with `allowDirectives = false` past the input's start is behind a block scalar, (222, 765) states over all 20 populations; none at the input's start (`startAtZero`, 0).
 
@@ -72753,6 +72753,6 @@ Total 119 of 150; no goal is left.  No statement was restated in this item.  `St
 | W5 | `LeftReads` ≤ 15, `ParkLineAt` ≤ 35, `StartReads` does not close | REFUTED twice: `LeftReads` is 23 with `landing_floor`; `StartReads` closed in 64 — the library has a column lemma for every content kind in one statement |
 | W6 | the skeleton's third hypothesis is `UnsavedOnLine`, nothing else; ≤ 10 lines | HELD (5) |
 
-**Gates.**  On the author's machine: the rows module and the sweep built by targeted `lake -d suite build` (exit 0, 728 jobs; the rows module takes 157 s), rows read twice; axioms read in a scratch file (above; no `sorryAx`).  NOT run there: the full build from empty, the test runners, the gates; this branch sits on item 985's and was not merged with a later base.  No pin moved.
+**Gates.**  On the author's machine: the rows module and the sweep built by targeted `lake -d suite build` (exit 0, 728 jobs; the rows module takes 157 s), rows read twice; axioms read in a scratch file (above; no `sorryAx`).  `check-closure-log` and `check-gate-vocab`'s script reading run on this head.  NOT run there: the full build from empty, the test runners, the other gates; this branch sits on item 985's and was not merged with a later base.  `declaredGaps` gains 986–989 (other lanes').  No pin moved.
 
 **NEXT — price `UnsavedOnLine`, the one hypothesis left under `closeKeyRest`: rows first on item 960's populations and one built for it, predictions first, then a measured sample.**  After it: the payment price — the chain 979–990 moved to the library beside `SideCloseKeyRest`'s caller, with the census move stated before it is made.
