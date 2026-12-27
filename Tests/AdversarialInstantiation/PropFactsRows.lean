@@ -1,7 +1,7 @@
 module
 
-public import Tests.AdversarialInstantiation.HeadPeelBareRows
-public meta import Tests.AdversarialInstantiation.HeadPeelBareRows
+public import Tests.AdversarialInstantiation.TailPeelRows
+public meta import Tests.AdversarialInstantiation.TailPeelRows
 
 /-!
 # Item 963 — the scanner's facts of the `anchor` and `tag` steps: rows before the proofs
@@ -133,9 +133,9 @@ def rowPop : Bool := row (pop ()) == expectedPop && clean (pop () |> row)
 
 #guard rowPop
 
-/-- item 962's rows and those before, then this item's -/
+/-- item 971's rows and those before, then this item's -/
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P962.collect
+  let r ← P971.collect
   let state ← IO.mkRef ({ category := "P963" } : Tests.TestCollector)
   check state "P963 D the directed inputs: no field of `PropBehind` and no extent fails at a step from a state on the cursor twin" (clean (row directed))
   check state "P963 P three properties at eleven places, 1375 inputs: 240 `anchor` and 360 `tag` steps, no field fails" rowPop

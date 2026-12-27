@@ -72295,7 +72295,7 @@ The second row reads the proof's core outside any scan, at every property of an 
 
 **Predictions.**  None of this item's own were written before its instruments ran; that is a departure from the protocol.  What stood before the rows was item 954's price, scored below as R1 to R3.
 
-**Rows first.**  `Tests/AdversarialInstantiation/PropFactsRows.lean`, namespace `P963`: `fields` reads the ten fields of `PropBehind` and the extent, one Bool each, at an `anchor` or `tag` step from a state on the cursor twin.  Directed inputs: item 954's two refuters of its first drafts, `k:⏎  - &x⏎!t a: b` (the run and the park, where the property's line closes a level) and `!!str x` (the extent, where `!!str` also reads as a lone `!`), three properties, every spelling of a tag.  Both refuters' reaches are pinned non-zero.  The pinned population is 1,375 inputs (three properties of five spellings at eleven places): 240 `anchor` and 360 `tag` steps, no field false.  The runner checks both (`P963.collect`, behind `P962.collect`).  No statement of item 954's was false at a member.
+**Rows first.**  `Tests/AdversarialInstantiation/PropFactsRows.lean`, namespace `P963`: `fields` reads the ten fields of `PropBehind` and the extent, one Bool each, at an `anchor` or `tag` step from a state on the cursor twin.  Directed inputs: item 954's two refuters of its first drafts, `k:⏎  - &x⏎!t a: b` (the run and the park, where the property's line closes a level) and `!!str x` (the extent, where `!!str` also reads as a lone `!`), three properties, every spelling of a tag.  Both refuters' reaches are pinned non-zero.  The pinned population is 1,375 inputs (three properties of five spellings at eleven places): 240 `anchor` and 360 `tag` steps, no field false.  The runner checks both (`P963.collect`, behind `P971.collect`).  No statement of item 954's was false at a member.
 
 **The large sweeps**, executable-only, two readings, byte-identical, by an out-of-tree probe over the same `fields`: eleven populations, 2,589,814 inputs, 451,997 `anchor` and 201,516 `tag` steps, 0 failures of any field, at members and at non-members.  The reaches are non-zero where a population can reach them: a level closed at the property at 2,994 steps per arm on item 955's `levels` and 900 on its `ends`.  A search, not a proof.
 
@@ -72320,9 +72320,9 @@ What the estimate missed, by size.  The key allowed at the landing (`prop_allowe
 | R2 | `PropExtent` 10 to 20 per arm | HELD for `anchor` (16); `tag` 23, by `TagStop` |
 | R3 | the token shape and the saved key exist as lemmas | REFUTED in part: the saved key's lemma refuses `&` and `!`, and the token shape had no lemma for a closed level |
 
-**Gates.**  No pin moved (`census-dashboard -- --diff`: 0 directed, 0 population).  The rows are on the runner chain, `P963.collect` behind `P962.collect`, at the head of both `Tests/AdversarialInstantiation/Runner.lean` and `Tests/SuiteRunner/Main.lean`; the roots are in `suite/lakefile.lean` and `Tests/Guards.lean`; the declared gap 963 is dropped.  From-scratch `lake -d suite build`: exit 0, JOBS jobs, WARN warning lines.  The §3 gates all exit 0; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `adversarialinstantiation` AI/AI.  Axioms of the four lemmas: `propext`, `Classical.choice`, `Quot.sound` and the library's per-call-site `native_decide` axioms they inherit; no `sorryAx`.
+**Gates.**  No pin moved (`census-dashboard -- --diff`: 0 directed, 0 population).  The rows are on the runner chain, `P963.collect` behind `P971.collect`, at the head of both `Tests/AdversarialInstantiation/Runner.lean` and `Tests/SuiteRunner/Main.lean`; the roots are in `suite/lakefile.lean` and `Tests/Guards.lean`; the declared gap 963 is dropped.  From-scratch `lake -d suite build`: exit 0, JOBS jobs, WARN warning lines.  The §3 gates all exit 0; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `adversarialinstantiation` AI/AI.  Axioms of the four lemmas: `propext`, `Classical.choice`, `Quot.sound` and the library's per-call-site `native_decide` axioms they inherit; no `sorryAx`.
 
-**NEXT — the `prop_allowed` copy and the walks.**  Item 966 weakens `content_allowed`'s `CP` premise by a new lemma beside it; the swap of `prop_allowed` onto it (66 lines to a call) is a separately counted line group after both have landed.  The two leaves still owe the grammar's side — `HeadPeel .prop` and `TailPeel`, item 962's NEXT — and the flow fronts; no payment before every statement the two leaves are derived from is proved.
+**NEXT — the `prop_allowed` copy and the walks.**  Item 966 weakens `content_allowed`'s `CP` premise by a new lemma beside it; the swap of `prop_allowed` onto it (66 lines to a call) is a separately counted line group after both have landed.  The two leaves still owe the grammar's side — `TailPeel` is item 971's, proved; `HeadPeel .prop` as stated reads false at non-members there and waits for its restatement — and the flow fronts; no payment before every statement the two leaves are derived from is proved.
 
 ### Item 964 (2026-12-27)
 
@@ -72599,6 +72599,85 @@ What the refutations taught: the stop of a plain scalar is not a fact of the nod
 **Gates.**  From scratch on the base at `ac965db9` (merged once): `lake -d suite build` exit 0, 3086 jobs (3075 on the base: `plainwalksweep` and the rows module), 137 warning lines (137 before), no `expected:`/`got:` pair; no pin moved, the two `#guard`s of `PlainWalkRows.lean` are new.  From the repository root, exit 0: `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure` (1220 files, 30 libraries), `census-dashboard` (also `--check`; `--diff` reads 0 directed, 0 population), `dead-census -- --check`, `run-all-tests`, `check-hygiene` off a fresh `collect-stats` (0 sorries, 0 unvalidated axioms).  `suiterunner` 869/0/151; `eventscore` 347/358; `adversarialinstantiation` 66037/66037.  Axiom census: no declaration with a proof was added.
 
 **NEXT — item 972, pricing only, stop at 150 lines: where route A's tail is discharged.**  First a compiling skeleton against `Walk`, `hereLeaf_of_walks` and `cursor_node_stop` that shows where `∃ fin ev, TSeq (Tails i s (levelsOf s)) Rest m fin ev ∧ fin.chars = []`, `n₀ s ≤ n` and `SForbiddenFree q m₀` come from `Owed` and `TraceOf`; if the caller cannot supply them, stop there.  Then rows for the key reading with its own statement (the 776, by cause), and a tail statement with rows for the two flow fronts.  No proof before that report.  The campaign's mandate is not moved by this item.
+
+### Item 971 (2026-12-27)
+
+**`TailPeel` PROVED on the test tree, by exact text: outside flow, where the head stops in front of a property, an open mapping's next key starts at it and the head behind reads the key's rest.  190 net proof lines against item 954's extrapolated 60 to 120.  `HeadPeel .prop` as item 954 states it reads FALSE at non-members, so no proof of it was started; `PropStar` is an exclusion on every row, not proved.  Nothing paid: `payment`, `expectedLeaves` and `leafPayers` untouched, 0 restated, no library line.**  Capstone 7.7 (`parse_iff_grammar`), through `HereLeaf .anchor` and `HereLeaf .tag` (`hereLeaf_prop_of`), both still open.
+
+**The mandate.**  Item 962's NEXT asked for rows on `TailPeel`'s own hypotheses, then one of `HeadPeel .prop` and `TailPeel`.  The coordinator took both, in that order of proof: "FIRST `TailPeel`'s DIRECT rows on its own hypotheses [...] `TailPeel`, then `HeadPeel .prop`.  Stop 400 net proof lines for the whole item"; `PropStar` held until rows said whether its premises can hold with a `*` behind the property.  The rows came before the proof.  The item closes at `TailPeel`: the rows aimed at `HeadPeel .prop` before its proof refuted it, and a change of the relation's text is another item's.
+
+**Predictions.**  None were written beyond item 954's price, scored below.
+
+**The rows of `TailPeel`** (`Tests/AdversarialInstantiation/TailPeelRows.lean`, namespace `P971`; searches over the grammar's mirror and the Bool twin, neither proved against its `Prop`).  Thirteen populations, 2,592,688 inputs, read twice with identical output, executable only (`tailpeelsweep`); one of 570 inputs is pinned in the runner.
+
+| | steps that meet the hypotheses | conclusion fails | of them at a non-member |
+|---|---|---|---|
+| no property in front | 5,110 | 0 | 0 met |
+| behind a property | 27,036 | 0 | 0 met |
+
+At each, a mapping is open at the property's column and a key is saved there.
+
+**`HeadPeel .prop` is false as stated, at non-members only.**  A correction first: this item's first reading, "0 failures over 132,545 member and 155,449 non-member steps", was a population miss.  No failing input of the shape below is in those thirteen populations.  On 2,160 inputs directed at that shape, read twice with equal output:
+
+| blanks between the two properties | member steps | fail | non-member steps | fail |
+|---|---|---|---|---|
+| 1 | 382 | 0 | 16 | 0 |
+| 2 | 382 | 0 | 30 | 30 |
+| 3 | 382 | 0 | 36 | 36 |
+
+- The shape is `- &x  !t k: v⏎   z: w`; the 66 failing steps meet every fact of `PropStep`.  Three refuters and two members beside them are `#guard`s.
+- The cause is the relation's text.  Behind a property `Node` still reads `TBlockIndented` at the parks `-`, `?` and an explicit `:`, whose compact mapping opens at a column counted from the blanks in front of `!t`; the key is saved at `&x`.  In YAML a compact collection stands directly behind the indicator.
+- `HereLeaf .anchor` and `.tag` are not refuted: they assume membership, and no member step fails on any row.  `hereLeaf_prop_of` cannot be used until the statement or the text changes.
+
+**`PropStar`: an exclusion on every row.**  20,163 inputs with a `*` directed behind a property (`&x *b : c` and its variants, both arms, 25 block and 22 flow contexts, 13 property runs), read twice with equal output; the 17,342 block steps of the thirteen populations read the same.
+
+| steps with a `*` behind the property on its line | tried | from the cursor twin | at members |
+|---|---|---|---|
+| block | 8,910 | 0 | 0 |
+| flow | 7,821 | 0 | 0 |
+
+The same contexts with no `*` reach the twin in all four classes of both arms, so the zero is not a missing context.  The statement to prove, one for both arms: `s.flowLevel = 0 → PropStep i s s' → nextChar (surf i s') = some '*' → ¬ Cursor i s`.  The block walk needs it, bare and behind a property, because `BlockHead` behind a property is guarded by no `*`; `FlowPeel` needs nothing of it, `FlowHead` has no such guard.
+
+**Empty sides.**  `TailPeel`: no non-member step meets its hypotheses; the head stops at a line start only, never at the end of the input or with no level open.  `HeadPeel .prop`: no step stands behind a directive.  `PropStar`: no step from the cursor twin, so its conclusion is never tested from inside its premises.
+
+**The proof** (`Tests/Guards/Proofs/TailPeel.lean`; no lemma has a `TraceOf` premise or an index over the scan's history).
+
+| part | lemmas | MEASURED net lines |
+|---|---|---|
+| the tails, the stream's rest and an implicit key, read at a property | `lit_clash`, `tails_prop`, `rest_prop`, `key_behind` | 77 |
+| a property in front stands on an earlier line, so the key is saved | `skip_col`, `line_of_col`, `lk_props`, `right_of_level` | 60 |
+| the statement | `tailPeel` | 53 |
+| in all | | 190 |
+
+`cursor_alias` was the expected pattern and served for the third part only: its lemmas `tails_key` and `rest_land` ask for a character that starts no property, and it assumes none in front, so the first part is redone at a property and the second has no counterpart there.  The hypothesis that the head reads to `m` (`BlockHead i s (surf i s) m e₁`) is not used.
+
+**The prices, kept apart.**  Net proof lines.  Item 963's figure is that item's, from another branch.
+
+| | MEASURED | item 954 said |
+|---|---|---|
+| `PropFacts` and `PropExtent`, both arms (item 963) | 417 | 220 to 350, with `PropHead` |
+| `HeadPeel .bare` (item 962) | 319 | 180 to 320 |
+| `TailPeel` (this item) | 190 | 60 to 120 |
+
+| | EXTRAPOLATED, probably low |
+|---|---|
+| `HeadPeel .prop`, on a corrected text | 100 to 180 |
+| the `PropStar` exclusion | 120 to 200 |
+| `FlowPeel`, both classes | 110 to 220 |
+| `PropHead` | 10 |
+
+The change of the relation's text is not priced here.
+
+| | item 954 said | result |
+|---|---|---|
+| R1 | `TailPeel` 60 to 120 lines | REFUTED: 190.  The key's line was not in the price |
+| R2 | `HeadPeel .prop` reads true at non-members | REFUTED: 66 steps |
+
+**Axioms.**  `tailPeel`: the standard three and the library's `native_decide` sites, the same as `headPeel_bare`'s; no `sorryAx`.
+
+**Gates.**  Full `lake -d suite build` on Lean v4.37.1, from empty build directories (root and suite), on the base at item 962 (`7e5fe1cf`), merged: exit 0 read off the command itself, 3108 jobs, 118 lines beginning `warning`, no `expected:` / `got:` pair.  Pins, `census-dashboard -- --diff`: 0 directed, 0 population.  Exit 0: `check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check`.  `check-hygiene` on a fresh `stats.json`: 22241 theorems, 0 sorries, 0 unvalidated axioms, 733 of 733 raw nonstandard axioms replay-validated.  `run-all-tests` exit 0; `adversarialinstantiation` 66045 / 66045 (three new rows); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358.  The collector chain, `P971` reading `P962`, is headed in `Runner.lean` and `Tests/SuiteRunner/Main.lean`.  These readings are of that base.  Merged later with the base that holds item 970 and the library edit of #826 (`f66dc484`): from its existing build directories, exit 0, 3121 jobs, 118 lines beginning `warning`, 0 directed and 0 population pins, the text gates and `check-hygiene` (22242 theorems, 0 sorries, 0 unvalidated axioms) exit 0; the suites were not re-run there.  Then with the base at item 967 (`ae8d49e3`), without a conflict and not built here.
+
+**NEXT — item 973, pricing only:** the text "behind a property, `-`, `?` and an explicit `:` read a block node or comments, no compact collection", on a copy of the twin, over the full populations, with its break set by build, before any edit of `OwedStatement`.  `HeadPeel .prop` and the `PropStar` exclusion (item 974) wait for that text.  No payment before all the statements of `hereLeaf_prop_of` are proved.
 
 ### Item 979 (2026-12-27)
 
