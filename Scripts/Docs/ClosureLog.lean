@@ -57,17 +57,14 @@ def declaredGaps : List (Nat × String) :=
    -- 880 and 881 are reserved for other branches; whichever lands second drops the row.
    (880, "item-882-2026-12-23"),
    (881, "item-882-2026-12-23"),
-   -- 952 is reserved for another branch; whichever lands second drops the row.
-   (952, "item-953-2026-12-26"),
-   -- 954 and 955 are reserved for other branches; whichever lands second drops the row.
-   (954, "item-956-2026-12-26"),
-   (955, "item-956-2026-12-26"),
    -- 920 is reserved for another branch or unspent; the PR that lands it drops the row.
    (920, "item-921-2026-12-24"),
    -- 946 is reserved for another branch; it drops the row when it lands.
    (946, "item-947-2026-12-25"),
    -- 949 is not used: its work was split into items 950, 951 and 952.
-   (949, "item-950-2026-12-26")]
+   (949, "item-950-2026-12-26"),
+   -- 954 is open: its rows refuted the relation's text, item 955 restates it, and 954 resumes on that text.
+   (954, "item-955-2026-12-26")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
 structure Entry where

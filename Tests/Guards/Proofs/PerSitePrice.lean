@@ -62,17 +62,17 @@ def HereSeed : Prop := ∀ i, (∃ ev, TraceOf i ev) → Cursor i (scanSeed i)
 def HereLeaf (a : Arm) : Prop := ∀ i s s' p c, (∃ ev, TraceOf i ev) → ScanPrefix i s → Cursor i s →
   scanNextToken s = .ok (some s') → scanNextToken_preprocess s = .ok (some (p, c)) → a.At p c s' → Cursor i s'
 
-/-- The arms with no proof from `Cursor i s`: the 15 open `here` leaves, and `flowEntry`, whose proof
+/-- The arms with no proof from `Cursor i s`: the 14 open `here` leaves, and `flowEntry`, whose proof
 (`cursor_flowEntry`) is typed over `Owed i s` and reads its `flow` and `here` fields. -/
 def openArms : List Arm :=
-  [.directive, .seqStart, .seqEnd, .mapStart, .mapEnd, .flowEntry, .blockEntry, .key, .value, .anchor, .alias, .tag,
+  [.seqStart, .seqEnd, .mapStart, .mapEnd, .flowEntry, .blockEntry, .key, .value, .anchor, .alias, .tag,
    .blockScalar, .doubleQuoted, .singleQuoted, .plain]
-#guard openArms.length == 16
-#guard (Arm.all.filter fun a => payment .here a == .open).length == 15
+#guard openArms.length == 15
+#guard (Arm.all.filter fun a => payment .here a == .open).length == 14
 #guard (Arm.all.filter fun a => payment .here a == .open).all openArms.contains
-#guard (Arm.all.filter fun a => !openArms.contains a) == [.docStart, .docEnd]
+#guard (Arm.all.filter fun a => !openArms.contains a) == [.docStart, .docEnd, .directive]
 
-/-- The two arms that are paid as they stand: their proof takes no field of `Owed`. -/
+/-- The three arms that are paid as they stand: their proof takes no field of `Owed`. -/
 lemma hereLeaf_docStart : HereLeaf .docStart := fun _ _ _ _ _ m path _ h hpre ha =>
   OwedHere.cursor_marker m path h hpre ha.1 (.inl ha.2)
 
@@ -80,13 +80,19 @@ lemma hereLeaf_docEnd : HereLeaf .docEnd := fun _ _ _ _ _ m path _ h hpre ha =>
   OwedHere.cursor_marker m path h hpre (OwedHere.docEnd_boundary h hpre ha).2
     (.inr ⟨(OwedHere.docEnd_boundary h hpre ha).1, ha⟩)
 
+/-- **`here × directive`** (item 952).  Membership is a premise and is not spent. -/
+lemma hereLeaf_directive : HereLeaf .directive := fun _ _ _ _ _ m path hC h hpre ha =>
+  OwedHere.cursor_directive m path hC h hpre ha
+
 /-- **A `Cursor`-typed arm pays the `here` leaf of the split**: `Leaf .here a` takes `Owed i s` and is given its
 field `here`.  Uniform in the arm, so a `here` leaf stated on `Cursor i s` still pays the split's leaf.  The converse does not
 hold by typing: a proof of `Leaf .here a` may read `indents`, `flow` or `start` (`flowEntry`'s reads `flow`). -/
 lemma leaf_of_hereLeaf {a : Arm} (h : HereLeaf a) : Leaf .here a :=
   fun i s s' p c m path hO hs hpre ha => h i s s' p c m path hO.here hs hpre ha
 
-/-- The step of `Cursor` alone, of its 16 open arms. -/
+lemma here_directive : Leaf .here .directive := leaf_of_hereLeaf hereLeaf_directive
+
+/-- The step of `Cursor` alone, of its 15 open arms. -/
 lemma hereStep (L : ∀ a ∈ openArms, HereLeaf a) {i : String} {s s' : ScannerState} (m : ∃ ev, TraceOf i ev)
     (path : ScanPrefix i s) (hC : Cursor i s) (h : scanNextToken s = .ok (some s')) : Cursor i s' := by
   obtain ⟨p, c, a, hpre, ha⟩ := step_arm h
@@ -95,9 +101,10 @@ lemma hereStep (L : ∀ a ∈ openArms, HereLeaf a) {i : String} {s s' : Scanner
   · cases a <;> first
       | exact hereLeaf_docStart i s s' p c m path hC h hpre ha
       | exact hereLeaf_docEnd i s s' p c m path hC h hpre ha
+      | exact hereLeaf_directive i s s' p c m path hC h hpre ha
       | exact absurd (by decide) hm
 
-/-- **`Cursor` along a member's scan**, from its seed and its 16 open arms; `Owed`'s `start` field is not read. -/
+/-- **`Cursor` along a member's scan**, from its seed and its 15 open arms; `Owed`'s `start` field is not read. -/
 lemma hereAlong (seed : HereSeed) (L : ∀ a ∈ openArms, HereLeaf a) {i : String} {s : ScannerState}
     (m : ∃ ev, TraceOf i ev) (path : ScanPrefix i s) : Cursor i s := by
   induction path with
