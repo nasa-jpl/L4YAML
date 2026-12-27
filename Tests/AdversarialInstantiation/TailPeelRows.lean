@@ -118,6 +118,24 @@ def meets (i : String) (k : Nat) : Bool :=
   "- k: &a\n  &x v: w", "k: &a\n&x !t v: w"].all (meets · 1)
 -- a `*` behind the property on its line is met from off the cursor twin only
 #guard starRow ["k: &a\n&x *b", "&x *b : w", "- &x *b", "!t &x *b"] == [0, 4]
+#guard starRow ["&x *b : c", "? &x *b : c", "? a\n: !t *b", "k:\n- &x  !t *b : c\n   z: w", "!t *b\nz: w"] == [0, 5]
+/-- inside flow, the steps with a `*` behind the property: from the cursor twin, from off it -/
+def starFlow (rows : List String) : List Nat := Id.run do
+  let mut r := [0, 0]
+  for i in rows do
+    for (s, s') in (steps i).1 do
+      if s.flowLevel != 0 && (armOf s).any arms.contains &&
+          ((surf i s').chars.dropWhile fun c => c == ' ' || c == '\t').head? == some '*' then
+        r := r.modify (if P868B.cursorB i s then 0 else 1) (· + 1)
+  return r
+#guard starFlow ["[&x *b : c]", "{!t *b : c}", "[? &x *b : c]", "{? !t *b}", "[&x !t *b]"] == [0, 5]
+
+/-! `HeadPeel .prop` as item 954 states it is false at non-members: behind a property the park's production opens a compact
+mapping at a column counted from the blanks, `!t`'s here, where the key saved at `&x` stands left of it.  The first two
+are members, and read behind it. -/
+#guard propRow ["- &x !t k: v\n  z: w", "- &x  !t k: v\n  z: w"] |>.getD 5 [] |> (· == [2, 0, 0, 2, 0])
+#guard ["- &x  !t k: v\n   z: w", "- !t  &x : v\n   z: w"].all fun i => (propRow [i]).getD 5 [] == [0, 1, 0, 0, 1]
+#guard (propRow ["? &x  !t k: v\n   z: w"]).getD 6 [] == [0, 1, 0, 0, 1]
 
 /-! ## The pinned population
 
