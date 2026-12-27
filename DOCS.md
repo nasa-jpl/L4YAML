@@ -72568,3 +72568,45 @@ No library edit, no `sorry`.  Axioms of `content_flag`, `sameLineWhites`, `conte
 **Gates.**  Not run: the rows module and the sweep built (exit 0, 1097 jobs with the sweep) on the local stack; the full build and gates wait for the base.
 
 **NEXT — item 982: a compiling skeleton for the three "expected empty" `LandingReads` sides naming their shared inversion, rows unfiltered, stop 120, no proof.**  Then the four remaining arms of `ParkTokenArms` and `ParkLineAt`, priced before paid.
+
+### Item 982 (2026-12-27)
+
+**The three "expected empty" `LandingReads` sides (`FinishedReads`, `StartReads`, `LeftReads`) have a compiling skeleton off one shared inversion, `OpenChecks`, in 22 lines against the 120 halt; rows read unfiltered; nothing proved, nothing paid.**  Tests tree only; no library edit.
+
+**The mandate** (item 981's NEXT): "a compiling skeleton for the three "expected empty" `LandingReads` sides naming their shared inversion, rows unfiltered, stop 120, no proof."
+
+**The shared inversion** (`OpenChecks input`, OPEN): an open's step that passed, passed the two checks the scanner runs at its landing — `scanNextToken_checkDanglingNode sc p = .ok ()` and `scanNextToken_checkBareDocument p = .ok ()` (`Checks sc p`).  The library states both converses (`scanNextToken_ok_checkDanglingNode`, `scanNextToken_ok_checkBareDocument`, in `L4YAML.Proofs.EmitterScannability`); the second asks that the structural dispatch declined, for which no lemma was found by search.
+
+**The skeleton** (compiles; standard three axioms; no `sorry`): `reads_of_checks : OpenChecks input → CheckedReads R input → LandingReads R input`, generic in the side, and `emptySides_of_checks`, the three sides off `OpenChecks`, `FinishedChecked`, `StartChecked`, `LeftChecked` — four OPEN facts, each side now carrying the checks as a hypothesis.
+
+**Rows** (`emptyRows`, pinned by `#guard`, read twice — an `#eval` build then the pinned build, identical; search readings).  Unfiltered: every base landing on `[`/`{`, the step passing or not, the key saved or not; 15 populations, with a new `emptyPop` (1,200 inputs, 328 accepted: a finished node, a line start, a dedent in front of a flow key at columns 0–4).  (accepted, refused) landings.
+
+| side(s) read, off a level's column, key saved on its line | step | dangling check | bare-document check | reads | landings |
+|---|---|---|---|---|---|
+| finished node | refused `invalidBareDocument` | ok | REFUSES | neither | (0, 1,292) |
+| finished node | refused `invalidBareDocument` | REFUSES | REFUSES | neither | (0, 40) |
+| finished node and line start | refused `invalidBareDocument` | ok | REFUSES | neither | (0, 223) |
+| line start alone | — | | | | not reached (0, 0) |
+| at or left of the level | — | | | | not reached (0, 0) |
+| any of the three, step PASSES | | | | | not reached (0, 0) |
+
+- No stop (a passing step off a level with the key saved, reading neither) in any population.
+- Every landing inside the three statements is refused by the open's own step, at refused inputs only; the bare-document check refuses all 1,555, the dangling check 40 of them.  No landing there reads the marker or a tab.
+- Passing steps with the key saved where a side's raw read holds are all AT a level's column, outside the statements: at or left (240, 285), finished and at or left (453, 698), all three (24, 60).  Landings with none of the three: (3,036, 3,176).
+- `emptyPop` alone: at-or-left landings off a level exist with the key NOT saved, (0, 40), behind a finished node; outside the statements.
+
+So on these rows the bare-document half of `OpenChecks` is what empties the finished-node side; the line-start side is reached only together with a finished node; the at-or-left side is not reached with a key saved.  Not reached is not empty.
+
+**Predictions, scored** (committed before the rows)
+
+| | prediction | result |
+|---|---|---|
+| T1 | 0 stops, accepted or refused | HELD |
+| T2 | finished side: all refused `invalidBareDocument`, both checks appear; passing steps all at a level | HELD (the dangling check never refuses alone) |
+| T3 | line-start side: passing steps off a level behind `---` read the marker | REFUTED: no passing step off a level at all; the side is reached only with a finished node |
+| T4 | at-or-left off a level: no landing at all | REFUTED in part: (0, 40) landings exist with the key not saved; none with it saved |
+| T5 | the library has both converses; skeleton ≤ 40 lines; the inversion does not close the line-start side | HELD on the first two (22 lines); the third is not tested: no row reaches the line-start side alone |
+
+**Gates.**  Not run: the rows module and the sweep built (exit 0, 1097 jobs) on the local stack; the full build and gates wait for the base.
+
+**NEXT — price `OpenChecks` and `FinishedChecked` (the only side the rows reach), predictions first; the line-start and at-or-left sides need a population that reaches them alone, or a statement of why none can.**  Beside them: the four remaining arms of `ParkTokenArms` and `ParkLineAt`.

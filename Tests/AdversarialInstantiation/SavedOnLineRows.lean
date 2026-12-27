@@ -1610,4 +1610,130 @@ lemma contentArm {input : String} {s sc p : ScannerState} {c : Char}
       rcases hb with rfl | rfl <;> rcases this with h | h <;> revert h <;> decide
   · rw [content_flag hd hbs] at ha; cases ha
 
+/-! ## Item 982: the three expected-empty sides (skeleton and rows; nothing proved) -/
+
+/-- Per base landing on `[` / `{`, the step passing or not, where one of the three sides holds off a
+level's column: the sides, the key, the step, the two checks, what `ColonReads` reads.  A stop is a
+passing step with the key saved on its line off a value's line that reads neither. -/
+def emptyRows (r : String) : List String := Id.run do
+  let mut s := StreamBridge.scanSeed r
+  let mut out : List String := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    if s.flowLevel == 0 && landsOnOpen s then
+      let p := P205.prepS s
+      let sides := (if s.offset != 0 && P269.finLastB s then ["finished"] else []) ++
+        (if s.col == 0 && !s.allowDirectives then ["line start"] else []) ++
+        (if decide ((p.col : Int) ≤ p.currentIndent) then ["at or left"] else [])
+      let off := !(P278.topB p || P278.seqTopB p)
+      let v := (p.implicitValueLine == some p.line) ||
+        (match p.indents.back? with | some e => e.isSequence && e.column == (p.col : Int) | none => false)
+      let key := p.simpleKeyAllowed && !v && p.simpleKey.pos.line == p.line
+      let step := match scanNextToken s with
+        | .ok (some t) => if t.flowLevel != 0 then "passes" else "passes, no flow"
+        | .ok none => "ends" | .error e => "refused " ++ P260.kind e
+      let chk (x : Except ScanError Unit) := match x with | .ok _ => "ok" | .error _ => "REFUSES"
+      if !sides.isEmpty then
+        out := out ++ [s!"{", ".intercalate sides} | {if off then "off a level" else "at a level"} | {
+          if key then "key saved on its line" else "key not saved or on a value's line"} | step {step} | dangling {
+          chk (scanNextToken_checkDanglingNode s p)} | bare {chk (scanNextToken_checkBareDocument p)} | {colonReadsB r p}"]
+      else out := out ++ ["none of the three"]
+    match scanNextToken s with
+    | .ok (some t) => s := t
+    | _ => fuel := 0
+  return out
+
+/-- Rows inside the three statements: off a level, key saved on its line. -/
+def inside (h : List (String × Nat × Nat)) : List (String × Nat × Nat) :=
+  h.filter fun e => (e.1.splitOn "off a level | key saved on its line").length > 1
+
+def emptyStops (rs : List String) : List (String × Bool) :=
+  rs.filterMap fun r => if (emptyRows r).any (fun l => (l.splitOn "off a level | key saved on its line | step passes |").length > 1 &&
+    (l.splitOn "NEITHER").length > 1) then some (r, P869.cls r == 0) else none
+
+/-- A finished node, a line start, a dedent, in front of a flow key at every column 0–4. -/
+def emptyPop : List String := Id.run do
+  let mut out : List String := []
+  for pre in ["a\n", "\"a\"\n", "[a]\n", "- a\n", "- - a\n", "a: b\n", "a:\n  b\n", "a:\n  b: c\n", "--- a\n", "---\n", "...\n",
+      "%YAML 1.2\n---\n", "a\n---\n", "a\n...\n", "&x a\n", "!t\n", "a: |\n x\n", "- a:\n    b\n", "? a\n", "? a\n: b\n",
+      "a:\n    b: c\n", "- a\n- b\n", "*x\n", "a: &x\n", "\"a\" ", "[a] ", "--- \"a\" ", "- [a] ", "a # c\n", "a\r\n"] do
+    for ind in ["", " ", "  ", "   ", "    "] do
+      for k in ["[c]", "{c: d}", "[c]: d", "{c: d}: e", "[c] : d", "[c]:\n  d", "[\n c]: d", "[c]\n: d"] do
+        out := out ++ [pre ++ ind ++ k]
+  return out
+
+#guard ((emptyPop.length, (emptyPop.filter fun r => P869.cls r == 0).length)) ==
+  (1200, 328)
+#guard (rowHist emptyRows emptyPop) ==
+  [("at or left | at a level | key saved on its line | step passes | dangling ok | bare ok | NEITHER", 4, 4),
+  ("finished | off a level | key saved on its line | step refused invalidBareDocument | dangling ok | bare REFUSES | NEITHER",
+  0, 120),
+  ("finished, at or left | at a level | key saved on its line | step passes | dangling ok | bare ok | NEITHER", 33, 39),
+  ("finished, at or left | off a level | key not saved or on a value's line | step passes | dangling ok | bare ok | NEITHER",
+  0, 40),
+  ("finished, line start, at or left | at a level | key saved on its line | step passes | dangling ok | bare ok | NEITHER",
+  4, 4),
+  ("none of the three", 187, 205)]
+#guard (inside (rowHist emptyRows (fins ++ parks ++ lefts ++ dirs ++ props))) ==
+  [("finished | off a level | key saved on its line | step refused invalidBareDocument | dangling ok | bare REFUSES | NEITHER",
+  0, 720),
+  ("finished, line start | off a level | key saved on its line | step refused invalidBareDocument | dangling ok | bare REFUSES | NEITHER",
+  0, 160)]
+#guard (inside (rowHist emptyRows (parkPop ++ levelPop ++ compacts ++ pinned ++ savedPinned ++ contentPop ++ npPop ++ hashPop ++ aliasPop))) ==
+  [("finished | off a level | key saved on its line | step refused invalidBareDocument | dangling REFUSES | bare REFUSES | NEITHER",
+  0, 40),
+  ("finished | off a level | key saved on its line | step refused invalidBareDocument | dangling ok | bare REFUSES | NEITHER",
+  0, 452),
+  ("finished, line start | off a level | key saved on its line | step refused invalidBareDocument | dangling ok | bare REFUSES | NEITHER",
+  0, 63)]
+#guard ((rowHist emptyRows (fins ++ parks ++ lefts ++ dirs ++ props ++ parkPop ++ levelPop ++ compacts ++ pinned ++ savedPinned ++ contentPop ++ npPop ++ hashPop ++ aliasPop)).filter fun e => (e.1.splitOn "key saved on its line | step passes |").length > 1 || e.1 == "none of the three") ==
+  [("at or left | at a level | key saved on its line | step passes | dangling ok | bare ok | NEITHER", 236, 281),
+  ("finished, at or left | at a level | key saved on its line | step passes | dangling ok | bare ok | NEITHER", 420,
+  659),
+  ("finished, line start, at or left | at a level | key saved on its line | step passes | dangling ok | bare ok | NEITHER",
+  20, 56),
+  ("none of the three", 2849, 2971)]
+#guard (emptyStops (emptyPop ++ fins ++ parks ++ lefts ++ dirs ++ props ++ parkPop ++ levelPop ++ compacts ++ pinned ++ savedPinned ++ contentPop ++ npPop ++ hashPop ++ aliasPop)) ==
+  []
+
+/-- The two checks an open's step runs at its landing. -/
+def Checks (sc p : ScannerState) : Prop :=
+  scanNextToken_checkDanglingNode sc p = .ok () ∧ scanNextToken_checkBareDocument p = .ok ()
+
+/-- OPEN, the shared inversion: an open's step that passed, passed both checks.  The library states
+both converses, `scanNextToken_ok_checkDanglingNode` and `scanNextToken_ok_checkBareDocument` (the
+second asks that the structural dispatch declined, `scanNextToken_dispatchStructural p c = .ok none`,
+which a step into a flow collection gives; no lemma found by search).  Both resolve under
+`L4YAML.Proofs.EmitterScannability`. -/
+def OpenChecks (input : String) : Prop :=
+  ∀ sc p c s1, ScanPrefix input sc → sc.flowLevel = 0 → scanNextToken_preprocess sc = .ok (some (p, c)) →
+    scanNextToken sc = .ok (some s1) → 1 ≤ s1.flowLevel → Checks sc p
+
+/-- A side with the checks beside it: what each of the three is left to refute or read. -/
+def CheckedReads (R : ScannerState → ScannerState → Prop) (input : String) : Prop :=
+  LandingReads (fun sc p => R sc p ∧ Checks sc p) input
+
+/-- Route: a side off the shared inversion and its checked form.  Compiles; not a payment. -/
+lemma reads_of_checks {R : ScannerState → ScannerState → Prop} {input : String}
+    (hC : OpenChecks input) (hR : CheckedReads R input) : LandingReads R input := by
+  intro p ⟨sc0, c, path, h0, hp, hr, s1, hs1, h1⟩ hP hkl
+  exact hR p ⟨sc0, c, path, h0, hp, ⟨hr, hC sc0 p c s1 path h0 hp hs1 h1⟩, s1, hs1, h1⟩ hP hkl
+
+/-- OPEN ×3: the finished-node, line-start and at-or-left sides, each with the checks. -/
+def FinishedChecked (input : String) : Prop :=
+  CheckedReads (Side input fun sc p => OpenFinished ⟨input.toList, 0⟩ sc ∧ OffLevel p) input
+def StartChecked (input : String) : Prop :=
+  CheckedReads (Side input fun sc p => (∃ sp, ScannerSurfCorr sc sp ∧ sp.col = 0 ∧ sc.allowDirectives = false) ∧
+    OffLevel p) input
+def LeftChecked (input : String) : Prop :=
+  CheckedReads (Side input fun _ p => (p.col : Int) ≤ p.currentIndent ∧ OffLevel p) input
+
+/-- The three sides off four open facts.  Route compiles; nothing proved. -/
+lemma emptySides_of_checks {input : String} (hC : OpenChecks input) (hF : FinishedChecked input)
+    (hS : StartChecked input) (hL : LeftChecked input) :
+    FinishedReads input ∧ StartReads input ∧ LeftReads input :=
+  ⟨reads_of_checks hC hF, reads_of_checks hC hS, reads_of_checks hC hL⟩
+
+
 end Tests.AdversarialInstantiation.SavedOnLineRows
