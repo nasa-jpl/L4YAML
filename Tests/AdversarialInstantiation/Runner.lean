@@ -20,6 +20,7 @@ public import Tests.AdversarialInstantiation.DoubleQuotedBareRows
 public import Tests.AdversarialInstantiation.OwedEmptyKey
 public import Tests.AdversarialInstantiation.LeadingCharRows
 public import Tests.AdversarialInstantiation.HereDirectiveRows
+public import Tests.AdversarialInstantiation.PropWalkRows
 public import Tests.AdversarialInstantiation.AheadRestCheck
 public import Tests.AdversarialInstantiation.ContentTransportsPrice
 public import Tests.AdversarialInstantiation.ContentTransportsRows
@@ -36,6 +37,6 @@ public import Tests.VerifiedResult
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P952.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P954.collect >>= reportSuite
 
 end Blanket
