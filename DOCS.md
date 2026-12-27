@@ -72429,3 +72429,105 @@ The suite's verbose build names 48 jobs fewer than the two packages together: th
 **Gates.**  `lake -d suite build` exit 0, 3075 jobs, 137 warning lines (137 before).  From the repository root, exit 0: `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure` (1216 files, 30 libraries), `census-dashboard` (also `--check`, `--diff`), `dead-census -- --check`, `run-all-tests`, `check-hygiene` off a fresh `collect-stats` (0 sorries, 0 unvalidated axioms).  `suiterunner` 869/0/151; `eventscore` 347/358; `adversarialinstantiation` 66037/66037.  `scripts-repin` on a real moved pin: `expectedSplit` of `ColumnAdvanceCensus.lean` set wrong, the suite build red on it, the pin rewritten to the built value, the tree clean, the rebuild green.  Not a gate of §3: `capstone-path -- --check` exits 1 with `expectedSummary not found`, and reads the same on the single package.  Not run: the instruments that edit library files in place, the two workflows, `scripts/generate-all.sh`, the docs build.
 
 **NEXT — the campaign's mandate is not moved by this item:** it is the NEXT of the highest-numbered proof item of the log; on this base that is item 960's.
+
+### Item 970 (2026-12-27)
+
+**The `here × plain` leaf's bare reading, PRICED by rows: the 12,105 failing member steps of item 953 split into five causes, a first draft refuted at `a⏎a`, and two routes read against each other.  Route A, a stop asked only of a reading that goes on to the document's end, is false at 0 of 39,577 bare and 0 of 16,833 behind-a-property member steps of the three-word sweep; route B, narrowing the trace grammar's plain scalar, is DROPPED.  0 lines MEASURED, 800 to 1,550 EXTRAPOLATED for the bare walk.  Tests and docs only: no statement proved, no library line, `expectedLeaves`, `payment` and `leafPayers` untouched, nothing paid.**
+
+**The mandate.**  The coordinator's, not a NEXT of this log: "ITEM 970 = PRICE the `here × plain` leaf's bare-walk statement, PRICING ONLY […] (1) PREDICTIONS written first; (2) classify the 12,105 failing member steps by cause with the smallest refuter of each class; (3) a candidate statement for the plain bare reading, stated exactly; (4) ROWS before any skeleton; (5) only then a compiling skeleton of statements + glue.  STOP and report at the FIRST false draft statement or at 150 lines of rows/skeleton."  The stop fired at the first draft (below).  Then: "price BOTH routes, ROWS ONLY; each figure read TWICE; stop 150 lines each […] ROUTE A — the tail-carrying statement […] ROUTE B — narrowing the trace grammar's plain scalar to the scanner's stop, on the grammar MIRROR ONLY […] members LOST must be 0".  Then: "route A chosen for pricing; B DROPPED (dominated: still needs the tail, breaks `UniqueFlow`); LAND 970 as a PRICED entry".  The skeleton of (5) was not written: it is item 972's.
+
+**Predictions**, written before the instrument each concerns ran.  First round.  P1: three causes — a reading short of a continuation line about 7,000, a document marker about 3,000, a dedent about 2,000; no single-line plain among the failures.  P2: smallest refuters `a⏎ b`, `a⏎...`, a dedent of 7 characters or more.  P3: the 776 failures of the key reading all have a `:` followed by an ns character.  P4: the reading at one indentation fixed by the state, no marker crossed, fails at 0 members.  P5: membership is not needed.  P6: rows 90 lines or fewer, skeleton 50 or fewer.  P7: the bare walk's proof, 350 to 600 lines.  Second round, per route.  A1: the tail alone with the exact stop fails at 11,773.  A2: the tail alone, stop up to blanks, at 5,627.  A3: with no marker crossed as well, at 0.  A4: no bare non-member step; the statement does not apply behind a property.  A5: the trailing-blank class costs one weakening.  B1: the narrowed mirror loses 0 members.  B2: the trace count falls by less than 1%.  B3: after narrowing the local reading fails at 0.  B4: the first build of the narrowed constructor shows 1 red module.  B5: rows of 120 lines or fewer per route.
+
+**The instruments.**  On the tree: `Tests/AdversarialInstantiation/PlainWalkRows.lean` (namespace `P970`: `causeRow`, `tailRow`, the directed population `pinned`, 54 inputs, pinned by two `#guard`s) and the executable `plainwalksweep` (`lake -d suite exe plainwalksweep (cause|tail) (w2|w3|directed|pinned)`), 109 and 24 lines.  `Cursor` is read by `P868B.cursorB`, the grammar by the trace enumerator of `Tests/TraceEnum.lean`: searches over the grammar's mirror, none proved against its `Prop`.  Every figure of the two tables below marked "tree" was read twice off `plainwalksweep`, byte-identical; the figures marked "probe" were read twice, byte-identical, off out-of-tree probes that are not committed (route B's mirror among them), and cannot be re-read from this tree.
+
+**The five causes** (tree; `plainwalksweep cause w3`; three-word sweep, 292,560 inputs, 39,577 bare `plain` member steps from a state on the cursor twin, 27,472 with no failing reading).  A failing reading is a flow node at some indentation, with comments behind, that does not end where the scanner's state stands.
+
+| cause | steps | smallest refuter |
+|---|---|---|
+| trailing blank(s): the node ends in front of them, the scanner's state stands behind them | 6,038 | `a ` |
+| document marker: a reading at indentation 0 runs through a `---` or `...` line | 5,627 | `a⏎---` |
+| short of a continuation line: a reading stops behind line 1, the scanner goes on | 297 | `a⏎a` |
+| trailing blank and short together | 108 | `a⏎- ` |
+| a reading runs past a later entry at the level's column | 35 | `? a⏎? ` |
+| total | 12,105 | |
+
+The total is item 953's.  No step fails by a plain that ends at ` #`, at `: ` or at a flow indicator.  The two-word sweep (1,911 steps) reads 204 trailing blank, 304 marker and 0 of the other three: it does not see the short reading.
+
+**The first draft, refuted.**  `ReadStop`'s first conjunct asked at one indentation `n` fixed by the state in front, only of readings that cross no document marker, with the stop weakened to `GOpt SSeparateInLine m₀ (surf i s')`.  False at the member `a⏎a` (probe): 313 of 39,577 at `n = topWidth s`, 285 at `n = topWidth s + 1`, 320 with every `n` allowed.  The grammar's multi-line plain may take no continuation line at any indentation, so `a` with comments behind is a reading of the node in `a⏎a`; only the rest of the document rules it out.  No statement over a local flow-node reading alone holds for `plain`.
+
+**Route A.**  With `q := skipSep (surf i s)` and `n₀ s := if (levelsOf s).isEmpty then 0 else topWidth s + 1`:
+
+```lean
+∀ n m₀ m e, n₀ s ≤ n → TFlowNode n .flowOut q m₀ e → SSLComments m₀ m → SForbiddenFree q m₀ →
+  (∃ fin ev, TSeq (Tails i s (levelsOf s)) Rest m fin ev ∧ fin.chars = []) → GOpt SSeparateInLine m₀ (surf i s')
+```
+
+asked at a `plain` step outside flow from a state where `Cursor i s` holds; no membership premise.  Failures at member steps (tree; `plainwalksweep tail`):
+
+| variant | bare, w3 (39,577) | behind a property, w3 (16,833) | bare, directed (3,230) | property, directed (3,590) | smallest refuter |
+|---|---|---|---|---|---|
+| as stated | 0 | 0 | 0 | 0 | none |
+| the exact stop `m₀ = surf i s'` | 5,210 | 2,988 | 4 | 0 | `a ` |
+| without `SForbiddenFree q m₀` | 4,180 | 187 | 104 | 0 | `a⏎---` |
+| without `n₀ s ≤ n` | 35 | 1,756 | 2 | 0 | `- a⏎- ` |
+| `BStopAt n (skipSep m)` in place of the tail | 285 | 8,541 | 15 | 5 | `a⏎a` |
+
+The two-word sweep (1,911 bare, 901 property steps) reads 0 and 0 as stated; 172 and 108, 234 and 12, 0 and 146, 0 and 398 for the four variants.  The directed population is 18,674 inputs: `pinned` and item 953's property population of `plain`.  Each of the four premises is spent: dropping one gives a refuter at a member.  A further local variant (probe), the follow with `n ≤ q.col` as `plain_det_block` has it, fails at 140 bare and 10,295 property steps (`- a⏎- `).  Rule 8, the kind of each quantified variable: `i` is the surface; `s`, `s'` are scanner states, and `q`, `n₀ s`, `levelsOf s`, `surf i s'` their projections; `m₀`, `m`, `fin` are surface positions; `e`, `ev` are obligations (the events a reading owes); `n` is the indentation of a grammar reading, universally quantified and bounded below by a projection of the state — the statement asserts no index of its own.
+
+**Empty and silent sides of route A's rows.**  Bare non-members: 0 steps on every population, so the rows are silent on membership.  Non-members behind a property: 249 steps on w3, the statement false at 0.  The hypothesis is vacuous (no reading satisfies the four premises) at 16,507 of the 39,577 bare steps and 3,841 of the 16,833 property steps, e.g. `a:`, where the plain is a key.  `SForbiddenFree` is read by `P970.marker`, a three-character test at a line's start that does not ask what follows the marker: a gap of the twin against the library's text, to close before the statement is spent.
+
+**Three holes**, each item 972's.  (1) The key reading: `ReadStop`'s second conjunct fails at 776 of the 39,577 steps (item 953) and is not priced here.  (2) Inside flow the tail is not `Tails` and `Rest`; only the local reading was read there (probe): false at 9,707 of 15,060 `flow` and 420 of 584 `flowKey` member steps (`[aa]`).  Route A has no statement and no row for the two flow fronts.  (3) Where the tail is discharged: `cursor_node_stop` holds `Tails` and `Rest` behind the node's comments where it spends `hN`, but its `Land` keeps neither the indentation nor the marker-free reading; whether the caller can supply `n₀ s ≤ n` and `SForbiddenFree q m₀` from `Owed` is not compiled.
+
+**Route B, dropped** (probe; grammar mirror only, no library edit landed).  The side condition, added to `TFlowContent.plain` beside `SNsPlain n c s s'`:
+
+```lean
+SForbiddenFree s s' ∧ (c = .flowIn ∨ c = .flowOut → ∀ s'', SSNsPlainNextLine n c s' s'' → ¬ SForbiddenFree s' s'')
+```
+
+— a plain scalar crosses no document marker, and outside a key it stops only where no further line can be read without crossing one.  Against `BlockScalarEnd`: both are a constructor premise that ends a scalar where the scanner does; this one quantifies over a further reading of the grammar, `BlockScalarEnd` over the text.
+
+| three-word sweep, 75,033 members | members lost | traces before → after |
+|---|---|---|
+| first narrowing: no further line readable | 5,740 (`a⏎---`) | 75,033 → 69,293 |
+| the condition above | 0 | 75,033 → 75,033, the same trace sets |
+
+After the narrowing the local reading is false at 0 bare steps only at `n = n₀ s` exactly; at `n₀ s ≤ n` it is false at 405 and with every `n` at 320 (`a⏎a`).  So route B still needs the tail.  Break set, by a build of the changed constructor in a throwaway copy of the tree, built alone and deleted: exit 1, three modules red on the first build — `L4YAML.Proofs.Serialization.TraceOf.UniqueFlow` and the guards `TraceOfFlowAmbiguity`, `TraceOfForbiddenAmbiguity`.  A floor: Lean stopped there.  Read off the tree, not built: nine library files name `TFlowContent` (`ContentBridge`, `FlowBridge`, `FlowWalk`, `StreamBridge`, `Truncate`, `UniqueBlock`, `UniqueFlow`, `ScannerShape`, `Node`), and the bridges would owe the new premise from the scanner.
+
+**The trailing-blank class** (6,038).  Route A: one weakening of the conclusion, `GOpt SSeparateInLine m₀ (surf i s')` for `m₀ = surf i s'`; 5,210 → 0.  Route B: untouched by the narrowing (6,146 exact failures at `n₀ s`); the same weakening.
+
+**Price.**
+
+| | MEASURED | EXTRAPOLATED |
+|---|---|---|
+| route A, the bare `plain` walk | 0 proof lines (rows: 133) | 800 to 1,550: item 953's 800 to 1,400 and a tail-consuming lemma beside `cursor_node_stop` |
+| route B | 0; break set of 3 modules or more | 1,100 to 2,200: route A's cost and the restatement |
+
+No skeleton was compiled; both extrapolations rest on item 953's and on the size of `cursor_node_stop`.
+
+**Predictions, scored.**
+
+| | said | result |
+|---|---|---|
+| P1 | three causes, no single-line plain | REFUTED: five, and the largest (6,038) is a single-line plain with a trailing blank |
+| P2 | `a⏎ b`, `a⏎...`, dedent of 7 or more | the marker HELD (`a⏎---`); the others REFUTED (`a⏎a`, `? a⏎? `) |
+| P3 | the 776 | not read: hole (1) |
+| P4 | 0 at one fixed indentation | REFUTED at `a⏎a`: 285 |
+| P5 | no membership | not refuted; the bare non-member side is empty |
+| P6 | rows 90, skeleton 50 | rows 133; no skeleton |
+| P7 | 350 to 600 | not measured; the extrapolation moved to 800 to 1,550 |
+| A1 | 11,773 | REFUTED: 10,431 (probe) — the tail already removes part of the marker class |
+| A2 | 5,627 | REFUTED: 4,285 (probe), 4,180 with `n₀ s ≤ n` |
+| A3 | 0 | HELD in part: 0, but only with `n₀ s ≤ n` as well, which was not predicted |
+| A4 | bare non-members empty; not applicable behind a property | HELD; REFUTED — it applies there and is false at 0 |
+| A5 | one weakening | HELD: 5,210 → 0 |
+| B1 | 0 lost | REFUTED for the first narrowing (5,740); 0 with the marker stop |
+| B2 | under 1% | REFUTED: 7.6% fewer, then none |
+| B3 | 0 | REFUTED: 0 at `n = n₀ s` only, 405 at `n₀ s ≤ n` |
+| B4 | 1 red | REFUTED: 3 |
+| B5 | 120 lines per route | route A 133 with the causes; route B has no row on the tree |
+
+What the refutations taught: the stop of a plain scalar is not a fact of the node's own reading but of the document behind it, and a narrowing of the grammar does not change that.
+
+**Gates.**  From scratch on the base at `ac965db9` (merged once): `lake -d suite build` exit 0, 3086 jobs (3075 on the base: `plainwalksweep` and the rows module), 137 warning lines (137 before), no `expected:`/`got:` pair; no pin moved, the two `#guard`s of `PlainWalkRows.lean` are new.  From the repository root, exit 0: `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure` (1220 files, 30 libraries), `census-dashboard` (also `--check`; `--diff` reads 0 directed, 0 population), `dead-census -- --check`, `run-all-tests`, `check-hygiene` off a fresh `collect-stats` (0 sorries, 0 unvalidated axioms).  `suiterunner` 869/0/151; `eventscore` 347/358; `adversarialinstantiation` 66037/66037.  Axiom census: no declaration with a proof was added.
+
+**NEXT — item 972, pricing only, stop at 150 lines: where route A's tail is discharged.**  First a compiling skeleton against `Walk`, `hereLeaf_of_walks` and `cursor_node_stop` that shows where `∃ fin ev, TSeq (Tails i s (levelsOf s)) Rest m fin ev ∧ fin.chars = []`, `n₀ s ≤ n` and `SForbiddenFree q m₀` come from `Owed` and `TraceOf`; if the caller cannot supply them, stop there.  Then rows for the key reading with its own statement (the 776, by cause), and a tail statement with rows for the two flow fronts.  No proof before that report.  The campaign's mandate is not moved by this item.
