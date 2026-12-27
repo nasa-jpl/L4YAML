@@ -20,6 +20,7 @@ public import Tests.AdversarialInstantiation.DoubleQuotedBareRows
 public import Tests.AdversarialInstantiation.OwedEmptyKey
 public import Tests.AdversarialInstantiation.LeadingCharRows
 public import Tests.AdversarialInstantiation.HereDirectiveRows
+public import Tests.AdversarialInstantiation.AheadRestCheck
 public import Tests.AdversarialInstantiation.ContentTransportsPrice
 public import Tests.AdversarialInstantiation.ContentTransportsRows
 public import Tests.AdversarialInstantiation.ContentRestClassesPrice
@@ -28,6 +29,7 @@ public import Tests.AdversarialInstantiation.AboveLeftPrice
 public import Tests.AdversarialInstantiation.StrictRightRows
 public import Tests.AdversarialInstantiation.AboveLeftRows
 public import Tests.AdversarialInstantiation.TraceSidePrice
+public import Tests.AdversarialInstantiation.CloseKeyLineRows
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket

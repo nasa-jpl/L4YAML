@@ -71941,3 +71941,161 @@ The arm's own token lemma (`dq_token`, 21 lines) stays in either case.  Item 956
 **Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory (`lake clean` first), on the base at item 956 (`5e2541f9`): exit 0 read off the command itself, 3102 jobs, 118 lines beginning `warning`, none from the new files.  `census-dashboard -- --diff`: 0 directed, 0 population; `-- --check` agrees.  No pin of another file moved; no library line, so the closure pins are unmoved.  New pin, population, in `LeadingCharRows.lean`: `expected`.  `adversarialinstantiation` 66032/66032 (one new row); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `run-all-tests` exit 0.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 modules), `check-build-closure` (1211 files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (gaps 952, 954, 955, 957 declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` (0 sorries, 0 unvalidated axioms).  Axioms (`#print axioms`): `content_added`, `content_no_directive`, `content_allowed` the standard three; no `sorryAx`.  `OwedStepSplit.lean` untouched: `expectedLeaves` 48 paid / 24 open.  This paragraph was written after the build; `check-closure-log` and `check-gate-vocab` were run again after it.
 
 **NEXT — item 959: the single-quoted bare walk,** `BareFacts .singleQuoted` and `BareRead .singleQuoted`, on the general lemmas from the start, in its own file: rows first, among them the directed two-property population and the rows of the `''` reading lemma before its proof; stop at 250 net proof lines; no `payment` edit; measured and extrapolated lines reported apart.  The swap of the alias copies and item 956's onto the general lemmas is a later item with its own number, `OwedAliasStep.lean` its only allowed break.  `plain` and `alias` are not started.
+
+### Item 960 (2026-12-26)
+
+**`CloseLine`, the first of `closeKeyRest`'s three open facts, is PROVED on the test tree (`P960.closeLine`, 143 MEASURED lines, no library line), RESTATED with a seventh conjunct: the close reads the `---` line its open's landing read (`s'.docStartLine = p.docStartLine`); `SavedOff` and `UnsavedOff` are PRICED, each reduced by a 42-line compiling skeleton to its opens with the `:` on the open's own line (`SavedOnLine`, `UnsavedOnLine`, both OPEN; route compiles, not a payment).  Nothing paid: `TraceSidesCensus` is 25 sides / 20 paid / 5 open, unmoved; `IffGapCensus` `trace` stays 0/1; no library line, no scanner or grammar line.  Tests only.**
+
+**The mandate.**  Item 957's NEXT: "item 960: `closeKeyRest`, split, `CloseLine` first (rows first, stop at 100 net lines); `SavedOff` and `UnsavedOff` each get rows and a measured skeleton before any proof and are reported before proof, both being low confidence.  No payment row moves until all three are proved."  Followed, with one departure: `CloseLine`'s lemma is not a library lemma.  It would have no library caller before the payment (`sideCloseKeyValue` and `sideCloseKeySeq` do not read the line), so it would raise the orphan count; it stays on the test tree and moves to `StreamBridge.lean` with its caller in the payment's PR, as item 951 did.  Items 958 and 959 are the scanner lane's (gaps declared here).
+
+**The restatement** (ruled before this item's PR opened).  `SavedOnLine`'s `contentOnDocumentStartLine` refusal reads `docStartLine` at the `:`, and `CloseLine` / `RefusedOn` / `RefusedOnLine` related the state behind the close to the open's landing by `simpleKey`, `implicitValueLine`, `indents` and the line only, so "the marker is still on the line at the `:`" had no derivation from the hypotheses.  The prediction that `SavedOnLine` is provable as stated in 120 test lines (Q6, written before the directed population of the next item was read) is REFUTED by that.  `CloseLine` gains the conjunct `s'.docStartLine = p.docStartLine`; `P957.RefusedOn` and `RefusedOnLine` gain it as a hypothesis.  Rows first, then the proof; both below.  The restatement is on the test tree: `SideCloseKeyRest`'s text is untouched.
+
+**Predictions.**  Written before any instrument or proof: P1 `CloseLine`'s last conjunct (the open's landing line is no later than the close's) has no refuter on any row, a carriage return, both breaks, depth above 2, nested closes and closes across lines included, with reach above 0 in accepted and in refused inputs for each; P2 `CloseLine` is provable with no new carrier, no restatement and no scanner edit, by `line_le_of_corr` along the path and one fact of the open's step, in 45 net lines (30 to 80); P3 the lemma has no library caller before the payment; P4 `SavedOff`: accepted reach under 10, refused only by `tabInIndentation`, `contentOnDocumentStartLine` and `invalidImplicitKey`, no stop, a skeleton of 3 named facts; P5 `UnsavedOff`: accepted reach 0, refused by `trailingContent` (most) and `contentOnDocumentStartLine`, no stop, a skeleton of 2 named facts; P6 the skeleton for both compiles in 40 to 80 test lines, with 150 to 300 lines EXTRAPOLATED for what stays open; P7 `TraceSidesCensus` unmoved, and one more orphan if a library lemma lands.
+
+**The instrument** (`Tests/AdversarialInstantiation/CloseKeyLineRows.lean`, namespace `P960`; all pinned by `#guard`, a search and not a proof).  `pop`, 4,416 inputs, 1,007 accepted: 16 heads (where a flow key lands: a line's start, behind `-`, `a:`, `?`, `---`, one and two properties, a tab, across a break of either kind) × 46 flow keys (depth one to four with the brackets apart by nothing, a space, a line feed, a carriage return, both, a blank line, a comment, a tab; closes across lines, nested, in quoted scalars) × 6 tails (`: b`, none, the value across a break of either kind, the `:` on the next line, behind a space).  `unsaved`, 1,656 inputs: the same keys and tails behind six opens that saved no key off a value's line.  `closes` reads each base close as (the open's landing line, the close's line, whether the open owed the key's state); `tally` counts, in accepted and in refused inputs, (base closes, those of an owed open, those of an owed open on a later line than its landing, those the landing's line is behind).  `off` is `P957.classHist` on `closeKeyRest`'s asked rows.
+
+**The rows for `CloseLine`.**  Each cell: base closes / of an owed open / of an owed open on a later line / landing line ≤ close's line.
+
+| rows | accepted inputs | refused inputs |
+|---|---|---|
+| `pop` | 1007 / 256 / 196 / 1007 | 2677 / 1034 / 794 / 2677 |
+| with a line feed and a space | 622 / 156 / 156 / 622 | 2222 / 794 / 694 / 2222 |
+| with a carriage return and a space | 85 / 30 / 30 / 85 | 335 / 120 / 120 / 335 |
+| with both and a space | 222 / 36 / 36 / 222 | 987 / 329 / 279 / 987 |
+| depth 1, 2, 3, 4 across lines, each | 17 / 6 / 6 / 17 | 67 / 24 / 24 / 67 |
+| `unsaved` | 92 / 92 / 72 / 92 | 700 / 700 / 360 / 700 |
+
+No refuter: the last count is the first in every cell.  By text: `a: [⏎ a⏎ ]: b`, `[[[a]⏎ ]⏎ ]`, `[a␍⏎ ,b]`, `{a:␍ b}`.
+
+**The rows for the new conjunct** (read before the restatement was proved; `docKept`, `docTally`, `markerReach`).  `markers`, 684 inputs, 75 accepted: 6 heads (none, `--- `, `a: b⏎--- `, a tab, `- `, `--- &x `) × 19 flow keys with a document marker's text inside (`[---]`, `[a⏎---⏎]`, `[⏎--- a⏎]`, the same across a carriage return and across both, `{a: b⏎...⏎}`, `[a⏎...⏎--- ⏎]`, `[a⏎--- [b]⏎]`, in quotes, in a comment) × the 6 tails.  Each cell: base closes of an owed open / those whose `docStartLine` is the landing's.
+
+| rows | accepted inputs | refused inputs |
+|---|---|---|
+| `pop` | 256 / 256 | 1034 / 1034 |
+| `pop` with a line feed and a space | 156 / 156 | 794 / 794 |
+| `pop` with a carriage return and a space | 30 / 30 | 120 / 120 |
+| `pop` with both and a space | 36 / 36 | 329 / 329 |
+| `unsaved` | 92 / 92 | 700 / 700 |
+| `markers` | 40 / 40 | 152 / 152 |
+
+No refuter.  Of `markers`' 609 refused inputs, 457 are refused before any base close of an owed open (a marker at column 0 inside an open flow collection is refused where it stands): those inputs do not reach the conjunct and are not evidence for it; the 152 that reach it and the 75 accepted ones are.  The directed `saved` population of the next item (6,324 inputs) was read for the conjunct's consumers, not for the conjunct.
+
+**The proof of `CloseLine`** (same file; no `sorry`; no new carrier, no restatement, no scanner edit).
+
+| lemma | says | off | MEASURED lines |
+|---|---|---|---|
+| `open_flow` | a base open is a flow-indicator dispatch off its landing | `step_kind` | 21 |
+| `open_line` | a base open's result stands on no earlier line than its landing | `open_flow`, `dispatchFlowIndicators_offset_gt`, `scanNextToken_preprocess_corr`, `line_le_of_corr` | 13 |
+| `flowEntry_doc`, `flowInd_doc`, `key_doc`, `prepare_doc`, `value_doc`, `blockInd_doc` | `,`, the flow-indicator dispatch, a flow `?`, `:` and the block-indicator dispatch inside a flow collection keep `docStartLine` | the `…_preserves_docStartLine` lemmas of `ScannerCorrectness`, `scanValueClearKey_sameLine_reads` | 56 |
+| `flow_doc` | **a step inside a flow collection keeps `docStartLine`** (the whole-step lemma) | `FlowKeyRight.step_elim`, `dispatchStructural_inFlow_no_success`, `dispatchContent_preserves_docStartLine` | 23 |
+| `open_doc` | the base open's result reads the `---` line its landing read | `open_flow`, `flowInd_doc` | 4 |
+| `step_line` | a step of the scan's path returns to no earlier line | `scanNextToken_progress`, `line_le_of_corr` | 6 |
+| `path_line` | the path keeps what its open owed, that its landing is behind every later line, and the landing's `docStartLine` | `KeyOpenPathOn.opened`, `.step`, `KeyOpenPathOn.base` | 13 |
+| `closeLine : CloseLine input` | the fact | `KeyOpenPathOn.close` | 7 |
+
+The first proof (the line only) was 51 lemma lines; the restatement adds 92 (143 in all), and 116 net lines of the two files with docstrings, blank lines and the three restated definitions, against the stop of 120 (lemma and re-proof; `open_flow` was factored out of `open_line` so `open_doc` does not repeat its case split).  `flow_doc` and its six dispatch lemmas have siblings in `ScannerCorrectness` and `StreamAccum`; their only callers are on the test tree, so they stay here and move with `closeLine` in the payment's PR.
+
+**`SavedOff` and `UnsavedOff`, priced.**  Asked rows by what the mirror reads at the close, (accepted, refused) inputs; `SavedOff` on `pop`, `UnsavedOff` on `unsaved`.  No row is a stop.
+
+| at the close | `SavedOff` (`⇥[a]: b`, `--- [a]: b`) | `UnsavedOff` (`--- &x [a]: b`, `a:⏎  - &x !t b: &y⏎  !u [c]: d`) |
+|---|---|---|
+| no `:` next | (92, 0) | (92, 40) |
+| the `:` refused, `invalidImplicitKey` (the key spans lines) | (0, 288) | (0, 288) |
+| the `:` refused, `tabInIndentation` | (0, 40) | none |
+| the `:` refused, `contentOnDocumentStartLine` | (0, 40) | (0, 80) |
+| the `:` refused, `trailingContent` | none | (0, 160) |
+| the `:` saves its own key (the open on an earlier line) | (0, 92) | (0, 132) |
+
+The skeleton (same file; compiles, no `sorry`; route compiles, not a payment).  `RefusedOnLine P input` is `P957.RefusedOn P input` with the `:` and the restored key both on the open's landing line.  `refusedOn_of_line : RefusedOnLine P input → RefusedOn P input`: the key a base open stacks stands on no later line than its landing (`preprocess_some_savedKey_shape`, `ColFloor.Behind`), `RefusedOn`'s `:` confirms it on its own line and `CloseLine` puts the open's line behind it, so the three lines are one.  That discharges the last row of the table.  `sides_of_lines : SavedOnLine input → UnsavedOnLine input → SideCloseKeyRest input` closes the route on `closeLine`.
+
+| fact | state | reach, asked (accepted, refused) | MEASURED lines | EXTRAPOLATED lines | confidence |
+|---|---|---|---|---|---|
+| `closeLine` and its lemmas, restated | proved, test tree | every close | 143 | 0 | high |
+| `RefusedOnLine`, `refusedOn_of_line`, `savedOff_of_line`, `unsavedOff_of_line`, `sides_of_lines` | compiles | every close | 42 | 0 | high |
+| `SavedOnLine`: the saved key's `:` on the open's line is refused behind a tab or `---`, or the key spans lines | OPEN | (92, 460) | 0 | 100 (50 to 200) | low to medium |
+| `UnsavedOnLine`: no key saved at the open, so the `:` on its line reads none | OPEN | (92, 700) | 0 | 150 (80 to 300) | low |
+
+End to end, `closeKeyRest`: 253 MEASURED lines (item 957's 68, this item's 185).  **Item 957's figure of about 350 lines for the side, and the 250 EXTRAPOLATED here, are WITHDRAWN**: `SavedOnLine`'s proof must also dismiss every other disjunct of `KeyOpenOwed` at a saved key (a finished node at the cursor, a park at a line's start, a landing at or left of the level, `directivesPresent`), which the rows above do not reach; no figure is quoted for the side until those are priced by rows on populations built to reach each.  The two EXTRAPOLATED cells of the table stand as written before that was seen and are not a price.
+
+**What was not checked.**  The rows are a search over 6,072 directed inputs through Boolean mirrors.  `SavedOnLine` and `UnsavedOnLine` have no stop and no proof; their prices are extrapolated.  The large populations of item 957 (`two` among them) were not read again for the two facts; each is read by the executable-only sweep, twice, in the item that proves it.
+
+**Predictions, scored.**
+
+| | said | result |
+|---|---|---|
+| P1 | no refuter of `CloseLine`'s line, reach above 0 in each shape | HELD |
+| P2 | provable, no carrier, restatement or scanner edit; 45 lines (30 to 80) | HELD: 51 |
+| P3 | no library caller before the payment | HELD: the lemma stays on the test tree |
+| P4 | `SavedOff`: accepted reach under 10; three refusals; no stop; 3 facts | REFUTED in part: accepted reach 92, all with no `:` next; the three refusals and no stop HELD; the row where the `:` saves its own key was not predicted, and the skeleton leaves one fact, not three |
+| P5 | `UnsavedOff`: accepted reach 0; `trailingContent` most; no stop; 2 facts | REFUTED in part: accepted reach 92 (no `:` next); `invalidImplicitKey` is the largest refusal, on keys that span lines; no stop HELD; one fact |
+| P6 | 40 to 80 skeleton lines; 150 to 300 extrapolated | HELD: 42; 250 |
+| P7 | `TraceSidesCensus` unmoved; one more orphan if a library lemma lands | HELD; none landed |
+| Q6 (the next item's, written before its directed rows) | `SavedOnLine` provable as stated in 120 test lines, no restatement | REFUTED: the restatement above; taught that a fact's hypotheses are to be read against each refusal's reads before a line price is quoted |
+| R1 | the new conjunct has no refuter on `pop`, `unsaved`, `markers`; a marker at column 0 inside an open flow collection is refused before any close | HELD: 457 of `markers`' refused inputs have no close row |
+| R2 | step lemma and re-proof in 60 net lines (35 to 120); the lemma stays on the test tree | REFUTED on the figure, HELD on the range and the stop: 116 |
+| R3 | 3108 jobs, 118 warnings, no pin moved | HELD on item 957's head; on the base at item 958 the build reads 3122 jobs, 118 warnings, no pin moved |
+
+**Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory (`lake clean` first), on the base at item 958 (`ef9b512f`, items 952, 955, 957 and 958 in it) with the restatement: exit 0 read off the command itself, 3122 jobs (the base: 3119; the module and its two facets), 118 lines beginning `warning:` (137 lines hold the word), none from the new file; `scripts-repin --check`: no moved pin; `census-dashboard -- --diff`: 0 directed, 0 population.  `TraceSidesCensus` reads `sides=25 paid=20 open=5`, unmoved.  Green: `check-theorem-keyword` (27 sites), `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (18 gaps, 959 declared here; 958 is on the base), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `check-hygiene` after `lake exe collect-stats` (0 sorries, 0 unvalidated axioms), `run-all-tests` (exit 0), `suiterunner` 869 passed / 0 failed / 151 skipped, `eventscore` 347/358.  Axioms: `closeLine`, `flow_doc` and `sides_of_lines` the standard three and the library's `native_decide` call sites they inherit; no `sorryAx`.
+
+**NEXT — the disjuncts of `KeyOpenOwed` at a saved key, priced by rows** on populations built to reach each (a directive and `---` in front of a flow key; a flow key at or left of an open level; a flow key at a line's start behind a finished node; a park at a line's start), with a skeleton line count each; no proof of `SavedOnLine` before that report.  Then `SavedOnLine` (stop at 200 net lines) and `UnsavedOnLine` (stop at 300), one item and one PR each, numbers taken when they open, each on a directed population that reaches it, read twice by the executable-only sweep, stopping on a mirror stop at an accepted input.  Item 957's `two` does not reach `SavedOnLine`: the population does not reach the fact; not evidence for it.  The payment (`sideCloseKeyRest`, `closeLine` moved to `StreamBridge.lean` with its caller, `TraceSidesCensus` open 5 → 4) is its own PR after both.  `key`, `indicatorRest` and `colonRest` are not started; the last two need a check of item 961's kind before any restatement.
+
+### Item 961 (2026-12-26)
+
+**`SideAheadRest` at item 957's two example inputs, CHECKED at `Prop` level: NOT refuted, not proved.  The steps item 957's walk reads as stops are steps where the side is asked.**  Every premise of the side that can be decided holds at the step, by proof; the conclusion is equivalent to `TKeyStay0 false` behind the key's scalar, a grammar existential that is neither proved nor refuted here.  Tests and docs only: no library line, `TraceSidesCensus` unmoved, nothing paid.
+
+**The mandate.**  The coordinator's, not a NEXT of this log: "ITEM 961 = independent check of the aheadRest stops, in a DIFFERENT session from 957's, before any text calls them a finding: for `a: &x⏎  !t⏎&y !u b: c` and `a: &x !t⏎!u &y b: c`, decide at Prop level (not via the walk's mirror and not via the premise filters added to `P757.openSideArms`) whether the side's statement fails — direct `TraceOf` membership, the asked step's premises and conclusion evaluated/proved in Lean; say which of 896/901's populations would have contained the shape and why they read none; report, no edit."  Then, on the first report: "try to PROVE `TKeyStay0 false ⟨i.toList,0⟩ s7` at input 1 and, if cheap, input 2, by constructing the trace witness; stop 150 net lines; also decide `Depth0`, `TFrames0`, `PropColonKey` at s5 if they fall out."  Item 957 is another branch's; nothing of its walk or its mirrors is used here.
+
+**Predictions**, written before the first evaluation.  P1: both inputs parse.  P2: the asked step is the one that reads the key's second property.  P3: the decidable premises hold there, and `PropStepClear` at the state in front is false.  P4: the conclusion reduces to `TKeyStay0 false` behind the scalar.  P5: that fact and the three fold invariants are not decidable by evaluation.  P6: no population of items 896 and 901 contains the shape.
+
+**The step.**  `Tests/AdversarialInstantiation/AheadRestCheck.lean`, namespace `P961`.  `stateAt i n` is the state behind `n` steps of `scanNextToken` from `scanSeed i`; `pre i n` is that state's preprocessed state and character.  Both inputs parse (`parses1`, `parses2`).  In both, `s4` is behind the value's last property `!t`, `s5` behind the key's first property (`&y` in input 1, `!u` in input 2), `s6` behind its second, `s7` behind the scalar `b`, `s8` behind the `:`.  The asked step is `(s5, s6)`.  The decidable facts of the steps are two structures, `Facts` (36 fields) and `Facts4` (11 fields), each field one `native_decide` on the library's own functions; the rest is proof over them, stated once for any input with those facts.
+
+**The premises at `(s5, s6)`.**
+
+| premise | status | lemma |
+|---|---|---|
+| `scanNextToken s5 = .ok (some s6)`, `s5.flowLevel = 0`, `ScanPrefix` | proved | `step_eq`, `pfx5` |
+| `s6.flowLevel = 0` | proved | `Facts.f6` |
+| `¬ PropValueStep` | proved: `implicitValueLine` is not the property's line | `notValue` |
+| `¬ PropSeqStep` | proved: `simpleKeyAllowed = false` at the preprocessed state | `notSeq` |
+| `KeyOwed` | proved: same line, no level at the property's column, `KeyResidue` by `KeyWhiteRun` and a vacuous `CompactGuard` | `premise5` |
+| `PropStepClear → PropRunOwed` | proved, by the `PropFull` disjunct alone | `premise5` |
+| `PropColonKey` at `s5` | proved: its `ColonKey` side asks nothing where no `:` is next | `propColonKey5` |
+| `Depth0`, `TFrames0` at `s5` | not decided: the fold's grammar invariants | hypotheses of `side_gives` |
+
+`PropStepClear` holds at `s5` (`clear5`): the step `s4 → s5` is not `KeyOwed` (`notKeyOwed4`), so the premise is not vacuous.
+
+**The conclusion.**  The hypotheses of `PropAheadFree` at `s6 → s7` all hold: a content step, `simpleKeyAllowed = false` behind it, `PropLast` at `s6`, `¬ PropOwed`.  At the `:` step, `ColonKey`'s disjuncts other than `TKeyStay0 false` are refuted: `TKeyFrames0` at either `pr` (the top level is the mapping at the key's column), `TKeyStay0 true` (the last token is the scalar), the key saved at the `:`, no key possible, a pending `?`.  So `ahead_iff : PropAheadFree ⟨i.toList, 0⟩ s6 ↔ TKeyStay0 false ⟨i.toList, 0⟩ s7`, and the side at this step is `side_gives : SideAheadRest i → Depth0 s5 → TFrames0 s5 → PropColonKey s5 → TKeyStay0 false s7`, with its contrapositive `side_fails_of`.  A refutation of the side at these inputs needs the two invariants and `¬ TKeyStay0 false`; none of the three is in hand.
+
+**The attempt at `TKeyStay0 false`.**  Stopped at 33 net lines of the 150 allowed, by judgment: no tactic failed and the existential of `TKeyStay0 false` was not opened; not proved, not refuted.  What falls out: `propKey5 : TFrames0 s4 → PropKey s5` (`propAhead_of_prop`, the step not `KeyOwed`), `stay7_of_propKey6 : TFrames0 s6 → PropKey s6 → TKeyStay0 false s7` (`colonKey_of_propKey`, `¬ PropOwed`), and so `stay7_of_producer : TFrames0 s4 → TFrames0 s6 → (PropKey s5 → PropKey s6) → TKeyStay0 false s7`.  Two things are missing; that neither fits the remaining allowance is an estimate, not a measured overrun.
+- The frames at `s4` and `s6`.  The fold gives them only through the content and `:` steps in front, whose `ContentOwed` and `ColonOwed` have to be refuted at states behind no node; those are grammar existentials (`OpenFinished`, `OpenUnderRun`, `PropUnderRun`), not evaluations.
+- The step `PropKey s5 → PropKey s6`.  Its one producer is `propKey_of_propKey`, whose conclusion is `PropKey s' ∨ PropRunOwed`, and `PropRunOwed` holds here (`producer_silent`).  A disjunction with a true side gives nothing, so the body of `keyProps_of_props` (about 90 lines) would have to be proved again with the run's shape as a premise, behind an inversion of `TCNsProperties` to the one-property reading.
+
+**The cause.**  At `s5` the token list ends `tag, placeholder, placeholder, anchor` (input 1) and `tag, placeholder, placeholder, tag` (input 2).  `PropFull` reads the last two real tokens, with only placeholders between them: it holds with `t₁` the property of the previous node (the value's `!t`) and `t₂` the key's first property.  `keyProps_of_props` returns `PropFull sc` as a side on which it says nothing, `propKey_of_propKey` passes it on as `PropRunOwed`, and the fold's `PropKey` is not carried to `s6`.  Inside `keyProps_of_props` the side is reached only where the key's own `PropsShape` is its `PropFull` disjunct, which a one-property run is not.  This is a reading of the two lemmas, not a compiled statement.
+
+**Item 957's reading.**  Its premise filters agree with the `Prop`s at this step: each premise they mirror is proved above.  What does not follow is the word: a stop of its walk is a step where the side is asked and no decidable disjunct of `ColonKey` holds.  It is not a refutation of `SideAheadRest`, the same standing as item 901's alias key.
+
+**Items 896 and 901: population coverage.**  Read in `Tests/AdversarialInstantiation.lean`, not re-run.  Item 896's populations are `P879.pop` over `?`, `:`, `-`, space, break, `a`, bare and behind three `?` prefixes: no `&` and no `!`, so no property step.  Item 901's `P901.pop` and `P901.popF` are five anchor prefixes before strings shorter than 5 over `a:- ⏎*&?` and `a:*[] ⏎&`: no `!`, and four characters do not hold a property on the previous value, two on the key, a scalar and a `:`.  Neither population contains the shape; "none read" there says nothing of it.
+
+**Candidates, UNPRICED.**  None is chosen.
+- **A.** Restate `PropFull` to the key's own run (`t₁` at or behind the saved key).  Touches `PropFull`, `PropsShape`, `PropRunOwed`, `keyProps_of_props`, `propKey_of_propKey`, `PropStepClear.more`.
+- **B.** Keep the definitions and add the producer: `keyProps_of_props` deciding by the key's own `PropsShape`, and `SideAheadRest` paid through `colonKey_of_propKey`.  Touches `keyProps_of_props`, `propKey_of_propKey`, a new `sideAheadRest`.  The candidate the ruling names if the fact holds; `stay7_of_producer` is its shape at these two inputs.
+- **C.** Restate the side with a premise that the key's state is not held, or with the narrowed `PropRunOwed`.  Touches `SideAheadRest`, `FramesColonGap.block`, `framesColonGap_of_sides`, `TraceSidesCensus`.
+
+**Predictions, scored.**
+
+| | said | result |
+|---|---|---|
+| P1 | both parse | HELD |
+| P2 | the asked step reads the key's second property | HELD |
+| P3 | decidable premises hold; `PropStepClear` false at `s5` | premises HELD; `PropStepClear` REFUTED: it holds (`clear5`), and the premise is met by `PropFull`, which taught the cause |
+| P4 | the conclusion reduces to `TKeyStay0 false` at `s7` | HELD (`ahead_iff`) |
+| P5 | that fact and the invariants are not decidable by evaluation | HELD for `Depth0`, `TFrames0`, `TKeyStay0`; REFUTED for `PropColonKey` at `s5`, which is proved |
+| P6 | no population of 896 or 901 contains the shape | HELD, by alphabet and length |
+
+**What was not checked.**  `Depth0` and `TFrames0` at `s5`; `TFrames0` at `s4` and `s6`; `TKeyStay0 false` at `s7`; item 957's counts (1170 and 688); whether another step of these inputs asks the side; any input other than these two.
+
+**Axioms.**  Read off the build's `#print axioms`.  `premise5`, `ahead_iff`, `side_gives`, `side_fails_of`, `clear5`: the standard three.  `stay7_of_producer`: the standard three and 44 `native_decide` sites, all inherited from the library (`ScalarProduction`, `StructureProduction`) through `propAhead_of_prop` and `colonKey_of_propKey`.  At the two inputs: `in1_side_gives`, `in2_side_gives`, `in1_side_fails_of`, `in2_side_fails_of`, `in1_ahead_iff`, `in2_ahead_iff`, `in1_propColonKey5`, `in2_propColonKey5`, `in1_producer_silent` the standard three and 36 sites each (the fields of `Facts`); `in1_clear`, `in2_clear` 47 (with `Facts4`); `in1_stay7_of_producer`, `in2_stay7_of_producer` 91 (47 and the inherited 44); `parses1`, `parses2` one.  The `native_decide` axioms are per call site, one per decided field, the profile this log accepts.  No `sorryAx`.
+
+**Gates.**  Full `lake build` on Lean v4.37.1 from an empty build directory (`lake clean` first), on the base at item 956 (`5e2541f9`): exit 0 read off the command itself, 3097 jobs; that build did not compile the new module, which `check-build-closure` then refused as an unreached root.  With the import in `Runner.lean`, the build on top of it: exit 0, 3100 jobs.  The base then moved twice, to item 955 (`cde424af`) and to items 952, 957 and 958 (`ef9b512f`), each merged once; the builds on top: exit 0, 3103 jobs, then exit 0, 3122 jobs.  Every reading below is taken on the last merged tree.  Warnings, both conventions, the same in all four builds: 118 lines beginning `warning:`, 137 lines containing it; none from the new file.  No pin moved (`census-dashboard -- --diff`: 0 directed, 0 population; `-- --check` agrees); no library line, so the closure pins are unmoved.  No new row: `adversarialinstantiation` 66037/66037 (the base's rows); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `run-all-tests` exit 0.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 modules), `check-build-closure` (1217 files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (on the branch gaps 959 and 960 were declared; at the merge item 960 had landed and its row is dropped, 959 stays declared by item 960), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms).
+
+**NEXT — the coordinator's decision on `SideAheadRest`, with the fact still open.**  `TKeyStay0 false` behind the scalar is neither proved nor refuted at the two inputs, so the ruling's condition for pricing B ("only after (1) says the fact holds") is not met and no candidate is chosen.  What would settle it, either one: the frames at `s4` and `s6` and `keyProps_of_props` with the key's own `PropsShape` as a premise (then `stay7_of_producer` gives the fact, and B is that lemma); or a refutation of `TKeyStay0 false` at `s7`, which with the two invariants at `s5` refutes the side by `side_fails_of`.  Items 959 and 960 are other branches'.
