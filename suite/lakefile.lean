@@ -161,10 +161,20 @@ lean_exe owedsweep where
 lean_exe nodewalksweep where
   root := `Tests.AdversarialInstantiation.NodeWalkSweep
 
+/-- Search instrument: item 970's rows of the bare `plain` reading on the large sweeps, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe plainwalksweep where
+  root := `Tests.AdversarialInstantiation.PlainWalkSweep
+
 /-- Search instrument: item 954's property rows on the large sweeps, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe propwalksweep where
   root := `Tests.AdversarialInstantiation.PropWalkSweep
+
+/-- Search instrument: item 971's rows of `TailPeel`, `HeadPeel .prop` and `PropStar` on the large sweeps, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe tailpeelsweep where
+  root := `Tests.AdversarialInstantiation.TailPeelSweep
 
 /-- Search instrument: item 957's rows of the five open `trace` sides on the large populations, read by hand. Proves nothing. -/
 @[default_target]
@@ -218,7 +228,11 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.HereDirectiveRows,
     `Tests.AdversarialInstantiation.AheadRestCheck,
     `Tests.AdversarialInstantiation.PropWalkRows,
-    `Tests.AdversarialInstantiation.SingleQuotedBareRows]
+    `Tests.AdversarialInstantiation.SingleQuotedBareRows,
+    `Tests.AdversarialInstantiation.HeadPeelBareRows,
+    `Tests.AdversarialInstantiation.AheadRestWitness,
+    `Tests.AdversarialInstantiation.PlainWalkRows,
+    `Tests.AdversarialInstantiation.TailPeelRows]
 
 @[default_target]
 lean_exe adversarialinstantiation where
