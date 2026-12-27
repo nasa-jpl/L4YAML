@@ -72237,6 +72237,7 @@ End to end, `closeKeyRest`: 253 MEASURED lines (item 957's 68, this item's 185).
 
 **NEXT — the coordinator's decision on `SideAheadRest`, with the fact still open.**  `TKeyStay0 false` behind the scalar is neither proved nor refuted at the two inputs, so the ruling's condition for pricing B ("only after (1) says the fact holds") is not met and no candidate is chosen.  What would settle it, either one: the frames at `s4` and `s6` and `keyProps_of_props` with the key's own `PropsShape` as a premise (then `stay7_of_producer` gives the fact, and B is that lemma); or a refutation of `TKeyStay0 false` at `s7`, which with the two invariants at `s5` refutes the side by `side_fails_of`.  Items 959 and 960 are other branches'.
 
+<<<<<<< HEAD
 ### Item 968 (2026-12-27)
 
 **Three probes of the direct witness of `TKeyStay0 false` behind item 961's two keys, MEASURED: the decidable conjuncts pinned, one `ContentOwed` refutation proved in 71 lines, no lemma found that gives `TFrames0` at a scan prefix.**  The 71 lines are ONE reading at one step of one input, not a price; (3) is a search, not a proof.  Tests and docs only: no library line, `TraceSidesCensus` unmoved, nothing paid, no choice among item 961's candidates.
@@ -72257,6 +72258,101 @@ End to end, `closeKeyRest`: 253 MEASURED lines (item 957's 68, this item's 185).
 
 **NEXT — candidate B's general lemma as a statement with rows, no proof** (the coordinator's, on this item's report): the variant of `keyProps_of_props` whose full-run side reads the key's own run, asked on directed multi-line and two-property populations that hold item 961's two inputs.  No further spend on the per-input witness: by the coordinator's extrapolation from (2) it is near 350 to 450 lines and decides the fact at two inputs only.  Item 961's NEXT (the decision on `SideAheadRest`) stays open.
 
+||||||| 0ac023b7
+=======
+### Item 962 (2026-12-26)
+
+**`HeadPeel .bare` PROVED on the test tree, by exact text: with no property in front and outside flow, a finished reading of the head stops in front of the property, or is read by the head behind it with every level kept.  319 net proof lines against item 954's extrapolated 180 to 320 and a stop of 350.  Nothing paid: `payment`, `expectedLeaves` and `leafPayers` untouched, 0 restated, no library line.**  Capstone 7.7 (`parse_iff_grammar`), through `HereLeaf .anchor` and `HereLeaf .tag` (`hereLeaf_prop_of`), both still open.
+
+**The mandate.**  Item 954's NEXT: "the pilot, `HeadPeel .bare` alone, in its own file and PR, rows first, stop at 350 net proof lines, no `payment` edit; its measured figure re-prices `HeadPeel .prop`, `TailPeel` and `FlowPeel`.  Before any proof of `TailPeel`: rows on its own hypotheses."  Followed, with one departure: a first population (1,344 inputs) was read before the proof was drafted, and the pinned one (2,304, which adds the contexts that close a level at the property) after it.  The proof did not change.  No `TailPeel` proof is attempted, so its rows are still owed.
+
+**Predictions.**  None were written beyond item 954's price, scored below.
+
+**The rows** (`Tests/AdversarialInstantiation/HeadPeelBareRows.lean`, namespace `P962`; searches over the grammar's mirror and the Bool twin, neither proved against its `Prop`).  Read twice with identical output, then pinned as two runner rows.
+
+| park in front | member steps | non-member steps | readings that stop in front | read behind | neither |
+|---|---|---|---|---|---|
+| `streamStart` | 92 | 0 | 0 | 92 | 0 |
+| `documentStart` | 264 | 0 | 0 | 264 | 0 |
+| `documentEnd` | 184 | 0 | 0 | 184 | 0 |
+| `directive` | 0 | 0 | 0 | 0 | 0 |
+| `value` | 312 | 0 | 40 | 272 | 0 |
+| `blockEntry` | 152 | 0 | 0 | 152 | 0 |
+| `key` | 108 | 0 | 12 | 96 | 0 |
+| `finished` | 40 | 0 | 40 | 0 | 0 |
+| `other` | 0 | 0 | 0 | 0 | 0 |
+
+The second row reads the proof's core outside any scan, at every property of an input: of 71,176 readings of a block node, 29,568 are comments, 37,128 a node behind the property, 4,480 a mapping's first key at it, 0 none of these.
+
+- **Empty sides.**  No non-member step, as in item 954; no bare step behind `directive` or at `other`; a reading stops in front only at `value`, `key` and `finished`.
+- **Membership.**  `HeadPeel .bare` carries none and none was needed.
+
+**The proof** (`Tests/Guards/Proofs/HeadPeelBare.lean`; no lemma has a `TraceOf` premise or an index over the scan's history).
+
+| part | lemmas | MEASURED net lines |
+|---|---|---|
+| a property and its run taken off | `prop_ns`, `prop_clash`, `props_peel`, `prop_tabNext`, `comments_tagStop`, `topTab_behind`, `Behind.of_skip`, `EndsAt`, `Behind` | 41 |
+| the nodes at a property: flow, block scalar, block collection, the key that opens a mapping, the block node | `flow_peel`, `scalar_peel`, `coll_peel`, `entry_key'`, `keyAt_of`, `node_peel` | 87 |
+| the productions around the node | `Peeled`, `indented_peel`, `bare_peel`, `optAny_peel`, `key_peel` | 64 |
+| the park's production, by park | `Stops`, `Reads`, `park_peel` | 86 |
+| the head | `colonVal_prop`, `headPeel_bare` | 41 |
+| in all | | 319 |
+
+**What it says of the remaining prices.**  What is left of item 954's shared statements and `PropHead` (`HeadPeel .prop`, `TailPeel`, `PropStar`, `FlowPeel` at both classes) stands at 320 to 610 lines, EXTRAPOLATED and probably low: both prices measured since landed at or above the top of their range, this one 319 against 180 to 320, item 963's 417 against 220 to 350.  The first three parts (192 lines) name neither the park nor the state, so `HeadPeel .prop` can read them as they are; its own cost is the counterpart of the last two (127 lines).  That is an EXTRAPOLATION.
+
+| | item 954 said | result |
+|---|---|---|
+| R1 | `HeadPeel .bare` 180 to 320 lines | HELD, at the top: 319 |
+
+**Axioms.**  `headPeel_bare`: the standard three and the library's `native_decide` sites, inherited through `ScalarProduction`, `ScannerPlainContent`, `ScannerPlainScalar` and `ScannerProofs`; no `sorryAx`.
+
+**Gates.**  Full `lake -d suite build` on Lean v4.37.1, from empty build directories (root and suite), on the base at item 954 (`eeafe2c0`), merged: exit 0 read off the command itself, 3093 jobs, 118 lines beginning `warning`, no `expected:` / `got:` pair.  Pins, `census-dashboard -- --diff`: 0 directed, 0 population.  Exit 0: `check-theorem-keyword` (27 sites), `check-import-closure` (308 modules), `check-build-closure` (1223 files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check`.  `check-hygiene` on a fresh `stats.json`: 22241 theorems, 0 sorries, 0 unvalidated axioms, 733 of 733 raw nonstandard axioms replay-validated.  `run-all-tests` exit 0; `adversarialinstantiation` 66040 / 66040 (two new rows); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358.  Gap 962 dropped.
+
+**NEXT — item 954's order, with the pilot in hand:** rows on `TailPeel`'s own hypotheses, then the coordinator's choice between `HeadPeel .prop` and `TailPeel`, one statement per PR.  Item 963 (another branch) takes `PropFacts` and `PropExtent`.  No payment before all the statements of `hereLeaf_prop_of` are proved.
+
+### Item 964 (2026-12-27)
+
+**The copy swap, BUILT: the alias step and the double-quoted bare walk call item 958's `content_added`, `content_no_directive` and `content_allowed`; the six copies (`alias_added`, `star_no_directive`, `alias_allowed`, `dq_added`, `dq_no_directive`, `dq_allowed`) are deleted.  220 file lines fewer, 205 on the net counter (MEASURED).  One finding: the three general lemmas could not be called from `OwedAliasStep.lean` where they stood, because `LeadingChar.lean` imports it; they are moved into it, unchanged.  Nothing paid: `expectedLeaves`, `payment` and `leafPayers` untouched, no statement of a caller changed, no library line.**
+
+**The mandate.**  The coordinator's, which item 959's NEXT also names: "ITEM 964 = the COPY SWAP: alias + 956's copies onto 958's `content_added`/`content_no_directive`/`content_allowed`; `OwedAliasStep` the ONLY allowed break; anything else breaking is a finding to report, not absorb; report measured net lines; own PR."  Followed, with the finding below reported before the edit.  Items 959, 962, 963 and 965 to 968 are other branches'; their gaps are declared on the base (item 969), and this item drops its own row.
+
+**Predictions.**  Item 958's, written before this item: P1 the break set is `OwedAliasStep.lean` at two sites, later modules not read; P2 a call site costs about 10 lines per arm; P3 replacing both copies nets about −85 lines against the tree before item 958 (117 lines of general lemmas against 221 of copies).
+
+**The finding.**  `LeadingChar.lean` imports `OwedAliasStep.lean`: the general proofs read `armed_of_prefix`, `park_finished`, `unwind_added` and `alias_token` there.  A call from `OwedAliasStep.lean` into `LeadingChar.lean` is an import cycle, so the swap as worded cannot be done by editing call sites alone.  What was done: the three general lemmas are moved into `OwedAliasStep.lean`, each into the slot of the alias copy it replaces, with name, namespace (`OwedStepFacts`), statement and proof unchanged.  `LeadingChar.lean` keeps its header and its instances at `*`, the quotes and the characters where `CP` fails, and still builds unedited below the header.  This is a second edited file beside the one allowed break; it is a move and no caller of `LeadingChar.lean` changes.
+
+**The reading.**  With the six copies deleted and the three lemmas moved, `lake build Tests.Guards` reads:
+
+| module | sites | what the site now does |
+|---|---|---|
+| `OwedAliasStep.lean` | `alias_step`; the saved key in `cursor_alias_block` | `alias_token` then `content_added`; `content_allowed` on `content_no_directive`, `surf_preprocess` and `CP` at `*` |
+| `DoubleQuotedBare.lean` | `bareFacts_doubleQuoted`, twice | `dq_token` then `content_added`; `content_allowed` on `content_no_directive`, the landing from `dq_read`'s correspondence, and `q_cp` |
+
+No third module fails: every module behind these two in `Tests.Guards` builds unedited, read off the build and not off a search.  `DoubleQuotedBare.lean` is item 956's file, whose copies the mandate names; its failing is the swap, not a finding.  Item 959's `SingleQuotedBare.lean` is not on this base; copied onto this tree unedited it builds (exit 0), then removed.  No statement is new, so no row is new: the three statements' rows are item 958's (`P958 B`), unmoved.
+
+**Lines, measured.**
+
+| file | file lines | net counter (no blank, comment, docstring, header) |
+|---|---|---|
+| `OwedAliasStep.lean` | +46 −35 | 353 → 361 |
+| `LeadingChar.lean` | −121 | 142 → 31 |
+| `DoubleQuotedBare.lean` | +6 −116 | 284 → 182 |
+| total | −220 | −205 |
+
+The counter is this session's (item 959's caveat: it reads 284 where item 956 reported 294).  The call sites cost 8 lines at `*` (2 before) and 6 at `"` (2 before).
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | `OwedAliasStep.lean`, two sites; later modules not read | two sites there; behind it, `DoubleQuotedBare.lean` only once its copies go, nothing else | HELD; the import direction was not predicted |
+| P2 | about 10 lines per arm | 8 and 6 | HELD |
+| P3 | about −85 against the tree before 958 | item 958 added a 188-line file, this item removes 220: −32 file lines against that tree, −98 leaving out the 66 lines of instances `LeadingChar.lean` keeps | HELD without the instances, which the prediction did not count |
+
+**Gates.**  Full build on Lean v4.37.1 from empty build directories (`lake clean`, `suite/.lake/build` removed), on the base at item 969 (`ac965db9`, merged once after the base at item 961 had been merged before it): `lake -d suite build`, exit 0 read off the command itself, 3078 jobs; 118 lines beginning `warning:`, 137 containing it, none from the three edited files.  An earlier from-scratch `lake build` on the base at item 961, before the split: exit 0, 3125 jobs.  **No pin moved because of the relocation**: `census-dashboard -- --diff` reads 0 directed, 0 population, `-- --check` agrees, and `dead-census -- --check` agrees with its pins; the three lemmas keep their names and namespace and are test-tree declarations, so no closure census and no library line sees the move.  No new row: `adversarialinstantiation` 66037/66037 (the base's rows; item 959's are not on this base, and the chain head in `Runner.lean` and `Tests/SuiteRunner/Main.lean` is the base's, untouched here); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `run-all-tests` exit 0.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 modules), `check-build-closure` (1218 files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (this item drops its own row from the base's gaps), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` after `lake -d suite exe collect-stats` (22241 theorems, 0 sorries, 0 unvalidated axioms).  Axioms: `content_added`, `content_no_directive`, `content_allowed` the standard three; `alias_step`, `cursor_alias_block`, `cursor_alias_block_of_prefix`, `bareFacts_doubleQuoted` and `walk_bare_doubleQuoted` add only call-site `native_decide` axioms of library lemmas they already read; no `sorryAx`.  This paragraph was written after the build; `check-closure-log` and `check-gate-vocab` were rerun after it, the build was not.
+
+**NEXT — item 965: the `prop` class for both quoted arms, PRICED.**  Rows first on a directed multi-line and two-property population, for `doubleQuoted` and `singleQuoted` together; the price before any proof, then a report; the coordinator sets the stop line from the price.
+
+>>>>>>> origin/fix-a-grammar-completeness
 ### Item 969 (2026-12-27)
 
 **The tests, guards, censuses, gates and their executables are a Lake package of their own, `suite/` — BUILT, infrastructure only.**  The root package keeps the library and the nine parser/emitter/formatter executables; its `lake build` is 983 jobs where the single package's was 3122.  No proof, statement, scanner, grammar, pin, toolchain or dependency changed; no file under `Tests/` or `Scripts/` moved.

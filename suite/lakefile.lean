@@ -211,8 +211,15 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.HereDirectiveRows,
     `Tests.AdversarialInstantiation.AheadRestCheck,
     `Tests.AdversarialInstantiation.PropWalkRows,
+<<<<<<< HEAD
     `Tests.AdversarialInstantiation.SingleQuotedBareRows,
     `Tests.AdversarialInstantiation.AheadRestWitness]
+||||||| 0ac023b7
+    `Tests.AdversarialInstantiation.SingleQuotedBareRows]
+=======
+    `Tests.AdversarialInstantiation.SingleQuotedBareRows,
+    `Tests.AdversarialInstantiation.HeadPeelBareRows]
+>>>>>>> origin/fix-a-grammar-completeness
 
 @[default_target]
 lean_exe adversarialinstantiation where
