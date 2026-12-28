@@ -896,13 +896,13 @@ lemma autoDetectBlockScalarIndentIx_ge_min
 
 Carried-forward Step 4b obligation: `foldBlockContent` and `applyChomp`
 match their YAML 1.2.2 spec semantics. The fold step lives in §8.1.3
-([170]–[181]); chomping lives in §8.1.1 ([160]).
+([170]–[181]); chomping lives in §8.1.1.2 ([164]–[166]).
 
-`applyChomp` is a three-way case split on `[160]`'s `c-chomping-indicator`:
+`applyChomp` is a three-way case split on `[164]`'s `c-chomping-indicator`:
 - `.keep` — preserve all trailing newlines (identity)
 - `.strip` — remove every trailing `\n` (`stripTrailingNewlines`)
 - `.clip` — keep at most one trailing `\n` (exactly one iff `raw`
-  ended with `\n`)
+  ended with `\n` and had a non-break character)
 
 `foldBlockContent` is the four-state machine over the raw block content
 (`FoldState`: `start` / `content` / `empty` / `more`). Both are pure
@@ -921,18 +921,20 @@ lemma applyChomp_strip (raw : String) :
 lemma applyChomp_clip_of_endsWith {raw : String}
     (h : raw.endsWith (String.singleton lineFeedChar) = true) :
     applyChomp .clip raw =
-      stripTrailingNewlines raw ++ String.singleton lineFeedChar := by
-  simp [applyChomp, h]
+      (if (stripTrailingNewlines raw).isEmpty then ""
+       else stripTrailingNewlines raw ++ String.singleton lineFeedChar) := by
+  simp [applyChomp, h, String.isEmpty_iff]
+  split <;> simp_all
 
 lemma applyChomp_clip_of_not_endsWith {raw : String}
     (h : raw.endsWith (String.singleton lineFeedChar) = false) :
     applyChomp .clip raw = stripTrailingNewlines raw := by
   simp [applyChomp, h]
 
-/-- End of input in `.start`: no content char was ever seen, so the accumulator
-    is returned as-is (an all-blank `>` / `>-` body folds to `""`). -/
+/-- Without a content character the fold machine stays in `.start`.
+    Only keep can leave pending breaks in this case (§8.1.1.2). -/
 lemma foldBlockContentGo_nil_start (acc : String) (pending : Nat) :
-    foldBlockContentGo [] acc .start pending = acc :=
+    foldBlockContentGo [] acc .start pending = appendNewlines acc pending :=
   rfl
 
 /-- End of input after content: the pending run of line breaks is re-emitted.

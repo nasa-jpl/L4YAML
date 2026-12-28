@@ -736,16 +736,9 @@ where
     | 0 => acc
     | n + 1 => appendNewlines (acc.push '\n') n
   go : List Char → String → FoldState → Nat → String
-    -- End of input.  This fold pass runs *after* chomping (see
-    -- `scanBlockScalarBody`), so `raw`'s trailing `\n` run is already the chomped
-    -- result (strip→0, clip→1, keep→N) and, when there was content, must be
-    -- preserved rather than dropped (a trailing run is never folded to a space —
-    -- that needs a following content char — so re-emitting `pending` reproduces
-    -- the chomp exactly).  `FoldState.start` means the body was entirely blank
-    -- lines: no content char ever left `start`, so `acc` is empty and an
-    -- all-blank clip/strip scalar must stay empty (`>` / `>-` over blanks → "").
-    | [], acc, .start, _       => acc
-    | [], acc, _,      pending => appendNewlines acc pending
+    -- Chomping has already selected the trailing breaks. Re-emit them
+    -- even in .start: an all-empty body can retain breaks under >+.
+    | [], acc, _, pending => appendNewlines acc pending
     -- Newline: don't emit yet, increment pending count
     | '\n' :: rest, acc, st, pending =>
       go rest acc st (pending + 1)
@@ -1081,7 +1074,8 @@ def scanBlockScalarBody (s_orig : ScannerState) (s_after_newline : ScannerState)
       | .strip => stripTrailingNewlines rawContent
       | .clip =>
         let stripped := stripTrailingNewlines rawContent
-        if rawContent.endsWith "\n" then stripped ++ "\n" else stripped
+        -- §8.1.1.2: an empty scalar has no final content break to clip.
+        if !stripped.isEmpty && rawContent.endsWith "\n" then stripped ++ "\n" else stripped
       | .keep => rawContent
     let content := if isLiteral then content else foldBlockContent content
     let style := if isLiteral then ScalarStyle.literal else ScalarStyle.folded
