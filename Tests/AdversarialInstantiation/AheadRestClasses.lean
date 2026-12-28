@@ -80,6 +80,14 @@ def hist (flip cls : Bool) (rs : List String) : List (String × Nat × Nat × Li
           else (k, a, n, ex)
       else acc ++ [(l, if ok then 1 else 0, if ok then 0 else 1, [r])]) acc) []
 
+/-- Inputs outside items 926 / 957's populations: a property behind a finished node on its line (the
+scanner's key flag down at the property), the scalar behind it, then `:`. -/
+def probe : List String :=
+  (["a", "*a", "\"a\"", "'a'", "[a]", "{a: b}", "a: b", "- a", "? a", "a:\n  b", "- a: b", "&z a", "!s a",
+    "a: *z", "? a\n: b", "- - a", "a: [b]", "--- a", "a: |\n  x\nb", "a: &z !s b"].flatMap fun pre =>
+    ["&x", "!t", "&x !t", "!t &x"].flatMap fun pr =>
+      [" b: c", " b : c", " b:", " \"b\": c", " *b : c", " [b]: c", " b"].map fun post => pre ++ " " ++ pr ++ post)
+
 /-- The stops of a reading: per text, (accepted, refused). -/
 def stopRows (flip : Bool) (rs : List String) : List (String × Nat × Nat) :=
   ((hist flip true rs).filter fun x => P957.isStop x.1).map fun (l, a, n, _) => (l, a, n)

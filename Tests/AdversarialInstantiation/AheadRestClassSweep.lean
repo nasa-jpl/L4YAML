@@ -9,6 +9,7 @@ Boolean mirrors, not a proof. -/
 
 def popOf : String → List String
   | "p926" => P926.pop | "two" => P957.two | "shapes" => P957.shapes | "named" => P957.named | "opens" => P957.opens
+  | "probe" => P1003.probe
   | _ => []
 
 public def main (args : List String) : IO Unit := do
