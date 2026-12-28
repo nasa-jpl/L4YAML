@@ -19,6 +19,13 @@ proof exists over a test-tree `NoColon` of the same text (383 lines); these are 
 * M3: `sideAheadRest : ∀ input, SideAheadRest input` with the statement as the library has it, no hypothesis; its axioms are
   `sideAheadSeq`'s, no `native_decide` written.
 * M4: nothing feeds `TraceSides` from the test tree: 25 / 21 / 4 stays, no library file changes, no pin moves.
+
+Read (`aheadrestrefused exhaust`, `wide` 0-5, `deep` 5-7, `props` 3-5, and `nested`; twice, byte-identical): 324,170 asked steps,
+173,070 with the key saved, none without `NoColon`; 616 on the nested levels, none.  Every row and count is the earlier reading's.
+Scored: M1, M2, M3 HELD.  M4 HELD so far: no library file has changed; the pins are read by the next full build.
+
+What the rows evaluate: `NoColon` is `StreamBridge.NoColon`, by `decide`; the steps are `scanNextToken`'s.  Which steps are asked
+(`P1012.owedSides`, `runOwed`, the clear run) are Boolean mirrors with no build-checked link as a whole.  A search, not a proof.
 -/
 
 namespace Tests.AdversarialInstantiation.P1017
