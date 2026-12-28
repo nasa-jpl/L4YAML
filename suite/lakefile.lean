@@ -166,6 +166,11 @@ lean_exe nodewalksweep where
 lean_exe plainwalksweep where
   root := `Tests.AdversarialInstantiation.PlainWalkSweep
 
+/-- Search instrument: item 972's rows on the two holes of `cursor_node_stop_tail`, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe plainroutesweep where
+  root := `Tests.AdversarialInstantiation.PlainRouteSweep
+
 /-- Search instrument: item 954's property rows on the large sweeps, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe propwalksweep where
