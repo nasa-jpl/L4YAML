@@ -73493,6 +73493,61 @@ Total 172 non-blank, non-comment lines (the `#print axioms` lines not counted) a
 
 **NEXT — the coordinator's ruling.**  `UnsavedOnLine` is false as stated at an accepted input and is not restated here.  What decides (i) against (ii) is `TKeyStay0 false` behind the close of input 1: a derivation needs the key's state carried through the second property of a run that `PropFull` reads full (item 961's missing producer, `keyProps_of_props` with the key's own `PropsShape`), then `flowKeyOn_of_propKey` and the flow fold to the close.
 
+### Item 995 (2026-12-27)
+
+**The conjunct "the input splits at `sp_key`, and the prefix in front of it has the saved key's byte offset" is BUILT/landed as the first conjunct of the `pr = true →` block of `TKeyFramesOn`; nothing paid, no directed census moved; B′ is not attempted.**  The change proceeds under the owner's delegation to the coordinator, with no explicit approval of this edit.  This entry also covers item 993, which has no entry of its own: 993 was measured by a flip with the suite behind it, and its readings are the predictions' source below.
+
+**The mandate.**  Item 991's `**NEXT —` (measurement, item 993), then the coordinator's ruling for 995: land the conjunct `(∃ pre, sc.input.toList = pre ++ sp_key.chars ∧ listByteSize pre = sc.simpleKey.pos.offset)`, the two offset twins, the offset field on `KeyEntry` with its five supplies, the conjunct proved at `keyContentOn_of_entry` and `keyProps_of_props`, three library pattern fixes and two test-tree ones; no other statement change.
+
+**Rule 8.**  The block gains no index.  `pre` is bound inside the conjunct and is fixed by `sp_key`; the number it is measured against, `sc.simpleKey.pos.offset`, is a field of the scanner state: index = projection of scanner state.
+
+**Predictions** (written before the rows were built and before any library edit).  K1 no member of either population fails, and speaking steps exist at accepted inputs.  K2 the conjunct costs at most 12 lines at `keyContentOn_of_entry` and at most 10 at `keyProps_of_props`.  K3 pins moved after the repair: 0.  K4 test sites: 2 (`notStayTrue7`, `not_propKey`), one name each, nothing behind them.  K5 library pattern fixes: 3 (`keyContentOn_of_props`, `keyProps_of_props`, `flowKeyOpen_of_props`); twins 28 lines; five supplies.  K6 `ScannerSurfCorr.input_prefix` is the step 993 left unmeasured: no new lemma.  K7 restatements: `KeyEntry` (one field) and one hypothesis each on `keyEntry_of_entry`, `keyEntry_of_landing`, `keyContentOn_of_entry`.  K8 axioms: the standard three plus library `native_decide`.
+
+**The rows, before any edit** (`Tests/AdversarialInstantiation/KeyAtSavedRows.lean`, 86 non-blank lines, rooted in `suite/lakefile.lean`).  Item 991's 616-input population is not the object read here: this one is rebuilt in this module (8 openers × 11 property runs × 7 keys, and the same with 7 flow keys), with multi-byte openers.  The question at every accepted step where the block speaks: does the saved key's offset equal the byte size of the prefix in front of the chosen `sp_key`.  Read twice, each exit 0:
+
+| population | members | accepted | speaking steps, accepted | speaking steps, rejected | failures |
+|---|---:|---:|---:|---:|---:|
+| scalar keys | 616 | 393 | 522 | 206 | 0 |
+| flow keys | 616 | 386 | 515 | 213 | 0 |
+
+Not vacuous: `# ☃ 😀⏎&x !t [é, ü]: b` has two speaking steps, both at offset 11.
+
+**The reading, by declaration** (all in `L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean`; 76 lines changed).
+
+- Producers.  `keyContentOn_of_entry` proves the conjunct in 6 lines, `keyProps_of_props` in 7: `hcorr_prep.input_prefix`, the input transport (`dispatchContent_input`, `preprocess_input`), and the offset equation.
+- Twins, one hunk of 29 lines: `preprocess_saved_key_offset_post`, `preprocess_saved_key_offset`, copies of the `_line` pair on `closeStaleExplicitKey_offset` and `saveSimpleKey_offset`.
+- Pattern fixes, one name each: `keyContentOn_of_props`, `keyProps_of_props`, `flowKeyOpen_of_props` on the block; `keyContentOn_of_keyEntry`, `flowKeyOpen_of_keyEntry` on `KeyEntry` (two more than predicted, accepted by the coordinator); in the tests `notStayTrue7` and `not_propKey`.  No module behind those two broke.
+- Restatements.  `KeyEntry` gains the field `s_prep.simpleKey.pos.offset = s_prep.offset`; `keyContentOn_of_entry` gains `h_poff`.  TWO RESTATEMENTS beyond the ruled scope, accepted by the coordinator, each a premise added to a lemma:
+  - `keyEntry_of_entry` gains `h_poff`.  Callers: `keyEntry_of_landing` (hands on its own `h_poff`), `keyEntry_of_finished` (both arms, by the twins), `keyEntry_of_compact` (by `preprocess_saved_key_offset`).
+  - `keyEntry_of_landing` gains `h_poff`.  Callers: `keyEntry_of_root` (by `preprocess_saved_key_offset`), `keyEntry_of_park` (by `preprocess_saved_key_offset_post`).
+  Every caller other than `keyEntry_of_landing` supplies it by proof from hypotheses it already had; none gained a premise, so nothing new reaches a side or a leaf.  `keyContentOn_of_entry`'s one caller, `keyContentOn_of_keyEntry`, reads it off the new field.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| K1 | no failing member, not vacuous | HELD |
+| K2 | ≤ 12 and ≤ 10 lines | HELD (6, 7) |
+| K3 | 0 pins moved | REFUTED: `DispatchPrice.expectedSteps` `stepHolders` 2737 → 2739, with it the per-function rows of `DispatchPrice` and `ParkGapWidth.expectedLadder` and the dead census (below).  A new lemma that states a scanner step is a holder; the prediction counted statements changed, not lemmas added |
+| K4 | 2 test sites, nothing behind | HELD |
+| K5 | 3 library fixes, 28 lines, five supplies | 3 on the block HELD; 2 more on `KeyEntry` not predicted; twins 29 lines against 28 |
+| K6 | no new lemma for the split | HELD |
+| K7 | the four restatements | HELD |
+| K8 | axioms | HELD |
+
+**Gates.**  Pins, each read:
+
+| pin | before | after | cause |
+|---|---|---|---|
+| `DispatchPrice.expectedSteps` | `stepHolders=2737` | `stepHolders=2739` | the two twins.  Read, not computed: the guard's own listing (declaration, step functions held) taken on the base's `StreamBridge.lean` and on this one, 2737 and 2739 lines; the diff is exactly the two lines `preprocess_saved_key_offset` and `preprocess_saved_key_offset_post`, each holding `scanNextToken_preprocess` |
+| `DispatchPrice` per-function row | `scanNextToken_preprocess decls=466` | `468` | the same two lines |
+| `ParkGapWidth.expectedLadder` | `scanNextToken_preprocess holders=466` | `468` | the same population, counted by a second guard |
+| `DeadDeclarationCensus.expectedDeadCensus` | `population=16931 thm=12486`, `unreached=8521 thm=6322`, `A-campaign=2744` | `16933`, `12488`, `8523`, `6324`, `2746` | each +2, as two library lemmas give; `B-roster=3045` unmoved; the two names were not read off this census |
+
+The two pins item 993 watched, `DropDependents` and `ExplicitRoutePrice`, did not move.  `lake run census-dashboard -- --diff origin/fix-a-grammar-completeness`: 0 directed, 5 population (the four dead-census fields and `stepHolders`).  Full `lake -d suite build` on the merge with `35b6acd3`: exit 0, 3,150 jobs, 119 lines beginning `warning`, no `expected:`/`got:` pair; the pins took three builds to settle (`DispatchPrice`, then `ParkGapWidth`, then none).  `lake run dead-census -- --check` exit 0 after the re-pin.  Axiom census (`#print axioms`): `keyContentOn_of_entry`, `keyProps_of_props`, `keyContentOn_of_keyEntry`, `keyContentOn_of_props` the standard three plus 44 library `native_decide` each; `flowKeyOpen_of_keyEntry`, `flowKeyOpen_of_props` the three plus 20; the two twins, `keyEntry_of_entry`, `keyEntry_of_landing`, `keyEntry_of_finished`, `keyEntry_of_root`, `keyEntry_of_park`, `keyEntry_of_compact` the three only; no `sorryAx`.  Text gates, each exit 0: `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab` (`unresolved=0`), `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `check-hygiene` (22244 theorems, 0 sorries, 0 unvalidated axioms).  `run-all-tests` exit 0; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358.
+
+**NEXT — B′, the step that uses the conjunct, is not started and waits on the coordinator's ruling.**  For the `trace` leaf the mandate is unchanged from item 990: price `UnsavedOnLine`, rows first.
+
 ### Item 996 (2026-12-27)
 
 **`colonRest`, one side of the `trace` leaf, is PAID: `sideColonRest_complete (input) : SideColonRest input`, named in `sidePayers`; `TraceSidesCensus` reads 25 sides, 21 paid, 4 open; the `trace` leaf stays open.  A record written after the merge: the work is #826 (`f66dc484`), which landed without an entry.  No full build: the targets built are named under Gates.**  The text of `SideColonRest` did not change; `ColonOwedRest`, which it negates, lost one of its three sides in the same commit, served now by `colonOpen_of_frames0`.
@@ -73674,3 +73729,57 @@ State 5 is behind the first line's `&y`, levels `[map 2, seq 0]`.  It is the fol
 **Gates.**  On the author's machine, on `880fc501` (item 997's head; the base at `35b6acd3` is NOT merged here).  The baseline targeted build `lake -d suite build Tests.AdversarialInstantiation adversarialinstantiation` exits 0 (1157 jobs) before any line of this item; with this item it exits 0 again; `check-closure-log` green (954 entries, items 11..998); `check-gate-vocab` green (unresolved=0, pin agrees) once `Tests.Guards.Proofs.ColumnWalkPrice`, `Tests.Guards.Proofs.DropFalsity` and `Tests.Reflections.ProviderCloseGate` were built in `suite` (633 jobs) — the gate reads the built environment, and without them it reads 5 unresolved names, none in this item.  NOT run: the full build, the test runners, the other gates.  No pin moved; no gap to declare (998 follows 997).  After the ruling the base `35b6acd3` was merged once (conflicts: `DOCS.md`, `Scripts/Docs/ClosureLog.lean`, the runner's imports; the runner reads `P991.collect`, the base's head): the same targeted build exits 0 (1178 jobs), `check-closure-log` green (961 entries, 27 gaps), `check-gate-vocab` green (unresolved=0, pin agrees); the full build was not run on the merge.
 
 **NEXT — the coordinator's ruling.**  One fact decides the candidate now: `TFrames0` at state 5 of input 1, the fold's frames behind the first line.  It is asked of the fold at five block steps in front of the key, none of them a step of the key's run.
+
+### Item 999 (2026-12-27)
+
+**The census dashboard's first line now also reads the two counts below leaf level, off their pins: `TraceSidesCensus.expectedSides` (the sides of the one `trace` leaf) and `OwedStepSplit.expectedLeaves` (the step cases of `Owed`).  An instrument change, landed: no proof, no pin value and no library file changed; nothing paid.**  The line read on this tree: ``7.7 `parse_iff_grammar`: 57 of 97 leaves paid, 40 open (`scans` 13/47, `shape` 44/49, `trace` 0/1); below the leaves, counting no leaf: 21 sides of the open `trace` leaf proved, 4 open of 25; 49 step cases of `Owed` proved, 23 open of 72``.
+
+**The mandate.**  None of the log's.  Item 996's `NEXT` (price `UnsavedOnLine`) is another lane's and is not answered here.  The reason for the change: the first line counts leaves of `IffGap`, and a leaf is paid only when the last of its parts is, so the line stays where it was while the work below it moves.  The `trace` leaf reads 0/1 while its sides went from 3 of 11 paid (item 803) to 21 of 25 (item 996); the step cases of `Owed` went from 44 of 72 paid (item 888) to 49 with no `scans` leaf moving.  Both counts were on the page already, as sub-count rows of their censuses (items 830 and 894), below the first line.
+
+**Predictions.**  Written before the full build.  P1: no pin moves, since the change is in `Scripts/` and no guard file imports it.  P2: `census-dashboard -- --check` still resolves the same number of roster rows as on the base.  P3: the three forms that print the line (`--md`, `--html`, `--flat`) agree with the terminal's, since all read the one `headline`.
+
+**The change** (`Scripts/Census/Dashboard.lean`, the one file of code).  `belowLeaves` builds one clause per sub-census from its pin's fields and `headline` appends it to the line it printed before, which stays as a prefix.  The wording is "below the leaves, counting no leaf", and the sides are "proved", not "paid", so that neither count can be read as leaves of `parse_iff_grammar`; `trace` stays 0/1 in the brackets.  A sub-census whose pin is absent drops its clause; with both absent the line is the old one; a field the pin does not hold reads `?`; without `IffGapCensus.expectedLeaves` there is no line, as before.  A nonzero `refuted` of `OwedStepSplit` is printed.  Three `#guard`s beside the two that stood pin these cases on made-up literals, so no pin value is written in the script.
+
+**Who prints the line.**  `Scripts/Main/CensusDashboard.lean` calls `headline` once and passes the result to the terminal report, to `--md FILE`, to `--flat` and to `--html FILE`, the page CI publishes (`test-coverage.yml` runs `-- --check --html docs/reports/census-dashboard.html`); none needed an edit.  `--diff REF` does not print the line and still does not: it lists every pin a branch moved, and the two sub-counts are roster rows, so their moves were in its directed table already.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | no pin moves | HELD: `census-dashboard -- --diff origin/fix-a-grammar-completeness` lists 0 directed and 0 population moves, and the full build is green with no guard edited |
+| P2 | `--check` resolves the same rows | HELD by construction, not by a second reading: the roster is not edited; `--check` resolves 104 rows on this tree, and the base's count was not read |
+| P3 | `--md`, `--html`, `--flat` print the terminal's line | HELD: the line of `--flat` and of `--md FILE` is byte-identical to the terminal's (`cmp`); the `--html` page holds the same sentence with its backquoted names as `<code>` |
+
+**Gates.**  The branch holds the base at `35b6acd3` (items 975 to 991 landed while this was built), merged once.  `lake -d suite build` exits 0, 3150 jobs, 119 lines beginning `warning`, on the merged tree, read twice: before this entry was written and after.  `lake run census-dashboard` exits 0, `-- --check` exits 0 (`roster resolves (104 rows)`), `-- --md FILE`, `-- --flat` and `-- --check --html FILE` exit 0.  `lake run check-gate-vocab`, `check-closure-log`, `check-theorem-keyword` and `check-scripts-lean` exit 0.  Not run: `suiterunner`, `eventscore`, `run-all-tests`, `check-serialization-proofs`, `dead-census -- --check` and the axiom census: no library or test declaration is touched.  No pin moved.  `declaredGaps` gains 997 and 998 (another lane's).
+
+**NEXT — unchanged from item 990: price `UnsavedOnLine`, the one hypothesis left under `closeKeyRest`, rows first.**  For the `trace` leaf: three sides besides `closeKeyRest` are open and unpriced at the `Prop` (`indicatorRest`, `key`, `aheadRest`); `IffGapCensus` `trace` stays 0/1 until all four are paid.
+
+### Item 1002 (2026-12-27)
+
+**PRICED, no edit kept: carrying `TFrames0` and `PropColonKey` from a flow key's open along `KeyOpenPath` and `KeyOpenPathOn` is mechanical (6 library declarations, 2 test sites, 0 statements restated, 0 pins moved), and it does NOT pay `closeKeyRest`: at input 1 the key's entry is false at the open's park (`in1_noEntry7`), so the frames there give no `PropKey`; the fact is made at the run's front, two steps earlier (`in1_close_of_frames5`).  STOPPED where keeping it would change what an open side concludes.**  Tests only; `TraceSidesCensus` unmoved, 25 / 21 / 4.
+
+**The mandate** (the coordinator's ruling on item 998, departing from item 999's NEXT, which prices `UnsavedOnLine`): measure only, no edit kept, predictions first: flip `TFrames0 ⟨input.toList, 0⟩ sc` onto `KeyOpenPath.opened` and `KeyOpenPathOn.opened`, break set to a fixpoint, restated count, pins moved, test sites; confirm the supply at `flowOpen` and the transport by `.step` need no new hypothesis; by build at input 1, whether `TFrames0` at state 7 gives `PropKey` at state 7 in at most 60 test-tree lines or only the run's front state does; read whether `PropColonKey sc` should ride with it; stop if a caller would need a premise that reaches a side or a leaf.
+
+**Predictions** (committed before any edit or build, `afa57ec3`), scored:
+
+| # | Prediction | Scored |
+|---|---|---|
+| F1 | library break set in `StreamBridge.lean` only, 8 lines in 6 declarations, fixpoint in 1 round | HELD on the declarations (`KeyOpenPathOn.path`, `KeyOpenPath.split`, `KeyOpenPathOn.mono`, `KeyOpenPathOn.split`, `framesColonGap_of_sides`, `KeyOpenPathOn.base`) and on the round; REFUTED on the size: 10 errors in the first build, 35 changed lines with the two constructors and the extraction lemma |
+| F2 | 0 statements restated, no caller gains a premise | HELD |
+| F3 | `flowOpen` supplies `hT` and `hK` already in scope; `.step` transports unchanged | HELD |
+| F4 | at most 4 test modules break, each an arity fix | HELD: 2 (`TraceSidePrice.owed_of_path`, `CloseKeyLineRows`), one pattern line each, one module per build |
+| F5 | 0 directed pins, 0 population pins | HELD: the final build prints no `expected:` / `got:` pair |
+| F6 | at input 1, `TFrames0` at state 7 does not give `PropKey` at state 7 in 60 lines | HELD as far as the existing producers go, see below; it is not a refutation of `PropKey` at state 7 |
+| F7 | the extraction lemma is at most 15 lines | HELD: `KeyOpenPathOn.openFrames`, 11 lines |
+
+**The flip** (measured on item 995's tree, `6b8998e0`; the source restored after it, content hash of `StreamBridge.lean` equal on both sides).  Both `opened` constructors gain `TFrames0 ⟨input.toList, 0⟩ sc → PropColonKey ⟨input.toList, 0⟩ sc →` in front of their conclusion.  `lake build L4YAML` exits 0 after the six pattern repairs; `lake -d suite build` exits 0, 3150 jobs, after the two test repairs, read once.  Both facts ride together: the fold has `hT` and `hK` at `flowOpen`, and a consumer that wants `PropKey` needs the second.
+
+**The reading at input 1** (`- &x b: &y⏎  &x !t [c]: d`; `Tests/AdversarialInstantiation/OpenPathFrames.lean`, 45 lines with its three `#print axioms`, namespace `P994`).  `in1_noTop7`: no mapping level stands at the column of the open's park, so `keyEntryStay_of_frames0` does not apply there.  `in1_noEntry7`: `KeyEntry` at the open's park is false for every frame list; the key is saved at the run's front (state 5), not at the open (state 7).  `in1_close_of_frames5`: `TKeyStay0 false` and `Depth0` behind the close follow from `TFrames0` at state 5, through item 998's `in1_propKey7_of_frames5`.  So what the path would have to carry is the front's fact, not the open's.  Carrying state 5 itself as an index is neither a surface position, an obligation nor a projection of the scanner state at the open: Rule 8 forbids it.  The route that stays inside Rule 8 keeps `PropKey` (not `PropColonKey`) behind a property run in the fold, which changes the conclusion of `SideKey` and `SideKeyStay`, both sides of the `trace` leaf: the stop of the mandate, taken.
+
+**Item 998's file ported to item 995.**  `CloseKeyCandidate.lean` gains 5 lines for the saved key's offset conjunct of `TKeyFramesOn` (one more field in two patterns, `Run.koff`, its witness in `propKey7_of_keyEntry`); no statement of it changes.
+
+**A slip, Rule 9.**  The first rewrite of the two constructors was done with a `python3` one-liner in the shell instead of a `scripts-flip` spec.  No `.py` file was written or kept; `check-scripts-lean` is unmoved.
+
+**Gates.**  The branch holds the base at `93144350` (item 995 landed), merged once.  `lake -d suite build Tests.AdversarialInstantiation.Runner` exits 0, 786 jobs, on the merged tree.  `lake run check-closure-log`, `check-gate-vocab`, `check-theorem-keyword` and `check-scripts-lean` exit 0.  The full `lake -d suite build` and `check-build-closure` are not run on the merged tree.  `#print axioms` of `in1_noTop7`, `in1_noEntry7` and `in1_close_of_frames5`, read off the build of `Tests.AdversarialInstantiation.Runner`: `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms, nothing else.  `declaredGaps` drops 994, 997 and 998 (their entries are on this branch) and gains 1000 and 1001 (another lane's).  Not run: `suiterunner`, `eventscore`, `run-all-tests`, `dead-census`; no library declaration is touched.
+
+**NEXT — rows only, no flip, no library edit: at accepted steps behind a property run (`PropLast`, key possible), count where `PropKey` holds against where only the `ColonKey` side of `PropColonKey` does**, by front (stream start, block entry, value, key), one and two properties, same line and across a line, on items 957's and 961's populations and input 1, read twice, non-members counted.  If `PropKey` holds at every member, the item after prices the restatement of `SideKey` and `SideKeyStay` by flip; if it fails anywhere, the first witness is reported and `closeKeyRest` waits behind `key`.

@@ -213,6 +213,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.CloseKeyLineRows,
     `Tests.AdversarialInstantiation.SavedOnLineRows,
     `Tests.AdversarialInstantiation.CloseKeyCandidate,
+    `Tests.AdversarialInstantiation.OpenPathFrames,
+    `Tests.AdversarialInstantiation.KeyAtSavedRows,
     `Tests.AdversarialInstantiation.AliasRest,
     `Tests.AdversarialInstantiation.PerSiteRows,
     `Tests.AdversarialInstantiation.FlowWalkPrice,

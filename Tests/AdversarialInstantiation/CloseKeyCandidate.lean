@@ -207,7 +207,7 @@ lemma colonKey_iff : PropColonKey ⟨i.toList, 0⟩ (stateAt i n) ↔ TKeyStay0 
     have := h _ _ F.lvn; rw [F.kcoln] at this; exact Nat.lt_irrefl _ this
   have ns : ¬ TKeyStay0 true ⟨i.toList, 0⟩ (stateAt i n) := by
     rintro ⟨ks, ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hpr⟩, -⟩
-    obtain ⟨-, -, -, -, -, ⟨t, ht, hv⟩, -⟩ := hpr rfl
+    obtain ⟨-, -, -, -, -, -, ⟨t, ht, hv⟩, -⟩ := hpr rfl
     have := F.lastn; unfold lastProp at this; rw [ht] at this
     simp only [Option.map_some, Option.some.injEq] at this
     rw [this] at hv; cases hv
@@ -545,6 +545,7 @@ structure Run (i : String) : Prop where
   peek : (stateAt i 7).peek? = some ' '
   lv : levelsOf (stateAt i 7) = [FrameLevel.map (stateAt i 7).simpleKey.pos.col, FrameLevel.seq 0]
   mark : [FrameLevel.seq 0].map (markPend (stateAt i 7).indents (stateAt i 7).pendingKeys) = [FrameLevel.seq 0]
+  koff : listByteSize (i.toList.take (pre i 5).1.offset) = (stateAt i 7).simpleKey.pos.offset
 
 /-- The key's two property steps are the content dispatcher's. -/
 lemma disp {i : String} (F : Cand i 10) (G : Run i) (k : Nat) (hk : k < 7) (hk' : 5 ≤ k)
@@ -562,7 +563,7 @@ the steps, not off `PropsShape`. -/
 lemma propKey7_of_keyEntry {i : String} (F : Cand i 10) (G : Run i)
     (hE : KeyEntry ⟨i.toList, 0⟩ (stateAt i 5) (pre i 5).1 [FrameLevel.seq 0]) :
     PropKey ⟨i.toList, 0⟩ (stateAt i 7) := by
-  obtain ⟨sp_block, sp5, ev_c, ev, hS, hc5, -, -, -, h_ent, -⟩ := hE
+  obtain ⟨sp_block, sp5, ev_c, ev, hS, hc5, -, -, -, -, h_ent, -⟩ := hE
   have d5 := disp F G 5 (by omega) (by omega) G.pk5
   have d6 := disp F G 6 (by omega) (by omega) F.p6.pk
   rw [G.c5] at d5
@@ -602,7 +603,8 @@ lemma propKey7_of_keyEntry {i : String} (F : Cand i 10) (G : Run i)
       (L4YAML.Proofs.ScalarProduction.gstar_sswhite_to_gopt_sep hw),
     .nil _, fun _ _ => hnext.gate, by rw [G.mark]; exact h_ent, fun e _ => free_of_noTriple G.free,
     G.poss, G.kcol, G.nd, b.base, b.mono,
-    fun _ => ⟨hprops, rfl, hnext, G.nic, G.ska, hpl, .inr (.inr (propFull_of_fullB G.full))⟩⟩, .inl G.lv⟩
+    fun _ => ⟨⟨i.toList.take (pre i 5).1.offset, by rw [F.p7.inS]; exact (List.take_append_drop _ _).symm, G.koff⟩,
+      hprops, rfl, hnext, G.nic, G.ska, hpl, .inr (.inr (propFull_of_fullB G.full))⟩⟩, .inl G.lv⟩
 
 lemma run1 : Run in1 := by
   constructor <;> native_decide
