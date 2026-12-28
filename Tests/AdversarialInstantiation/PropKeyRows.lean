@@ -63,7 +63,7 @@ def runShape (sc : ScannerState) : Nat × Bool :=
 /-- One row per accepted step that leaves a property's token last at depth 0:
 `member | front | properties | lines | mirror | fold | next`; `fold`: the fold's producer of `PropKey` at
 the step (`first`: `propAhead_of_prop` with `KeyOwed` refuted; `run`: `propKey_of_propKey` behind a state
-with one, `PropRunOwed` refuted), or `silent`: only the producer's other disjunct is left. -/
+with one, `PropRunOwed` refuted), or `silent` and the first disjunct of the producer's rest the deciders read. -/
 def rows (r : String) : List String := Id.run do
   let mut s := scanSeed r
   let mut b := false
@@ -73,7 +73,13 @@ def rows (r : String) : List String := Id.run do
     fuel := fuel - 1
     match scanNextToken s with
     | .ok (some t) =>
-      let fold := if P287.propStepClearB s then "first" else if b && P287.propRunClearB s then "run" else "silent"
+      let p := P205.prepS s
+      let fold := if P287.propStepClearB s then "first" else if b && P287.propRunClearB s then "run"
+        else if b then "silent, `PropRunOwed`: " ++ (if decide (s.line < p.line) then "a later line" else if s.col == 0 then "column 0"
+          else if p.offset == s.offset then "no gap" else if P287.fullB s then "`PropFull`" else "the run's kind")
+        else "silent, `KeyOwed`: " ++ (if p.implicitValueLine == some p.line then "an implicit value's line"
+          else if (match p.indents.back? with | some e => e.isSequence && e.column == (p.col : Int) | none => false) then "a sequence level's column"
+          else P957.owedClass s p)
       b := P287.nextFlag s b t
       if t.flowLevel == 0 && P281.propLastB t then
         let (n, x) := runShape t
@@ -98,5 +104,39 @@ def in994 : String := "- &x b: &y\n  &x !t [c]: d"
 
 /-- 957's pinned sets, 961's two inputs, input 1 of item 994. -/
 def pinned : List String := P957.shapes ++ P957.opens ++ P957.named ++ ["a: &x\n  !t\n&y !u b: c", "a: &x !t\n!u &y b: c", in994]
+
+end Tests.AdversarialInstantiation.P1004
+
+namespace Tests.AdversarialInstantiation.P1004
+
+/-- The member rows of the pinned set (the large populations are `propkeysweep`'s, read by hand). -/
+def expectedPinned : List (String × Nat) :=
+  [("flow", 65),
+   ("member | entry | 1 | same | open | fold: first | other", 13),
+   ("member | entry | 2 | same | open | fold: run | colon", 4),
+   ("member | entry | 2 | same | open | fold: run | other", 2),
+   ("member | key | 1 | same | open | fold: first | other", 1),
+   ("member | key | 2 | same | open | fold: run | other", 1),
+   ("member | prop | 1 | same | open | fold: first | colon", 4),
+   ("member | prop | 1 | same | open | fold: first | other", 14),
+   ("member | prop | 2 | same | open | fold: silent, `PropRunOwed`: `PropFull` | other", 7),
+   ("member | start | 1 | same | open | fold: first | other", 10),
+   ("member | start | 2 | same | open | fold: run | colon", 1),
+   ("member | start | 2 | same | open | fold: run | other", 1),
+   ("member | value | 1 | same | open | fold: first | other", 7),
+   ("member | value | 1 | same | open | fold: silent, `KeyOwed`: an implicit value's line | other", 21),
+   ("member | value | 2 | same | open | fold: silent, `KeyOwed`: an implicit value's line | other", 6),
+   ("other", 276)]
+
+#guard hist pinned == expectedPinned
+-- Input 1 of item 994: the key's run `&x !t` stands behind `&y`; its second property is the silent class.
+#guard (rows in994).filter (· != "other") ==
+  ["member | entry | 1 | same | open | fold: first | other",
+   "member | value | 1 | same | open | fold: silent, `KeyOwed`: an implicit value's line | other",
+   "member | prop | 1 | same | open | fold: first | other",
+   "member | prop | 2 | same | open | fold: silent, `PropRunOwed`: `PropFull` | other", "flow", "flow"]
+-- The first witness of the value front: silent, and no Boolean conjunct of `PropKey` refutes it.
+#guard (rows "a: &x\n: c").filter (· != "other") ==
+  ["member | value | 1 | same | open | fold: silent, `KeyOwed`: an implicit value's line | colon"]
 
 end Tests.AdversarialInstantiation.P1004
