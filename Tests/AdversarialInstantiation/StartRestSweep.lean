@@ -1,13 +1,16 @@
 module
 public import Tests.AdversarialInstantiation.StartRestRows
 public meta import Tests.AdversarialInstantiation.StartRestRows
+public import Tests.AdversarialInstantiation.StartAtStreamRows
+public meta import Tests.AdversarialInstantiation.StartAtStreamRows
 open Tests.AdversarialInstantiation Tests.AdversarialInstantiation.P1000 L4YAML
 open L4YAML.Tests.Guards.OwedStepSplit
 
-/-! Item 1000's rows on populations too large for the build: `lake exe startrestsweep reach w2`.  Read by hand. -/
+/-! Item 1000's and item 1007's rows on populations too large for the build: `lake exe startrestsweep reach w2`.  Read by hand. -/
 
 def popOf : String → List String
   | "w2" => P941.sweep 2 | "w3" => P941.sweep 3 | "a2" => aliasSweep 2 | "a3" => aliasSweep 3
+  | "f2" => P1007.finishedSweep 2 | "f3" => P1007.finishedSweep 3 | "start" => P1007.startPop
   | _ => []
 
 def par {α : Type} (pop : List String) (f : List String → α) : List α :=
@@ -25,6 +28,13 @@ public def main (args : List String) : IO Unit := do
   | ["wit", pop, k, mem, bad] =>
     for a in L4YAML.Tests.Guards.OwedStart.content do
       IO.println s!"wit {pop} {repr a} front={k} mem={mem} bad={bad} {repr (witness (popOf pop) a k.toNat! (mem == "1") (bad == "1"))}"
+  | ["stream", pop, mem] =>
+    let r := (par (popOf pop) (P1007.streamRow (mem == "1"))).foldl P941.addRows (List.replicate 7 (List.replicate 6 0))
+    for (a, row) in L4YAML.Tests.Guards.OwedStart.content.zip r do IO.println s!"stream {pop} mem={mem} {repr a} {row}"
+  | ["off", pop] => IO.println s!"off {pop} {((par (popOf pop) P1007.offStream).foldl (· + ·) 0)}"
+  | ["swit", pop, mem, bad] =>
+    for a in L4YAML.Tests.Guards.OwedStart.content do
+      IO.println s!"swit {pop} {repr a} mem={mem} bad={bad} {repr (P1007.witness (popOf pop) a (mem == "1") (bad == "1"))}"
   | "show" :: is =>
     for i in is do
       let i := (i.replace "\\n" "\n").replace "\\uFEFF" "\uFEFF"

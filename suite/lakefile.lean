@@ -225,6 +225,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.OwedSeedProof,
     `Tests.AdversarialInstantiation.OwedLeafCensus,
     `Tests.AdversarialInstantiation.StartRestRows,
+    `Tests.AdversarialInstantiation.StartAtStreamRows,
     `Tests.AdversarialInstantiation.OwedRestatement,
     `Tests.AdversarialInstantiation.NodeWalkRows,
     `Tests.AdversarialInstantiation.DoubleQuotedBareRows,
