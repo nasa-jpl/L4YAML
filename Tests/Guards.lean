@@ -342,3 +342,5 @@ import Tests.Guards.Proofs.CapstoneAxioms
 import Tests.Guards.Proofs.SelfSavedWalks
 import Tests.Guards.Proofs.ScalarReadBare
 import Tests.Guards.Proofs.ScalarReadProp
+import Tests.Guards.Proofs.IndentOpenStatement
+import Tests.Guards.Proofs.IndentBarFalse

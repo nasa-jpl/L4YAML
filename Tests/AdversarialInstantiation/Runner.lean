@@ -54,12 +54,13 @@ public import Tests.AdversarialInstantiation.ScalarPropCollect
 public import Tests.AdversarialInstantiation.PropRunFullCollect
 public import Tests.AdversarialInstantiation.StartAtStreamRows
 public import Tests.AdversarialInstantiation.PlainSidesCollect
+public import Tests.AdversarialInstantiation.IndentOpenCollect
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P1010.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P1014.collect >>= reportSuite
 
 end Blanket

@@ -598,7 +598,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Item 1010: `PropRunFull`, `KeyPropsShape` (defs) and `propRunFull_of_prop` (lemma) in `StreamBridge`: population +3
 -- (thm +1, def +2), unreached +3 (thm +1), A-campaign +3: the narrowed key shape feeds the open `trace` leaf, no capstone yet.
 def expectedDeadCensus : String :=
-  "population=16936 thm=12489 def=2995 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8526 thm=6325 A-campaign=2749 A-orphan=137 C-api=1244 D-test-only=1488 B-roster=3045 thm=2779 cluster-roots=1448"
+  "population=16936 thm=12489 def=2995 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8526 thm=6325 A-campaign=2749 A-orphan=137 C-api=1244 D-test-only=1489 B-roster=3044 thm=2778 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
