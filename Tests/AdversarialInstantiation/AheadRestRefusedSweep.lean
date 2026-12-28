@@ -1,6 +1,6 @@
 module
-public import Tests.AdversarialInstantiation.AheadRestRefused
-public meta import Tests.AdversarialInstantiation.AheadRestRefused
+public import Tests.AdversarialInstantiation.AheadRestNoColon
+public meta import Tests.AdversarialInstantiation.AheadRestNoColon
 open Tests.AdversarialInstantiation
 
 /-! Item 1012's rows on the populations too large for the build: `lake -d suite exe aheadrestrefused refused p926`.
@@ -16,8 +16,6 @@ def basePop : String → List String
 def popOf (p : String) : List String :=
   match p.splitOn "-" with
   | [q, "undeclared"] => P1012.undeclared (basePop q)
-  | [q, "doubled"] => (basePop q).map ("%TAG ! a\n%TAG ! a\n---\n" ++ ·)
-  | [q, "later"] => (basePop q).map (· ++ "\n---\n!e!x c")
   | _ => basePop p
 
 def modeOf : String → Option (List String → List P1012.Cell)
@@ -25,7 +23,7 @@ def modeOf : String → Option (List String → List P1012.Cell)
   | "refusedfull" => some P1012.refusedFull | "full" => some P1012.full
   | "uncleared" => some P1012.unclearedByFact | "alone" => some P1012.factAlone
   | "cls" => some P1012.refusedByCls | "left" => some P1012.refusedByLeft | "inputs" => some P1012.inputsByCls
-  | "askedcls" => some P1012.askedByCls
+  | "askedcls" => some P1012.askedByCls | "four" => some P1012S.four | "cases" => some P1012S.cases
   | _ => none
 
 public def main (args : List String) : IO UInt32 := do
@@ -40,5 +38,5 @@ public def main (args : List String) : IO UInt32 := do
       return 0
     | _, _ => pure ()
   | _ => pure ()
-  IO.println "aheadrestrefused (outcomes|sides|refused|refusedfull|full|uncleared|alone|cls|left|inputs|askedcls) POP; POP: p926 two pinned probe probeline directed; POP-undeclared"
+  IO.println "aheadrestrefused (outcomes|sides|refused|refusedfull|full|uncleared|alone|cls|left|inputs|askedcls|four|cases) POP; POP: p926 two pinned probe probeline directed; POP-undeclared"
   return 1

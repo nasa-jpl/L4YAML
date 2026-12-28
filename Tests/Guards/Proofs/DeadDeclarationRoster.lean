@@ -2546,7 +2546,6 @@ L4YAML.Proofs.EmitterScannability.EmitScansInFlowSavedKey def
 L4YAML.Proofs.Indexed.EmitterScannability.Basic.CursorSurfCorrIx.input_prefix thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.crossedPropsExcessIdxIx?_none_of_no_props thm
 L4YAML.Proofs.EmitterScannability.SeqLocateGuard.win_lo thm
-L4YAML.Proofs.DocStartLive.snoc_induction thm
 L4YAML.Proofs.Completeness.parseYaml_a_eq thm
 L4YAML.Proofs.Indexed.ScannerCorrectness.scanValueIx_preserves_AllKeysValidIx thm
 L4YAML.Proofs.Indexed.ScannerCorrectness.emit_new_token_start thm
