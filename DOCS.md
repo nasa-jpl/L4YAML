@@ -73966,6 +73966,61 @@ No statement fails on a row.  The twin's property population is the one item 977
 
 ### Item 1014 (2026-12-28)
 
+**`IndentBar false` is PROVED as item 1006 stated it, with no hypothesis added, and `ScalarRead` follows; the leaf `here × blockScalar` is not yet paid (import order).  Six pieces, 151 lines against a stop of 190, in `Tests/Guards/Proofs/IndentBarFalse.lean`; `here_blockScalar : Leaf .here .blockScalar` compiles with no hypothesis.  `payment` is untouched, `expectedLeaves` stays 49, no pin and no landed lemma moves.**
+
 **The mandate.**  Item 1013's NEXT: "`IndentBar false`, the one piece `here × blockScalar` waits for.  Prove it on the draft's plan (a level is open behind an indicator and its properties, by induction along the scan) with the stop the lane sets; then `leaf_blockScalar (scalarRead_indent indentBar_false)` pays the leaf and `expectedLeaves` moves to 50."  The lane's ruling on it: predictions committed first; then rows, twice, of the two new intermediate statements as they will be proved, at members and non-members and at states where preprocessing succeeds and the scanner takes no step; then the proof, stopped at 190 lines overall and per piece at 16 / 8 / 25 / 35 / 74 / 25; no hypothesis added and no statement changed; the leaf paid only if `IndentBar false` closes so.
 
 **Predictions.**  Written and committed before any instrument ran and before any proof line.  The two statements: (i) `ScanPrefix i s → s.flowLevel = 0 → indProp (vals s) = true → 1 < s.indents.size`; (ii) `scanNextToken_preprocess s = .ok (some (p, c)) → indProp (vals p) = true → indProp (vals s) = true ∧ p.indents.size = s.indents.size`.  P1 statement (i): 0 false rows, on member and on non-member inputs.  P2 statement (ii): 0 false rows, where the scanner takes the step and where it takes none.  P3 populations: the hypothesis of (i) holds at states of member and of non-member inputs, and fails at others, some of them with one level only (the rows are not vacuous); the hypothesis of (ii) holds at states where a step is taken, on both kinds of input; where preprocessing succeeds and no step is taken, the hypothesis of (ii) holds on non-member inputs only, and that cell is empty on member inputs.  P4 the six pieces close inside their stops, about 12 / 8 / 19 / 27 / 60 / 19 lines, about 145 in all against 190; the directive piece is re-proved without `List.reverseRecOn`.  P5 the piece most likely to reach its stop is the induction along the scan (74).  P6 `docProp_of_park` is not generalised; the indicator park gets its own reading.  P7 no hypothesis is added and no statement changes; `IndentBar false` is proved, `ScalarRead` follows, the leaf `here × blockScalar` is paid and `expectedLeaves` reads 50.  P8 1 directed pin moves, 0 population pins.  P9 axioms: the standard three and inherited library `native_decide` call sites only.  P10 full build exit 0 with 119 warning lines; `suiterunner` 869 / 0 / 151; `eventscore` 347 of 358; `run-all-tests` 0 failures; adversarial count 66074.  P11 `P1014.collect` chained behind `P1013.collect`.
+
+**Rule 8.**  The new lemmas quantify over the input `i`, scanner states `s`, `p`, `t` (read through `vals`, `indents`, `flowLevel`, `parkOf`, `propsOf`), token lists and tokens (projections of `vals s`).  No index ranges over the scan's history.
+
+**Rows before the proof (Rule 2).**  The two statements are `IndOpen` and `PreInd` of `Tests/Guards/Proofs/IndentOpenStatement.lean`, the text the proofs close.  `Tests/AdversarialInstantiation/IndentOpenRows.lean` reads them at every state of every scan (the last state included), and `PreInd` also at six synthetic states per state that no scan reaches (the indentation check armed, the column moved, a `?` pushed).  Driver: `lake -d suite exe indentopensweep`, 382,343 inputs in eight sets (item 1001's, 1005's and 1006's directed sets, a new directed set of 5,670 scans stopping behind an indicator and its properties, and the sweeps of length 2 and 3).  Read twice before any proof line and twice on the final tree: the four tables are byte-identical.  A measurement; it proves nothing.
+
+| statement | population | states | hypothesis true | statement false |
+|---|---|---|---|---|
+| `IndOpen` | outside flow, non-member | 828,744 | 287,949 | 0 |
+| `IndOpen` | outside flow, member | 387,831 | 99,072 | 0 |
+| `PreInd` | a step is taken, non-member | 946,797 | 274,600 | 0 |
+| `PreInd` | a step is taken, member | 353,052 | 95,777 | 0 |
+| `PreInd` | no step is taken, non-member | 211,561 | 51,608 | 0 |
+| `PreInd` | no step is taken, member | 5,417 | 2,564 | 0 |
+| `PreInd` | unreached, non-member | 6,861,604 | 4,315,075 | 0 |
+| `PreInd` | unreached, member | 2,113,856 | 1,329,917 | 0 |
+
+No population is empty.  The rows are not vacuous: outside flow 669,736 states have no indicator last and one level only, so the conclusion of `IndOpen` is not free; 124,509 preprocessings close a level, each with no indicator left last, so the conclusion of `PreInd` is not free either.  Vacuous by the statement: inside flow `IndOpen` asks nothing, and 55,808 states there have an indicator last with one level only, so `flowLevel = 0` cannot be dropped.  Limit: lengths 2 and 3 for the sweeps; the unreached states are six shapes, not all states.
+
+**The reading, by piece.**  Lines are those of the piece's lemma, counted on the compiling file.
+
+| piece | stop | lines | result |
+|---|---|---|---|
+| `indProp` and its append rule (`indProp_snoc`) | 16 | 14 | proved |
+| no directive where `indProp` holds (`allow_ind`) | 8 | 7 | proved |
+| the indicator park is `indProp` (`indProp_of_park`) | 25 | 20 | proved |
+| `pre_ind : PreInd` | 35 | 28 | proved |
+| `ind_open : IndOpen` | 74 | 62 | proved |
+| `indentBar_false : IndentBar false` | 25 | 20 | proved, statement unchanged |
+| total | 190 | 151 | |
+
+The draft's plan held; three repairs made it compile.  `allow_ind` is by `DocStartLive.snoc_induction`, not `List.reverseRecOn`.  The `-` and `?` case of `ind_open` splits on `Nat.lt_or_ge` where the draft's `by_contra` did not parse.  Two `unfold adOf` are dropped (`split` reads through it).  `docProp_of_park` is used as it stands.
+
+**No statement changed; nothing paid.**  `IndentBar` stands as in `ScalarReadSkeleton.lean`; no file under `L4YAML/` and no copy of the relation is edited.  `scalarRead : ScalarRead := scalarRead_indent indentBar_false`, and `here_blockScalar : Leaf .here .blockScalar := leaf_blockScalar (scalarRead_props propBar propCut indentBar_false)` shows the three facts assemble the leaf's premise with no hypothesis.  It is not a payment: `expectedLeaves` is computed from `OwedStepSplit.payment`, and `leaf_of_paid` there must prove every leaf marked paid, while `OwedStepSplit` is imported by the whole chain under `ScalarRead` (58 modules of this proof's closure).  The proof cannot be named there without an import cycle.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | `IndOpen` rows 0 false, members and non-members | HELD |
+| P2 | `PreInd` rows 0 false, with a step and without | HELD |
+| P3 | populations not vacuous; no-step states with the hypothesis on non-member inputs only | REFUTED in the last cell: 2,564 member states (12 directed, 2,552 in the sweeps); the rest HELD.  The limit of item 1013's rows hid states of members too, not only of rejected inputs |
+| P4 | six pieces inside their stops, about 12 / 8 / 19 / 27 / 60 / 19, about 145 | HELD: 14 / 7 / 20 / 28 / 62 / 20, 151 |
+| P5 | the induction along the scan is the likeliest to reach its stop | REFUTED by ratio: no piece reached its stop, and the two smallest came nearest (14 of 16, 7 of 8).  A stop of +30% on a piece under 15 lines is one or two lines |
+| P6 | `docProp_of_park` not generalised | HELD |
+| P7 | no hypothesis added, `IndentBar false` proved, `ScalarRead` follows, leaf paid, `expectedLeaves` 50 | HELD up to `ScalarRead`; REFUTED as to the payment: 49.  The pin is computed upstream of every proof of the leaf, so a payment is a restructuring, which was never priced |
+| P8 | 1 directed pin moves, 0 population | REFUTED: 0 and 0, with P7 |
+| P9 | standard three and inherited `native_decide` sites only | HELD |
+| P10 | build exit 0, 119 warning lines; 869 / 0 / 151; 347 of 358; 0 failures; adversarial 66074 | BATTERY-PENDING |
+| P11 | chained behind `P1013.collect` | BATTERY-PENDING |
+
+**Gates.**  BATTERY-PENDING
+
+**NEXT — item 1018: restructure and payment only.**  Move the three landed lemmas, text unchanged, into one new module downstream of `IndentBarFalse`, together with the `expectedLeaves` pin: `leaf_of_paid` (one arm added, `here_blockScalar`), `owedStepFree_of_open`, and `owedAlong_of_open` of `OwedLeafOrder.lean`.  Then `payment .here .blockScalar` is paid and `expectedLeaves` moves 49 → 50, and two other pins move with it: the open `here` arms of `PerSitePrice` 14 → 13 and `QuoteSitesPrice`'s `OwedStepFree: type[3]`.  No proof line is owed.

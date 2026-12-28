@@ -5,7 +5,7 @@ import Tests.Guards.Proofs.IndentOpenStatement
 # Item 1014 — `IndentBar false`, and `ScalarRead`
 
 `ind_open` and `pre_ind` prove `IndOpen` and `PreInd` as `IndentOpenStatement` states them; `indentBar_false` follows in
-`indentBar_true`'s shape, and `scalarRead` is `ScalarRead` with no hypothesis left.
+`indentBar_true`'s shape, `scalarRead` is `ScalarRead` with no hypothesis left, and `here_blockScalar` the leaf it gives.
 
 The indices (Rule 8): `i`, `s`, `p`, `t` are the input and scanner states, read through their projections; `L`, `M`, `l`
 token lists and `v`, `x` tokens (projections, `vals s`).  None ranges over the scan's history.
@@ -177,12 +177,36 @@ lemma indentBar_false : IndentBar false := by
 /-- `ScalarRead`, with no hypothesis left. -/
 lemma scalarRead : ScalarRead := scalarRead_indent indentBar_false
 
+/-- **The leaf's premise assembles with no hypothesis**: `propBar`, `propCut` and `indentBar_false` give `ScalarRead`,
+and `leaf_blockScalar` the leaf.  Not a payment: `OwedStepSplit.payment` is upstream of this module and is not moved. -/
+lemma here_blockScalar : Leaf .here .blockScalar := leaf_blockScalar (scalarRead_props propBar propCut indentBar_false)
+
+/-- info: 'L4YAML.Tests.Guards.ScalarReadSkeleton.indProp_snoc' depends on axioms: [propext, Classical.choice] -/
+#guard_msgs in
 #print axioms indProp_snoc
+/-- info: 'L4YAML.Tests.Guards.ScalarReadSkeleton.allow_ind' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
 #print axioms allow_ind
+/-- info: 'L4YAML.Tests.Guards.ScalarReadSkeleton.indProp_of_park' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
 #print axioms indProp_of_park
+/-- info: 'L4YAML.Tests.Guards.ScalarReadSkeleton.pre_ind' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
 #print axioms pre_ind
+
 #print axioms ind_open
 #print axioms indentBar_false
 #print axioms scalarRead
+#print axioms here_blockScalar
+
+-- No `sorryAx`: the standard three and `native_decide` call sites inherited from the library, checked name by name.
+open Lean Elab Command in
+run_cmd do
+  for n in [``indProp_snoc, ``allow_ind, ``indProp_of_park, ``pre_ind, ``ind_open, ``indentBar_false, ``scalarRead,
+      ``here_blockScalar] do
+    let ax ← liftCoreM (collectAxioms n)
+    unless ax.all fun a => a ∈ [``propext, ``Classical.choice, ``Quot.sound] ||
+        (a.toString.splitOn "._native.native_decide.ax_").length == 2 do
+      throwError "{n}: axioms {ax}"
 
 end L4YAML.Tests.Guards.ScalarReadSkeleton
