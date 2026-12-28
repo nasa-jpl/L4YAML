@@ -206,6 +206,11 @@ lean_exe compactsweep where
 lean_exe tracesidesweep where
   root := `Tests.AdversarialInstantiation.TraceSideSweep
 
+/-- Search instrument: item 1003's classes of the `aheadRest` stops of item 957's walk on the large populations, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe aheadrestsweep where
+  root := `Tests.AdversarialInstantiation.AheadRestClassSweep
+
 /-- Search instrument: `SavedOnLine`'s rows on the large populations, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe savedonlinesweep where
@@ -269,6 +274,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.LeadingCharRows,
     `Tests.AdversarialInstantiation.HereDirectiveRows,
     `Tests.AdversarialInstantiation.AheadRestCheck,
+    `Tests.AdversarialInstantiation.AheadRestClasses,
     `Tests.AdversarialInstantiation.PropWalkRows,
     `Tests.AdversarialInstantiation.SingleQuotedBareRows,
     `Tests.AdversarialInstantiation.HeadPeelBareRows,
@@ -297,6 +303,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.PlainSidesCollect,
     `Tests.AdversarialInstantiation.ScalarPropRows,
     `Tests.AdversarialInstantiation.ScalarPropCollect,
+    `Tests.AdversarialInstantiation.PropRunFullCollect,
     `Tests.AdversarialInstantiation.IndentOpenRows,
     `Tests.AdversarialInstantiation.IndentOpenCollect]
 

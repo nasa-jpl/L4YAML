@@ -55,13 +55,17 @@ def PropRunOwedB (sc s_prep : ScannerState) (c : Char) : Prop :=
   sc.line < s_prep.line ∨ sc.col = 0 ∨ s_prep.offset = sc.offset ∨
     KeyRunFull sc ∨ (c = '&' ∧ AnchorLast sc) ∨ (c = '!' ∧ TagLast sc)
 
-lemma PropRunOwedB.owed {sc s_prep : ScannerState} {c : Char} (h : PropRunOwedB sc s_prep c) :
-    PropRunOwed sc s_prep c := by
-  rcases h with h | h | h | ⟨ts, t₁, mid, t₂, h, h1, h2, hm, -⟩ | h
+/-- Restated (item 1010): the library's rest now reads `PropRunFull` (adjacent tokens), which the candidate's
+run does not give — reservations may stand between its two properties — so the run is sent there by `hrun`.
+DEAD (item 1010): no scanned state of six populations, read twice, has the run with a reservation inside it
+(`P976.midRow`), so `hrun` is not justified by a counterexample; the lemma has no caller. -/
+lemma PropRunOwedB.owed {sc s_prep : ScannerState} {c : Char} (hrun : KeyRunFull sc → PropRunFull sc)
+    (h : PropRunOwedB sc s_prep c) : PropRunOwed sc s_prep c := by
+  rcases h with h | h | h | ⟨ts, t₁, mid, t₂, h, h1, h2, hm, ho⟩ | h
   · exact .inl h
   · exact .inr (.inl h)
   · exact .inr (.inr (.inl h))
-  · exact .inr (.inr (.inr (.inl ⟨ts, t₁, mid, t₂, h, h1, h2, hm⟩)))
+  · exact .inr (.inr (.inr (.inl (hrun ⟨ts, t₁, mid, t₂, h, h1, h2, hm, ho⟩))))
   · exact .inr (.inr (.inr (.inr h)))
 
 /-- `propKey_of_propKey` off the candidate: the caller's proof, word for word, on the narrower rest. -/

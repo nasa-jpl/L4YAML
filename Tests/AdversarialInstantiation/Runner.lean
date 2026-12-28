@@ -22,6 +22,7 @@ public import Tests.AdversarialInstantiation.LeadingCharRows
 public import Tests.AdversarialInstantiation.HereDirectiveRows
 public import Tests.AdversarialInstantiation.PropWalkRows
 public import Tests.AdversarialInstantiation.AheadRestCheck
+public import Tests.AdversarialInstantiation.AheadRestClasses
 public import Tests.AdversarialInstantiation.AheadRestWitness
 public import Tests.AdversarialInstantiation.SingleQuotedBareRows
 public import Tests.AdversarialInstantiation.HeadPeelBareRows
@@ -50,6 +51,7 @@ public import Tests.AdversarialInstantiation.ContentAllowedRows
 public import Tests.AdversarialInstantiation.KeyAtSavedRows
 public import Tests.AdversarialInstantiation.ScalarBareCollect
 public import Tests.AdversarialInstantiation.ScalarPropCollect
+public import Tests.AdversarialInstantiation.PropRunFullCollect
 public import Tests.AdversarialInstantiation.StartAtStreamRows
 public import Tests.AdversarialInstantiation.PlainSidesCollect
 public import Tests.AdversarialInstantiation.IndentOpenCollect
