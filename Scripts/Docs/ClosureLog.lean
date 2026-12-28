@@ -63,10 +63,8 @@ def declaredGaps : List (Nat × String) :=
    (946, "item-947-2026-12-25"),
    -- 949 is not used: its work was split into items 950, 951 and 952.
    (949, "item-950-2026-12-26"),
-   -- 966 and 967 are reserved for proof items on other branches; each drops its row when it lands.
-   (966, "item-969-2026-12-27"),
-   -- 972 to 978 are taken by other lanes; each drops its row when it lands.  973 is recorded in item 977's entry.
-   (972, "item-979-2026-12-27"),
+   -- 972 to 978 are taken by other lanes; each drops its row when it lands.  973 is recorded in item 977's entry, 972 in item 1009's.
+   (972, "item-1009-2026-12-27"),
    (973, "item-979-2026-12-27"),
    (974, "item-979-2026-12-27"),
    (978, "item-979-2026-12-27"),
@@ -87,8 +85,9 @@ def declaredGaps : List (Nat × String) :=
    (1004, "item-1008-2026-12-27"),
    (1005, "item-1008-2026-12-27"),
    (1006, "item-1008-2026-12-27"),
-   -- 1009 is taken by another lane; it drops its row when it lands.
-   (1009, "item-1010-2026-12-27")]
+   -- 1011 and 1012 are taken by other lanes; each drops its row when it lands.
+   (1011, "item-1013-2026-12-27"),
+   (1012, "item-1013-2026-12-27")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
 structure Entry where

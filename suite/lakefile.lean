@@ -166,6 +166,21 @@ lean_exe nodewalksweep where
 lean_exe plainwalksweep where
   root := `Tests.AdversarialInstantiation.PlainWalkSweep
 
+/-- Search instrument: item 972's rows on the two holes of `cursor_node_stop_tail`, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe plainroutesweep where
+  root := `Tests.AdversarialInstantiation.PlainRouteSweep
+
+/-- Search instrument: item 1009's classes of the bare `plain` steps no flow-node reading completes, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe plainreadingsweep where
+  root := `Tests.AdversarialInstantiation.PlainReadingMain
+
+/-- Search instrument: item 1009's rows by side of the bare plain step's named hypotheses (`sides`) and of the comments read from the scanner's stop (`blank`), read by hand. Proves nothing. -/
+@[default_target]
+lean_exe plainsidesweep where
+  root := `Tests.AdversarialInstantiation.PlainSidesMain
+
 /-- Search instrument: item 1000's `StartRest` rows on the large sweeps, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe startrestsweep where
@@ -205,6 +220,11 @@ lean_exe savedonlinesweep where
 @[default_target]
 lean_exe scalarbaresweep where
   root := `Tests.AdversarialInstantiation.ScalarBareMain
+
+/-- Search instrument: the rows of `PropBar`, `PropCut` and `IndentBar false` by park, property and membership, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe scalarpropsweep where
+  root := `Tests.AdversarialInstantiation.ScalarPropMain
 
 lean_lib «Tests.AdversarialInstantiation» where
   roots := #[`Tests.AdversarialInstantiation, `Tests.AdversarialInstantiation.FoldStep,
@@ -264,6 +284,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.SpKeyRows,
     `Tests.AdversarialInstantiation.OnePropertyKey,
     `Tests.AdversarialInstantiation.SuffixKeyRows,
+    `Tests.AdversarialInstantiation.ContentAllowedRows,
     `Tests.AdversarialInstantiation.QuotedPropRows,
     `Tests.AdversarialInstantiation.HereBlockRows,
     `Tests.AdversarialInstantiation.ScalarReadRows,
@@ -271,6 +292,12 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.ScalarBareRows,
     `Tests.AdversarialInstantiation.ScalarBareCollect,
     `Tests.AdversarialInstantiation.CompactBehindProp,
+    `Tests.AdversarialInstantiation.PlainReadingClasses,
+    `Tests.AdversarialInstantiation.PlainBlankRows,
+    `Tests.AdversarialInstantiation.PlainSideRows,
+    `Tests.AdversarialInstantiation.PlainSidesCollect,
+    `Tests.AdversarialInstantiation.ScalarPropRows,
+    `Tests.AdversarialInstantiation.ScalarPropCollect,
     `Tests.AdversarialInstantiation.PropRunFullCollect]
 
 -- A library of its own: it imports `ScanSweep`, whose root-level `main` keeps it out of the runner.
