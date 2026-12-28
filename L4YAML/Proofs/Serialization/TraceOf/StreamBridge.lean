@@ -249,6 +249,16 @@ token last; or two. -/
   (TCNsAnchorProperty sp_p sp_scan ev_p ∧ AnchorLast sc) ∨ (TCNsTagProperty sp_p sp_scan ev_p ∧ TagLast sc) ∨
     PropFull sc
 
+/-- A key's own property run is full (item 1010): the last two tokens are properties, no reservation
+between them.  A projection of the scanner's tokens. -/
+@[expose] def PropRunFull (sc : ScannerState) : Prop :=
+  ∃ ts t₁ t₂, sc.tokens.toList = ts ++ [t₁, t₂] ∧ t₁.val.isNodeProperty = true ∧ t₂.val.isNodeProperty = true
+
+/-- `PropsShape` of a key's property run (item 1010): two properties are the key's own, adjacent. -/
+@[expose] def KeyPropsShape (sc : ScannerState) (sp_p sp_scan : SurfPos) (ev_p : List Event) : Prop :=
+  (TCNsAnchorProperty sp_p sp_scan ev_p ∧ AnchorLast sc) ∨ (TCNsTagProperty sp_p sp_scan ev_p ∧ TagLast sc) ∨
+    PropRunFull sc
+
 lemma anchorLast_of_anchor {s s' : ScannerState}
     (hok : scanNextToken_dispatchContent s '&' = .ok s') : AnchorLast s' := by
   obtain ⟨name, h⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_anchor_tokens hok
@@ -274,6 +284,18 @@ lemma propFull_of_prop {sc s_prep s_ad s' : ScannerState} {c c' : Char} (h_pl : 
   · exact ⟨ts.toList, p, [], { pos := s_ad.currentPos, val := t₂ }, by rw [hpush, h_tok, h, hts]; simp, h1, h2, by simp⟩
   · exact ⟨ts.toList, p, [q, q], { pos := s_ad.currentPos, val := t₂ }, by rw [hpush, h_tok, h, hts]; simp, h1, h2, by simp [hq]⟩
 
+
+/-- A property pushed behind a property, the tokens kept: the key's own run is full (item 1010). -/
+lemma propRunFull_of_prop {sc s_ad s' : ScannerState} {c : Char} (h_pl : PropLast sc)
+    (h_tok : s_ad.tokens = sc.tokens)
+    (hok : scanNextToken_dispatchContent s_ad c = .ok s') (hc : c = '&' ∨ c = '!') : PropRunFull s' := by
+  obtain ⟨t₁, hb, h1⟩ := h_pl
+  obtain ⟨ts, p, hts⟩ := Array.eq_push_of_size_ne_zero (xs := sc.tokens) (by
+    intro h; rw [Array.eq_empty_of_size_eq_zero h] at hb; cases hb)
+  rw [hts, Array.back?_push] at hb
+  obtain rfl := Option.some.inj hb
+  obtain ⟨t₂, h2, hpush⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tokens_push_prop hok hc
+  exact ⟨ts.toList, p, { pos := s_ad.currentPos, val := t₂ }, by rw [hpush, h_tok, hts]; simp, h1, h2⟩
 /-- `-` leaves no node's last token (item 691). -/
 lemma not_nodeLast_scanBlockEntry {s s' : ScannerState} (h : scanBlockEntry s = .ok s') : ¬ NodeLast s' := by
   rintro ⟨t, ht, hv⟩
@@ -8524,7 +8546,7 @@ stands at the run's end, no simple key allowed. -/
     (pr = true → (∃ pre, sc.input.toList = pre ++ sp_key.chars ∧ listByteSize pre = sc.simpleKey.pos.offset) ∧
       TCNsProperties 0 .blockKey sp_key sp_gram ev_k ∧ sp_gram = sp_scan ∧
       L4YAML.Proofs.StreamAccum.NextIsSep sc ∧ sc.needIndentCheck = false ∧ sc.simpleKeyAllowed = false ∧ PropLast sc ∧
-      PropsShape sc sp_key sp_gram ev_k)
+      KeyPropsShape sc sp_key sp_gram ev_k)
 
 /-- The key's state stands over its levels with pending `?`s dropped. -/
 lemma TKeyFramesOn.unpend {pr : Bool} {ks ks' : List FrameLevel} {sp_start : SurfPos} {sc : ScannerState}
@@ -9922,7 +9944,7 @@ lemma keyContentOn_of_entry {sp_start sp_block sp_prep : SurfPos}
     have hcorr' : ScannerSurfCorr s' sp_a := by cases arm <;> assumption
     obtain ⟨ev_n, hpt, hdisj⟩ := accum_step_content_trace_out arm hcorr_ad hpeek h_depth h_dispatch
     have hP : TCNsProperties 0 .blockKey sp_prep sp_a ev_n ∧ L4YAML.Proofs.StreamAccum.NextIsSep s' ∧
-        PropsShape s' sp_prep sp_a ev_n := by
+        KeyPropsShape s' sp_prep sp_a ev_n := by
       rcases hdisj with ⟨-, -, -, -, -, h⟩ | ⟨-, h, -⟩ | ⟨-, h, -⟩ | ⟨hca, ha, hnx⟩ | ⟨hct, ht, hnx⟩ | ⟨h, -⟩
       · rcases h_pr with rfl | rfl <;> simp at h
       · rcases h_pr with rfl | rfl <;> simp at h
@@ -10121,7 +10143,7 @@ lemma keyProps_of_props {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : 
       (∃ sp_scan sp_mid sp_prep, ScannerSurfCorr sc sp_scan ∧ SSLComments sp_scan sp_mid ∧ sp_mid.col = 0 ∧
         GStar SSWhite sp_mid sp_prep ∧ ScannerSurfCorr s_prep sp_prep) ∨
       (∃ sp_scan, ScannerSurfCorr sc sp_scan ∧ ScannerSurfCorr s_prep sp_scan) ∨
-      PropFull sc ∨ (c = '&' ∧ AnchorLast sc) ∨ (c = '!' ∧ TagLast sc) := by
+      PropRunFull sc ∨ (c = '&' ∧ AnchorLast sc) ∨ (c = '!' ∧ TagLast sc) := by
   obtain ⟨sp_block, sp_scan, sp_key, sp_gram, k, ev_c, ev_b, ev_k, hS, h_corr,
     -, -, -, h_ent, h_link, h_poss, h_kcol, h_nd0, h_base, h_mono, h_pr⟩ := hK
   obtain ⟨h_off, h_props, rfl, h_next, h_nic, h_ska, h_pl, h_shape⟩ := h_pr rfl
@@ -10140,13 +10162,13 @@ lemma keyProps_of_props {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : 
     L4YAML.Proofs.PreprocessProduction.GStar_SSWhite_to_SSeparateInLine _ _ h_ws (fun h => absurd h h_eq)
   obtain ⟨h_sk_p, h_tk_p, -, -⟩ := h_keep h_nic h_ska
   have h_one : (c = '!' ∧ TCNsAnchorProperty sp_key sp_mid ev_k) ∨ (c = '&' ∧ TCNsTagProperty sp_key sp_mid ev_k) ∨
-      PropFull sc ∨ (c = '&' ∧ AnchorLast sc) ∨ (c = '!' ∧ TagLast sc) := by
+      PropRunFull sc ∨ (c = '&' ∧ AnchorLast sc) ∨ (c = '!' ∧ TagLast sc) := by
     rcases h_shape with ⟨ha, hal⟩ | ⟨ht, htl⟩ | hf
     · exact hc.elim (fun h => .inr (.inr (.inr (.inl ⟨h, hal⟩)))) (fun h => .inl ⟨h, ha⟩)
     · exact hc.elim (fun h => .inr (.inl ⟨h, ht⟩)) (fun h => .inr (.inr (.inr (.inr ⟨h, htl⟩))))
     · exact .inr (.inr (.inl hf))
   have h_one : ((c = '!' ∧ TCNsAnchorProperty sp_key sp_mid ev_k) ∨ (c = '&' ∧ TCNsTagProperty sp_key sp_mid ev_k)) ∨
-      PropFull sc ∨ (c = '&' ∧ AnchorLast sc) ∨ (c = '!' ∧ TagLast sc) := by
+      PropRunFull sc ∨ (c = '&' ∧ AnchorLast sc) ∨ (c = '!' ∧ TagLast sc) := by
     rcases h_one with h | h | h
     · exact .inl (.inl h)
     · exact .inl (.inr h)
@@ -10227,7 +10249,7 @@ lemma keyProps_of_props {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : 
           exact (show _ = s_prep.input by split <;> rfl).trans (L4YAML.Proofs.TabIndentBridge.preprocess_input h_pre)
         exact ⟨pre, by rw [h_inp]; exact h_in, by rw [h_sk', h_sk_ad.1, h_sk_p]; exact h_sz⟩,
       h_props', rfl, h_next', h_nic', h_ska', propLast_of_prop h_dispatch hc,
-      .inr (.inr (propFull_of_prop h_pl h_pre (h_stk h_nic) h_sk_ad.2.2.2.1 h_dispatch hc))⟩⟩,
+      .inr (.inr (propRunFull_of_prop h_pl (h_sk_ad.2.2.2.1.trans h_tk_p) h_dispatch hc))⟩⟩,
     by rw [h_sk', h_sk_ad.1, h_sk_p], by
       rw [levelsOf_dispatchContent h_dispatch]
       exact (levelsOf_congr h_sk_ad.2.2.2.2 fun _ => by rw [h_sk_ad.2.2.2.1]).trans
@@ -14118,7 +14140,7 @@ later line, the run at a line's start, right behind the run, the run full, or of
 Facts of the two states. -/
 @[expose] def PropRunOwed (sc s_prep : ScannerState) (c : Char) : Prop :=
   sc.line < s_prep.line ∨ sc.col = 0 ∨ s_prep.offset = sc.offset ∨
-    PropFull sc ∨ (c = '&' ∧ AnchorLast sc) ∨ (c = '!' ∧ TagLast sc)
+    PropRunFull sc ∨ (c = '&' ∧ AnchorLast sc) ∨ (c = '!' ∧ TagLast sc)
 
 /-- **The second property of a key's run keeps `PropKey`** (item 839): `keyProps_of_props` over the
 scanner's levels. -/
