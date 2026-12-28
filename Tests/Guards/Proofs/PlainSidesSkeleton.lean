@@ -210,8 +210,7 @@ lemma key_pieces_of_bare {a : Arm} (hF : BareFacts a) (hR : BareRead a) {i : Str
   obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := hF i s s' p c path hf hp hC hs hpre hat
   exact ⟨h1, ⟨h2, h3, h4⟩, fun l _ => h5 l.width, h6, h7, fun u e r col hk hu _ => (hR i s s' p c path hf hp hC hs hpre hat).2 u e r col hk hu⟩
 
-/-- Proved at the two quoted arms.  At `.plain` this lemma gives nothing: `BareRead .plain`'s key half reads false at
-`a:{` (see `BareRead`), and `BareFacts .plain` is not proved. -/
+/-- Proved at the two quoted arms.  At `.plain`, `BareRead`'s key half reads false (`a:{`); `BareFacts .plain` is not proved. -/
 example := @key_pieces_of_bare .doubleQuoted L4YAML.Tests.Guards.DoubleQuotedBare.bareFacts_doubleQuoted
   L4YAML.Tests.Guards.DoubleQuotedBare.bareRead_doubleQuoted
 

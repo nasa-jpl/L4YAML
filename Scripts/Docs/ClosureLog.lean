@@ -65,8 +65,8 @@ def declaredGaps : List (Nat × String) :=
    (949, "item-950-2026-12-26"),
    -- 966 and 967 are reserved for proof items on other branches; each drops its row when it lands.
    (966, "item-969-2026-12-27"),
-   -- 972 to 978 are taken by other lanes; each drops its row when it lands.  973 is recorded in item 977's entry.
-   (972, "item-979-2026-12-27"),
+   -- 972 to 978 are taken by other lanes; each drops its row when it lands.  973 is recorded in item 977's entry, 972 in item 1009's.
+   (972, "item-1009-2026-12-27"),
    (973, "item-979-2026-12-27"),
    (974, "item-979-2026-12-27"),
    (978, "item-979-2026-12-27"),

@@ -49,12 +49,13 @@ public import Tests.AdversarialInstantiation.SuffixKeyRows
 public import Tests.AdversarialInstantiation.KeyAtSavedRows
 public import Tests.AdversarialInstantiation.ScalarBareCollect
 public import Tests.AdversarialInstantiation.StartAtStreamRows
+public import Tests.AdversarialInstantiation.PlainSidesCollect
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P1007.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P1009.collect >>= reportSuite
 
 end Blanket
