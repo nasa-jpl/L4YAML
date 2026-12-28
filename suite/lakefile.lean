@@ -231,6 +231,11 @@ lean_exe scalarpropsweep where
 lean_exe indentopensweep where
   root := `Tests.AdversarialInstantiation.IndentOpenMain
 
+/-- Search instrument: what the cursor relation reads of the scanner state, grouped by tokens, by consumed input and by other keys; the redundant fields; the arms' reads and writes. Proves nothing. -/
+@[default_target]
+lean_exe cursordependence where
+  root := `Tests.AdversarialInstantiation.CursorDependenceMain
+
 lean_lib «Tests.AdversarialInstantiation» where
   roots := #[`Tests.AdversarialInstantiation, `Tests.AdversarialInstantiation.FoldStep,
     `Tests.AdversarialInstantiation.ContentRest,
@@ -305,7 +310,9 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.ScalarPropCollect,
     `Tests.AdversarialInstantiation.PropRunFullCollect,
     `Tests.AdversarialInstantiation.IndentOpenRows,
-    `Tests.AdversarialInstantiation.IndentOpenCollect]
+    `Tests.AdversarialInstantiation.IndentOpenCollect,
+    `Tests.AdversarialInstantiation.CursorDependenceView,
+    `Tests.AdversarialInstantiation.CursorDependenceRows]
 
 -- A library of its own: it imports `ScanSweep`, whose root-level `main` keeps it out of the runner.
 @[default_target]
