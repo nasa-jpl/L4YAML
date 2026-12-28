@@ -334,7 +334,7 @@ lemma notKeyFrames7 (pr : Bool) : ¬ TKeyFrames0 pr ⟨i.toList, 0⟩ (stateAt i
 
 lemma notStayTrue7 : ¬ TKeyStay0 true ⟨i.toList, 0⟩ (stateAt i 7) := by
   rintro ⟨ks, ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hpr⟩, -⟩
-  obtain ⟨-, -, -, -, -, ⟨t, ht, hv⟩, -⟩ := hpr rfl
+  obtain ⟨-, -, -, -, -, -, ⟨t, ht, hv⟩, -⟩ := hpr rfl
   have := F.last7
   unfold lastProp at this
   rw [ht] at this
