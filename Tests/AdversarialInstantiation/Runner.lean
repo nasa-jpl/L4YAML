@@ -49,6 +49,7 @@ public import Tests.AdversarialInstantiation.SuffixKeyRows
 public import Tests.AdversarialInstantiation.ContentAllowedRows
 public import Tests.AdversarialInstantiation.KeyAtSavedRows
 public import Tests.AdversarialInstantiation.ScalarBareCollect
+public import Tests.AdversarialInstantiation.ScalarPropCollect
 public import Tests.AdversarialInstantiation.StartAtStreamRows
 public import Tests.VerifiedResult
 
@@ -56,6 +57,6 @@ public import Tests.VerifiedResult
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P966.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P1013.collect >>= reportSuite
 
 end Blanket
