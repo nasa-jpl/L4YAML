@@ -159,6 +159,52 @@ lemma propKey_of_propKeyB' (B : KeyPropsB') {input : String} {sp_start : SurfPos
 
 #print axioms propKey_of_propKeyB'
 
+/-! ## Item 1010 — is the hypothesis `hrun` of the two skeletons needed on a scan?
+
+`PropRunOwedB.owed` (item 975) and `propKey_of_propKeyB'` gained `hrun : run → PropRunFull`.  The old
+statements fail only at a state where the candidate's run holds with a reservation between its two
+properties (then `PropRunFull` is false: the token before the last is a placeholder) and no other disjunct
+of `PropRunOwed` holds.  `midRow` counts, over every scan step before a `&` / `!`: the steps, the states
+where the run holds with a non-empty `mid` (offset reading, slot reading), and those of them where the
+landing and same-kind disjuncts are false too.  A search on Boolean mirrors, not a proof. -/
+
+/-- The candidate's run with at least one reservation between its two properties. -/
+def midB (slot : Bool) (s : ScannerState) : Bool :=
+  match s.tokens.toList.reverse with
+  | t₂ :: r => t₂.val.isNodeProperty && (r.head?.map (fun t => isPh t.val)).getD false &&
+      (match r.dropWhile (fun t => isPh t.val) with
+        | t₁ :: r' => t₁.val.isNodeProperty &&
+            (if slot then decide (s.simpleKey.tokenIndex + 2 ≤ r'.length)
+             else decide (s.simpleKey.pos.offset ≤ t₁.pos.offset))
+        | [] => false)
+  | [] => false
+
+/-- (steps before a `&` / `!`, run with `mid ≠ []` by offset, by slot, old implication failing by offset, by slot). -/
+def midRow (rs : List String) : Nat × Nat × Nat × Nat × Nat × List String := Id.run do
+  let mut n := 0; let mut mo := 0; let mut ms := 0; let mut fo := 0; let mut fs := 0; let mut ex := #[]
+  for i in rs do
+    for (sc, _) in steps i do
+      match scanNextToken_preprocess sc with
+      | .ok (some (p, c)) =>
+        if c == '&' || c == '!' then
+          n := n + 1
+          let other := decide (sc.line < p.line) || sc.col == 0 || p.offset == sc.offset ||
+            (c == '&' && lastKind sc == some true) || (c == '!' && lastKind sc == some false)
+          if midB false sc then mo := mo + 1
+          if midB true sc then ms := ms + 1
+          if midB false sc && !other then fo := fo + 1
+          if midB true sc && !other then fs := fs + 1
+          if (midB false sc || midB true sc) && ex.size < 2 then ex := ex.push i
+      | _ => pure ()
+  return (n, mo, ms, fo, fs, ex.toList)
+
+/-- `midRow` on item 975's own population or on a given one, for the sweep executable. -/
+public def midReport (name : String) (rs0 : List String) : String :=
+  let rs := if name == "p975" then P975.pop else rs0
+  s!"mid {name}: {rs.length} inputs, {repr (midRow rs)}"
+
+#guard midRow P975.pop == (13264, 0, 0, 0, 0, [])
+
 public def collect : IO Tests.VerifiedSuiteResult := do
   let r ← P975.collect
   let state ← IO.mkRef ({ category := "P976" } : Tests.TestCollector)
