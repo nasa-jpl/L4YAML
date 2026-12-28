@@ -171,6 +171,11 @@ lean_exe plainwalksweep where
 lean_exe plainroutesweep where
   root := `Tests.AdversarialInstantiation.PlainRouteSweep
 
+/-- Search instrument: item 1009's classes of the bare `plain` steps no flow-node reading completes, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe plainreadingsweep where
+  root := `Tests.AdversarialInstantiation.PlainReadingClasses
+
 /-- Search instrument: item 954's property rows on the large sweeps, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe propwalksweep where
