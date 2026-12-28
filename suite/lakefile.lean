@@ -176,6 +176,11 @@ lean_exe plainroutesweep where
 lean_exe plainreadingsweep where
   root := `Tests.AdversarialInstantiation.PlainReadingClasses
 
+/-- Search instrument: item 1009's rows of the comments behind a plain scalar read from the scanner's stop, by side, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe plainblanksweep where
+  root := `Tests.AdversarialInstantiation.PlainBlankRows
+
 /-- Search instrument: item 954's property rows on the large sweeps, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe propwalksweep where
