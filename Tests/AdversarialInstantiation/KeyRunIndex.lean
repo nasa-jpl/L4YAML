@@ -131,22 +131,26 @@ def KeyPropsB' : Prop :=
         levelsOf s' = levelsOf sc) ∨ PropRunOwedB' sc s_prep c
 
 /-- What each of the three call sites of `propKey_of_propKey` holds (`hT`, `hPK hcl`, `h0`, `hp`, `hcs`, `h_ok`,
-`hc`) plus the `path` its `block` binds, gives the key off B′; `¬ PropRunOwed` refutes the rest as today. -/
+`hc`) plus the `path` its `block` binds, gives the key off B′.  Restated (item 1010): `¬ PropRunOwed` no longer
+refutes the rest alone — the library reads `PropRunFull` (adjacent tokens), the slot run allows reservations
+between its two properties — so the run is sent there by `hrun`.  DEAD (item 1010): no scanned state of six
+populations, read twice, has the slot run with a reservation inside it (`midRow`), so `hrun` is not justified
+by a counterexample; the lemma has no caller. -/
 lemma propKey_of_propKeyB' (B : KeyPropsB') {input : String} {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     {c : Char} (path : ScanPrefix input sc) (hT : TFrames0 sp_start sc) (hK : PropKey sp_start sc)
     (h0 : sc.flowLevel = 0) (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_c : ContentStep s_prep s' c) (h_ok : scanNextToken sc = .ok (some s')) (hc : c = '&' ∨ c = '!')
-    (hno : ¬ PropRunOwed sc s_prep c) : PropKey sp_start s' := by
+    (hno : ¬ PropRunOwed sc s_prep c) (hrun : KeyRunSlot sc → PropRunFull sc) : PropKey sp_start s' := by
   have h_back : ∀ e, ForbiddenFree.DocFree s' e → ForbiddenFree.DocFree sc e := by
     obtain ⟨_, _, _, _, _, _, _, _, h_corr, _⟩ := id hT
     exact docFree_back h_corr h_ok h_pre h_c.not_boundary
   have hMc := (ContentStep.marksLe_prep h_c).trans (L4YAML.Proofs.PendingKeySound.preprocess_marksLe h_pre)
   have hno' : ¬ PropRunOwedB' sc s_prep c := fun h => hno <| by
-    rcases h with h | h | h | ⟨ts, t₁, mid, t₂, h, h1, h2, hm, -⟩ | h
+    rcases h with h | h | h | ⟨ts, t₁, mid, t₂, h, h1, h2, hm, ho⟩ | h
     · exact .inl h
     · exact .inr (.inl h)
     · exact .inr (.inr (.inl h))
-    · exact .inr (.inr (.inr (.inl ⟨ts, t₁, mid, t₂, h, h1, h2, hm⟩)))
+    · exact .inr (.inr (.inr (.inl (hrun ⟨ts, t₁, mid, t₂, h, h1, h2, hm, ho⟩))))
     · exact .inr (.inr (.inr (.inr h)))
   rcases hK with hK | ⟨ks, hK, hl⟩
   · obtain ⟨hK', hcol, hlv⟩ := (B path hK.1 h0 h_pre h_c hc h_back).resolve_right hno'
@@ -156,6 +160,69 @@ lemma propKey_of_propKeyB' (B : KeyPropsB') {input : String} {sp_start : SurfPos
     exact .inr ⟨ks, hK'.remark hMc _, by rw [hlv, hcol]; exact hl⟩
 
 #print axioms propKey_of_propKeyB'
+
+/-! ## Item 1010 — is the hypothesis `hrun` of the two skeletons needed on a scan?
+
+`PropRunOwedB.owed` (item 975) and `propKey_of_propKeyB'` gained `hrun : run → PropRunFull`.  The old
+statements fail only at a state where the candidate's run holds with a reservation between its two
+properties (then `PropRunFull` is false: the token before the last is a placeholder) and no other disjunct
+of `PropRunOwed` holds.  `midRow` counts, over every scan step before a `&` / `!`: the steps, the states
+where the run holds with a non-empty `mid` (offset reading, slot reading), and those of them where the
+landing and same-kind disjuncts are false too; last, over EVERY scan step, the states whose tokens end
+property, reservations, property wherever the saved key stands (the mirror is not vacuous: that shape is
+scanned, with the first property the previous node's — item 1003's stop class).  A search on Boolean
+mirrors, not a proof.
+
+Read twice on six populations (`aheadrestsweep mid POP`): no scanned state has either run with a
+reservation inside it.  So the old statements are NOT shown false on a scan, `hrun` is not justified by a
+counterexample, and neither is proved from `ScanPrefix` here: both candidates are recorded DEAD (item 1010's
+entry), their lemmas kept under `hrun`; neither has a caller. -/
+
+/-- The candidate's run with at least one reservation between its two properties. -/
+def midB (slot : Bool) (s : ScannerState) : Bool :=
+  match s.tokens.toList.reverse with
+  | t₂ :: r => t₂.val.isNodeProperty && (r.head?.map (fun t => isPh t.val)).getD false &&
+      (match r.dropWhile (fun t => isPh t.val) with
+        | t₁ :: r' => t₁.val.isNodeProperty &&
+            (if slot then decide (s.simpleKey.tokenIndex + 2 ≤ r'.length)
+             else decide (s.simpleKey.pos.offset ≤ t₁.pos.offset))
+        | [] => false)
+  | [] => false
+
+/-- Tokens end property, reservations (≥ 1), property — wherever the saved key stands. -/
+def midShape (s : ScannerState) : Bool :=
+  match s.tokens.toList.reverse with
+  | t₂ :: r => t₂.val.isNodeProperty && (r.head?.map (fun t => isPh t.val)).getD false &&
+      (((r.dropWhile (fun t => isPh t.val)).head?.map (fun t => t.val.isNodeProperty)).getD false)
+  | [] => false
+
+/-- (steps before a `&` / `!`, run with `mid ≠ []` by offset, by slot, old implication failing by offset, by
+slot, states of any step with the bare shape, first two inputs with a run). -/
+def midRow (rs : List String) : Nat × Nat × Nat × Nat × Nat × Nat × List String := Id.run do
+  let mut n := 0; let mut mo := 0; let mut ms := 0; let mut fo := 0; let mut fs := 0; let mut sh := 0; let mut ex := #[]
+  for i in rs do
+    for (sc, _) in steps i do
+      if midShape sc then sh := sh + 1
+      match scanNextToken_preprocess sc with
+      | .ok (some (p, c)) =>
+        if c == '&' || c == '!' then
+          n := n + 1
+          let other := decide (sc.line < p.line) || sc.col == 0 || p.offset == sc.offset ||
+            (c == '&' && lastKind sc == some true) || (c == '!' && lastKind sc == some false)
+          if midB false sc then mo := mo + 1
+          if midB true sc then ms := ms + 1
+          if midB false sc && !other then fo := fo + 1
+          if midB true sc && !other then fs := fs + 1
+          if (midB false sc || midB true sc) && ex.size < 2 then ex := ex.push i
+      | _ => pure ()
+  return (n, mo, ms, fo, fs, sh, ex.toList)
+
+/-- `midRow` on item 975's own population or on a given one, for the sweep executable. -/
+public def midReport (name : String) (rs0 : List String) : String :=
+  let rs := if name == "p975" then P975.pop else rs0
+  s!"mid {name}: {rs.length} inputs, {repr (midRow rs)}"
+
+#guard midRow P975.pop == (13264, 0, 0, 0, 0, 2948, [])
 
 public def collect : IO Tests.VerifiedSuiteResult := do
   let r ← P975.collect
