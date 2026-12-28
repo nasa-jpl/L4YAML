@@ -2,7 +2,7 @@ module
 
 public import Tests.AdversarialInstantiation.AheadRestNoColon
 public meta import Tests.AdversarialInstantiation.AheadRestNoColon
-public import Tests.AdversarialInstantiation.PropRunFullCollect
+public import Tests.AdversarialInstantiation.IndentOpenCollect
 
 /-!
 # Item 1012 — the collector's rows of `NoColon` at `aheadRest`'s asked steps
@@ -16,7 +16,7 @@ executable does not load the collector chain.
 namespace Tests.AdversarialInstantiation.P1012S
 
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P1010.collect
+  let r ← P1014.collect
   let state ← IO.mkRef ({ category := "P1012" } : Tests.TestCollector)
   let refused := P1012.refusedByCls P1012.pinned
   check state "P1012 the refused `:` is at 15 refused inputs, all scan errors, and at no accepted one"
