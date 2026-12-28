@@ -16,6 +16,10 @@ error (the coordinator's `step_ok_of_scan`).
 * C2: the refusal is one lemma at the state behind the scalar, over four facts of it (the value's line, the `---`'s line, the
   sequence's column, a tab before the key), with no premise on where the key was saved; at most 45 lines.
 * C3: `PropAheadFree` holds at `Prop` level at the first witness of each refusal, by evaluation and C1, no scan premise.
+* C4 (written after C2 was built, before its rows were read): the four facts hold of the state behind the scalar at every
+  refused row, 495, 576 and 372.  They hold of the state behind the property at every asked row no premise of `PropAheadFree`
+  clears; not at every asked row (a run that ends its line is cleared by `PropOwed`), so the induction along the run carries
+  them only on the property's own line.
 -/
 
 namespace Tests.AdversarialInstantiation.P1012S
