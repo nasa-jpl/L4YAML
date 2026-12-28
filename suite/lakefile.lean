@@ -181,6 +181,11 @@ lean_exe tailpeelsweep where
 lean_exe tracesidesweep where
   root := `Tests.AdversarialInstantiation.TraceSideSweep
 
+/-- Search instrument: item 1004's rows of the steps behind a property run on the large populations, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe propkeysweep where
+  root := `Tests.AdversarialInstantiation.PropKeySweep
+
 /-- Search instrument: `SavedOnLine`'s rows on the large populations, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe savedonlinesweep where
