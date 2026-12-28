@@ -309,6 +309,7 @@ import Tests.Guards.Proofs.OwedLeafOrder
 import Tests.Guards.Proofs.PerSitePrice
 import Tests.Guards.Proofs.NodeWalkPrice
 import Tests.Guards.Proofs.PlainTailSkeleton
+import Tests.Guards.Proofs.PlainSidesSkeleton
 import Tests.Guards.Proofs.DoubleQuotedBare
 import Tests.Guards.Proofs.LeadingChar
 import Tests.Guards.Proofs.PropWalkPrice

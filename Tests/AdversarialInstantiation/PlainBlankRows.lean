@@ -98,4 +98,3 @@ def main (args : List String) : IO Unit := do
     IO.println s!"  {if k < groups then "member" else "non-member"} {names.getD (k % groups) ""}: {x}"
   IO.println s!"  witnesses {w.map String.quote}"
 end P1009B
-def main := P1009B.main
