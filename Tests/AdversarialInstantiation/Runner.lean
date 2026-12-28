@@ -50,6 +50,7 @@ public import Tests.AdversarialInstantiation.SuffixKeyRows
 public import Tests.AdversarialInstantiation.KeyAtSavedRows
 public import Tests.AdversarialInstantiation.ScalarBareCollect
 public import Tests.AdversarialInstantiation.PropRunFullCollect
+public import Tests.AdversarialInstantiation.StartAtStreamRows
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket

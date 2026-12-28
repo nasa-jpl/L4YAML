@@ -73654,6 +73654,70 @@ Built for this entry, on the base at item 990 (`750c57f0`) with this change, Lea
 
 **NEXT — unchanged from item 990: price `UnsavedOnLine`, the one hypothesis left under `closeKeyRest`, rows first.**  For the `trace` leaf: three sides besides `closeKeyRest` are open and unpriced at the `Prop` (`indicatorRest`, `key`, `aheadRest`); `IffGapCensus` `trace` stays 0/1 until all four are paid.
 
+### Item 1007 (2026-12-27)
+
+**`StartAtStream a` is PROVED for every content arm, VACUOUS AT ALIAS: `startAtStream {a : Arm} (hm : a ∈ OwedStart.content) : StartAtStream a` (`Tests/Guards/Proofs/StartRestSplit.lean`), a lemma; `alias_not_at_stream` proves the alias arm takes no step from the stream's start alone, so the non-vacuous arms proved there are 6 of 7.  No leaf is paid: `StartRest a` wants `StartBehindNode a` as well, which is not proved, and `OwedStepSplit.expectedLeaves` stays `paid=49 … start=9/18`.  Tests only; nothing under `L4YAML/` is edited.  This entry also records item 1000, which had no entry: its rows, its sweep exe and the skeleton `startRest_of_split` land with this item.**
+
+**The mandate.**  The coordinator's ruling, not a `NEXT` of the log: "`StartAtStream a` alone — rows per arm at the stream's start first (alias declared unreached there, with the count), the rows-only widening for tag / blockScalar / singleQuoted behind a finished node in the same item, then the generic proof, stop 150 counted before each build; if it closes: a proved LEMMA, no `expectedLeaves` move … `StartBehindNode`: no proof; priced per tail kind after 977 lands."  No hypothesis is added to `StartAtStream`.
+
+**Taken from item 1000** (branch `test/row12-item-1000-startrest`, no PR of its own): `Tests/AdversarialInstantiation/StartRestRows.lean` (`reachRow`, `outRow`, `front`, the alias sweep), `StartRestSweep.lean` (exe `startrestsweep`), and in `StartRestSplit.lean` the two definitions `StartAtStream`, `StartBehindNode` and `startRest_of_split : StartAtStream a → StartBehindNode a → StartRest a`.  Item 1000's own readings (anchor 664 / 8,111, alias 0 / 84, tag 32 / 0, blockScalar 52 / 0, doubleQuoted 16 / 257, singleQuoted 18 / 0, plain 986 / 2,825 member steps on the 12,719- and 79,640-input sweeps) were taken at `35b6acd3` and are not re-read here except where the tables below repeat a population.
+
+**Predictions.**  Written before any instrument ran.  P1: the start twin is false behind 0 member steps from the stream's start alone, every arm, on the 12,719-input sweep.  P2: alias, 0 steps there on both sweeps.  P3: the other 6 arms each > 0, plain the largest.  P4: behind a finished node, singleQuoted and tag reached (2 arms), blockScalar 0, start twin false at 0.  P5: at non-members `Owed`'s twin holds in front of > 0 steps from the stream's start (not vacuous).  P6: the proof closes in ≤ 80 lines and ≤ 3 builds, and does not spend `Owed i s`.  P7: 3 axioms.  P8: full build exit 0, 0 pins moved.  P9: 0 of the stream's-start rows need a re-read on 977; the finished-node rows all do.
+
+**The reading, rows first** (`lake -d suite exe startrestsweep stream POP MEM`; columns: steps from a state whose tokens are the stream's start alone / on `Owed`'s twin in front / a node pending behind / start twin false behind / cursor in front not at byte 0 / start twin false among those).  Measured, on the merged tree; searches over Bool twins, none proved against its `Prop`.
+
+| arm | `start` (288 inputs), members | `w2` (12,719), members | `a3` (79,640), members | `w2`, non-members |
+|---|---|---|---|---|
+| anchor | 42 / 42 / 42 / 0 / 14 / 0 | 664 / 664 / 664 / 0 / 16 / 0 | 7,847 / 7,847 / 7,847 / 0 / 1,563 / 0 | 1,047 / 0 |
+| alias | 0 | 0 | 0 | 0 |
+| tag | 54 / 54 / 54 / 0 / 18 / 0 | 32 / 32 / 32 / 0 / 16 / 0 | 0 | 20 / 0 |
+| blockScalar | 48 / 48 / 48 / 0 / 16 / 0 | 52 / 52 / 52 / 0 / 26 / 0 | 0 | 0 |
+| doubleQuoted | 18 / 18 / 18 / 0 / 6 / 0 | 16 / 16 / 16 / 0 / 8 / 0 | 77 / 77 / 77 / 0 / 0 / 0 | 0 |
+| singleQuoted | 18 / 18 / 18 / 0 / 6 / 0 | 18 / 18 / 18 / 0 / 9 / 0 | 0 | 0 |
+| plain | 18 / 18 / 18 / 0 / 6 / 0 | 983 / 983 / 983 / 0 / 103 / 0 | 1,373 / 1,373 / 1,373 / 0 / 0 / 0 | 904 / 0 |
+
+- **alias: 0 steps on all three populations (92,647 inputs), and VACUOUS, proved.**  The scan twin takes no step on an input that opens with an alias (`*x`, `*x⏎`, a byte-order mark then `*x`: 0 steps each, though `Tests.TraceEnum.traces` finds a trace; `*x: a`: 0 steps, no trace; `&x a: *x`: 4 steps — the `#guard rowAlias` of `StartAtStreamRows.lean`) because the scanner refuses it: the `*` arm of `scanNextToken_dispatchContent` answers `undefinedAlias` unless the name is in `definedAnchors`, and `definedAnchors` is the replay of the tokens (`AnchorReplay.anchorReplay_of_prefix`), empty behind the stream's start alone.  That is a lemma, not a row: `alias_not_at_stream : ScanPrefix i s → scanNextToken_preprocess s = .ok (some (p, c)) → Arm.alias.At p c s' → ¬ ∃ v, s.tokens.toList = [v] ∧ v.val = .streamStart` (14 lines of proof, built with the module).  So `startAtStream` at `Arm.alias` holds with no step under it, and the arms it proves something about at the stream's start are 6 of 7: anchor, tag, blockScalar, doubleQuoted, singleQuoted, plain.  The trace of `*x` that the enumerator finds is the grammar's, which does not ask the anchor to be defined; the two disagree on such inputs by design of the scanner's guard.
+- **Non-members: VACUOUS.**  1,971 steps from the stream's start alone on `w2`; `Owed`'s twin holds in front of 0 of them.  The lemma assumes a trace, so it says nothing there either.
+- `off w2` = 0: no step of `w2` has the stream's start as its last real token while other tokens stand beside it.
+- A cursor in front not at byte 0 is a byte-order mark consumed; the rewind still lands on byte 0 (the stream-start token's own offset), and the start twin is true at all of them.
+
+**The widening behind a finished node, rows only** (`startrestsweep reach f2|f3`: 16 fronts × words of `finishedWords`, 5,833 and 99,180 inputs; item 1000's `reachRow`, members).  Steps of the arm / with `StartRest`'s two hypotheses and on `Owed`'s twin / start twin false / of those behind the stream's start, a scalar, an alias:
+
+| arm | `f2` | `f3` |
+|---|---|---|
+| tag | 68 / 24 / 0 / 0, 20, 4 | 1,560 / 420 / 0 / 0, 350, 70 |
+| blockScalar | 32 / 0 | 772 / 0 |
+| singleQuoted | 153 / 55 / 0 / 43, 10, 2 | 1,885 / 480 / 0 / 330, 125, 25 |
+
+tag and singleQuoted, unreached behind a finished node in item 1000, are REACHED here behind a scalar and behind an alias, the start twin true.  **blockScalar stays UNREACHED behind a finished node**: 804 block-scalar steps, none with `StartRest`'s two hypotheses (each stands behind an indicator or a property).  None of the fronts 1, 2, 3, 6, 7 (a marker, a directive, a flow closer, any other) is reached by these three arms on these populations.  These rows price nothing: `StartBehindNode` is not proved and not priced here.
+
+**The proof** (three lemmas, 62 lines of statement and proof counted on the final tree, 74 with the heading, docstrings and the axiom guard; counted 69 added lines before build 1 and 72 before build 2, which closed; stop 150.  `alias_not_at_stream`, added afterwards on the coordinator's order, is 17 more lines of statement and proof and is not part of `StartAtStream`'s count).
+- `first_token`: along `ScanPrefix i s` the token array is non-empty, its first token is at byte 0, and `SimpleKeyAbove s 1` (so no later step rewrites slot 0).  An invariant of the path, read off `s`.
+- `cursor_at_start`: for a string with a trace, a state with park `streamStart`, no properties, no levels, flow level 0 and surface position byte 0 is on `Cursor` — `stream_chain` gives the document prefix, `chain_rest` the node behind it, and the prefix's comments are appended to the head's.
+- `startAtStream`: `content_step` appends one real token, so the target is 1 and `rewind` cuts at the stream's start, whose offset is 0 by `first_token`; `cursor_at_start` closes.  It spends one field of `Owed i s`, `flow` (the flow level in front is 0 because the flow replay of the one token is empty); `indents`, `here` and `start` in front are not used, nor is `scanNextToken s = .ok (some s')`.
+
+**Rule 8.**  `i` is the input; `s`, `s'`, `p`, `r` are scanner states (`r` the state `rewind` projects out of `s'`); `c` is the character `p` stands at; `v`, `L₀` project `s.tokens`; `a` names the obligation's arm.  No scan-history index.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | start twin false at 0 | HELD: 0 of 1,765 member steps on `w2`, 0 of 198 on `start`, 0 of 9,297 on `a3` |
+| P2 | alias 0 on both sweeps | HELD: 0 / 0, and 0 on `start`; and more than unreached: no step exists, by `alias_not_at_stream` |
+| P3 | 6 arms > 0 on `w2`, plain largest | HELD: 664, 32, 52, 16, 18, 983 |
+| P4 | tag, singleQuoted reached; blockScalar 0; 0 false | HELD: tag 24 / 420, singleQuoted 12 / 150 behind a scalar or an alias, blockScalar 0 / 0 |
+| P5 | non-members not vacuous | REFUTED: `Owed`'s twin holds in front of 0 of 1,971 steps; vacuous, as in item 1000 |
+| P6 | ≤ 80 lines, ≤ 3 builds, `Owed` not spent | lines and builds HELD (62 counted, 2 builds); "`Owed` not spent" REFUTED: `Owed.flow` is spent for the flow level |
+| P7 | 3 axioms | HELD for the lemma predicted: `propext`, `Classical.choice`, `Quot.sound` on `first_token`, `cursor_at_start`, `startAtStream`, `startRest_of_split`.  `alias_not_at_stream` (not predicted) has those three and 20 `native_decide` call sites inherited from the library through `anchorReplay_of_prefix`; no `sorryAx`, checked name by name in the module |
+| P8 | exit 0, 0 pins moved | HELD: see Gates |
+| P9 | 0 stream's-start rows re-read on 977 | REFUTED: columns 2 to 6 of every stream's-start row read `owedB` / `startB`, twins of the relation, as do all of the finished-node rows; column 1 (steps) and the fronts read the scanner only.  They were re-read on item 977's text, twice: none moved (below) |
+
+**Re-read on item 977's text** (base `590a3be1`, #861: `BlockHead` reads `PropNode` behind a property where it read `Node`).  Every row above was read again, twice, on the tree merged at `590a3be1` — `stream start|w2 1|0`, `off w2`, `reach f2|f3`, `stream a3 1`: 50 row lines per pass, each pass exit 0 on all 8 runs.  The two passes agree line for line, and both agree line for line with the reading on the tree merged at `c87cde64`: **0 of 50 lines moved**, columns 2 to 6 of the stream's-start rows and every finished-node row included, and the four `#guard` rows build unchanged.  Why none moves is read off the text, by inspection, neither measured nor proved: `PropNode` stands in the branch of `BlockHead` where `propsOf s` is not empty.  `owedB` reads the relation at the state in front, whose last token is no property — the stream's start alone, or `StartRest`'s hypothesis `lastIs s (·.isNodeProperty) = false` behind a finished node; `startB` reads it at the state `rewind` cuts in front of the node's own properties.  `first_token`, `cursor_at_start` and `startAtStream` build on 977's text with statements and proofs unchanged.
+
+**Gates.**  The branch holds the base at `590a3be1` (items 963, 965, 995, 1008 and 977 landed while this was built; the base was merged at `67e05874`, at `c87cde64` and at `590a3be1`); every reading below is on the tree merged at `590a3be1`.  `lake -d suite build`: exit 0, 3221 jobs, 119 lines beginning `warning`, none in this item's files (at `c87cde64`: exit 0, 3209 jobs, 119; at `67e05874`: exit 0, 3176 jobs, 119).  **No pin moved**: `Tests.Guards` gains the module `StartRestSplit` (item 1000) and no closure census counts it; `census-dashboard -- --diff origin/fix-a-grammar-completeness` lists 0 directed and 0 population moves.  The collector `P1007.collect` (four rows: S the stream's start at members, A the alias, O non-members, F behind a finished node) calls `P977.collect`, the head of both `Tests/AdversarialInstantiation/Runner.lean` and `Tests/SuiteRunner/Main.lean` on the base at `590a3be1`; both now end in `P1007.collect`.  `declaredGaps`: the row for 1007, declared by item 1008, is dropped; 1000 to 1006 stay declared (1000 is recorded in this entry and has none of its own).  `collect-stats`, `check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `run-all-tests`: each exit 0.  `suiterunner`: 869 passed, 0 failed, 151 skipped; adversarial collector 66071/66071.  `eventscore`: 347/358.
+
+**NEXT — `StartBehindNode a`: no proof; price it per tail kind (behind a scalar, an alias, a flow closer, a marker, a directive) now that item 977 has landed, rows first on the corrected relation's text.**  The seven `start` leaves of the content arms stay open until it is paid; `expectedLeaves` moves only then.
+
 ### Item 1008 (2026-12-27)
 
 **The six no-property pieces of `ScalarRead` are proved as item 1006 stated them, 256 lines measured against 274 priced, none at its stop: `SurfBar`, `StopBar`, `FinishedBar`, `IndentBar true`, `BareCut`, `SepsBar` (`Tests/Guards/Proofs/ScalarReadBare.lean`).  BUILT, tests only; no leaf is paid: `OwedStepSplit.expectedLeaves` stays 49, and `here × blockScalar` stays open on `PropBar`, `PropCut` and `IndentBar false`.**

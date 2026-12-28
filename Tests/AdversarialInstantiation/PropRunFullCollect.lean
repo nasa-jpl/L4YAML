@@ -2,7 +2,7 @@ module
 
 public import Tests.AdversarialInstantiation.AheadRestClasses
 public meta import Tests.AdversarialInstantiation.AheadRestClasses
-public import Tests.AdversarialInstantiation.CompactBehindProp
+public import Tests.AdversarialInstantiation.StartAtStreamRows
 
 /-!
 # Item 1010 — the collector's rows of the `PropRunFull` narrowing
@@ -31,7 +31,7 @@ def notAsked (flip : Bool) : List (Nat × Nat) :=
 #guard notAsked true == [(8, 5)]
 
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P977.collect
+  let r ← P1007.collect
   let state ← IO.mkRef ({ category := "P1010" } : Tests.TestCollector)
   check state "P1010 broad reading: `aheadRest` stops at 4 accepted inputs, one class" ((aheadStops false).map (·.2) == [(4, 0)])
   check state "P1010 narrowed reading: no stop of `aheadRest`" (aheadStops true == [])
