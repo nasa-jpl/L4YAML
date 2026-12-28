@@ -73782,3 +73782,63 @@ tag and singleQuoted, unreached behind a finished node in item 1000, are REACHED
 **Gates.**  All readings are on the branch with the base merged at `67e05874` (items 995, 963 and 965 landed while this was built; the base was merged twice, at `93144350` and at `67e05874`).  `lake -d suite build` exits 0, 3196 jobs, 119 lines beginning `warning`; no pin moved and no guard file is edited.  `OwedStepSplit.expectedLeaves` is 49; the dashboard's line reads `49 step cases of Owed proved, 23 open of 72`, as on the base.  `lake -d suite exe collect-stats` exits 0 and `check-hygiene -- docs/reports/stats.json` reads 22244 theorems, 0 sorries, 0 unvalidated axioms.  Exit 0: `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules, 5 default targets), `check-build-closure` (1257 tracked files, 0 unbuilt, 30 libraries, every root reached), `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab` (after removing stale `Tests` outputs under the root `.lake/build`; exit 2 before), `check-pack-births`, `census-dashboard`, `check-scripts-lean`, `run-all-tests` (Adversarial Instantiation 66065/66065, the `P1008` row among them).  `suiterunner`: 869 passed, 0 failed, 151 skipped.  `eventscore`: 347/358.  Axioms of the 19 declarations of `ScalarReadBare`: `propext`, `Classical.choice`, `Quot.sound`, and for the four named under P9 the library's inherited `native_decide` call sites; no `sorryAx`.  Collector: `P1008.collect` (`ScalarBareCollect.lean`) calls `P965.collect`, the head of both runner files on the base, and both now end in `P1008.collect`.  `declaredGaps` gains 1000 to 1007, taken by other lanes.
 
 **NEXT — the property half of `ScalarRead`, after item 977: `PropBar`, `PropCut` and `IndentBar false`, rows first on the corrected relation.**  `scalarRead_props` is the statement they close; with them `leaf_blockScalar` pays `here × blockScalar` and `expectedLeaves` moves to 50.  Before any proof, repeat item 1006's property rows and the table above on item 977's text.
+
+### Item 1013 (2026-12-27)
+
+**Two of the three property pieces of `ScalarRead` are proved as item 1006 stated them: `PropBar` (57 lines, stop 131) and `PropCut` (26 lines, stop 75), in `Tests/Guards/Proofs/ScalarReadProp.lean`.  `IndentBar false` is STOPPED at its stop: the first full draft is 140 lines against 131 and does not compile.  BUILT, tests only; no leaf is paid: `OwedStepSplit.expectedLeaves` stays 49, and `here × blockScalar` now waits on `IndentBar false` alone (`scalarRead_indent`).**
+
+**The mandate.**  Item 1008's NEXT: "the property half of `ScalarRead`, after item 977: `PropBar`, `PropCut` and `IndentBar false`, rows first on the corrected relation.  `scalarRead_props` is the statement they close; with them `leaf_blockScalar` pays `here × blockScalar` and `expectedLeaves` moves to 50.  Before any proof, repeat item 1006's property rows and the table above on item 977's text."  The scanner lane's ruling on it: rows first, twice, members and non-members apart, and stop a piece whose statement fails on a row; prove in the order `PropBar`, `PropCut`, `IndentBar false`; stop each at 1.5× item 1006's price (131, 75, 131 lines) and the whole at 336; add no hypothesis and change no statement; pay the leaf only if all three close.  Numbers 1009 to 1012 are held by other lanes.
+
+**Predictions.**  Written before any instrument ran.  P1 `PropBar` rows: 0 false, members and non-members.  P2 `PropCut` rows: 0 false.  P3 `IndentBar false` rows: 0 false.  P4 the rows are not vacuous: the cursor twin holds 1,806 non-member and 16,561 member states behind a property, two readings equal.  P5 `PropBar` proved in about 70 lines.  P6 `PropCut` proved in about 60 lines, the piece most likely to reach its stop.  P7 `IndentBar false` proved in about 80 lines, on "an indicator park behind a property has a level open".  P8 total about 210 lines, 0 pieces at their stop.  P9 no hypothesis added, no statement changed, the leaf paid, `expectedLeaves` 50.  P10 1 directed pin moves, 0 other pins.  P11 axioms: the standard three and inherited library `native_decide` call sites only.  P12 full build exit 0 with 119 warning lines; `suiterunner` 869 / 0 / 151; `eventscore` 347 of 358; `run-all-tests` 0 failures.  P13 `P1013.collect` chained behind `P977.collect`.
+
+**Rule 8.**  The new lemmas quantify over the input `i`, the scanner state `s` (read through `surf`, `parkOf`, `propsOf`, `levelsOf`, `nodeN`), surface positions `a`, `b`, the events `e` and a production's indentation `n` and context `c` (obligations).  No index of a fourth kind, no scan-history index.
+
+**Rows before the proof (Rule 2).**  Item 1006's driver is restored as `Tests/AdversarialInstantiation/ScalarPropMain.lean`, run by `lake -d suite exe scalarpropsweep`; it reads `P1006.table` (`ScalarSkeletonRows.lean`), whose head is item 977's text (`head977`).  Seven input sets (4200, 840, 1728, 43890, 20736, 12719 and 35995 inputs), 77,312 states at a `|` or `>` outside flow; two runs, the row tables byte-identical.
+
+| | no property, non-member | no property, member | property, non-member | property, member |
+|---|---|---|---|---|
+| states | 22,170 | 9,598 | 28,983 | 16,561 |
+| on the cursor twin | 0 | 9,598 | 1,806 | 16,561 |
+| scanner steps on the twin | 0 | 9,598 | 1,378 | 16,561 |
+| `PropBar` false (item 1006's text and item 977's) | – | – | 0 | 0 |
+| `PropCut` false (item 1006's text and item 977's) | – | – | 0 | 0 |
+| `IndentBar` false | 0 | 0 | 0 | 0 |
+
+No statement fails on a row.  The twin's property population is the one item 977 reports.  1,334 property non-member states have a scanner indentation different from `nodeN` with no level cut; all are at park `other`, which `IndentBar` excludes.  Limit of the row: `IndentBar` is rowed on states where the scanner takes the step, while the statement asks only for the preprocessing to succeed.  A sweep is a measurement, not a proof.  The collector's row (`ScalarPropRows.lean`, `P1013.reading`) reads every hundredth input of `P1006.directedProp`, 439 inputs: behind a property 252 non-member and 179 member states, 22 and 179 on the twin, and 0 false rows of the five statements; read twice.
+
+**The reading, by piece.**  Lines are the tactic lines of the piece's lemma and of the helpers only it needs, counted before each build.
+
+| piece | stop | lines | result |
+|---|---|---|---|
+| `PropBar` | 131 | 57 (`prop_head` 50, `propBar` 7) | proved, statement unchanged |
+| `PropCut` | 75 | 26 (`bar_skip` 11, `propCut` 15) | proved, statement unchanged |
+| `IndentBar false` | 131 | 140 drafted, not compiling | STOPPED |
+| total | 336 | 83 landed | |
+
+- `prop_head` reads the six alternatives of `BlockHead` behind a property once, at a `|` or `>`: either the head ends where the separations end, or it is a `TBlockNode` at `nodeN s`, the park is neither `finished` nor `other`, and `nodeN s` is the top level's width plus one or the park is a document park.  `propBar` is that with `node_bar`.
+- `propCut`: a head that ends where the separations end is no end of the block scalar (`bar_skip`, by length); otherwise the cursor is right of every level (`TailPeel.right_of_level`) and `node_colB` puts the indicator at or right of the top level's width, so `cut_top` keeps the levels; at a document park the levels are empty (`levels_docProp`).
+- `IndentBar false`, what the draft is and what is left.  The draft (not committed) has six parts: `indProp`, "the last token that is no property and no placeholder is `:`, `-` or `?`", with its append rule (12 lines); where a directive may stand `indProp` is false (6); a property-side park at an indicator is `indProp`, a copy of `docProp_of_park`'s reading (19); a preprocessing that keeps `indProp` emitted no block end and so closed no level, by `unwindIndentsLoop_bal` (27); outside flow a level is open behind an indicator and its properties, by induction along the scan (57); and the statement from these, in the shape of `indentBar_true` (19).  The first build stopped on two errors, both tooling: `List.reverseRecOn` is not a constant of this toolchain, and one parse error in the `-`/`?` case, which hides every construction behind it (§7).  Nothing behind them is checked, so the draft is not claimed to close.  No row and no step of the draft asks for a hypothesis.  The narrowest ways to finish: raise this piece's stop to about 150 lines, or state the park reading once for `docProp_of_park` and the indicator parks (about 125).
+
+**No statement changed.**  `PropBar`, `PropCut` and `IndentBar` stand as in `ScalarReadSkeleton.lean`; no file under `L4YAML/` and no copy of the relation is edited.  `scalarRead_indent : IndentBar false → ScalarRead` is the new consumer of `propBar` and `propCut`.  `ScalarReadProp.lean` is a legacy (non-`module`) file because the files it imports are.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | `PropBar` rows 0 false | HELD |
+| P2 | `PropCut` rows 0 false | HELD |
+| P3 | `IndentBar false` rows 0 false | HELD |
+| P4 | twin behind a property: 1,806 non-member, 16,561 member | HELD, two readings |
+| P5 | `PropBar` proved, about 70 lines | HELD: proved, 57 |
+| P6 | `PropCut` proved, about 60, the likeliest to stop | HELD as to proved; 26, the cheapest: `right_of_level` and `node_colB` already hold the column fact, and the head's reading is shared with `PropBar` |
+| P7 | `IndentBar false` proved, about 80 | REFUTED: stopped at 140 drafted lines.  The fact "a level is open" was priced as one induction; it needs four helpers first, because the park is read off the token list through a filter and the preprocessing may close levels |
+| P8 | total about 210, 0 pieces at their stop | REFUTED: 83 landed, 1 piece at its stop |
+| P9 | leaf paid, `expectedLeaves` 50 | REFUTED: not paid, 49.  No hypothesis added and no statement changed: HELD |
+| P10 | 1 directed pin moves | REFUTED: 0 pins move |
+| P11 | standard three and inherited `native_decide` sites only | HELD |
+| P12 | build exit 0, 119 warnings; 869 / 0 / 151; 347 of 358; 0 failures | HELD: exit 0, 119 lines beginning `warning`; 869 passed, 0 failed, 151 skipped; 347/358; `run-all-tests` exit 0 |
+| P13 | chained behind `P977.collect` | REFUTED: item 1007 landed first; `P1013.collect` calls `P1007.collect` |
+
+**Gates.**  All readings are on the branch with the base merged at `255268d7` (item 1007 landed while this was built).  `lake -d suite build` exits 0, 3234 jobs, 119 lines beginning `warning`, none in a file of this item; no pin moved and no guard file is edited (`census-dashboard -- --diff`: 0 directed, 0 population).  `OwedStepSplit.expectedLeaves` is 49.  `lake -d suite exe collect-stats` exits 0 and `check-hygiene -- docs/reports/stats.json` reads 22244 theorems, 0 sorries, 0 unvalidated axioms.  Exit 0: `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules, 5 default targets), `check-build-closure` (1268 tracked files, 0 unbuilt, 31 libraries, every root reached), `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard`, `check-scripts-lean`, `run-all-tests` and `lake -d suite exe adversarialinstantiation` (66072/66072, the `P1013` row among them).  `suiterunner`: 869 passed, 0 failed, 151 skipped.  `eventscore`: 347/358.  Axioms (`#print axioms` in `ScalarReadProp.lean`): `prop_head`, `propBar` and `bar_skip` depend on `propext`, `Classical.choice`, `Quot.sound`; `propCut` and `scalarRead_indent` also inherit the library's `native_decide` call sites; no proof here calls `native_decide`, and there is no `sorryAx`.  New modules: `Tests.Guards.Proofs.ScalarReadProp` (imported by `Tests/Guards.lean`), `Tests.AdversarialInstantiation.ScalarPropRows` and `ScalarPropCollect` (roots of the library in `suite/lakefile.lean`, imported by both runner files), `ScalarPropMain` (root of the default target `scalarpropsweep`).  Collector: `P1013.collect` calls `P1007.collect`, the head of both runner files on the base, and both now end in `P1013.collect`.  `declaredGaps` gains 1009 to 1012, taken by other lanes.
+
+**NEXT — `IndentBar false`, the one piece `here × blockScalar` waits for.**  Prove it on the draft's plan (a level is open behind an indicator and its properties, by induction along the scan) with the stop the lane sets; then `leaf_blockScalar (scalarRead_indent indentBar_false)` pays the leaf and `expectedLeaves` moves to 50.
