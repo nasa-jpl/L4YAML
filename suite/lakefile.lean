@@ -196,6 +196,11 @@ lean_exe tracesidesweep where
 lean_exe aheadrestsweep where
   root := `Tests.AdversarialInstantiation.AheadRestClassSweep
 
+/-- Search instrument: item 1004's rows of the steps behind a property run on the large populations, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe propkeysweep where
+  root := `Tests.AdversarialInstantiation.PropKeySweep
+
 /-- Search instrument: `SavedOnLine`'s rows on the large populations, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe savedonlinesweep where
@@ -233,6 +238,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.CloseKeyLineRows,
     `Tests.AdversarialInstantiation.SavedOnLineRows,
     `Tests.AdversarialInstantiation.KeyAtSavedRows,
+    `Tests.AdversarialInstantiation.PropKeyRows,
     `Tests.AdversarialInstantiation.AliasRest,
     `Tests.AdversarialInstantiation.PerSiteRows,
     `Tests.AdversarialInstantiation.FlowWalkPrice,
