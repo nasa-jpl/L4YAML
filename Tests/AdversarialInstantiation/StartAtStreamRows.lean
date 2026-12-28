@@ -89,7 +89,8 @@ def rowStart : Bool := streamRow true startPop ==
   [[42, 42, 42, 0, 14, 0], [0, 0, 0, 0, 0, 0], [54, 54, 54, 0, 18, 0], [48, 48, 48, 0, 16, 0], [18, 18, 18, 0, 6, 0],
    [18, 18, 18, 0, 6, 0], [18, 18, 18, 0, 6, 0]]
 
-/-- an alias first in the input: the scan twin takes no step at all, on a member or not -/
+/-- an alias first in the input: the scan twin takes no step at all, on a member or not — the scanner answers
+`undefinedAlias` (`StartRestSplit.alias_not_at_stream` proves it of every prefix) -/
 def rowAlias : Bool :=
   (["*x", "*x\n", "\uFEFF*x", "*x: a"].map fun i => ((steps i).1.length, !(Tests.TraceEnum.traces i).isEmpty)) ==
     [(0, true), (0, true), (0, true), (0, false)] && (["&x a: *x"].map fun i => (steps i).1.length) == [4]
@@ -117,12 +118,12 @@ def rowFinished : Bool :=
 
 open Tests
 
-/-- item 965's rows and those before, then this item's -/
+/-- item 977's rows and those before, then this item's -/
 def collect : IO Tests.VerifiedSuiteResult := do
   let r ← P977.collect
   let state ← IO.mkRef ({ category := "P1007" } : Tests.TestCollector)
   check state "P1007 S members, a content step from the stream's start alone: on `Owed`'s twin, a node pending behind, the start twin true, a third behind a byte-order mark; the alias arm takes none" rowStart
-  check state "P1007 A an alias first in the input: the scan twin takes no step, so the alias arm is unreached at the stream's start" rowAlias
+  check state "P1007 A an alias first in the input: the scan twin takes no step (the scanner answers `undefinedAlias`), so `startAtStream` is vacuous at alias" rowAlias
   check state "P1007 O non-members: `Owed`'s twin holds in front of no step from the stream's start alone (vacuous)" rowOut
   check state "P1007 F behind a finished node: a tag and a single-quoted scalar reached behind a scalar and an alias, the start twin true; the block scalar unreached" rowFinished
   return { r with tests := r.tests ++ (← Tests.finish state) }

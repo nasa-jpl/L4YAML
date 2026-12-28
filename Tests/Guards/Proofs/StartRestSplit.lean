@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 public import Tests.Guards.Proofs.OwedLeafOrder
 public import Tests.Guards.Proofs.OwedSeedProof
+public import L4YAML.Proofs.Scanner.AnchorReplay
 
 /-!
 # `StartRest a`, split by the token in front (item 1000, PRICED); `StartAtStream a` proved (item 1007)
@@ -23,7 +24,7 @@ ranges over the scan's history: `first_token` is an invariant of `ScanPrefix i s
 namespace L4YAML.Tests.Guards.StartRestSplit
 open L4YAML L4YAML.Scanner L4YAML.Surface
 open L4YAML.Proofs.Serialization.TraceOf
-open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (ScanPrefix scanSeed levelsOf)
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (ScanPrefix scanSeed levelsOf adOf)
 open L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedStepSplit L4YAML.Tests.Guards.OwedLeafOrder
 open L4YAML.Tests.Guards.OwedAliasRest (lastIs)
 
@@ -124,5 +125,37 @@ lemma startAtStream {a : Arm} (hm : a ∈ OwedStart.content) : StartAtStream a :
 /-- info: 'L4YAML.Tests.Guards.StartRestSplit.startAtStream' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms startAtStream
+
+/-- **The alias arm takes no step from the stream's start alone**: no anchor is defined there, so the `*` arm of the
+dispatcher answers `undefinedAlias`.  `startAtStream` at `Arm.alias` is vacuous. -/
+lemma alias_not_at_stream {i : String} {s s' p : ScannerState} {c : Char} (path : ScanPrefix i s)
+    (hpre : scanNextToken_preprocess s = .ok (some (p, c))) (ha : Arm.alias.At p c s') :
+    ¬ ∃ v, s.tokens.toList = [v] ∧ v.val = .streamStart := by
+  rintro ⟨v, hl, hv⟩
+  obtain ⟨rfl, hd⟩ := ha
+  have h := L4YAML.Proofs.AnchorReplay.anchorReplay_of_prefix path
+  rw [L4YAML.Proofs.AnchorReplay.AnchorReplay,
+    Array.toList_inj.1 (show s.tokens.toList = #[v].toList from hl)] at h
+  have h0 : (adOf p).definedAnchors = #[] := by
+    have hp := L4YAML.Proofs.AnchorReplay.preprocess_da s p _ hpre
+    have : s.definedAnchors = #[] := by
+      apply Array.toList_inj.1
+      simpa [L4YAML.Proofs.AnchorReplay.anchorReplay, L4YAML.Proofs.AnchorReplay.anchorStep, hv] using h
+    unfold adOf; split <;> simp [hp, this]
+  unfold scanNextToken_dispatchContent at hd
+  simp [h0] at hd
+  split at hd <;> simp [bind, Except.bind] at hd
+
+-- The profile of `alias_not_at_stream`: no `sorryAx`; the standard three and `native_decide` call sites inherited
+-- from the library (through `anchorReplay_of_prefix`), checked name by name below.
+#guard_msgs (drop info) in
+#print axioms alias_not_at_stream
+
+open Lean Elab Command in
+run_cmd do
+  let ax ← liftCoreM (collectAxioms ``alias_not_at_stream)
+  unless ax.all fun a => a ∈ [``propext, ``Classical.choice, ``Quot.sound] ||
+      (a.toString.splitOn "._native.native_decide.ax_").length == 2 do
+    throwError "alias_not_at_stream: axioms {ax}"
 
 end L4YAML.Tests.Guards.StartRestSplit
