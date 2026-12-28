@@ -23,15 +23,20 @@ any build or reading on the integration base 942e243f:
 
 namespace Tests.AdversarialInstantiation.P1012S
 open L4YAML L4YAML.Scanner
-open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-
-/-- The four facts of the state behind the scalar on which its line takes no `:`. -/
-def NoColon (s : ScannerState) : Prop :=
-  s.implicitValueLine = some s.line ∨ s.docStartLine = some s.line ∨ L4YAML.Proofs.StreamAccum.SeqTopKey s ∨
-    ScannerState.hasTabInPrecedingWhitespaceLoop s.input s.simpleKey.pos.offset s.simpleKey.pos.offset = true
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (NoColon scanSeed PropAheadFree ContentStep ScanPrefix prop_step noColon_prop aheadFree_of_noColon)
 
 instance (s : ScannerState) : Decidable (NoColon s) := by
   unfold NoColon L4YAML.Proofs.StreamAccum.SeqTopKey; exact inferInstance
+
+/-- The pieces composed: behind a second property on the line, a state with one of the four facts still gives the side. -/
+lemma ahead_of_second {input : String} {sp : Surface.SurfPos} {s p t : ScannerState} {c : Char} (path : ScanPrefix input s)
+    (h0 : s.flowLevel = 0) (hn : s.needIndentCheck = false) (ha : s.simpleKeyAllowed = false)
+    (hp : scanNextToken_preprocess s = .ok (some (p, c))) (hc : ContentStep p t c) (hcc : c = '&' ∨ c = '!')
+    (h_ok : scanNextToken s = .ok (some t)) (hln : p.line = s.line) (h : NoColon s) : PropAheadFree sp t := by
+  have hk := prop_step h0 hp hc hcc
+  refine aheadFree_of_noColon (path.step h_ok) ?_ hk.2.2.1 hk.2.2.2 (noColon_prop path h0 hn ha hp hc hcc h_ok hln h)
+  rw [L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ hc.2.2, ← h0,
+    ← L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hp]; split <;> rfl
 
 /-- The state behind `n` steps of the scan (behind the last, once no step is left). -/
 def stateAt (i : String) : Nat → ScannerState
