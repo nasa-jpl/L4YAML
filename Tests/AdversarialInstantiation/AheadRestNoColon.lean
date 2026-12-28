@@ -51,6 +51,21 @@ def nextErr (i : String) (n : Nat) : String :=
   ["L4YAML.ScanError.nestedMappingOnLine 0 10", "L4YAML.ScanError.trailingContent 1 0",
     "L4YAML.ScanError.contentOnDocumentStartLine 0 8", "L4YAML.ScanError.tabInIndentation 0 1"]
 
+/-! What the rows evaluate.  `four` decides `StreamBridge.NoColon`, the constant the lemmas state, through the instance
+above.  Which steps are asked (`P957.arms`) and the sides of `KeyOwed` are Boolean mirrors, linked to the
+stated constants by no lemma as a whole. -/
+
+example (s : ScannerState) : decide (NoColon s) = true ↔ NoColon s := decide_eq_true_iff
+
+/-- The mirror the facts' tables read, at the constant. -/
+lemma landingFacts_iff (p : ScannerState) : P1012.landingFacts p ≠ [] ↔ NoColon p := by
+  unfold P1012.landingFacts NoColon L4YAML.Proofs.StreamAccum.SeqTopKey
+  cases h : p.indents.back? <;> simp [h] <;> grind
+
+#guard ([("a: &x !t b: c", 5), ("- &x !t\n!u &y b: c", 6), ("--- &x b: c", 3), ("\t&x b: c", 2)].map fun (i, n) =>
+  decide (NoColon (stateAt i n))) == [true, true, true, true]
+#guard ([("&x b: c", 2), ("a:\n  &x b: c", 4)].map fun (i, n) => decide (NoColon (stateAt i n))) == [false, false]
+
 /-- Every asked row: whether `NoColon` holds behind the property and, at a refused `:`, behind the scalar; the outcome. -/
 def four : List String → List P1012.Cell := P1012.hist fun r =>
   (P1012.rowsBy (fun s => match scanNextToken s with
