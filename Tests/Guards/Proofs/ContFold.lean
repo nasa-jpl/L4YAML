@@ -442,4 +442,49 @@ lemma plain_run (i : String) (l : List PT) : ∀ m : List PT, (∀ t ∈ m, Plai
     · rw [cont_snoc, plain_flowStart i _ t ht, h2]
     · exact ⟨(plain_explicit i _ t ht w).1.trans (h3 w).1, (plain_explicit i _ t ht w).2.trans (h3 w).2⟩
 
+/-! ## Steps: a token that is neither `?` nor `:` -/
+
+/-- A token that is no key and no value, and does not sit on a `?` that is the last token, leaves every `?`. -/
+lemma quiet_explicit (i : String) (l : List PT) (t : PT) (w : Nat) (hk : t.val ≠ .key) (hv : t.val ≠ .value)
+    (ho : ∀ k ∈ l.getLast?, k.val = .key → t.pos.offset ≠ k.pos.offset) :
+    (cont i (l ++ [t])).explicitKey w = (cont i l).explicitKey w ∧
+      (cont i (l ++ [t])).explicitOpen w = (cont i l).explicitOpen w := by
+  have hkeys : (cont i (l ++ [t])).keys w =
+      if (cont i l).lastKey = some w then ((cont i l).keys w).map fun x => { x with next := some t.pos.offset }
+      else (cont i l).keys w := by
+    rw [cont_snoc]; simp [step, hk, hv]
+  simp only [Cont.explicitOpen, Cont.explicitKey, hkeys]
+  by_cases hl : (cont i l).lastKey = some w
+  · obtain ⟨hK, hL⟩ := keys_eq i l
+    rw [hL] at hl
+    cases hr : l.reverse with
+    | nil => simp [hr] at hl
+    | cons u r =>
+      have hu : u.val = .key ∧ u.pos.col = w := by
+        rw [hr] at hl; by_cases hv : (u.val == .key) = true <;> simp_all [Option.filter]
+      have hne : t.pos.offset ≠ u.pos.offset :=
+        ho u (by rw [← List.head?_reverse, hr]; rfl) hu.1
+      simp [hL, hK, hr, keyAt, hu.1, hu.2, Option.filter, hne]
+  · simp [hl]
+
+/-- A run of such tokens. -/
+lemma quiet_run (i : String) (l : List PT) (w : Nat) : ∀ m : List PT, (∀ t ∈ m, t.val ≠ .key ∧ t.val ≠ .value) →
+    (∀ k ∈ l.getLast?, k.val = .key → ∀ t ∈ m, t.pos.offset ≠ k.pos.offset) →
+    (cont i (l ++ m)).explicitKey w = (cont i l).explicitKey w ∧
+      (cont i (l ++ m)).explicitOpen w = (cont i l).explicitOpen w := by
+  intro m
+  induction m using snoc_ind with
+  | nil => intro _ _; simp
+  | snoc m t ih =>
+    intro hm ho
+    obtain ⟨h1, h2⟩ := ih (fun u hu => hm u (by simp [hu])) fun k hk hkk u hu => ho k hk hkk u (by simp [hu])
+    have ht := hm t (by simp)
+    have hq := quiet_explicit i (l ++ m) t w ht.1 ht.2 fun k hk hkk => by
+      rcases m.eq_nil_or_concat with rfl | ⟨m', u, rfl⟩
+      · exact ho k (by simpa using hk) hkk t (by simp)
+      · obtain rfl : u = k := by simpa [List.concat_eq_append, ← List.append_assoc] using hk
+        exact absurd hkk (hm u (by simp)).1
+    rw [← List.append_assoc]
+    exact ⟨hq.1.trans h1, hq.2.trans h2⟩
+
 end L4YAML.Tests.Guards.ContFold
