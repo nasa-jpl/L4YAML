@@ -22,6 +22,25 @@ Predictions, written before any instrument ran and before the base build finishe
 * P5: on the flipped mirror the walk reads 0 stops on both populations.
 * P6: the side does not close within 150 proof lines: at least 3 facts stay open behind the flip.
 * P7: no pin moves but the test mirrors of `PropRunOwed`.
+
+Item 1010 (the flip landed as its own item: `PropRunFull` in `TKeyFramesOn`'s shape, `keyProps_of_props`,
+`PropRunOwed`).  Predictions, written before the flip is applied on c87cde64 (it was read to a fixpoint on
+67e05874 under item 1003; those readings are the source of Q3 and Q5):
+
+- Q1 the flipped library builds at its first compile on c87cde64: exit 0, 615 jobs.
+- Q2 none of the four test sites is proved as it stands; all four are restated: `AheadRestCheck` 286 and 500
+  to `¬ PropRunOwed` at `s5` (proved), `KeyRunRows` 64 and `KeyRunIndex` 149 with one hypothesis sending the
+  candidate's run to `PropRunFull`.  At most 80 lines over the four (stop: 150).
+- Q3 the full build moves `DispatchPrice` (`stepHolders`, `dispHolders`, `scanNextToken_dispatchContent decls`)
+  and `ParkGapWidth` (`scanNextToken_dispatchContent holders`) by +1 each and no other pin.
+- Q4 `TraceSidesCensus` reads 25 sides / 21 paid / 4 open, unmoved; `census-dashboard --diff` lists no
+  directed pin.
+- Q5 the flipped walk, twice: 0 stops on `P926.pop` and on `two`; "not asked: the run's `PropRunOwed` refuted"
+  at (2555, 5605) and (6842, 4714).
+- Q6 every touched library declaration: the standard three axioms and per-site `native_decide` only.
+- Q7 at item 961's two inputs `PropKey s5 → PropKey s6` is proved off `TFrames0 s5` by `propKey_of_propKey`,
+  inside Q2's 80 lines.
+- Q8 the full build has 119 warning lines.
 -/
 
 namespace Tests.AdversarialInstantiation.P1003
