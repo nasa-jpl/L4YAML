@@ -47,6 +47,14 @@ Scored: R1 HELD.  R2 HELD on the disjunct (all rows, not 90%), REFUTED on `OpenF
 than 10%).  R3 HELD.  R4 HELD on the count (two kinds), REFUTED on which leads: the sequence's column on `P926.pop`, the
 value's line on `two`.  R5 HELD on the two populations, REFUTED on `directed` (a fourth fact, the tab).  R6, R7: prices,
 no proof written.
+
+Second round, predictions written before its instrument exists: the same rows by the input's class (`P869.cls`: 0 parses,
+1 scans and does not parse, 2 the scan errors) and by the steps left to the scan's refusal.
+
+* S1: every row whose `:` is refused is at an input of class 2, on every population; none at class 1 or 0.
+* S2: exactly one accepted step (the scalar's) stands between the asked step and the scan's refusal at every such row.
+* S3: at classes 0 and 1 the side has no stop.  Class 0 is asked at 585, 3232 and 541 rows (`P926.pop`, `two`,
+  `directed`), class 1 at no more than 50 on each.
 -/
 
 namespace Tests.AdversarialInstantiation.P1012
