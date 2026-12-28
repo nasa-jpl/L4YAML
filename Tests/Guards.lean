@@ -314,6 +314,7 @@ import Tests.Guards.Proofs.PropWalkPrice
 import Tests.Guards.Proofs.SingleQuotedBare
 import Tests.Guards.Proofs.HeadPeelBare
 import Tests.Guards.Proofs.TailPeel
+import Tests.Guards.Proofs.PropScanFacts
 import Tests.Guards.Proofs.DirectiveReplayAxioms
 import Tests.Guards.Proofs.ParseStops
 import Tests.Guards.Proofs.ContentOnDocStartLineUnraised
