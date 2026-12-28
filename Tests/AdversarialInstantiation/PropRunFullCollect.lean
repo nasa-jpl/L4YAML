@@ -22,6 +22,14 @@ def pinned : List String := P957.shapes ++ P957.opens ++ P957.named
 def aheadStops (flip : Bool) : List (String × Nat × Nat) :=
   (P1003.stopRows flip pinned).filter fun x => P957.sideOf x.1 == "aheadRest"
 
+/-- "not asked: the run's `PropRunOwed` refuted" on `P957.shapes`, as (accepted, refused). -/
+def notAsked (flip : Bool) : List (Nat × Nat) :=
+  ((P1003.hist flip false P957.shapes).filter fun x =>
+    x.1 == "aheadRest | not asked: the run's `PropRunOwed` refuted").map fun x => (x.2.1, x.2.2.1)
+
+#guard notAsked false == [(4, 5)]
+#guard notAsked true == [(8, 5)]
+
 def collect : IO Tests.VerifiedSuiteResult := do
   let r ← P977.collect
   let state ← IO.mkRef ({ category := "P1010" } : Tests.TestCollector)
