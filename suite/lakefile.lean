@@ -191,6 +191,11 @@ lean_exe propkeysweep where
 lean_exe savedonlinesweep where
   root := `Tests.AdversarialInstantiation.SavedOnLineSweep
 
+/-- Search instrument: item 1008's rows of `SepsBar` at an arbitrary position, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe scalarbaresweep where
+  root := `Tests.AdversarialInstantiation.ScalarBareMain
+
 lean_lib «Tests.AdversarialInstantiation» where
   roots := #[`Tests.AdversarialInstantiation, `Tests.AdversarialInstantiation.FoldStep,
     `Tests.AdversarialInstantiation.ContentRest,
@@ -246,7 +251,12 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.SpKeyRows,
     `Tests.AdversarialInstantiation.OnePropertyKey,
     `Tests.AdversarialInstantiation.SuffixKeyRows,
-    `Tests.AdversarialInstantiation.QuotedPropRows]
+    `Tests.AdversarialInstantiation.QuotedPropRows,
+    `Tests.AdversarialInstantiation.HereBlockRows,
+    `Tests.AdversarialInstantiation.ScalarReadRows,
+    `Tests.AdversarialInstantiation.ScalarSkeletonRows,
+    `Tests.AdversarialInstantiation.ScalarBareRows,
+    `Tests.AdversarialInstantiation.ScalarBareCollect]
 
 @[default_target]
 lean_exe adversarialinstantiation where
