@@ -319,9 +319,13 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.PlainKeySharedRows,
     `Tests.AdversarialInstantiation.PlainKeySharedCollect,
     `Tests.AdversarialInstantiation.PlainCorrectedRows,
-    `Tests.AdversarialInstantiation.PlainCorrectedTie,
-    `Tests.AdversarialInstantiation.PlainCorrectedAudit,
     `Tests.AdversarialInstantiation.PlainCorrectedCollect]
+
+-- A library of its own: the audit imports `Tests.Guards`, which no executable should link for it.
+@[default_target]
+lean_lib «Tests.PlainCorrectedAudit» where
+  roots := #[`Tests.AdversarialInstantiation.PlainCorrectedTie,
+    `Tests.AdversarialInstantiation.PlainCorrectedAudit]
 
 -- A library of its own: it imports `ScanSweep`, whose root-level `main` keeps it out of the runner.
 @[default_target]

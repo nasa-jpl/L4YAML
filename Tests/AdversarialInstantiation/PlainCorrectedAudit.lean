@@ -73,4 +73,24 @@ info: ([31, 31, 0],
 #guard_msgs in
 #eval audit
 
+/-- every lemma of the item's modules, and the axioms other than the standard three among those it depends on -/
+def itemAxioms : CoreM (List (Name × List Name)) := do
+  let env ← getEnv
+  let mods := [`Tests.Guards.Proofs.PlainSidesCorrected, `Tests.AdversarialInstantiation.PlainCorrectedRows,
+    `Tests.AdversarialInstantiation.PlainCorrectedTie, `Tests.AdversarialInstantiation.PlainCorrectedCollect]
+  let std := [``propext, ``Classical.choice, ``Quot.sound]
+  let mut out : Array (Name × List Name) := #[]
+  for (n, ci) in env.constants.toList do
+    if let .thmInfo _ := ci then
+      if !n.isInternalDetail then
+        if let some ix := env.getModuleIdxFor? n then
+          if mods.contains env.header.moduleNames[ix.toNat]! then
+            out := out.push (n, (← collectAxioms n).toList.filter (!std.contains ·))
+  return (out.qsort (·.1.toString < ·.1.toString)).toList
+
+run_cmd Lean.Elab.Command.liftCoreM do
+  let l ← itemAxioms
+  logInfo m!"ITEM-AXIOMS {l.length} lemmas, outside the standard three: {(l.filter (!·.2.isEmpty))}; {l.map (·.1)}"
+  unless l.length == 14 && l.all (·.2.isEmpty) do throwError "item 1019: a lemma count or an axiom moved"
+
 end Tests.AdversarialInstantiation.P1019A
