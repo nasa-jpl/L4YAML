@@ -306,6 +306,7 @@ import Tests.Guards.Proofs.QuoteSitesPrice
 import Tests.Guards.Proofs.OwedSeedPrice
 import Tests.Guards.Proofs.OwedSeedProof
 import Tests.Guards.Proofs.OwedLeafOrder
+import Tests.Guards.Proofs.StartRestSplit
 import Tests.Guards.Proofs.PerSitePrice
 import Tests.Guards.Proofs.NodeWalkPrice
 import Tests.Guards.Proofs.PlainTailSkeleton
