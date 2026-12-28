@@ -952,7 +952,10 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
 -- `Proofs/Scanner`); which was not read off a dump.
 -- item 924: theorems 7650 → 7653 — the three body-crossing lemmas of `StreamAccum` (`bodyLineCrossPos?_none_of_last`,
 -- `isNodeProperty_not_isNodeBody`, `runLineCrossDanglingPos?_of_level`).
-def expectedNoopTally : String := "theorems=7655 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+-- Empty block scalars (#865): merging the two end-of-input arms removes the generated
+-- `L4YAML.Scanner.Indexed.foldBlockContentGo.match_6.congr_eq_2` (7655 → 7654).
+-- Both readings still select the same 14 conclusions.
+def expectedNoopTally : String := "theorems=7654 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
 -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
 -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
 -- grew and the predicate gained its tools.  What is new in kind: `AG` carries
