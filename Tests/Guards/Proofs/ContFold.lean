@@ -50,6 +50,17 @@ structure Cont where
   np : List PT := []
   /-- the last token is a placeholder -/
   lastPh : Bool := false
+  /-- the open flow depth, the outermost collection's start, the properties ending the real tokens -/
+  flow : Nat × Option YamlPos × List PT := (0, none, [])
+
+/-- One real token, for `flowStart`. -/
+def fstep (a : Nat × Option YamlPos × List PT) (t : PT) : Nat × Option YamlPos × List PT :=
+  match t.val with
+  | .flowSequenceStart | .flowMappingStart =>
+    (a.1 + 1, if a.1 == 0 then some (((a.2.2.takeWhile (·.pos.line == t.pos.line)).getLast?.map (·.pos)).getD t.pos)
+      else a.2.1, [])
+  | .flowSequenceEnd | .flowMappingEnd => (a.1 - 1, a.2.1, [])
+  | _ => (a.1, a.2.1, if t.val.isNodeProperty then t :: a.2.2 else [])
 
 /-- One token. -/
 def step (i : String) (k : Cont) (t : PT) : Cont :=
@@ -69,7 +80,8 @@ def step (i : String) (k : Cont) (t : PT) : Cont :=
     lastKey := if t.val == .key then some t.pos.col else none
     props := if t.val.isNodeProperty then t :: k.props else if t.val == .placeholder then k.props else []
     np := if t.val != .placeholder then t :: k.np else k.np
-    lastPh := t.val == .placeholder }
+    lastPh := t.val == .placeholder
+    flow := if isReal t then fstep k.flow t else k.flow }
 
 /-- The continuation behind a token list. -/
 def cont (i : String) (l : List PT) : Cont := l.foldl (step i) {}
@@ -293,5 +305,72 @@ lemma park_eq (i : String) (s : ScannerState) : parkOf s = (cont i s.tokens.toLi
   unfold parkOf Cont.park
   simp only [hb, ← propsOf_eq, (np_eq i _).2]
   rfl
+
+/-! ## The outermost flow collection's start -/
+
+def Cont.flowStart (k : Cont) : YamlPos := k.flow.2.1.getD default
+
+/-- `flowStart`, off the forward real tokens and the suffix `outer` leaves. -/
+def startOf (fwd acc : List PT) : YamlPos :=
+  let before := (fwd.take (fwd.length - acc.length)).reverse
+  let line₀ := (acc.head?.map (·.pos.line)).getD 0
+  let front := before.dropWhile fun t => t.val.isNodeProperty && t.pos.line == line₀
+  ((before.take (before.length - front.length)).getLast?.map (·.pos)).getD ((acc.head?.map (·.pos)).getD default)
+
+lemma take_sub_dropWhile (p : PT → Bool) : ∀ L : List PT, L.take (L.length - (L.dropWhile p).length) = L.takeWhile p
+  | [] => rfl
+  | t :: L => by
+    by_cases h : p t = true
+    · have := (List.dropWhile_sublist p (l := L)).length_le
+      simp only [List.dropWhile_cons, h, ↓reduceIte, List.takeWhile_cons, List.length_cons]
+      rw [show L.length + 1 - (L.dropWhile p).length = (L.length - (L.dropWhile p).length) + 1 by omega,
+        List.take_succ_cons, take_sub_dropWhile p L]
+    · simp [h]
+
+lemma takeWhile_and (p q : PT → Bool) : ∀ L : List PT,
+    L.takeWhile (fun t => p t && q t) = (L.takeWhile p).takeWhile q
+  | [] => rfl
+  | t :: L => by
+    by_cases hp : p t = true <;> by_cases hq : q t = true <;> simp [hp, hq, takeWhile_and p q L]
+
+lemma startOf_open (pre r : List PT) (t : PT) : startOf (pre ++ t :: r) (t :: r) =
+    (((pre.reverse.takeWhile (·.val.isNodeProperty)).takeWhile (·.pos.line == t.pos.line)).getLast?.map (·.pos)).getD t.pos := by
+  unfold startOf
+  simp only [List.length_append, Nat.add_sub_cancel, List.take_left', List.head?_cons, Option.map_some, Option.getD_some]
+  rw [take_sub_dropWhile, takeWhile_and]
+
+lemma flow_fold : ∀ (r pre : List PT) (d : Nat) (acc : List PT) (st : Option YamlPos),
+    (acc ≠ [] → st.getD default = startOf (pre ++ r) acc) → flowStart.outer r d acc ≠ [] →
+    ((r.foldl fstep (d, st, pre.reverse.takeWhile (·.val.isNodeProperty))).2.1).getD default =
+      startOf (pre ++ r) (flowStart.outer r d acc)
+  | [], pre, d, acc, st, h => by simpa [flowStart.outer] using h
+  | t :: r, pre, d, acc, st, h => by
+    intro ho; revert ho
+    have ih := flow_fold r (pre ++ [t])
+    simp only [List.append_assoc, List.singleton_append, List.reverse_append, List.reverse_singleton,
+      List.takeWhile_cons] at ih
+    rw [List.foldl_cons]
+    cases hv : t.val <;> simp only [fstep, flowStart.outer, hv, YamlToken.isNodeProperty, Bool.false_eq_true, ↓reduceIte] <;>
+      simp only [hv, YamlToken.isNodeProperty, Bool.false_eq_true, ↓reduceIte] at ih
+    case flowSequenceStart | flowMappingStart =>
+      refine ih _ _ _ ?_
+      by_cases hd : (d == 0) = true
+      · intro _; simp only [hd, ↓reduceIte, Option.getD_some, startOf_open]; rfl
+      · simpa [hd] using h
+    all_goals exact ih _ _ _ h
+
+lemma flow_eq (i : String) (l : List PT) : (cont i l).flow = (l.filter isReal).foldl fstep (0, none, []) := by
+  induction l using snoc_ind with
+  | nil => rfl
+  | snoc l t ih =>
+    rw [cont_snoc, List.filter_append, List.foldl_append, ← ih]
+    by_cases h : isReal t = true <;> simp [step, h]
+
+lemma flowStart_eq (i : String) (s : ScannerState) (ho : flowStart.outer (realToks s).reverse 0 [] ≠ []) :
+    OwedStatement.flowStart s = (cont i s.tokens.toList).flowStart := by
+  have h := flow_fold (realToks s).reverse [] 0 [] none (fun h => absurd rfl h) ho
+  have hr : s.tokens.toList.filter isReal = (realToks s).reverse := by simp [realToks, List.filter_reverse]
+  rw [Cont.flowStart, flow_eq, hr]
+  exact h.symm
 
 end L4YAML.Tests.Guards.ContFold
