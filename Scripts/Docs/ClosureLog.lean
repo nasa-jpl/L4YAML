@@ -79,7 +79,6 @@ def declaredGaps : List (Nat × String) :=
    (992, "item-996-2026-12-27"),
    (993, "item-996-2026-12-27"),
    (994, "item-996-2026-12-27"),
-   (995, "item-996-2026-12-27"),
    -- 998 is taken by another lane.
    (998, "item-999-2026-12-27")]
 
