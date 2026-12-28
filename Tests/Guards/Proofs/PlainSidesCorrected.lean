@@ -154,7 +154,71 @@ lemma cursor_plain_sidesR {i : String} {s s' : ScannerState} (hf : s.flowLevel =
       · exact tail h1 (.inr (.inr hnil))
       · exact land hl (by simp [topWidth, hnil])
 
+/-! ## Ties of the rows to the statements, and the scanner facts `KeyStop` lacks
+
+The facts are stated, not proved.  The ties are the only direction a row gives without the grammar's mirror being
+complete: where the conclusion is true at a step, the statement holds there. -/
+
+/-- The conclusion `KeySaved` and `KeySavedE` share, as the rows read it. -/
+def savedB (i : String) (s s' : ScannerState) : Bool := keyOk s' && s'.simpleKey.pos.col == (skipSep (surf i s)).col
+
+/-- A row whose conclusion is true reads the statements true: `KeySaved`, and so `KeySavedE`. -/
+lemma keySaved_of_savedB {i : String} {s s' : ScannerState} (h : savedB i s s' = true) : KeySaved i s s' :=
+  fun _ _ _ _ _ _ => by simpa [savedB] using h
+
+/-- FIRST FACT `KeyStop` lacks: the scalar stays on the preprocessed state's line when an implicit key read at the
+content character ends at a `:` with a blank, a break or the end behind it.  (Against the line of the state in
+front of preprocessing it is false at `k: v⏎j: w`.) -/
+def StaysOnLine (i : String) (s s' : ScannerState) : Prop :=
+  ∀ p c u e r col, scanNextToken_preprocess s = .ok (some (p, c)) → TImplicitKey (skipSep (surf i s)) u e →
+    u = ⟨':' :: r, col⟩ → colonEnd r = true → s'.line = p.line
+
+/-- SECOND FACT `KeyStop` lacks: no in-line entry of a plain leaves the scanner's stop. -/
+def StopNoEntry (c : YamlContext) (i : String) (s' : ScannerState) : Prop :=
+  ∀ z, ¬ SNbNsPlainInLineEntry c (surf i s') z
+
+/-- What route A needs beside it: no continuation line at the floor's indentation or deeper leaves the stop. -/
+def StopNoLine (i : String) (s s' : ScannerState) : Prop :=
+  ∀ n a b d e z, n₀ s ≤ n → GStar SSWhite (surf i s') a → SBBreak a b → GStar (SLEmpty n .flowIn) b d →
+    SFlowLinePrefix n d e → ¬ SNsPlainChar .flowOut e z
+
+/-- The second fact is one statement for the key (`blockKey`) and for route A's node (`flowOut`). -/
+lemma plainChar_blockKey_iff {x z : SurfPos} : SNsPlainChar .blockKey x z ↔ SNsPlainChar .flowOut x z :=
+  ⟨fun h => by
+    cases h with
+    | safe _ _ _ h₁ h₂ h₃ => exact .safe _ _ _ _ h₁ h₂ h₃
+    | colonSafe p _ _ _ h₁ => exact .colonSafe _ p _ _ _ h₁,
+   fun h => by
+    cases h with
+    | safe _ _ _ h₁ h₂ h₃ => exact .safe _ _ _ _ h₁ h₂ h₃
+    | colonSafe p _ _ _ h₁ => exact .colonSafe _ p _ _ _ h₁⟩
+lemma stopNoEntry_iff {i : String} {s' : ScannerState} : StopNoEntry .blockKey i s' ↔ StopNoEntry .flowOut i s' := by
+  have key : ∀ x z, SNbNsPlainInLineEntry .blockKey x z ↔ SNbNsPlainInLineEntry .flowOut x z := fun x z =>
+    ⟨fun h => by
+      cases h with
+      | mk _ _ h₁ h₂ => exact .mk _ _ _ _ h₁ (plainChar_blockKey_iff.1 h₂)
+      | hash _ h₁ => exact .hash _ _ _ h₁,
+     fun h => by
+      cases h with
+      | mk _ _ h₁ h₂ => exact .mk _ _ _ _ h₁ (plainChar_blockKey_iff.2 h₂)
+      | hash _ h₁ => exact .hash _ _ _ h₁⟩
+  exact ⟨fun h z hz => h z ((key _ z).2 hz), fun h z hz => h z ((key _ z).1 hz)⟩
+
+/-- **Route A's stop needs the second fact and one more.**  No step of a `flowOut` plain at the floor's indentation
+or deeper leaves the scanner's stop, from the key side's second fact and `StopNoLine`; neither alone gives it. -/
+lemma stop_no_pstep {i : String} {s s' : ScannerState} (hE : StopNoEntry .blockKey i s') (hL : StopNoLine i s s')
+    {n : Nat} (hn : n₀ s ≤ n) {z : SurfPos} : ¬ PStep n .flowOut (surf i s') z := fun h => by
+  cases h with
+  | entry h => exact stopNoEntry_iff.1 hE _ h
+  | line h₁ h₂ h₃ h₄ h₅ => exact hL _ _ _ _ _ _ hn h₁ h₂ h₃ h₄ h₅
+
+/-- The lemma priced for the sweeps' quantifier, on the landed `stepN`: its states are scan prefixes. -/
+lemma stepN_seed_prefix (i : String) (k : Nat) : ScanPrefix i (stepN k (scanSeed i)) := stepN_prefix k .seed
+
 #print axioms not_valStart
 #print axioms not_keySaved
 #print axioms cursor_plain_sidesR
+#print axioms keySaved_of_savedB
+#print axioms stop_no_pstep
+#print axioms stepN_seed_prefix
 end L4YAML.Tests.Guards.PlainSidesCorrected

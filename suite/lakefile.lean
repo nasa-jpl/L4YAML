@@ -186,6 +186,11 @@ lean_exe plainsidesweep where
 lean_exe plainkeysweep where
   root := `Tests.AdversarialInstantiation.PlainKeySharedMain
 
+/-- Search instrument: item 1019's rows of the corrected key-side statements and of the scanner facts `KeyStop` lacks at the bare plain step (`steps`), and of the sweeps' states against `stepN` from `scanSeed` (`prefix`), read by hand. Proves nothing. -/
+@[default_target]
+lean_exe plaincorrectedsweep where
+  root := `Tests.AdversarialInstantiation.PlainCorrectedMain
+
 /-- Search instrument: item 1000's `StartRest` rows on the large sweeps, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe startrestsweep where
@@ -312,7 +317,9 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.IndentOpenRows,
     `Tests.AdversarialInstantiation.IndentOpenCollect,
     `Tests.AdversarialInstantiation.PlainKeySharedRows,
-    `Tests.AdversarialInstantiation.PlainKeySharedCollect]
+    `Tests.AdversarialInstantiation.PlainKeySharedCollect,
+    `Tests.AdversarialInstantiation.PlainCorrectedRows,
+    `Tests.AdversarialInstantiation.PlainCorrectedCollect]
 
 -- A library of its own: it imports `ScanSweep`, whose root-level `main` keeps it out of the runner.
 @[default_target]
