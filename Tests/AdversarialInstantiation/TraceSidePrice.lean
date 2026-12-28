@@ -330,7 +330,8 @@ which leaves the side's conclusion undecided there.  It is not a refutation of t
   Unconfirmed at the `Prop`.
 * `colonRest`: mirror stops at accepted inputs behind no node (`?⏎ :`) and behind a property under a
   `?` (`? &x !t⏎  : c`), and at refused ones (`? &x !t⏎  : :`).  Unconfirmed at the `Prop`.
-* `aheadRest`: asked, not refuted; undecided at `Prop` level, see item 961
+* `aheadRest`: proved at every input (`ContentTransports.sideAheadRest`, item 1017).  The stops here are the mirror's, which reads
+  the key's run before item 1010 narrowed it
   (`a: &x !t⏎!u &y b: c`, `a: &x⏎  !t⏎&y !u b: c`).  Items 896 and 901 read no stop here.
 * `key` and `closeKeyRest` stop nowhere: `stops` pins both lists empty.
 * `classHist`: the asked rows of `key` and `closeKeyRest` by what is owed and by why no inherited
