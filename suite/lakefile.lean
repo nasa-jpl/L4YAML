@@ -235,6 +235,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.PropWalkRows,
     `Tests.AdversarialInstantiation.SingleQuotedBareRows,
     `Tests.AdversarialInstantiation.HeadPeelBareRows,
+    `Tests.AdversarialInstantiation.PropFactsRows,
     `Tests.AdversarialInstantiation.AheadRestWitness,
     `Tests.AdversarialInstantiation.PlainWalkRows,
     `Tests.AdversarialInstantiation.TailPeelRows,
@@ -245,6 +246,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.SpKeyRows,
     `Tests.AdversarialInstantiation.OnePropertyKey,
     `Tests.AdversarialInstantiation.SuffixKeyRows,
+    `Tests.AdversarialInstantiation.QuotedPropRows,
+
     `Tests.AdversarialInstantiation.HereBlockRows,
     `Tests.AdversarialInstantiation.ScalarReadRows,
     `Tests.AdversarialInstantiation.ScalarSkeletonRows,
