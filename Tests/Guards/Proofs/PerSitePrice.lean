@@ -62,13 +62,13 @@ def HereSeed : Prop := ∀ i, (∃ ev, TraceOf i ev) → Cursor i (scanSeed i)
 def HereLeaf (a : Arm) : Prop := ∀ i s s' p c, (∃ ev, TraceOf i ev) → ScanPrefix i s → Cursor i s →
   scanNextToken s = .ok (some s') → scanNextToken_preprocess s = .ok (some (p, c)) → a.At p c s' → Cursor i s'
 
-/-- The arms with no proof from `Cursor i s`: the 14 open `here` leaves, and `flowEntry`, whose proof
-(`cursor_flowEntry`) is typed over `Owed i s` and reads its `flow` and `here` fields. -/
+/-- The arms with no proof from `Cursor i s`: the 13 open `here` leaves, and `flowEntry` and `blockScalar`, whose proofs
+(`cursor_flowEntry`, reading the `flow` and `here` fields; `here_blockScalar`, item 1014) are typed over `Owed i s`. -/
 def openArms : List Arm :=
   [.seqStart, .seqEnd, .mapStart, .mapEnd, .flowEntry, .blockEntry, .key, .value, .anchor, .alias, .tag,
    .blockScalar, .doubleQuoted, .singleQuoted, .plain]
 #guard openArms.length == 15
-#guard (Arm.all.filter fun a => payment .here a == .open).length == 14
+#guard (Arm.all.filter fun a => payment .here a == .open).length == 13  -- item 1018: `here × blockScalar` is paid
 #guard (Arm.all.filter fun a => payment .here a == .open).all openArms.contains
 #guard (Arm.all.filter fun a => !openArms.contains a) == [.docStart, .docEnd, .directive]
 
