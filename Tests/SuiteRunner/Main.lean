@@ -38,11 +38,14 @@ public import Tests.AdversarialInstantiation.TokenSurfSample
 public import Tests.AdversarialInstantiation.SpKeyRows
 public import Tests.AdversarialInstantiation.OnePropertyKey
 public import Tests.AdversarialInstantiation.SuffixKeyRows
+public import Tests.AdversarialInstantiation.ContentAllowedRows
 public import Tests.AdversarialInstantiation.QuotedPropRows
 public import Tests.AdversarialInstantiation.ScalarBareCollect
 public import Tests.AdversarialInstantiation.PropRunFullCollect
 public import Tests.AdversarialInstantiation.CompactBehindProp
+public import Tests.AdversarialInstantiation.ScalarPropCollect
 public import Tests.AdversarialInstantiation.StartAtStreamRows
+public import Tests.AdversarialInstantiation.PlainSidesCollect
 public import Tests.MutationSuiteTests
 public import Tests.PropertyTests
 public import Tests.ProductionCoverage

@@ -18,7 +18,7 @@ arm's step in class `k`, on `Cursor i s` alone; `WalkM k a` is the same at a mem
 
 The bare walk is `cursor_node_stop` (`cursor_node` on the readings its proof spends) from three inputs: the front's columns (`bareFront`, proved here off
 `park_cols` and `doc_levels`), the scanner's facts of the step (`BareFacts a`, OPEN but for the alias) and the
-grammar's readings where the separations end (`BareRead a`, OPEN but for the alias).  Rows:
+grammar's readings where the separations end (`BareRead a`; read at each arm below its definition).  Rows:
 `Tests/AdversarialInstantiation/NodeWalkRows.lean`.
 -/
 
@@ -118,7 +118,14 @@ def ReadStop (i : String) (s s' : ScannerState) : Prop :=
   (∀ n m₀ m e, TFlowNode n .flowOut (skipSep (surf i s)) m₀ e → SSLComments m₀ m → m₀ = surf i s') ∧
   ∀ u e r col, TImplicitKey (skipSep (surf i s)) u e → u = ⟨':' :: r, col⟩ → GOpt SSeparateInLine (surf i s') u
 
-/-- OPEN.  The grammar's readings at a node's step outside flow with no property in front, no membership. -/
+/-- The grammar's readings at a node's step outside flow with no property in front, no membership.  Proved at the two
+quoted arms (`DoubleQuotedBare.bareRead_doubleQuoted`, `SingleQuotedBare.bareRead_singleQuoted`).  Not to be proved at
+`.plain`: both halves of `ReadStop` read false there on the Bool twins.  The node half fails at `a ` and at `a⏎a`
+(item 970).  The key half fails at `a:{`: the grammar reads the implicit key `a` in front of the `:`, the scanner's
+scalar is `a:{`, and no run of blanks leads from its stop back to that `:`; the `#guard`s of `PlainSidesCollect.lean`
+hold the witness.  `PlainSides.KeyStop` asks the key half only when a blank, a break or the end is behind the `:`,
+and `PlainSides.ValStart` is what then supplies that condition.  No declaration instantiates `BareRead` at `.plain`
+(`BareReadInstances.lean`). -/
 def BareRead (a : Arm) : Prop := ∀ i s s' p c, ScanPrefix i s → s.flowLevel = 0 → (propsOf s).isEmpty = true →
   Cursor i s → scanNextToken s = .ok (some s') → scanNextToken_preprocess s = .ok (some (p, c)) → a.At p c s' →
   ReadStop i s s'
