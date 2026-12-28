@@ -55,6 +55,10 @@ Second round, predictions written before its instrument exists: the same rows by
 * S2: exactly one accepted step (the scalar's) stands between the asked step and the scan's refusal at every such row.
 * S3: at classes 0 and 1 the side has no stop.  Class 0 is asked at 585, 3232 and 541 rows (`P926.pop`, `two`,
   `directed`), class 1 at no more than 50 on each.
+* S4: no input of the six populations is of class 1 (read before this line was written), so S3 at class 1 is vacuous
+  there.  `undeclared` reads each population's `!t` as `!e!t`, a tag whose handle no directive declares: the scanner takes
+  it, the parser refuses it.  Predicted there: every class-0 input holding `!t` becomes class 1 with its asked rows, and
+  the side has no stop at class 1.
 -/
 
 namespace Tests.AdversarialInstantiation.P1012
