@@ -74052,6 +74052,68 @@ No stop of another side appears or disappears (`indicatorRest` (704, 0) and `col
 
 **NEXT — item 1003's residue: `aheadRest` where the key's `:` is refused or has no possible key.**  After this narrowing the side is asked at (0, 495) on `P926.pop` and (0, 576) on `two` with "the `:` refused" behind the next step, e.g. `a: &x !t b: c` and `- &x⏎  !t⏎&y !u b: c`, spread over `KeyOwed`'s disjuncts.  Rows first: class those by the `KeyOwed` disjunct that asks, and price the refusal proof per class against `sideAheadValue` and `sideAheadSeq` (about 190 lines each) before any proof; ruling A applies if the classes split.
 
+### Item 1011 (2026-12-27)
+
+**The `key` side's obligation at the steps where `PropKey` is refuted, PRICED by two routes, no proof, no library edit, no side paid: (i) the scanner refusing at the property's step changes no accepted input (0 of 178,673, twice) but displaces four error constructors on 3,701 refused inputs and moves 100 suite sites; (ii) a carried doom invariant moves no pin and prices at 290–440 lines.  RULED: route (ii).  `TraceSidesCensus.expectedSides` stays 21 of 25.  Tests, one flip spec and this entry only; the readings ran into 2026-12-28.**
+
+**The mandate.**  Not the log's `NEXT`.  Item 1004's consequence (the `K` restatement must exclude the `refuted-levels` steps of refused scans), then three rulings in order: price the side stated on a successful scan (form C); then, C needing an invariant at `key`, price by instrument "(i) earlier refusal at the property's step: a flip … every input the changed scanner refuses must already be refused today" and "(ii) the doom invariant: statement written, rows (members/non-members) twice, preservation cases counted by step kind, a line estimate with analogues per case"; then the full break set of (i) to a fixpoint, the suite under the flip twice, and the `K` rows under the flip.
+
+**What a row reads.**  Every row of this entry is a search on Boolean mirrors, not a proof, and none has a build-checked tie to the stated constants.  `refuted` / `refuted-levels` / `open` are item 1004's mirror of `PropKey`'s decidable necessary conjuncts (`P287.noPropKeyB`, `P1004.levelsB`); only `refuted-levels` is sound against the stated `PropKey` (`P1004.not_propKey_of_levels`).  `early` is `P1011.earlyB`, the mirror of the flip's `propertyAtSequenceColumn`, which is not a library declaration.  `doom` is `P1011.doomB`, a walk of the token array; there is no stated doom constant in the library to tie it to.  The classes are `P869.cls`: 0 accepted, 1 scan ok and parser-refused, 2 scanner-refused.
+
+**Predictions.**  Three commits, each before its instruments.  W1–W6 (forms A and B, `test(row 12): item 1011 — predictions, before any instrument or build`): W2 a statement on members excludes all 4,205 `refuted-levels` steps; W4 the fold has no membership where `K` is produced.  X1–X6 (the two prices): X1 the mirror `E` of (i) holds at 0 steps of accepted and of scan-ok/parser-refused inputs; X2 every `refuted-levels` step has `E` at or before its step; X3 the earlier refusal raises `invalidBareDocument` and displaces `trailingContent`, pinned by at least one test; X4 the flip's library break set is more than 10 declarations; X5 the invariant has at least 6 preservation cases and prices over 150 lines; X6 no accepted-language user observes a change.
+
+**The successful-scan form (C).**  By build in the test tree, `P1011.scanLoop_of_prefix` and `step_ok_of_scan`: from `scan input = .ok tokens` and a `ScanPrefix input s`, no step of the prefix errors.  It is a projection of the scan, no index (Rule 8), and the hypothesis is in hand where `IffGap.trace` asks `ScanTraceGap`.  At `key` it does not close in a few lemmas: the refusal comes an unbounded number of accepted steps behind the refuted step (`histd`'s `left` column reads 0, 1 and 3 on the populations; a constructed input reaches 15), so C needs a fact carried from the property's step to the refusal.  That fact is route (ii).
+
+**Route (i), the earlier refusal.**  `scripts/flips/item1011_early_refusal.json` (8 anchors): `propertyAtSequenceColumn` (a property at block level at the column of the sequence level on top of the stack) added to the anchor and tag refusals of `Scanner.lean` and `IndexedDispatch.lean`, and four projections of `StreamAccum.lean` repaired one level deeper.  `scanrefusal` reads the scanner off a file of the ten populations' inputs and imports no proof, so it builds under the flip.
+
+| reading, each twice, byte-identical | base | under the flip |
+|---|---|---|
+| accepted / scan ok, parser-refused / scanner-refused, of 178,673 | 70,575 / 7 / 108,091 | 70,575 / 7 / 108,091 |
+| inputs whose class changes | | 0 |
+| inputs whose error constructor changes | | 3,701, all to `invalidNodeProperties` |
+| `histm` rows `refuted-levels` | cls 2 only (e.g. `pop2` 315, `pop3` 53, suite 1) | 0 on every class and population |
+| `suiterunner` | 869 / 0 / 151 | 869 / 0 / 151 |
+| `eventscore` | 347/358 | 347/358 |
+
+The displaced constructors: `trailingContent` 2,001, `invalidBareDocument` 1,514, `emptyAnchorName` 182, `flowEndOutsideFlow` 4.
+
+The break set, by build to a fixpoint (17 suite builds).  Library: 983 jobs, the four `StreamAccum` projections (`propertyRunHasAnchor_false_of_dispatch`, `propertyRunFull_false_of_anchor_dispatch`, `propertyRunHasTag_false_of_dispatch`, `propertyRunFull_false_of_tag_dispatch`), 0 sorried, 0 restated, 0 deleted.  Suite: 100 sites in 28 files, 7 `example … := by native_decide` of `Tests/AdversarialInstantiation.lean` and 93 `#guard` pins; three guard lines name a displaced constructor (`invalidBareDocument` 3 times, `trailingContent` twice), the other 97 pin tallies over the steps of refused scans.  The fixpoint disabled each site; no new value was read, and each is a decision (i) would owe.
+
+Not shown under (i): that the grammar refuses the 3,701 inputs.  No decision procedure for non-membership exists; the rows say the scanner refuses them before and after.  `Blueprint/10-limitations.md` has no row there and needs none, the accepted class being unmoved.  `K` for every input under (i) is not refuted by any row and is not proved; its proof was not priced.
+
+**Route (ii), the doom invariant.**  Candidate, on the scanner state alone: walking the token array with the stack of open block collections and the flow depth, a property at depth 0 stands at the column of the sequence on top.  Three pieces: the property's step establishes it; every later accepted step preserves it; no scan that succeeds ends in it.  `histdoom`, twice, byte-identical, the suite and nine populations: every input with an `early` step ends doomed (`last`), 0 doomed inputs without an `early` step, 0 `early` inputs that lose doom, 0 accepted or scan-ok inputs doomed (e.g. `p926` 2,475, `two` 474, `pop2` 315, suite 1, `flow` 0).
+
+| piece | lines, estimated | analogues |
+|---|---|---|
+| established at the property's step | about 30 | `armed_of_step` |
+| preserved by a step, by step kind, the saved key's insertion included | 60–90 | `KeyLive.step`, `nodeArmed_of_step` |
+| no successful scan ends doomed, over the four refusals | 200–320 | `slotGate_of_prefix`, `park_kind_of_prefix` |
+
+290–440 lines in all, over one item's stop of 150: two or three items.  No scanner edit, no pin moved.
+
+**The ruling.**  Route (ii).  Route (i) leaves the `key` proof unpriced, costs 100 suite decisions, displaces four error constructors on 3,701 refused inputs and edits the scanner under another lane's open proofs.  The flip's spec stays as the record of (i).
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| W2 | a statement on members excludes the `refuted-levels` steps | HELD on the rows: `refuted-levels` at cls 2 only |
+| W4 | no membership in hand where `K` is produced | HELD; a successful scan is in hand at the leaf instead (form C) |
+| X1 | `E` at 0 steps of accepted and scan-ok inputs | HELD: `histe` reads `early` at cls 2 only; 0 class changes under the flip |
+| X2 | every `refuted-levels` step has `E` at or before it | HELD: 0 rows `UNCOVERED` |
+| X3 | raises `invalidBareDocument`, displaces `trailingContent` | REFUTED: the flip raises `invalidNodeProperties` and displaces four constructors; it had been read off one witness.  Guards pin two of the four |
+| X4 | library break set over 10 declarations | REFUTED: 4, one projection each.  The cost is in the suite, 100 sites |
+| X5 | at least 6 preservation cases, over 150 lines | HELD on the estimate, 290–440; the cases are not counted by build |
+| X6 | no accepted-language user observes a change | HELD on 178,673 inputs and both runners; a user reading the error of a refused input does |
+
+W1, W3, W5 and W6 are not scored here: their readings were not re-read on this tree.
+
+**Files.**  New: `Tests/AdversarialInstantiation/KeyRestateRows.lean` (a root of `Tests.AdversarialInstantiation`), `KeyRestateScan.lean`, `KeyRestateSweep.lean` and `ScanRefusal.lean` (roots of the default targets `keyrestatesweep` and `scanrefusal`), `scripts/flips/item1011_early_refusal.json`.  The branch also carries item 1004's entry and its `PropKeyRows.lean` / `PropKeySweep.lean`, which the rows above read and which had not landed.  No library file.
+
+**Gates.**  GATES_TODO
+
+**NEXT — the first item of route (ii), a skeleton only.**  `SideKey` assembled by build from stated pieces, each a `Prop` constant: doom established at the property's step, preserved by a step, and refused by every successful scan.  Rows twice on those same constants (a `#guard` or a term that mentions each; where only a mirror is computable, a compiled tie, or the row is called a search), each piece priced against a named analogue with its stop set before any proof.  No library edit; then a ruling.
+
 ### Item 1012 (2026-12-27)
 
 **The refusal behind a property is one lemma, `NoColon` → `ColonKey`, and it rides the scalar and a second property; `sideAheadValue` and `sideAheadSeq` are re-proved over it, 176 lines → 17.  BUILT, library and tests; NO side is paid: `TraceSidesCensus` stays 25 sides / 21 paid / 4 open (`aheadRest` among the open), and it stays there until the proof of `SideAheadRest` feeds the field (item 1017).  No statement changes, no caller gains a premise, no `native_decide` is written.**
