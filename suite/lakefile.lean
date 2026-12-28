@@ -216,6 +216,11 @@ lean_exe tracesidesweep where
 lean_exe aheadrestsweep where
   root := `Tests.AdversarialInstantiation.AheadRestClassSweep
 
+/-- Search instrument: item 1012's asked rows of `aheadRest` by the disjunct of `KeyOwed` on the large populations, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe aheadrestrefused where
+  root := `Tests.AdversarialInstantiation.AheadRestRefusedSweep
+
 /-- Search instrument: `SavedOnLine`'s rows on the large populations, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe savedonlinesweep where
@@ -280,6 +285,9 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.HereDirectiveRows,
     `Tests.AdversarialInstantiation.AheadRestCheck,
     `Tests.AdversarialInstantiation.AheadRestClasses,
+    `Tests.AdversarialInstantiation.AheadRestNoColon,
+    `Tests.AdversarialInstantiation.AheadRestNoColonCollect,
+    `Tests.AdversarialInstantiation.AheadRestRefused,
     `Tests.AdversarialInstantiation.PropWalkRows,
     `Tests.AdversarialInstantiation.SingleQuotedBareRows,
     `Tests.AdversarialInstantiation.HeadPeelBareRows,

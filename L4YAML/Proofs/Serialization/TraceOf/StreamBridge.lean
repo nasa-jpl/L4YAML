@@ -16975,85 +16975,6 @@ lemma preprocess_line_ge {sc s_prep : ScannerState} {c : Char}
     L4YAML.Proofs.PropsRunLineCoupling.saveSimpleKey_line, h2]
   exact h1
 
-/-- **`SideAheadValue` PAID** (item 848; `a: &x b: c`): the property saved its key on the implicit
-value's line, the scalar behind it stands on that line and keeps the key or saves its own there, a `:`
-that confirms either stands on that line (`colon_key_line`), and the scanner refuses a second block `:`
-on an implicit value's line (`nestedMappingOnLine`). -/
-lemma sideAheadValue (input : String) : SideAheadValue input := by
-  intro sc s' B h0' ⟨s_prep, c, hp, hcs, hc, h_ivl, h_ska⟩ p' c' s'' hp' hcs' _ _ _ hno q s3 hq hi
-  unfold PropOwed at hno
-  simp only [not_or, ne_eq, Decidable.not_not, Nat.not_lt] at hno
-  obtain ⟨hn1, -, hn3, hn4, hn5, hl1, hl2, -, -⟩ := hno
-  have h_fl : s_prep.inFlow = false := by
-    unfold ScannerState.inFlow
-    rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hp, B.2.1]; rfl
-  have h_flp : p'.flowLevel = 0 := by
-    rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hp', h0']
-  have h_fl2 : s''.flowLevel = 0 := by
-    rw [L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ hcs'.2.2]
-    split <;> exact h_flp
-  have h_nfq : q.inFlow = false := by
-    unfold ScannerState.inFlow
-    rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hq, h_fl2]; rfl
-  -- the property's step keeps the key and the line
-  have h_pk := L4YAML.Proofs.StreamAccum.preprocess_some_peek hp
-  have h_prop : s'.simpleKey = s_prep.simpleKey ∧ s'.line = s_prep.line := by
-    rcases hc with rfl | rfl
-    · exact ⟨by rw [(L4YAML.Proofs.StreamAccum.dispatchContent_anchor_simpleKey hcs.2.2).1,
-          L4YAML.Proofs.StreamAccum.allowDirectives_update_simpleKey],
-        by rw [(L4YAML.Proofs.PropsRunLineCoupling.dispatchContent_anchor_line_nic
-          (by split <;> exact h_pk) hcs.2.2).1]; split <;> rfl⟩
-    · exact ⟨by rw [(L4YAML.Proofs.StreamAccum.dispatchContent_tag_simpleKey hcs.2.2).1,
-          L4YAML.Proofs.StreamAccum.allowDirectives_update_simpleKey],
-        by rw [(L4YAML.Proofs.PropsRunLineCoupling.dispatchContent_tag_line_nic
-          (by split <;> exact h_pk) hcs.2.2).1]; split <;> rfl⟩
-  have h_pl : p'.line = s_prep.line := by
-    have := preprocess_line_ge hp'
-    omega
-  have h_kl : s_prep.simpleKey.pos.line = s_prep.line := preprocess_saved_key_line_post h_ska h_fl hp
-  have h_k2 : s''.simpleKey.pos = p'.simpleKey.pos := by
-    rw [(L4YAML.Proofs.StreamAccum.dispatchContent_value_key_facts hcs'.2.2 hn1 hn3 hn4 hn5).1.2.2,
-      L4YAML.Proofs.StreamAccum.allowDirectives_update_simpleKey]
-  have h_kp : p'.simpleKey.pos.line = s_prep.line := by
-    rcases L4YAML.Proofs.StreamAccum.preprocess_some_savedKey_shape hp' with h | h
-    · rw [h.2]; exact h_pl
-    · rw [h, h_prop.1]; exact h_kl
-  rcases L4YAML.Proofs.StreamAccum.preprocess_some_savedKey_shape hq with h | h
-  · exact .inr (.inr (.inl (by rw [h.2]; rfl)))
-  by_cases hposs : q.simpleKey.possible = false
-  · exact .inr (.inr (.inr (.inl hposs)))
-  replace hposs : q.simpleKey.possible = true := by simpa using hposs
-  by_cases h_beh : q.simpleKey.pos.offset = q.offset
-  · exact .inr (.inr (.inl h_beh))
-  by_cases h_ek : ∃ l, q.explicitKeyLine = some l ∧ l ≠ q.line ∧ q.simpleKey.pos.line = l
-  · exact .inr (.inr (.inr (.inr h_ek)))
-  exfalso
-  have h_kk : KeyKept q := fun l hl =>
-    Classical.byContradiction fun hn => h_ek ⟨l, hl, fun h => hn (.inl h),
-      Classical.byContradiction fun h => hn (.inr ⟨h_beh, h⟩)⟩
-  have h_cl := colon_key_line hi h_nfq hposs h_kk
-  rw [h, h_k2, h_kp] at h_cl
-  have h1 : q.implicitValueLine = some q.line := by
-    rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_implicitValueLine _ _ _ hq,
-      L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_implicitValueLine _ _ _ hcs'.2.2,
-      show (if p'.allowDirectives then { p' with allowDirectives := false, documentEverStarted := true }
-        else p').implicitValueLine = p'.implicitValueLine by split <;> rfl,
-      L4YAML.Proofs.StreamAccum.preprocess_preserves_implicitValueLine _ _ _ hp',
-      L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_implicitValueLine _ _ _ hcs.2.2,
-      show (if s_prep.allowDirectives then
-        { s_prep with allowDirectives := false, documentEverStarted := true }
-        else s_prep).implicitValueLine = s_prep.implicitValueLine by split <;> rfl,
-      h_ivl, h_cl]
-  have hmain : ∀ sd : ScannerState, sd.implicitValueLine = q.implicitValueLine → sd.line = q.line →
-      sd.inFlow = false → scanNextToken_dispatchBlockIndicators sd ':' = .ok (some s3) → False := by
-    intro sd h_i h_l h_f hdd
-    have := (L4YAML.Proofs.StreamAccum.scanValue_ok_sameLine_false
-      (L4YAML.Proofs.StreamAccum.dispatchBlock_colon_scanValue hdd) h_f).1
-    rw [h_i, h_l, h1] at this
-    simp at this
-  exact hmain _ (by split <;> rfl) (by split <;> rfl)
-    (by unfold ScannerState.inFlow at h_nfq ⊢; split <;> exact h_nfq) hi.2
-
 /-- A skip that stays on its line keeps the key flag: only a consumed break raises it. -/
 lemma skipToContentLoop_allowed_of_line_eq (fuel : Nat) :
     ∀ {s s' : ScannerState}, skipToContentLoop s fuel = .ok s' → s'.line = s.line →
@@ -17164,112 +17085,138 @@ lemma preprocess_saved_key_post {sc s_prep : ScannerState} {c : Char}
     L4YAML.Proofs.PreprocessIndentStable.saveSimpleKey_col, hk.2]
   exact ⟨hk.1, rfl, rfl⟩
 
-/-- **`SideAheadSeq` PAID** (item 849; `-⏎&a a:`): the property saved its key at the top sequence
-level's column; the scalar behind it on that line keeps the key and the stack (`preprocess_of_line_eq`,
-the key behind the cursor by `ColFloor`), so does the `:`'s preprocess on that line, and the scanner
-refuses a key at a sequence level's own column (§8.2.1, `scanValue_top_not_sequence`). -/
-lemma sideAheadSeq (input : String) : SideAheadSeq input := by
-  intro sc s' B h0' ⟨s_prep, c, hp, hcs, hc, h_ska, top, h_top, h_seq, h_tc⟩ p' c' s'' hp' hcs' h_ok' _ _
-    hno q s3 hq hi
+/-- The four facts of a state on which its line takes no `:` for an earlier key: the implicit value's line, the `---`'s line,
+the key at the top sequence level's column, a tab before the key. -/
+@[expose] def NoColon (s : ScannerState) : Prop :=
+  s.implicitValueLine = some s.line ∨ s.docStartLine = some s.line ∨ StreamAccum.SeqTopKey s ∨
+    ScannerState.hasTabInPrecedingWhitespaceLoop s.input s.simpleKey.pos.offset s.simpleKey.pos.offset = true
+
+/-- The refusal: behind a state with one of the four facts no `:` confirms an earlier key. -/
+lemma colonKey_of_noColon {sp : SurfPos} {s : ScannerState} (b : ScanBundle s) (h0 : s.flowLevel = 0)
+    (h : NoColon s) : ColonKey sp s := by
+  intro q s3 hq hi
+  have hf : (adOf q).inFlow = false := by
+    unfold ScannerState.inFlow
+    rw [adOf_flowLevel, StreamAccum.preprocess_preserves_flowLevel _ _ _ hq, h0]; rfl
+  have hfq : q.inFlow = false := by unfold ScannerState.inFlow at hf ⊢; rwa [adOf_flowLevel] at hf
+  rcases StreamAccum.preprocess_some_savedKey_shape hq with hk | hk
+  · exact .inr (.inr (.inl (by rw [hk.2]; rfl)))
+  by_cases hp : q.simpleKey.possible = false
+  · exact .inr (.inr (.inr (.inl hp)))
+  replace hp : q.simpleKey.possible = true := by simpa using hp
+  by_cases ho : q.simpleKey.pos.offset = q.offset
+  · exact .inr (.inr (.inl ho))
+  by_cases he : ∃ l, q.explicitKeyLine = some l ∧ l ≠ q.line ∧ q.simpleKey.pos.line = l
+  · exact .inr (.inr (.inr (.inr he)))
+  exfalso
+  have hl := colon_key_line hi hfq hp fun l hl => Classical.byContradiction fun hn =>
+    he ⟨l, hl, fun h => hn (.inl h), Classical.byContradiction fun h => hn (.inr ⟨ho, h⟩)⟩
+  have hb := b.cf.key (by rw [← hk]; exact hp)
+  unfold ColFloor.Behind at hb
+  have hln : q.line = s.line := by have := preprocess_line_ge hq; rw [hk] at hl; omega
+  have e : (adOf q).simpleKey = q.simpleKey ∧ (adOf q).line = q.line ∧ (adOf q).offset = q.offset ∧
+      (adOf q).indents = q.indents ∧ (adOf q).input = q.input ∧ (adOf q).implicitValueLine = q.implicitValueLine ∧
+      (adOf q).docStartLine = q.docStartLine := by unfold adOf; split <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  obtain ⟨e1, e2, e3, e4, e5, e6, e7⟩ := e
+  have hv := StreamAccum.dispatchBlock_colon_scanValue hi.2
+  have hs := StreamAccum.scanValue_ok_sameLine_false hv hf
+  unfold ScannerState.markerOnLine at hs
+  rw [e2, e6, e7, hln, StreamAccum.preprocess_preserves_implicitValueLine _ _ _ hq,
+    StreamAccum.preprocess_preserves_docStartLine _ _ _ hq] at hs
+  rcases h with h | h | h | h
+  · simp [h] at hs
+  · simp [h] at hs
+  · have hc : s.currentIndent ≤ (s.col : Int) := by
+      unfold StreamAccum.SeqTopKey at h
+      unfold ScannerState.currentIndent
+      cases ht : s.indents.back? <;> simp [ht] at h ⊢
+      rw [hk] at hl; omega
+    exact StreamAccum.seqTopKey_refuted_at_colon hi.2 hf (by rw [e1]; exact hp) (by rw [e1, e3]; exact ho)
+      (by rw [e1, e2]; exact hl) (h.of_eq (e4.trans ((preprocess_of_line_eq hq hln).1 hc)) (by rw [e1, hk]))
+  · exact StreamAccum.scanValue_tab_keyrun_ne hf (by rw [e1]; exact hp) (by rw [e1, e2]; exact hl)
+      (by rw [e1, e5, TabIndentBridge.preprocess_input hq, hk]; exact h) hv
+
+/-- `NoColon` rides a content step on its line that keeps the key's position. -/
+lemma noColon_content {input : String} {s p t : ScannerState} {c : Char} (path : ScanPrefix input s)
+    (hn : s.needIndentCheck = false) (ha : s.simpleKeyAllowed = false)
+    (hp : scanNextToken_preprocess s = .ok (some (p, c))) (hc : ContentStep p t c)
+    (h_ok : scanNextToken s = .ok (some t)) (hl : p.line = s.line) (hl' : t.line = p.line)
+    (hk : t.simpleKey.pos = p.simpleKey.pos) (h : NoColon s) : NoColon t := by
+  obtain ⟨hi, hs⟩ := preprocess_of_line_eq hp hl
+  have hk : t.simpleKey.pos = s.simpleKey.pos := by rw [← hs ha]; exact hk
+  obtain ⟨sp, hcorr⟩ := corr_of_prefix path
+  have e1 : t.implicitValueLine = s.implicitValueLine := by
+    rw [ScannerCorrectness.dispatchContent_preserves_implicitValueLine _ _ _ hc.2.2,
+      ← StreamAccum.preprocess_preserves_implicitValueLine _ _ _ hp]; split <;> rfl
+  have e2 : t.docStartLine = s.docStartLine := by
+    rw [ScannerCorrectness.dispatchContent_preserves_docStartLine _ _ _ hc.2.2,
+      ← StreamAccum.preprocess_preserves_docStartLine _ _ _ hp]; split <;> rfl
+  have e3 : t.indents = s.indents := by
+    rw [IndentStackBase.dispatchContent_preserves_indents hc.2.2,
+      ← hi ((bundle_of_prefix path).cf.floor hn)]; split <;> rfl
+  unfold NoColon at h ⊢
+  rw [e1, e2, hl', hl, scanNextToken_input hcorr h_ok, hk]
+  exact h.imp_right (·.imp_right (·.imp_left (·.of_eq e3 (by rw [hk]))))
+
+/-- What a base property's step leaves: the key and the line of its landing, the indent check and the key flag down. -/
+lemma prop_step {s p t : ScannerState} {c : Char} (h0 : s.flowLevel = 0)
+    (hp : scanNextToken_preprocess s = .ok (some (p, c))) (hc : ContentStep p t c) (hcc : c = '&' ∨ c = '!') :
+    t.simpleKey = p.simpleKey ∧ t.line = p.line ∧ t.needIndentCheck = false ∧ t.simpleKeyAllowed = false := by
+  have hk := StreamAccum.preprocess_some_peek hp
+  have hf : p.inFlow = false := by
+    unfold ScannerState.inFlow; rw [StreamAccum.preprocess_preserves_flowLevel _ _ _ hp, h0]; rfl
+  obtain ⟨f1, f2⟩ := dispatchContent_prop_flags (by split <;> exact hk) hc.2.2 hcc
+  have f3 := StreamAccum.preprocess_nic_false_of_noflow _ _ _ hp hf
+  refine ⟨?_, ?_, by rw [f1]; split <;> exact f3, f2⟩ <;> rcases hcc with rfl | rfl
+  · rw [(StreamAccum.dispatchContent_anchor_simpleKey hc.2.2).1, StreamAccum.allowDirectives_update_simpleKey]
+  · rw [(StreamAccum.dispatchContent_tag_simpleKey hc.2.2).1, StreamAccum.allowDirectives_update_simpleKey]
+  · rw [(PropsRunLineCoupling.dispatchContent_anchor_line_nic (by split <;> exact hk) hc.2.2).1]; split <;> rfl
+  · rw [(PropsRunLineCoupling.dispatchContent_tag_line_nic (by split <;> exact hk) hc.2.2).1]; split <;> rfl
+
+/-- `NoColon` behind a property's step gives `PropAheadFree`. -/
+lemma aheadFree_of_noColon {input : String} {sp : SurfPos} {s : ScannerState} (path : ScanPrefix input s)
+    (h0 : s.flowLevel = 0) (hn : s.needIndentCheck = false) (ha : s.simpleKeyAllowed = false) (h : NoColon s) :
+    PropAheadFree sp s := by
+  intro p c t hp hc h_ok _ _ hno
   unfold PropOwed at hno
   simp only [not_or, ne_eq, Decidable.not_not, Nat.not_lt] at hno
-  obtain ⟨hn1, -, hn3, hn4, hn5, hl1, hl2, -, -⟩ := hno
-  have h_fl : s_prep.inFlow = false := by
-    unfold ScannerState.inFlow
-    rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hp, B.2.1]; rfl
-  have h_flp : p'.flowLevel = 0 := by
-    rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hp', h0']
-  have h_fl2 : s''.flowLevel = 0 := by
-    rw [L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ hcs'.2.2]
-    split <;> exact h_flp
-  have h_nfq : q.inFlow = false := by
-    unfold ScannerState.inFlow
-    rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hq, h_fl2]; rfl
-  have b1 : ScanBundle s' := (bundle_of_prefix B.2.2.1).step B.1
-  have b2 : ScanBundle s'' := b1.step h_ok'
-  obtain ⟨h_kposs, h_kl, h_kc⟩ := preprocess_saved_key_post h_ska h_fl hp
-  have h_pk := L4YAML.Proofs.StreamAccum.preprocess_some_peek hp
-  have h_prop : s'.simpleKey = s_prep.simpleKey ∧ s'.line = s_prep.line ∧ s'.simpleKeyAllowed = false := by
-    rcases hc with rfl | rfl
-    · exact ⟨by rw [(L4YAML.Proofs.StreamAccum.dispatchContent_anchor_simpleKey hcs.2.2).1,
-          L4YAML.Proofs.StreamAccum.allowDirectives_update_simpleKey],
-        by rw [(L4YAML.Proofs.PropsRunLineCoupling.dispatchContent_anchor_line_nic
-          (by split <;> exact h_pk) hcs.2.2).1]; split <;> rfl,
-        (L4YAML.Proofs.StreamAccum.dispatchContent_anchor_simpleKey hcs.2.2).2⟩
-    · exact ⟨by rw [(L4YAML.Proofs.StreamAccum.dispatchContent_tag_simpleKey hcs.2.2).1,
-          L4YAML.Proofs.StreamAccum.allowDirectives_update_simpleKey],
-        by rw [(L4YAML.Proofs.PropsRunLineCoupling.dispatchContent_tag_line_nic
-          (by split <;> exact h_pk) hcs.2.2).1]; split <;> rfl,
-        (L4YAML.Proofs.StreamAccum.dispatchContent_tag_simpleKey hcs.2.2).2⟩
-  have h_i1 : s'.indents = s_prep.indents := by
-    rw [L4YAML.Proofs.IndentStackBase.dispatchContent_preserves_indents hcs.2.2]; split <;> rfl
-  have h_ci : ∀ t : ScannerState, t.indents = s_prep.indents → t.currentIndent = (s_prep.col : Int) :=
-    fun t ht => by
-      rw [L4YAML.Proofs.PreprocessIndentStable.currentIndent_of_indents_eq ht]
-      unfold ScannerState.currentIndent
-      rw [h_top]; exact h_tc
-  have h_c1 : s_prep.col ≤ s'.col := by
-    have := b1.cf.key (by rw [h_prop.1]; exact h_kposs)
-    unfold L4YAML.Proofs.ColFloor.Behind at this
-    rw [h_prop.1, h_kl, h_kc, h_prop.2.1] at this
-    omega
-  have h_pl : p'.line = s'.line := by
-    have := preprocess_line_ge hp'
-    omega
-  obtain ⟨hpi, hpk⟩ := preprocess_of_line_eq hp' h_pl
-  have h_i2 : p'.indents = s_prep.indents := (hpi (by rw [h_ci _ h_i1]; omega)).trans h_i1
-  have h_k2 : p'.simpleKey = s_prep.simpleKey := (hpk h_prop.2.2).trans h_prop.1
-  have hv := L4YAML.Proofs.StreamAccum.dispatchContent_value_key_facts hcs'.2.2 hn1 hn3 hn4 hn5
-  have h_k3p : s''.simpleKey.pos = s_prep.simpleKey.pos := by
-    rw [hv.1.2.2, L4YAML.Proofs.StreamAccum.allowDirectives_update_simpleKey, h_k2]
-  have h_k3q : s''.simpleKey.possible = true := by
-    rw [hv.1.1, L4YAML.Proofs.StreamAccum.allowDirectives_update_simpleKey, h_k2]; exact h_kposs
-  have h_i3 : s''.indents = s_prep.indents := by
-    rw [L4YAML.Proofs.IndentStackBase.dispatchContent_preserves_indents hcs'.2.2]
-    split <;> exact h_i2
-  have h_l3 : s''.line = s_prep.line := by rw [hl1, h_pl, h_prop.2.1]
-  have h_c3 : s_prep.col ≤ s''.col := by
-    have := b2.cf.key h_k3q
-    unfold L4YAML.Proofs.ColFloor.Behind at this
-    rw [h_k3p, h_kl, h_kc, h_l3] at this
-    omega
-  rcases L4YAML.Proofs.StreamAccum.preprocess_some_savedKey_shape hq with h | h
-  · exact .inr (.inr (.inl (by rw [h.2]; rfl)))
-  by_cases hposs : q.simpleKey.possible = false
-  · exact .inr (.inr (.inr (.inl hposs)))
-  replace hposs : q.simpleKey.possible = true := by simpa using hposs
-  by_cases h_beh : q.simpleKey.pos.offset = q.offset
-  · exact .inr (.inr (.inl h_beh))
-  by_cases h_ek : ∃ l, q.explicitKeyLine = some l ∧ l ≠ q.line ∧ q.simpleKey.pos.line = l
-  · exact .inr (.inr (.inr (.inr h_ek)))
-  exfalso
-  have h_kk : KeyKept q := fun l hl =>
-    Classical.byContradiction fun hn => h_ek ⟨l, hl, fun h => hn (.inl h),
-      Classical.byContradiction fun h => hn (.inr ⟨h_beh, h⟩)⟩
-  have h_cl := colon_key_line hi h_nfq hposs h_kk
-  rw [h, h_k3p, h_kl] at h_cl
-  obtain ⟨hqi, -⟩ := preprocess_of_line_eq hq (by rw [← h_cl, h_l3])
-  have h_i4 : q.indents = s_prep.indents := (hqi (by rw [h_ci _ h_i3]; omega)).trans h_i3
-  have hmain : ∀ sd : ScannerState, sd.simpleKey = q.simpleKey → sd.indents = q.indents →
-      sd.inFlow = false → sd.line = q.line → sd.offset = q.offset →
-      sd.explicitKeyLine = q.explicitKeyLine →
-      scanNextToken_dispatchBlockIndicators sd ':' = .ok (some s3) → False := by
-    intro sd hsk hin hf hln hoff hek hdd
-    have hval := L4YAML.Proofs.EntryBoundaryLayout.scanValue_ok_validate_ok
-      (L4YAML.Proofs.StreamAccum.dispatchBlock_colon_scanValue hdd)
-    have h_id : scanValueClearKey sd = sd :=
-      KeyKept.clearKey (fun l hl => by rw [hsk, hln, hoff]; exact h_kk l (by rw [← hek]; exact hl))
-    rw [h_id] at hval
-    have h_cur := h_ci sd (hin.trans h_i4)
-    have := L4YAML.Proofs.PreprocessIndentStable.scanValue_top_not_sequence hval
-      (by rw [hsk]; exact hposs) hf (by rw [hin, h_i4]; exact h_top)
-      (by rw [hsk, h, h_k3p, h_kc]; exact h_tc.symm)
-      (by rw [hsk, h, h_k3p, h_kc]; omega)
-    rw [h_seq] at this
-    cases this
-  exact hmain _ (by split <;> rfl) (by split <;> rfl)
-    (by unfold ScannerState.inFlow at h_nfq ⊢; split <;> exact h_nfq) (by split <;> rfl)
-    (by split <;> rfl) (by split <;> rfl) hi.2
+  obtain ⟨h1, -, h3, h4, h5, hl1, hl2, -, -⟩ := hno
+  have hl0 : p.line = s.line := Nat.le_antisymm hl2 (preprocess_line_ge hp)
+  refine colonKey_of_noColon ((bundle_of_prefix path).step h_ok) ?_ (noColon_content path hn ha hp hc h_ok hl0 hl1 ?_ h)
+  · rw [ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ hc.2.2, ← h0,
+      ← StreamAccum.preprocess_preserves_flowLevel _ _ _ hp]; split <;> rfl
+  · rw [(StreamAccum.dispatchContent_value_key_facts hc.2.2 h1 h3 h4 h5).1.2.2, StreamAccum.allowDirectives_update_simpleKey]
+
+/-- `NoColon` rides a second property on the first one's line (read by the proof of `SideAheadRest`, not yet landed). -/
+lemma noColon_prop {input : String} {s p t : ScannerState} {c : Char} (path : ScanPrefix input s)
+    (h0 : s.flowLevel = 0) (hn : s.needIndentCheck = false) (ha : s.simpleKeyAllowed = false)
+    (hp : scanNextToken_preprocess s = .ok (some (p, c))) (hc : ContentStep p t c) (hcc : c = '&' ∨ c = '!')
+    (h_ok : scanNextToken s = .ok (some t)) (hln : p.line = s.line) (h : NoColon s) : NoColon t :=
+  have hk := prop_step h0 hp hc hcc
+  noColon_content path hn ha hp hc h_ok hln hk.2.1 (congrArg _ hk.1) h
+
+/-- **`SideAheadValue` PAID** (item 848; `a: &x b: c`): the property stands on the implicit value's line, where the scanner
+refuses a second block `:` (`nestedMappingOnLine`): `NoColon`'s first fact. -/
+lemma sideAheadValue (input : String) : SideAheadValue input := by
+  intro sc s' B h0 ⟨p, c, hp, hc, hcc, hv, _⟩
+  obtain ⟨-, hl, hn, ha⟩ := prop_step B.2.1 hp hc hcc
+  refine aheadFree_of_noColon (B.2.2.1.step B.1) h0 hn ha (.inl ?_)
+  rw [ScannerCorrectness.dispatchContent_preserves_implicitValueLine _ _ _ hc.2.2, hl, ← hv]
+  split <;> rfl
+
+/-- **`SideAheadSeq` PAID** (item 849; `-⏎&a a:`): the property saved its key at the top sequence level's column, where the
+scanner refuses a key (§8.2.1): `NoColon`'s third fact. -/
+lemma sideAheadSeq (input : String) : SideAheadSeq input := by
+  intro sc s' B h0 ⟨p, c, hp, hc, hcc, hs, top, ht, hq, htc⟩
+  obtain ⟨hk, -, hn, ha⟩ := prop_step B.2.1 hp hc hcc
+  refine aheadFree_of_noColon (B.2.2.1.step B.1) h0 hn ha (.inr (.inr (.inl ?_)))
+  have hf : p.inFlow = false := by
+    unfold ScannerState.inFlow; rw [StreamAccum.preprocess_preserves_flowLevel _ _ _ hp, B.2.1]; rfl
+  have hi : s'.indents = p.indents := by
+    rw [IndentStackBase.dispatchContent_preserves_indents hc.2.2]; split <;> rfl
+  unfold StreamAccum.SeqTopKey
+  rw [hi, ht, hk, (preprocess_saved_key_post hs hf hp).2.2]
+  simp [hq, htc]
 
 /-- **`SideCloseKeySeq` PAID** (item 850; `-⏎[a]: b`): the close restores the key the open saved at
 the top sequence level's column and the stack is the open's (`flow_step_indents`); a `:` that confirms
