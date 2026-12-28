@@ -319,6 +319,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.PlainKeySharedRows,
     `Tests.AdversarialInstantiation.PlainKeySharedCollect,
     `Tests.AdversarialInstantiation.PlainCorrectedRows,
+    `Tests.AdversarialInstantiation.PlainCorrectedTie,
     `Tests.AdversarialInstantiation.PlainCorrectedCollect]
 
 -- A library of its own: it imports `ScanSweep`, whose root-level `main` keeps it out of the runner.

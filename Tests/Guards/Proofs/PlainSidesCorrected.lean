@@ -154,17 +154,9 @@ lemma cursor_plain_sidesR {i : String} {s s' : ScannerState} (hf : s.flowLevel =
       · exact tail h1 (.inr (.inr hnil))
       · exact land hl (by simp [topWidth, hnil])
 
-/-! ## Ties of the rows to the statements, and the scanner facts `KeyStop` lacks
+/-! ## The scanner facts `KeyStop` lacks
 
-The facts are stated, not proved.  The ties are the only direction a row gives without the grammar's mirror being
-complete: where the conclusion is true at a step, the statement holds there. -/
-
-/-- The conclusion `KeySaved` and `KeySavedE` share, as the rows read it. -/
-def savedB (i : String) (s s' : ScannerState) : Bool := keyOk s' && s'.simpleKey.pos.col == (skipSep (surf i s)).col
-
-/-- A row whose conclusion is true reads the statements true: `KeySaved`, and so `KeySavedE`. -/
-lemma keySaved_of_savedB {i : String} {s s' : ScannerState} (h : savedB i s s' = true) : KeySaved i s s' :=
-  fun _ _ _ _ _ _ => by simpa [savedB] using h
+Stated, not proved.  The rows' tie to `KeySaved` is in `Tests/AdversarialInstantiation/PlainCorrectedTie.lean`. -/
 
 /-- FIRST FACT `KeyStop` lacks: the scalar stays on the preprocessed state's line when an implicit key read at the
 content character ends at a `:` with a blank, a break or the end behind it.  (Against the line of the state in
@@ -218,7 +210,6 @@ lemma stepN_seed_prefix (i : String) (k : Nat) : ScanPrefix i (stepN k (scanSeed
 #print axioms not_valStart
 #print axioms not_keySaved
 #print axioms cursor_plain_sidesR
-#print axioms keySaved_of_savedB
 #print axioms stop_no_pstep
 #print axioms stepN_seed_prefix
 end L4YAML.Tests.Guards.PlainSidesCorrected

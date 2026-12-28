@@ -17,10 +17,11 @@ open Tests.AdversarialInstantiation.P953 (front)
 open Tests.AdversarialInstantiation.P1015R (ends)
 open Tests.AdversarialInstantiation
 
-def cols : Nat := 11
+def cols : Nat := 13
 def groups : Nat := 5
 
-/-- the conclusion `KeySaved` and `KeySavedE` share, on the constants' own projections -/
+/-- the conclusion `KeySaved` and `KeySavedE` share, on the constants' own projections; tied to `KeySaved` in
+`PlainCorrectedTie.lean` -/
 def savedB (i : String) (s s' : ScannerState) : Bool := keyOk s' && s'.simpleKey.pos.col == (skipSep (surf i s)).col
 
 /-- rows `[node, first key, next key, other, off the twin]`, members then non-members: the bare `plain` steps outside
@@ -29,7 +30,9 @@ blank, a break or the end behind it (`KeySavedE`, `KeyStop` and the first fact a
 false; 4 `KeySavedE` false; 5 `KeyStop` false; 6 first fact false: such a key is read and the scanner's line moved from the preprocessed state's;
 7 second fact false: an in-line entry of a `blockKey` plain leaves the scanner's stop; 8 the same entry in
 `flowOut`; 9 a continuation line of a `flowOut` plain at the floor's indentation or deeper leaves the scanner's
-stop; 10 the scanner's line moved from the state's in front of preprocessing. -/
+stop; 10 the scanner's line moved from the state's in front of preprocessing; 11 an in-line entry leaves the end of the
+one-line `blockKey` plain whose blanks reach the scanner's stop; 12 column 9 where the line behind the stop's break
+does not start with `---` or `...`. -/
 def stepRow (rows : List String) : List (List Nat) × List String := Id.run do
   let mut t : Array (Array Nat) := Array.replicate (2 * groups) (Array.replicate cols 0)
   let mut w : Array String := Array.replicate cols ""
@@ -44,13 +47,18 @@ def stepRow (rows : List String) : List (List Nat) × List String := Id.run do
         let saved := savedB i s s'
         let pl := match scanNextToken_preprocess s with | .ok (some (p, _)) => p.line | _ => s.line
         let n0 := if (levelsOf s).isEmpty then 0 else topWidth s + 1
+        let line := (List.range (i.length + 1)).any fun n => n0 ≤ n &&
+          !(gseq (gstar sWhite) (gseq sBreak (gseq (sFold n) (sPlainChar .flowOut))) e).isEmpty
+        let mark := ((gseq (gstar sWhite) sBreak) e).any fun b =>
+          b.chars.take 3 == ['-', '-', '-'] || b.chars.take 3 == ['.', '.', '.']
         let fs := [true, !keys.isEmpty, !keysE.isEmpty, !keys.isEmpty && !saved, !keysE.isEmpty && !saved,
           keysE.any fun u => !(gopt sSepInLine e).contains u,
           !keysE.isEmpty && s'.line != pl,
           !(sInLineEntry .blockKey e).isEmpty, !(sInLineEntry .flowOut e).isEmpty,
-          (List.range (i.length + 1)).any fun n => n0 ≤ n &&
-            !(gseq (gstar sWhite) (gseq sBreak (gseq (sFold n) (sPlainChar .flowOut))) e).isEmpty,
-          s'.line != s.line]
+          line,
+          s'.line != s.line,
+          (sPlainOneLine .blockKey q).any fun g => (gstar sWhite g).contains e && !(sInLineEntry .blockKey g).isEmpty,
+          line && !mark]
         let r := (if P868B.cursorB i s then P1009B.side i s else 4) + (if mem then 0 else groups)
         t := t.modify r fun c => c.zipWith (fun c (b : Bool) => c + b.toNat) fs.toArray
         for (b, k) in fs.zip (List.range cols) do
