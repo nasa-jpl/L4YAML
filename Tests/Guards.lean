@@ -312,6 +312,7 @@ import Tests.Guards.Proofs.NodeWalkPrice
 import Tests.Guards.Proofs.PlainTailSkeleton
 import Tests.Guards.Proofs.PlainSidesSkeleton
 import Tests.Guards.Proofs.PlainKeyShared
+import Tests.Guards.Proofs.PlainSidesCorrected
 import Tests.Guards.Proofs.BareReadInstances
 import Tests.Guards.Proofs.BareFactsInstances
 import Tests.Guards.Proofs.DoubleQuotedBare
