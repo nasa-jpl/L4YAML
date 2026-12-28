@@ -242,9 +242,10 @@ def owedPark (i : String) (s : ScannerState) : List (SurfPos × List Event) :=
     | "documentEnd" => tseq (lift sSLComments) (tseq (lift (gstar sLComment)) (topt tAnyDocument)) sp
     | "directive" | "placeholder" => bindT (tseq (lift (fun s => (gstar sLComment s ++ sSLComments s).eraseDups)) (tstar tDirective) sp) fun s₁ =>
         (bindR (sDirectivesEnd s₁) tExplicitBody).map fun (s', e) => (s', Event.beginDocument :: e)
-    | "value" => if pendingExplicit i s then tBlockIndented w .blockOut sp else value w sp
-    | "blockEntry" => tBlockIndented w .blockIn sp
-    | "key" => tBlockIndented w .blockOut sp
+    -- behind a property: no compact collection
+    | "value" => if props.isEmpty && pendingExplicit i s then tBlockIndented w .blockOut sp else value w sp
+    | "blockEntry" => if props.isEmpty then tBlockIndented w .blockIn sp else tBlockNode (w + 1) .blockIn sp ++ lift sSLComments sp
+    | "key" => if props.isEmpty then tBlockIndented w .blockOut sp else value w sp
     | _ => []
   if props.isEmpty then
     match park with

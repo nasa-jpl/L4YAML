@@ -28,6 +28,7 @@ public import Tests.AdversarialInstantiation.HeadPeelBareRows
 public import Tests.AdversarialInstantiation.TailPeelRows
 public import Tests.AdversarialInstantiation.PropFactsRows
 public import Tests.AdversarialInstantiation.QuotedPropRows
+public import Tests.AdversarialInstantiation.CompactBehindProp
 public import Tests.AdversarialInstantiation.ContentTransportsPrice
 public import Tests.AdversarialInstantiation.ContentTransportsRows
 public import Tests.AdversarialInstantiation.ContentRestClassesPrice
@@ -53,6 +54,6 @@ public import Tests.VerifiedResult
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P1008.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P977.collect >>= reportSuite
 
 end Blanket
