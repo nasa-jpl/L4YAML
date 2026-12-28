@@ -72926,6 +72926,127 @@ So these populations no longer refute `Walk .prop` without membership at the quo
 
 **NEXT — item 978, pricing only:** the flow sequence's defect, on a copy of the twin, by position and by step, its population re-run against the statements already proved without membership.  Then item 974, the `PropStar` exclusion, and `HeadPeel .prop`, re-priced on this text.
 
+### Item 978 (2026-12-27)
+
+**The flow sequence's defect is PRICED: behind a property, an implicit pair's key and `:` on the line of the first property.**  0 member states dropped, 0 admitted, no failure left behind a property in a sequence; three proof files break and are repaired in +35 −7 lines, no landed statement reworded.  Three other defects of the flow text stay, each at non-members, and no paid leaf's proof reads their text.  Nothing edited in the relation, nothing proved, nothing paid; library 0.  Capstone 7.7 (`parse_iff_grammar`), through its open `scans` leaf.
+
+**The mandate.**  Item 977's NEXT, pricing only: predictions first, rows at members and non-members by position and by step, the candidate on a copy, the break set by build, the three untouched defects each with witness, status and whether a paid leaf's proof reads that part.  The candidate text is on no branch; this entry quotes it.
+
+**The cause.**  In `[&x k⏎ : w]`, in front of `k`, `FlowEntry` reads the rest of the entry as a node and `FlowColonVal`, whose separation may cross lines.  Behind `k` it reads the `:` on the key's line only (`colonHere`), as the scanner and the grammar do.  So the relation holds in front of the step and not behind it.
+
+**The candidate.**  In `OwedStatement.lean`, for the entry behind a property:
+
+```lean
+def OneLine (P : TRel) : TRel := fun a b e => KeyOneLine a b ∧ P a b e
+
+def FlowOpen (i : String) (s : ScannerState) (top : Bool) : TRel :=
+  let node := TSeq (OSep n c) (TFlowNode n c)
+  let colon := TSeq (OSep n c) (Lift (GLit ':'))
+  if top && !flowExplicitOpen i s && !(propsOf s).isEmpty then
+    TAlt node (Guard (keyOk s = true) (TSeq (OneLine (TAlt (TSeq node colon) colon)) (OptT node)))
+  else TAlt (TSeq (OSep n c) (TSeq (TFlowNode n c) (OptT (FlowColonVal n c)))) (FlowColonVal n c)
+```
+
+`KeyOneLine` is the grammar's own condition on `TFlowSeqEntry`; `keyOk` says the key saved at the first property is still on the cursor's line.  No ghost index: both are projections of the state or of the positions read.
+
+Reached in three steps.  A, only the separation in front of the `:` on one line.  B, everything from the cursor through the `:` on one line.  C, B and `keyOk`.  The text above is C asked only with a property in front, so that `start_behind_indicator` keeps its statement; at every state the rows touch it equals C.
+
+**The rows** (`Tests/AdversarialInstantiation/FlowPropRows.lean`, `flowpropsweep`; searches on the Bool twin).  Each number read twice, equal, on the text as it stands and on a copy whose twin carries the candidate.
+
+Sixteen populations, 1,631,565 inputs: ten by position (9,792 each), closed collections as keys, item 977's positions, the two flow sweeps, the two- and three-word sweeps.
+
+| states the text can touch | all | on the twin, text as it stands | dropped by A | by B | by the candidate | admitted by any |
+|---|---|---|---|---|---|---|
+| members | 113,185 | 113,185 | 0 | 0 | 0 | 0 |
+| non-members | 747,575 | 48,090 | 22,766 | 34,932 | 35,172 | 0 |
+
+Steps from a state on the twin, inside flow, behind a property, at non-members; each cell is steps, lost behind.
+
+| position | text | plain | double-quoted | single-quoted | alias | anchor | tag |
+|---|---|---|---|---|---|---|---|
+| `[`; `,` in `[` | as it stands | 924, 840 | 896, 896 | 384, 384 | 0, 0 | 1,168, 0 | 1,168, 0 |
+| | candidate | 0, 0 | 0, 0 | 0, 0 | 0, 0 | 112, 0 | 112, 0 |
+| `:` in `[` | as it stands | 1,092, 840 | 1,024, 896 | 512, 384 | 0, 0 | 1,368, 0 | 1,368, 0 |
+| | candidate | 168, 0 | 128, 0 | 128, 0 | 0, 0 | 312, 0 | 312, 0 |
+| `{`; `,` in `{`; `?` in `[`; `?` in `{` | both | 84, 84 | 0, 0 | 0, 0 | 0, 0 | 216, 0 | 216, 0 |
+| `:` in `{` | both | 1,092, 84 | 1,024, 0 | 512, 0 | 0, 0 | 1,368, 0 | 1,368, 0 |
+
+A `[` inside `[` or `{` reads as the first row.  Left behind by A at each sequence position: 336 plain, 384 double-quoted, 128 single-quoted (the break stands between the property and the key, or inside the key); by B: 48 plain (`[&x⏎ !u k: w]`); by C: 0.  The 84 are the glued value, second in the table below.
+
+- At members, 0 of 1,065,067 steps inside flow lost on every text.
+- `alias` behind a property is an empty side: no such step at any position, on any text.  The scanner refuses a property in front of an alias.  Its zero says nothing.
+- `anchor` and `tag` lose nothing on any text: in front of the second property and behind it the relation reads the same `FlowColonVal`.
+- The states dropped are all at non-members.
+
+**The three defects it does not touch.**
+
+| witness | member | parser | lost at | text read | a paid leaf's proof reads it |
+|---|---|---|---|---|---|
+| `[[a]⏎ : w]` | no | refuses | the inner `]`, no property needed | `FlowOuter`'s `:` | no |
+| `{&x k # c⏎ :w}`, `[? k # c⏎ :w]` | no | refuses | the key | the value of `FlowColonVal`, glued to the `:` | no |
+| `[&a b, ? *a :w]` | no | refuses | the alias | the same value | no |
+
+`[&x k⏎ : w]` and the first witness of each row are a `#guard` (non-member, the twin lost at a step); `[[a] : w]`, `{&x k # c⏎ : w}` and `[&a b, ? *a : w]` are members and lose nothing.  The last column is by build: with `FlowOuter`'s `:`, then the value of `FlowColonVal`, then the whole of `FlowOuter`'s step replaced by an `opaque` relation, `OwedStepSplit` (`leaf_of_paid`, every paid leaf of `Owed`'s steps) and `FlowWalkProof` still build.  The iff census's 57 paid leaves reach `Owed` in none (`QuoteSitesPrice`, pinned).  The second and third share one text, so one edit would take both; not priced.
+
+The priced part is different: `here × ,` is paid by `cursor_flowEntry` in `OwedHereFlow`, which does read it.  Its statement is unchanged and its repair is in the table below.
+
+**The break set, by build of the candidate on a copy.**
+
+| piece | measured lines | named analogue |
+|---|---|---|
+| `OwedStatement`: `OneLine`, `FlowOpen`, two branches of `FlowEntry` | +14 −2 | item 977's `PropNode` |
+| `OwedTwin`, `OwedRestatement`, `ScanSweep`, the copies | +6 −1, +6 −1, +8 −1 | item 977's copies |
+| `OwedHereFlow`: `flowOpen_wide` (24 tactic lines), read at two `cases` | +31 −2 | `flowEntry_here`, whose cases it feeds |
+| `FlowWalkProof`: `hOpen` | +2 −3 | `flowOpen_wide` |
+| `OwedStart`: two `simp only` sets | +2 −2 | the sets as they stand |
+| rows: `NodeWalkRows.rowLost`, `QuotedPropRows.rowFlow`, a `#guard` of `CompactBehindProp` | +3 −3 | item 977's moved rows |
+
+- The fifth copy, `Tests/AdversarialInstantiation.lean`, builds unedited.
+- Item 1007's `StartRestSplit.lean` (`first_token`, `cursor_at_start`, `startAtStream`, at `72bb3daf`) and item 1008's `ScalarReadBare.lean` build unedited.
+- The rows that move pin this defect as lost: `[&a !t⏎ "q": c]`, `[k: &a !t⏎"q" : c]`, their single-quoted and plain forms, `[&x "q"⏎ : w]`, `[&x 'q'⏎ : w]`, `[&x k⏎ : w]`.  On the candidate the state in front of the step is off the twin.
+- With the three row pins updated, the full `lake -d suite build` on the copy: exit 0, 3208 jobs, no other pin moved.
+
+**The population against the statements proved without membership.**  (asked, false) at each statement's own hypotheses; 0 false on both texts, read twice.
+
+1,670,733 inputs: the sixteen populations and 39,168 with the same entries outside flow, added because the flow rows alone do not reach the block statements.
+
+| statement | asked, text as it stands | asked, candidate | false |
+|---|---|---|---|
+| `blockBare` | 2,822 | 2,822 | 0 |
+| `blockProp` | 4,112 | 4,112 | 0 |
+| `flowWalk` | 44,400 | 37,968 | 0 |
+| `HeadPeel .bare` (item 962) | 90,917 | 90,917 | 0 |
+| `TailPeel` (item 971) | 38 | 38 | 0 |
+| `Walk .bare` at `alias` | 51 | 51 | 0 |
+| `Walk .bare` at double-quoted (item 956) | 1,404 | 1,404 | 0 |
+| `Walk .bare` at single-quoted (item 959) | 1,418 | 1,418 | 0 |
+| `alias_step` | 174 | 174 | 0 |
+
+So the instrument agrees with what is proved.  `TailPeel` and the alias step are asked rarely here; their own items' rows are the wide ones.  `flowWalk` is asked less often on the candidate because the lost states are off the twin.
+
+**Predictions, scored** (P written before any run, Q before the rows on the final wording).
+
+| | | |
+|---|---|---|
+| P1, P2 | no member lost, nothing admitted | HELD |
+| P3 | failures at plain, quoted and alias behind a property at `[` and `,`; none at `{`, `?`, `:` | REFUTED twice: `alias` has no step there; `{` and `?` have the glued value's |
+| P4 | none at `anchor` and `tag` | HELD |
+| P5 | A leaves failures, B leaves 0 | first half HELD; second REFUTED: 48 plain steps per position (`[&x⏎ !u k: w]`), hence `keyOk` |
+| P6 | the closed inner collection is a second place, untouched | HELD |
+| P7 | `OwedHereFlow`, `FlowWalkProof`, `OwedAliasStep` at most | REFUTED: `OwedStart` breaks, `OwedAliasStep` does not |
+| P8, Q3 | 0 false of the statements proved without membership | HELD |
+| P9 | 0 directed pins move | HELD on the candidate's full build |
+| Q1 | the final wording reads every row as C | HELD |
+| Q2 | items 1007 and 1008 build unedited | HELD |
+| Q4 | the three defects at non-members only, read by no paid leaf's proof | HELD |
+| Q5 | item 965's rows of `[&x "q"⏎ : w]` move to none, none | HELD |
+
+**What is not shown.**  The twin is not proved equal to `Cursor`: every row is a search, and a zero is not absence.  That no sixth copy of the text exists is a search.  The candidate is not built on this branch.
+
+**Gates**, on this branch (the relation as it stands, plus the instrument): `lake -d suite build` incremental, exit 0, 3216 jobs, 119 warnings; pins moved against `590a3be1`: 0 directed, 0 population; the text gates, with `check-build-closure` and `check-import-closure`, green; adversarial runner 66067/66067.  Not run: `run-all-tests`, `suiterunner`, `eventscore`, hygiene; no library file and no proof file changes.  The instrument is 147 lines, under its stop of 150.
+
+**NEXT — a ruling: edit the relation with this text or not, and whether the glued value of `FlowColonVal` and `FlowOuter`'s `:` go in the same edit.**  They are not priced; the opaque builds say only that no paid leaf's proof reads them.  Then item 974, the `PropStar` exclusion, and `HeadPeel .prop`.
+
 ### Item 979 (2026-12-27)
 
 **`ColonRefused`, the shared consumer of `SavedOnLine`'s four open facts, is NARROWED to a key on the `:`'s line and PROVED on the test tree (`colonRefused`, 60 MEASURED lines against the 120 halt; a sample, not a payment); the marker's refusal it needed, `MarkerRefuses`, is proved beside it (`markerRefuses`) after 6,480 constructed states refused it no counterexample.  `SavedOnLine` is NOT proved: its four producers (`LandingReads`) are open.  `TraceSidesCensus` reads `sides=25 paid=20 open=5`, unmoved; nothing paid.**

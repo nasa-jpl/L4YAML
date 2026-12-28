@@ -191,6 +191,11 @@ lean_exe tracesidesweep where
 lean_exe savedonlinesweep where
   root := `Tests.AdversarialInstantiation.SavedOnLineSweep
 
+/-- Search instrument: item 978's rows of the flow text at an implicit key behind a property, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe flowpropsweep where
+  root := `Tests.AdversarialInstantiation.FlowPropMain
+
 /-- Search instrument: item 1008's rows of `SepsBar` at an arbitrary position, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe scalarbaresweep where
@@ -257,7 +262,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.ScalarSkeletonRows,
     `Tests.AdversarialInstantiation.ScalarBareRows,
     `Tests.AdversarialInstantiation.ScalarBareCollect,
-    `Tests.AdversarialInstantiation.CompactBehindProp]
+    `Tests.AdversarialInstantiation.CompactBehindProp,
+    `Tests.AdversarialInstantiation.FlowPropRows]
 
 -- A library of its own: it imports `ScanSweep`, whose root-level `main` keeps it out of the runner.
 @[default_target]
