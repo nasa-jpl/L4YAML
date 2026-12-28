@@ -47,12 +47,13 @@ public import Tests.AdversarialInstantiation.SpKeyRows
 public import Tests.AdversarialInstantiation.OnePropertyKey
 public import Tests.AdversarialInstantiation.SuffixKeyRows
 public import Tests.AdversarialInstantiation.KeyAtSavedRows
+public import Tests.AdversarialInstantiation.ScalarBareCollect
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P965.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P1008.collect >>= reportSuite
 
 end Blanket

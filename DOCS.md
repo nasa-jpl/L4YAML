@@ -73568,3 +73568,68 @@ Built for this entry, on the base at item 990 (`750c57f0`) with this change, Lea
 **Gates.**  The branch holds the base at `35b6acd3` (items 975 to 991 landed while this was built), merged once.  `lake -d suite build` exits 0, 3150 jobs, 119 lines beginning `warning`, on the merged tree, read twice: before this entry was written and after.  `lake run census-dashboard` exits 0, `-- --check` exits 0 (`roster resolves (104 rows)`), `-- --md FILE`, `-- --flat` and `-- --check --html FILE` exit 0.  `lake run check-gate-vocab`, `check-closure-log`, `check-theorem-keyword` and `check-scripts-lean` exit 0.  Not run: `suiterunner`, `eventscore`, `run-all-tests`, `check-serialization-proofs`, `dead-census -- --check` and the axiom census: no library or test declaration is touched.  No pin moved.  `declaredGaps` gains 997 and 998 (another lane's).
 
 **NEXT — unchanged from item 990: price `UnsavedOnLine`, the one hypothesis left under `closeKeyRest`, rows first.**  For the `trace` leaf: three sides besides `closeKeyRest` are open and unpriced at the `Prop` (`indicatorRest`, `key`, `aheadRest`); `IffGapCensus` `trace` stays 0/1 until all four are paid.
+
+### Item 1008 (2026-12-27)
+
+**The six no-property pieces of `ScalarRead` are proved as item 1006 stated them, 256 lines measured against 274 priced, none at its stop: `SurfBar`, `StopBar`, `FinishedBar`, `IndentBar true`, `BareCut`, `SepsBar` (`Tests/Guards/Proofs/ScalarReadBare.lean`).  BUILT, tests only; no leaf is paid: `OwedStepSplit.expectedLeaves` stays 49, and `here × blockScalar` stays open on `PropBar`, `PropCut` and `IndentBar false`.**
+
+**The mandate.**  Not the log's `NEXT` (item 999's is another lane's).  The scanner lane's ruling on item 1006's skeleton: prove the six no-property pieces in the order `SurfBar`, `StopBar`, `FinishedBar`, `IndentBar true`, `BareCut`, `SepsBar`; stop each at 1.5× its price (38, 18, 27, 75, 110, 144 lines) and the whole at 400; row `SepsBar` at an arbitrary `b` before its proof and stop it on any failure; keep `IndentBar`'s `parkOf s ≠ .other`; add no hypothesis; pay no leaf.  The property half (`PropBar`, `PropCut`, `IndentBar false`) waits for item 977's correction of the relation's text.  Items 1001, 1005 and 1006 have no entry on the base; their files are carried here (below).
+
+**Predictions.**  Written before any instrument ran.  P1 `SurfBar` proved in 22 lines.  P2 `StopBar` proved in 16.  P3 `FinishedBar` proved in 12.  P4 `IndentBar true` proved in 68, the cost being that a park of `:`, `-` or `?` has a level open.  P5 `BareCut` proved in 85.  P6 `SepsBar` proved in 70, with no `TailKey` side.  P7 total 273, 0 pieces at their stop.  P8 `SepsBar`'s arbitrary-`b` rows: 0 failures on a non-vacuous population.  P9 all six on `propext`, `Classical.choice`, `Quot.sound` only.  P10 `expectedLeaves` stays 49; 1 census pin moves (the dead-declaration census).  P11 full build exit 0 with 0 new warnings.  P12 0 new suiterunner failures, `run-all-tests` 0 failures.  P13 `P1008.collect` chained on `P991` in both files.
+
+**Rule 8.**  The six statements quantify over the input `i` and positions `b`, `m`, `fin` (surface positions), the events `e`, `e₂`, `e₃` (the obligation), and the states `s`, `p`, `s'` and character `c`, which enter only under `ScanPrefix i s`, `scanNextToken_preprocess s = .ok (some (p, c))` and `scanNextToken s = .ok (some s')` (scanner-state projections).  The helpers add indentation widths `n`, `k`, `w` and the frame list `ls`, which are read off `levelsOf s`.  No scan-history index.
+
+**Rows before the proof (Rule 2).**  `Tests/AdversarialInstantiation/ScalarBareRows.lean`, run by `lake -d suite exe scalarbaresweep`.  `SepsBar` quantifies over every `b`; item 1006 rowed it only where the head's readings end.  Here every suffix of the input is taken as `b` under three columns (its own, 0, its own plus one) at every state of the scan, in and out of flow; where the separations at `b` end at `|` or `>` the tails and the rest of the stream are read from `b` by the search, and a reading that reaches the end of the input is a failure.
+
+| population | inputs | states | positions at a bar | not an end of the head's readings | in flow | `SepsBar` false |
+|---|---|---|---|---|---|---|
+| directed at the tails (new) | 2,970 | 15,165 | 122,538 | 117,678 | 14,364 | 0 |
+| item 1001's scalar rows | 4,200 | 17,908 | 118,478 | 115,958 | 0 | 0 |
+| item 1001's indicator rows | 840 | 4,237 | 3,552 | 3,552 | 72 | 0 |
+| item 1005's non-members | 1,728 | 5,529 | 43,586 | 41,761 | 0 | 0 |
+| item 1006's property rows | 43,890 | 240,910 | 2,095,370 | 2,026,070 | 0 | 0 |
+| item 1006's dedent rows | 20,736 | 114,480 | 1,507,692 | 1,421,292 | 0 | 0 |
+| sweep, length 2 | 12,719 | 52,140 | 17,714 | 17,385 | 4,164 | 0 |
+| sweep, length 3, inputs holding `|` | 35,995 | 141,010 | 634,237 | 625,573 | 172,134 | 0 |
+
+0 failures on 4,543,167 positions, 4,369,269 of them not where the head's readings end, so the population item 1006 left unreached is reached.  A sweep is a measurement, not a proof; the proof below is what closes it.  The other five pieces were rowed by item 1006 (0 failures of any of the nine; the no-property non-members on the cursor twin are vacuous, 0 of 22,170 states) and are not re-rowed here.
+
+**The reading, by piece.**  Lines are the tactic lines of the piece's lemma and of the helpers only it needs, counted before each build.
+
+| piece | priced | stop | measured | lemmas (lines) |
+|---|---|---|---|---|
+| `SurfBar` | 25 | 38 | 23 | `surfBar` 23 |
+| `StopBar` | 12 | 18 | 15 | `stopBar` 15 |
+| `FinishedBar` | 18 | 27 | 14 | `colonVal_bar` 9, `finishedBar` 5 |
+| `IndentBar true` | 50 | 75 | 70 | `nil_cur` 2, `value_open` 8, `colon_open` 32, `indentBar_true` 28 |
+| `BareCut` | 73 | 110 | 63 | `bar_past` 9, `node_colB` 9, `indented_colB` 11, `bareCut` 34 |
+| `SepsBar` | 96 | 144 | 71 | `ind_bar` 6, `mapTail_bar` 5, `tails_bar` 21, `suffix_bar` 4, `rest_bar` 28, `sepsBar` 7 |
+| total | 274 | 400 | 256 | |
+
+`IndentBar true` is the one piece over its price, and the cause is one fact the analogues did not hold: outside flow a last `:` token stands over an open level (`colon_open`: `0 ≤ s.currentIndent`), proved by the step's case split in the shape of `colonAtIndent_of_prefix`, with `value_open` reading `scanValue`'s push.  With it the value park's `topWidth s + 1` is the scalar's floor without a case on the key being explicit.  `BareCut` needs `bar_past`: comments alone do not reach where a scalar read from the `|` ends (by length), which removes the separations-only side of every production.  `SepsBar` needs no key side: a mapping entry, a `-`, a `:`, a `...` and a `---` each start at a character that is not `|` or `>`, so the tails read nothing and the rest reads separations only, and the input cannot end in front of the indicator.  `scalarRead_props` states what is left: `ScalarRead` from `PropBar`, `PropCut` and `IndentBar false` alone.
+
+**Files carried.**  From item 1001: `Tests/Guards/Proofs/HereBlockPrice.lean`, `OwedHereInd.lean`, `Tests/AdversarialInstantiation/HereBlockRows.lean`.  From item 1005: `Tests/Guards/Proofs/ScalarReadPrice.lean`, `Tests/AdversarialInstantiation/ScalarReadRows.lean`.  From item 1006: `Tests/Guards/Proofs/ScalarReadSkeleton.lean`, `Tests/AdversarialInstantiation/ScalarSkeletonRows.lean`.  New: `Tests/Guards/Proofs/ScalarReadBare.lean`, `Tests/AdversarialInstantiation/ScalarBareRows.lean`, `ScalarBareCollect.lean`, `ScalarBareMain.lean`.  Not carried: the three items' `…Main.lean` drivers, which nothing here needs.  The proof modules are imported by `Tests.Guards` through `ScalarReadBare`; the rows modules are roots of `Tests.AdversarialInstantiation` and are imported by the two runners through `ScalarBareCollect`; `ScalarBareMain` is the root of the default target `scalarbaresweep`.  Until this item the carried files had been built by name only.
+
+**Rows to re-read on item 977.**  Item 977 corrects the relation's text and is not landed.  The rows that read the relation through the search are the ones to repeat on it: every row of the table above (the tails and the rest of the stream as `P868B` reads them) and item 1006's rows of the nine statements.  The six proofs are of the statements over the relation as it stands on this base; a change to `Tails`, `Rest`, `Node` or `BlockHead` re-opens the piece that destructures it (`SepsBar`; `BareCut` and `FinishedBar`), and `SurfBar`, `StopBar` and `IndentBar true` are scanner-side and do not read the relation.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | `SurfBar` proved, 22 lines | HELD: proved, 23 |
+| P2 | `StopBar` proved, 16 | HELD: proved, 15 |
+| P3 | `FinishedBar` proved, 12 | HELD: proved, 14 |
+| P4 | `IndentBar true` proved, 68, on "a park of `:`, `-`, `?` has a level open" | HELD: proved, 70; the fact is `colon_open` for `:`, and `AtIndent` already gave it for `-` and `?` |
+| P5 | `BareCut` proved, 85 | HELD as to proved; 63, 22 under: the column premises of `park_at` are three lines each once `surf_col_behind_value` and `surf_col_behind_indicator` are used as they stand |
+| P6 | `SepsBar` proved, 70, no `TailKey` side | HELD: proved, 71, no key side |
+| P7 | total 273, 0 pieces at their stop | HELD: 256, 0 at their stop |
+| P8 | arbitrary-`b` rows: 0 failures, non-vacuous | HELD: 0 of 4,543,167 positions, 4,369,269 not an end of the head's readings |
+| P9 | the three standard axioms only, 0 `native_decide` | REFUTED as worded: `stopBar`, `indentBar_true`, `bareCut` and `scalarRead_props` also inherit the library's `native_decide` call sites (through `dispatchContent_blockScalar_at` and the scanner's step facts); no proof here calls `native_decide`, and there is no `sorryAx`.  The prediction should have said "inherited call sites only" |
+| P10 | `expectedLeaves` 49; 1 census pin moves | first half HELD; second REFUTED: 0 pins move (`census-dashboard -- --diff`: 0 directed, 0 population), and the full build is green with no guard edited |
+| P11 | full build exit 0, 0 new warnings | HELD: exit 0, 119 lines beginning `warning`, the count item 999 read; no warning is in a file of this item |
+| P12 | 0 new suiterunner failures; `run-all-tests` 0 failures | HELD: 869 passed, 0 failed, 151 skipped; `run-all-tests` exit 0 |
+| P13 | chained on `P991` | REFUTED: items 963 and 965 landed first; `P1008.collect` calls `P965.collect` |
+
+**Gates.**  All readings are on the branch with the base merged at `67e05874` (items 995, 963 and 965 landed while this was built; the base was merged twice, at `93144350` and at `67e05874`).  `lake -d suite build` exits 0, 3196 jobs, 119 lines beginning `warning`; no pin moved and no guard file is edited.  `OwedStepSplit.expectedLeaves` is 49; the dashboard's line reads `49 step cases of Owed proved, 23 open of 72`, as on the base.  `lake -d suite exe collect-stats` exits 0 and `check-hygiene -- docs/reports/stats.json` reads 22244 theorems, 0 sorries, 0 unvalidated axioms.  Exit 0: `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules, 5 default targets), `check-build-closure` (1257 tracked files, 0 unbuilt, 30 libraries, every root reached), `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab` (after removing stale `Tests` outputs under the root `.lake/build`; exit 2 before), `check-pack-births`, `census-dashboard`, `check-scripts-lean`, `run-all-tests` (Adversarial Instantiation 66065/66065, the `P1008` row among them).  `suiterunner`: 869 passed, 0 failed, 151 skipped.  `eventscore`: 347/358.  Axioms of the 19 declarations of `ScalarReadBare`: `propext`, `Classical.choice`, `Quot.sound`, and for the four named under P9 the library's inherited `native_decide` call sites; no `sorryAx`.  Collector: `P1008.collect` (`ScalarBareCollect.lean`) calls `P965.collect`, the head of both runner files on the base, and both now end in `P1008.collect`.  `declaredGaps` gains 1000 to 1007, taken by other lanes.
+
+**NEXT — the property half of `ScalarRead`, after item 977: `PropBar`, `PropCut` and `IndentBar false`, rows first on the corrected relation.**  `scalarRead_props` is the statement they close; with them `leaf_blockScalar` pays `here × blockScalar` and `expectedLeaves` moves to 50.  Before any proof, repeat item 1006's property rows and the table above on item 977's text.
