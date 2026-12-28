@@ -73981,7 +73981,7 @@ No stop of another side appears or disappears (`indicatorRest` (704, 0) and `col
 
 **Rule 8.**  `NoColon s` reads the scanner state only (`implicitValueLine`, `docStartLine`, `line`, `indents`, `simpleKey`, `input`).  No new index.
 
-**The rows** (`lake -d suite exe aheadrestrefused MODE POP`; Boolean mirrors, a search, not a proof).  Each population read twice on 942e243f, 50 files byte-identical between the two readings and equal to the earlier ones on caf3f47c.  (members, non-members); a member is an accepted input.
+**The rows** (`lake -d suite exe aheadrestrefused MODE POP`; Boolean mirrors, a search, not a proof).  Each population read twice on 942e243f, 50 files byte-identical between the two readings and equal to the earlier ones on caf3f47c; those two took `NoColon` from a test-tree definition of the same text, so mode `four` was read twice more once the constant was in the library, byte-identical to them.  (members, non-members); a member is an accepted input.
 
 | Population | Inputs | Asked | of them `NoColon` behind the property | the `:` refused | of them `NoColon` behind the scalar |
 |---|---|---|---|---|---|
@@ -73997,6 +73997,18 @@ The refused rows, by the disjunct of `KeyOwed`, all behind a property with no ke
 | a tab from the line's start | (0, 0) | (0, 0) | (0, 48) | `\t&x b: c` |
 
 Beside the first, the necessary half of `OpenFinished` holds at 495, 192 and 96 of its rows.  So item 1010's "spread over `KeyOwed`'s disjuncts" is wrong: they stand in one on its two populations.  The scanner's refusals are four: `trailingContent` (the key at the sequence's column; 495, 192, 96), `nestedMappingOnLine` (the value's line; 0, 384, 36), `contentOnDocumentStartLine` (the `---`'s line; 0, 0, 72), `tabInIndentation` (a tab before the key; 0, 0, 168).  Every one is a scan error (class 2) with one accepted step left, the scalar's.  28 inputs, one or more per class, are pinned by `#guard` in `AheadRestRefused` and `AheadRestNoColon` and read by the collector `P1012S.collect` (3 checks, chained on `P1010.collect`).
+
+**Which constant the rows evaluate.**  (`AheadRestNoColon.lean`, checked by the build.)
+
+| Reading | Evaluates | Link to the stated constant |
+|---|---|---|
+| `NoColon` behind the property and the scalar (`four`) | `StreamBridge.NoColon`, the constant the lemmas state, by `decide` | the constant itself; `#guard`s at four witnesses where it holds and two where it does not |
+| the facts by name (`P1012.landingFacts`) | a mirror | `landingFacts_iff`: some fact is listed iff `NoColon` |
+| the scan's steps, errors and refusals | `scanNextToken` | the function itself |
+| which steps the side asks (`P957.arms`, `P1003.ownRunClearB`), the park and the clear run | Boolean mirrors | none as a whole; `Depth0`, `TFrames0`, `PropColonKey` are not read |
+| the sides of `KeyOwed` (`P1012.owedSides`) | Boolean mirrors | none as a whole; `SeqTop` alone by `seqTop_iff`, `OpenFinished` by its necessary half only |
+
+So the rows say of the stated `NoColon` that it holds, at steps a mirror selects.  Item 1017's search, not in the tree, decides a test-tree `NoColon` of the same text at steps selected by the same mirrors, with no link to the library's constant: it is read again on the constant before it is quoted.
 
 **The library edit** (`L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean`, +130 −183).  One definition and five lemmas, 97 lines, and the two sides, 17 lines: 114 against the stop of 150.
 
