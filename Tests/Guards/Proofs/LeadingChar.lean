@@ -63,4 +63,8 @@ example {c : Char} {i : String} {s p : ScannerState} (path : ScanPrefix i s) (hf
 example (r : List Char) : ∀ c ∈ ['-', '.', '%', '?', ':', '&', '!'], ¬ CP c r := by
   simp [CP, PropP]
 
+/-- at `&` and `!`, where `CP` fails: `content_allowed_ns`'s premises on the character hold -/
+example {c : Char} (hc : c = '&' ∨ c = '!') : (isNsChar c ∧ c ≠ '#') ∧ c ≠ ':' := by
+  rcases hc with rfl | rfl <;> simp [isNsChar] <;> decide
+
 end L4YAML.Tests.Guards.OwedStepFacts

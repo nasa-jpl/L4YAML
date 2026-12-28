@@ -38,6 +38,7 @@ public import Tests.AdversarialInstantiation.TokenSurfSample
 public import Tests.AdversarialInstantiation.SpKeyRows
 public import Tests.AdversarialInstantiation.OnePropertyKey
 public import Tests.AdversarialInstantiation.SuffixKeyRows
+public import Tests.AdversarialInstantiation.ContentAllowedRows
 public import Tests.AdversarialInstantiation.QuotedPropRows
 public import Tests.AdversarialInstantiation.ScalarBareCollect
 public import Tests.AdversarialInstantiation.CompactBehindProp
@@ -566,7 +567,7 @@ def main (args : List String) : IO UInt32 := do
       Tests.ScannerTests.collectTests,
       Tests.ScannerSpecExamples.collectTests,
       Tests.AdversarialGrammar.collectTests,
-      Tests.AdversarialInstantiation.P1007.collect,
+      Tests.AdversarialInstantiation.P966.collect,
       Tests.MutationSuite.collectTests,
       Tests.PropertyTests.collectTests,
       Tests.ProdCoverage.collectTests,

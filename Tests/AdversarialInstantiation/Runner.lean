@@ -46,6 +46,7 @@ public import Tests.AdversarialInstantiation.TokenSurfSample
 public import Tests.AdversarialInstantiation.SpKeyRows
 public import Tests.AdversarialInstantiation.OnePropertyKey
 public import Tests.AdversarialInstantiation.SuffixKeyRows
+public import Tests.AdversarialInstantiation.ContentAllowedRows
 public import Tests.AdversarialInstantiation.KeyAtSavedRows
 public import Tests.AdversarialInstantiation.ScalarBareCollect
 public import Tests.AdversarialInstantiation.StartAtStreamRows
@@ -55,6 +56,6 @@ public import Tests.VerifiedResult
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P1007.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P966.collect >>= reportSuite
 
 end Blanket

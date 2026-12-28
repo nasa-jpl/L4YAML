@@ -72433,6 +72433,38 @@ Pinned: `[&x "q"⏎ : w]` and `[&x 'q'⏎ : w]` are no members and lose the twin
 
 **NEXT — the coordinator's: no proof in this class before items 973, 977 and 978 are ruled.**  Outside flow the next piece is `PropKey` over the leading character with its rows, then `PropCursor` on the relation text those items settle; inside flow nothing before item 978.
 
+### Item 966 (2026-12-27)
+
+**`content_allowed`'s `CP` premise is weakened by a NEW lemma beside it: `content_allowed_ns` asks of the character only what the proof reads, `isNsChar c`, `c ≠ '#'` and `c ≠ ':'`, so it holds at `&` and `!`; `content_allowed` keeps its statement and is its 5-line corollary.  66 lines MEASURED for the weak lemma, break set by build EMPTY.  Nothing paid: `expectedLeaves`, `payment` and `leafPayers` untouched, no library line.**  Capstone 7.7 (`parse_iff_grammar`), through the `here` leaves of `anchor` and `tag`, whose saved key item 963 proves from a 66-line copy of this proof.
+
+**The mandate.**  The coordinator's, not a NEXT of this log: "weaken `content_allowed`'s `CP` premise […] to cover `&` and `!`", priced first, then: "OPTION 2 accepted — a NEW weak lemma beside `content_allowed` […] `content_allowed`'s statement kept, re-derived as the ~6-line corollary. Break set must stay EMPTY: any red module is a finding — stop and report, do not absorb."  Item 964 since moved the three general lemmas into `Tests/Guards/Proofs/OwedAliasStep.lean`; the weak lemma lands there, beside `content_allowed`.
+
+**Predictions.**  None of this item's own were written before its instruments ran; that is a departure from the protocol.  The two figures asked of it were read, not predicted: the weak lemma's lines and the break set.
+
+**Why `CP` is too strong.**  `CP c r` refuses `-` `.` `%` `?` `:` `&` `!` (item 958).  The proof of `content_allowed` reads three facts out of it: the character is an ns character, it is no `#`, and it is no `:` (through `colonVal_clash`).  `&` and `!` have all three.
+
+**Rows first.**  `Tests/AdversarialInstantiation/ContentAllowedRows.lean`, namespace `P966`: per leading character, the steps at which the candidate's hypotheses hold and those at which no key is then allowed, and the same with one hypothesis dropped alone.  Directed, 1,164 inputs, pinned and on the runner chain (`P966.collect`): with every hypothesis a key is allowed at every step, `&` (556 steps) and `!` (186) included.  Dropped alone, "outside flow" fails at `,` `]` `}`, "no property in front" at `&`, `!` and a letter, "no `:`" at 753 of 754 steps.  The cursor twin, "no directive", the landing and the ns character never fail alone with no key allowed on these inputs: those four sides are SILENT, the rows do not say the hypotheses are needed.
+
+**The large sweeps**, executable-only, two readings, byte-identical, by an out-of-tree probe over the same row: nine populations, 2,004,830 inputs, 1,088,536 steps with every hypothesis, 0 with no key allowed; `CP` is false at 744,132 of them (`&` 329,739, `!` 65,080).  Dropped alone: outside flow 106,026 failures of 265,828 steps, no property 362,935 of 600,639, no `:` 243,846 of 322,178; the cursor twin 0 of 3,364,064, no directive 0 of 7,067, the landing and the ns character 0 steps.  A search, not a proof.
+
+**The lemma.**
+
+| | MEASURED |
+|---|---|
+| `content_allowed_ns` | 66 lines |
+| `content_allowed`, the corollary | 5 lines, statement unchanged (60 before) |
+| `example` at `&` and `!` (`LeadingChar.lean`) | 2 lines |
+
+The 66 are the text measured before item 964's move, byte-identical apart from the file it stands in.  Against the old proof it drops the `CP` witness and inlines `colonVal_clash` on `c ≠ ':'`.
+
+**Break set, by build: EMPTY.**  `content_allowed` has four callers on this tree (`LeadingChar.lean` twice, `DoubleQuotedBare.lean`, `SingleQuotedBare.lean`); none changed, none red.
+
+**Not done here.**  `PropScanFacts.prop_allowed` (item 963) is the same 66 lines; swapping it onto `content_allowed_ns` is its own later item, since item 963 had not landed when this was built.
+
+**Gates.**  No pin moved (`census-dashboard -- --diff`: 0 directed, 0 population).  The rows are on the runner chain, `P966.collect` behind the base's head `P1007.collect`, in both `Tests/AdversarialInstantiation/Runner.lean` and `Tests/SuiteRunner/Main.lean`; the root is in `suite/lakefile.lean`; the declared gap 966 is dropped.  From-scratch `lake -d suite build` with the change on the base at item 996: exit 0 read off the command itself, 3,132 jobs, 119 warning lines, no red module — the break-set reading.  The base then moved; merged, rebuilt incrementally: exit 0, 3,153 jobs, 119 warning lines, and the whole battery on that tree, all exit 0: the §3 gates, `collect-stats` then `check-hygiene` (22,242 theorems, 0 sorries, 0 unvalidated axioms, 733/733 replay-validated), `run-all-tests`, `suiterunner` 869 passed, 0 failed, 151 skipped, `eventscore` 347/358, `adversarialinstantiation` 66,058/66,058.  Merged once more on the base at item 1007, the collector re-chained behind `P1007.collect`, and everything read again on that tree: `lake -d suite build` exit 0, 3,224 jobs, 138 warning lines; the §3 gates and `check-build-closure` exit 0; `check-hygiene` 22,244 theorems, 0 sorries, 0 unvalidated axioms, 733/733 replay-validated; `run-all-tests` exit 0; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `adversarialinstantiation` 66,072/66,072.  Axioms of `content_allowed_ns` and `content_allowed`: `propext`, `Classical.choice`, `Quot.sound`; no `sorryAx`, no `native_decide`.
+
+**NEXT — the swap, then the walks.**  Once item 963 is on the tree, `prop_allowed` becomes a call of `content_allowed_ns` (66 lines to about 3), counted as its own group.  The `here` leaves of `anchor` and `tag` still wait for `HeadPeel .prop`'s restatement (item 971) and the flow fronts.
+
 ### Item 967 (2026-12-27)
 
 **`SavedOnLine`'s rows are read and the fact is REDUCED to FOUR open facts by a compiling skeleton (`savedOnLine_of_disjuncts`, 18 MEASURED lines; route compiles, not a payment), each split into a shared consumer and a producer (`savedOnLine_of_reads`); the FIRST statement of the white-run fact was FALSE at accepted inputs (`- [a]: b`) and is corrected here, before merge; one disjunct, `directivesPresent`, is PROVED empty as a measured sample (`savedOnLine_directives`, 18 lemma lines and 10 changed lines of a restatement, 28 MEASURED); `P957.Owed` is RESTATED to carry the open's own step.  `SavedOnLine` and `UnsavedOnLine` stay OPEN.  Nothing paid: `TraceSidesCensus` is 25 sides / 20 paid / 5 open, unmoved; `IffGapCensus` `trace` stays 0/1; no library line, no scanner or grammar line.  Tests only.**
