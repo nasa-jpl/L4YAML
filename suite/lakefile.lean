@@ -221,6 +221,11 @@ lean_exe savedonlinesweep where
 lean_exe scalarbaresweep where
   root := `Tests.AdversarialInstantiation.ScalarBareMain
 
+/-- Search instrument: the rows of `PropBar`, `PropCut` and `IndentBar false` by park, property and membership, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe scalarpropsweep where
+  root := `Tests.AdversarialInstantiation.ScalarPropMain
+
 lean_lib «Tests.AdversarialInstantiation» where
   roots := #[`Tests.AdversarialInstantiation, `Tests.AdversarialInstantiation.FoldStep,
     `Tests.AdversarialInstantiation.ContentRest,
@@ -290,6 +295,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.PlainBlankRows,
     `Tests.AdversarialInstantiation.PlainSideRows,
     `Tests.AdversarialInstantiation.PlainSidesCollect,
+    `Tests.AdversarialInstantiation.ScalarPropRows,
+    `Tests.AdversarialInstantiation.ScalarPropCollect,
     `Tests.AdversarialInstantiation.PlainKeySharedRows,
     `Tests.AdversarialInstantiation.PlainKeySharedCollect]
 

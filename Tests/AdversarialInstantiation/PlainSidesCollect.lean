@@ -4,7 +4,7 @@ public import Tests.AdversarialInstantiation.PlainReadingClasses
 public meta import Tests.AdversarialInstantiation.PlainReadingClasses
 public import Tests.AdversarialInstantiation.PlainSideRows
 public meta import Tests.AdversarialInstantiation.PlainSideRows
-public import Tests.AdversarialInstantiation.ContentAllowedRows
+public import Tests.AdversarialInstantiation.ScalarPropCollect
 
 /-!
 # Item 1009 — the bare `plain` step by side: the rows of the build
@@ -62,7 +62,7 @@ def rowSides : Bool :=
 #guard rowSides
 
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P966.collect
+  let r ← P1013.collect
   let state ← IO.mkRef ({ category := "P1009" } : Tests.TestCollector)
   check state "P1009 A the bare plain steps no flow-node reading completes are implicit keys, first or next (directed inputs)" rowClasses
   check state "P1009 B the comments behind a plain scalar read as `Done` from the scanner's stop; the old `hBl` is false at `a #`" rowBlank
