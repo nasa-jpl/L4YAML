@@ -26,6 +26,8 @@ public import Tests.AdversarialInstantiation.AheadRestWitness
 public import Tests.AdversarialInstantiation.SingleQuotedBareRows
 public import Tests.AdversarialInstantiation.HeadPeelBareRows
 public import Tests.AdversarialInstantiation.TailPeelRows
+public import Tests.AdversarialInstantiation.PropFactsRows
+public import Tests.AdversarialInstantiation.QuotedPropRows
 public import Tests.AdversarialInstantiation.ContentTransportsPrice
 public import Tests.AdversarialInstantiation.ContentTransportsRows
 public import Tests.AdversarialInstantiation.ContentRestClassesPrice
@@ -43,12 +45,13 @@ public import Tests.AdversarialInstantiation.TokenSurfSample
 public import Tests.AdversarialInstantiation.SpKeyRows
 public import Tests.AdversarialInstantiation.OnePropertyKey
 public import Tests.AdversarialInstantiation.SuffixKeyRows
+public import Tests.AdversarialInstantiation.KeyAtSavedRows
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P991.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P965.collect >>= reportSuite
 
 end Blanket

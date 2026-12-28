@@ -217,6 +217,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.TraceSidePrice,
     `Tests.AdversarialInstantiation.CloseKeyLineRows,
     `Tests.AdversarialInstantiation.SavedOnLineRows,
+    `Tests.AdversarialInstantiation.KeyAtSavedRows,
     `Tests.AdversarialInstantiation.AliasRest,
     `Tests.AdversarialInstantiation.PerSiteRows,
     `Tests.AdversarialInstantiation.FlowWalkPrice,
@@ -236,6 +237,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.PropWalkRows,
     `Tests.AdversarialInstantiation.SingleQuotedBareRows,
     `Tests.AdversarialInstantiation.HeadPeelBareRows,
+    `Tests.AdversarialInstantiation.PropFactsRows,
     `Tests.AdversarialInstantiation.AheadRestWitness,
     `Tests.AdversarialInstantiation.PlainWalkRows,
     `Tests.AdversarialInstantiation.TailPeelRows,
@@ -245,7 +247,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.TokenSurfSample,
     `Tests.AdversarialInstantiation.SpKeyRows,
     `Tests.AdversarialInstantiation.OnePropertyKey,
-    `Tests.AdversarialInstantiation.SuffixKeyRows]
+    `Tests.AdversarialInstantiation.SuffixKeyRows,
+    `Tests.AdversarialInstantiation.QuotedPropRows]
 
 @[default_target]
 lean_exe adversarialinstantiation where

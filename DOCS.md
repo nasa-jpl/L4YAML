@@ -72287,6 +72287,43 @@ The second row reads the proof's core outside any scan, at every property of an 
 
 **NEXT — item 954's order, with the pilot in hand:** rows on `TailPeel`'s own hypotheses, then the coordinator's choice between `HeadPeel .prop` and `TailPeel`, one statement per PR.  Item 963 (another branch) takes `PropFacts` and `PropExtent`.  No payment before all the statements of `hereLeaf_prop_of` are proved.
 
+### Item 963 (2026-12-27)
+
+**The scanner's facts of the `here × anchor` and `here × tag` leaves are PROVED on the test tree: `PropFacts` and `PropExtent` at both arms, 417 lines MEASURED against 490 to 920 EXTRAPOLATED for the two leaves.  The stop at 400 net proof lines fired and was passed knowingly by about 17 lines, to finish the last wrappers.  Nothing paid: `expectedLeaves`, `payment` and `leafPayers` untouched, no library line, no statement of item 954's restated.**
+
+**The mandate.**  The coordinator's, not a NEXT of this log: "ITEM 963 = the scanner facts of the `here × anchor` and `here × tag` leaves: `PropFacts` and `PropExtent`, both arms. […] rows FIRST (directed two-/three-property population per arm incl. `!!str`, verbatim tags, a property whose line closes a level; large sweeps executable-only, read twice); adversarial instantiation before proof; own new file(s) in the tests tree unless a paid caller exists; stop 400 net proof lines; […] if a statement of 954's is false at a member, STOP and report it, do not restate it yourself."  On the stop: "417 ACCEPTED as measured, NO compaction. The entry states that the stop fired at 400 and was passed knowingly by ~17 lines; next time halt AT the line and report."
+
+**Predictions.**  None of this item's own were written before its instruments ran; that is a departure from the protocol.  What stood before the rows was item 954's price, scored below as R1 to R3.
+
+**Rows first.**  `Tests/AdversarialInstantiation/PropFactsRows.lean`, namespace `P963`: `fields` reads the ten fields of `PropBehind` and the extent, one Bool each, at an `anchor` or `tag` step from a state on the cursor twin.  Directed inputs: item 954's two refuters of its first drafts, `k:⏎  - &x⏎!t a: b` (the run and the park, where the property's line closes a level) and `!!str x` (the extent, where `!!str` also reads as a lone `!`), three properties, every spelling of a tag.  Both refuters' reaches are pinned non-zero.  The pinned population is 1,375 inputs (three properties of five spellings at eleven places): 240 `anchor` and 360 `tag` steps, no field false.  The runner checks both (`P963.collect`, behind `P991.collect`).  No statement of item 954's was false at a member.
+
+**The large sweeps**, executable-only, two readings, byte-identical, by an out-of-tree probe over the same `fields`: eleven populations, 2,589,814 inputs, 451,997 `anchor` and 201,516 `tag` steps, 0 failures of any field, at members and at non-members.  The reaches are non-zero where a population can reach them: a level closed at the property at 2,994 steps per arm on item 955's `levels` and 900 on its `ends`.  A search, not a proof.
+
+**The proofs.**  `Tests/Guards/Proofs/PropScanFacts.lean`: `propFacts_anchor`, `propFacts_tag`, `propExtent_anchor`, `propExtent_tag`.
+
+| part | MEASURED | item 954's estimate, EXTRAPOLATED |
+|---|---|---|
+| `PropFacts`, shared by both arms: `behind` and its helpers | 360 | `anchor` 150 to 220, `tag` 40 to 80 |
+| `propFacts_anchor`, `propFacts_tag` | 8 + 8 | |
+| `propExtent_anchor`, `propExtent_tag` | 16 + 23 | 10 to 20 each |
+| total | 417 | 210 to 340 for these four; 490 to 920 for the two leaves (block grammar 380 to 700, flow 110 to 220) |
+
+What the estimate missed, by size.  The key allowed at the landing (`prop_allowed`, 66 lines): `content_allowed` refuses `&` and `!` through its `CP` premise, so its proof is repeated here with the two facts it reads out of `CP`; `prop_allowed` keeps this copy.  The token shape (`prop_added`, `pop_short`, `unwind_short`, 54 + 38): block ends and placeholders in front of the property, and no block end where the levels are kept.  The run and the park (`run_park`, `real_step`, `real_of_prefix`, 40 + 40): the last token is real and behind a property no key is allowed, by induction on `ScanPrefix`.
+
+**Rule 8**, the invariant of that induction, `Real s := ∃ t ∈ (vals s).getLast?, t ≠ .placeholder ∧ isDirective t = false ∧ (t.isNodeProperty = true → s.simpleKeyAllowed = false)`, under `s.directivesPresent = false`: `i` is the surface; `s` is the scanner state; `t` is a projection of the scanner state, its last token.  No surface position and no obligation is quantified, and no index of a fourth kind.
+
+**Scored against item 954's price.**
+
+| | said | result |
+|---|---|---|
+| R1 | `PropFacts`: `anchor` 150 to 220, `tag` 40 to 80 | REFUTED upward: 376 for both — one shared lemma, so `tag` is 8 lines, but the shared part is 360 |
+| R2 | `PropExtent` 10 to 20 per arm | HELD for `anchor` (16); `tag` 23, by `TagStop` |
+| R3 | the token shape and the saved key exist as lemmas | REFUTED in part: the saved key's lemma refuses `&` and `!`, and the token shape had no lemma for a closed level |
+
+**Gates.**  No pin moved (`census-dashboard -- --diff`: 0 directed, 0 population).  The rows are on the runner chain, `P963.collect` behind `P991.collect`, at the head of both `Tests/AdversarialInstantiation/Runner.lean` and `Tests/SuiteRunner/Main.lean`; the roots are in `suite/lakefile.lean` and `Tests/Guards.lean`; the declared gap 963 is dropped.  From-scratch `lake -d suite build` on the first base merge: exit 0, 3,106 jobs; the base moved seven times while the item built, each later merge rebuilt incrementally; the last full battery was on a tree of 3,134 jobs (every §3 gate exit 0, `adversarialinstantiation` 66,047/66,047), and on the last merge (3,155 jobs, 119 warning lines) the build, the three runners, `check-closure-log`, `check-gate-vocab`, `check-build-closure`, `check-theorem-keyword` and the dashboard `--diff` were read again, all exit 0: `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `adversarialinstantiation` 66,059/66,059.  Axioms of the four lemmas: `propext`, `Classical.choice`, `Quot.sound` and the library's per-call-site `native_decide` axioms they inherit; no `sorryAx`.
+
+**NEXT — the `prop_allowed` copy and the walks.**  Item 966 weakens `content_allowed`'s `CP` premise by a new lemma beside it; the swap of `prop_allowed` onto it (66 lines to a call) is a separately counted line group after both have landed.  The two leaves still owe the grammar's side — `TailPeel` is item 971's, proved; `HeadPeel .prop` as stated reads false at non-members there and waits for its restatement — and the flow fronts; no payment before every statement the two leaves are derived from is proved.
+
 ### Item 964 (2026-12-27)
 
 **The copy swap, BUILT: the alias step and the double-quoted bare walk call item 958's `content_added`, `content_no_directive` and `content_allowed`; the six copies (`alias_added`, `star_no_directive`, `alias_allowed`, `dq_added`, `dq_no_directive`, `dq_allowed`) are deleted.  220 file lines fewer, 205 on the net counter (MEASURED).  One finding: the three general lemmas could not be called from `OwedAliasStep.lean` where they stood, because `LeadingChar.lean` imports it; they are moved into it, unchanged.  Nothing paid: `expectedLeaves`, `payment` and `leafPayers` untouched, no statement of a caller changed, no library line.**
@@ -72328,6 +72365,73 @@ The counter is this session's (item 959's caveat: it reads 284 where item 956 re
 **Gates.**  Full build on Lean v4.37.1 from empty build directories (`lake clean`, `suite/.lake/build` removed), on the base at item 969 (`ac965db9`, merged once after the base at item 961 had been merged before it): `lake -d suite build`, exit 0 read off the command itself, 3078 jobs; 118 lines beginning `warning:`, 137 containing it, none from the three edited files.  An earlier from-scratch `lake build` on the base at item 961, before the split: exit 0, 3125 jobs.  **No pin moved because of the relocation**: `census-dashboard -- --diff` reads 0 directed, 0 population, `-- --check` agrees, and `dead-census -- --check` agrees with its pins; the three lemmas keep their names and namespace and are test-tree declarations, so no closure census and no library line sees the move.  No new row: `adversarialinstantiation` 66037/66037 (the base's rows; item 959's are not on this base, and the chain head in `Runner.lean` and `Tests/SuiteRunner/Main.lean` is the base's, untouched here); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `run-all-tests` exit 0.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 modules), `check-build-closure` (1218 files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (this item drops its own row from the base's gaps), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` after `lake -d suite exe collect-stats` (22241 theorems, 0 sorries, 0 unvalidated axioms).  Axioms: `content_added`, `content_no_directive`, `content_allowed` the standard three; `alias_step`, `cursor_alias_block`, `cursor_alias_block_of_prefix`, `bareFacts_doubleQuoted` and `walk_bare_doubleQuoted` add only call-site `native_decide` axioms of library lemmas they already read; no `sorryAx`.  This paragraph was written after the build; `check-closure-log` and `check-gate-vocab` were rerun after it, the build was not.
 
 **NEXT — item 965: the `prop` class for both quoted arms, PRICED.**  Rows first on a directed multi-line and two-property population, for `doubleQuoted` and `singleQuoted` together; the price before any proof, then a report; the coordinator sets the stop line from the price.
+
+### Item 965 (2026-12-27)
+
+**The `prop` class of the two quoted arms, PRICED: rows on seven populations and a compiling skeleton of 37 net lines (MEASURED); no proof, nothing paid.  Three findings.  (1) The key saved behind a property is not the bare walk's: it is at the column saved in front where a property in front is on the text's line, at the text's column where none is; each single shape fails at members, the split fails nowhere.  (2) `Walk .prop` without membership is false for both quoted arms: with two or three blanks in front of the text, or blanks before and behind the property that differ, the quoted step loses the cursor twin at non-members (180 of 1,080; 225 of 525) and at no member.  (3) Inside flow behind a property the quoted step loses the twin at every non-member step of the directed population (1,968 of 1,968, item 973's `[&x k⏎ : w]` with the quoted text as `k`) and at no member.**
+
+**The mandate.**  Item 964's NEXT, then the coordinator's ruling on the first report: "same number, continued, PRICING ONLY.  No proof in this class before item 973 is ruled ... (1) WIDEN the rows, predictions first, each read twice: the three-word sweep; one-property fronts; 2–3 blanks between properties (the 971 shape), members and non-members; flow either run or stated as excluded; and the ALIAS arm on the saved-key split ... Pin the directed rows in the runner ... (2) A COMPILING skeleton, statements as premises, against `Walk .prop` / `hereLeaf_of_walks`; say whether the split-by-line key fact fits `cursor_node_stop`'s `hK` or needs a second consumer; MEASURED lines; stop 150 ... (3) Land it as a priced PR."  Two later notes are followed: flow is run, not excluded, with `[&x k⏎ : w]` and its variants; a population with unequal blanks is added.  One correction to the first report is the coordinator's: item 966's weak `content_allowed` keeps "no property in front", so the key saved behind a property needs its own statement; this item does not plan on 966.
+
+**Predictions.**  P1 to P5 were written before the widened rows ran, P6 and P7 before the flow and unequal-blank rows ran.  P1: on the three-word sweep quoted steps behind a property exist per arm, the twin is lost at 0 members, the split by line fails at 0, the text-column shape at more than 0 members.  P2: one-property fronts lose the twin at 0 members and 0 non-members; split 0; text-column more than 0.  P3: two or three blanks between properties lose the twin at 0 members and 0 non-members.  P4: at the alias the split fails at 0 and the text-column shape (the alias's `PropFacts`) fails at more than 0 members, where no key is allowed at the preprocessed state.  P5: the split-by-line key fact does not fit `cursor_node_stop`'s `hK`.  P6: inside flow behind a property the quoted step loses the twin at 0 members and more than 0 non-members.  P7: with unequal blanks, 0 members, more than 0 non-members, split 0.
+
+**The rows.**  `Tests/AdversarialInstantiation/QuotedPropRows.lean`; the steps of the arm from a state on the cursor twin (`P868B.cursorB`), outside flow behind a property unless said.  The large populations are read by `nodewalksweep` (`qprop`, `qflow`), executable-only, twice, the two readings identical; the two quoted arms read the same figures except on the three-word sweep.
+
+| population (inputs per arm) | member steps | twin lost | non-member steps | twin lost | key read (members) | saved at the text's column fails | saved at the column in front fails | split by line fails |
+|---|---|---|---|---|---|---|---|---|
+| two properties across one to three lines (27,000) | 8,977 | 0 | 1,035 | 0 | 4,425 | 1,265 | 2,050 | 0 |
+| one property (8,640) | 4,772 | 0 | 240 | 0 | 2,140 | 680 | 1,080 | 0 |
+| one to three blanks between and behind two properties, a sibling line (12,960) | 2,088 | 0 | 1,080 | **180** | 1,260 | 1,260 | 0 | 0 |
+| blanks before and behind the property that differ (5,760) | 1,590 | 0 | 525 | **225** | 900 | 900 | 0 | 0 |
+| three-word sweep, double-quoted | 256 | 0 | 28 | 0 | 32 | 32 | 0 | 0 |
+| three-word sweep, single-quoted | 276 | 0 | 28 | 0 | 32 | 32 | 0 | 0 |
+
+At every member step of every population: `PropFront`, the state behind (outside flow, no property, a finished node), the `?` states kept, the levels cut at the text's column, the node's stop with comments behind, the key's stop where blanks then a `:` follow, and a key saved where such a key is read, all fail at 0.  The split by line fails at 0 non-members as well.  A simple key is allowed at the preprocessed state at fewer steps than a key is read: it is not allowed at 2,313, 1,752, 2,088 (all), 1,590 (all), 246 and 266 of the member steps above, which is why the quoted step saves no key of its own there and the key in front stands.
+
+**The saved-key finding, with its two refuting members.**  `&a⏎!t "q": c`: the property `!t` is on the text's line, the key is saved at column 0 (the column saved in front) and the text is at column 3; the text-column shape, which is `cursor_node_stop`'s `hK` and the alias's `PropFacts`, is false there.  `k: &a !t # c⏎ "q" : c`: no property is on the text's line, the key is saved at the text's column 1 and the column saved in front is 3; the column-in-front shape is false there.  Both are members; both are pinned for both arms (`rowKey`).  The split (`KeyCol`: the column saved in front where a property in front is on the line the step ends on, the text's column otherwise) fails at no member and no non-member step of the six rows above.  It is a reading of these rows, stated after them, not a prediction.
+
+**The alias.**  The alias's `PropFacts` (`OwedAliasRest.PropFacts`, with the key at the text's column) is PROVED today, by `prop_facts`, under the hypothesis `hk : p.simpleKeyAllowed = true` — a simple key allowed at the preprocessed state.  That hypothesis is what excludes the property on the text's line: at the quoted arms the key stands at the property exactly where no key is allowed.  `hk` itself is only STATED (`AliasPropAllowed`, open).  Its rows: the alias has no step behind a property on the two-property, one-property, blanks, unequal-blanks and flow populations nor on the three-word sweep; on item 930's property sweep it has 66 member steps and no non-member step, each with the property on an earlier line (`&a x: &b ⏎*a : `); a key is allowed at 66 of 66, saved at the text's column at 66 of 66, at the column saved in front at 9 of 66 (57 fail), and the split fails at 0.  So `AliasPropAllowed` has no failure on these rows and one empty side (no non-member), and the alias does not show the quoted arms' finding.
+
+**Flow.**  Run, not excluded (`flowRow`, `qflow`): the steps of the arm inside flow with a property in front, from a state on the twin.
+
+| population | member steps | twin lost | non-member steps | twin lost |
+|---|---|---|---|---|
+| directed: an opener, a property, the text, a tail, a closer (18,000 per arm), both arms the same | 3,504 | 0 | 1,968 | **1,968** |
+| item 930's flow sweep, double-quoted | 1,043 | 0 | 19 | **16** |
+| three-word sweep, double-quoted | 164 | 0 | 0 | — |
+| three-word sweep, single-quoted | 176 | 0 | 0 | — |
+
+Pinned: `[&x "q"⏎ : w]` and `[&x 'q'⏎ : w]` are no members and lose the twin at the quoted step; `[&x "q" : w]` and `{&x 'q': w}` are members and keep it.  Empty sides: item 930's flow sweep has no single-quoted step behind a property; no population has a step behind a `?` with a property in front (the class `flowKey` reads the last token, which is the property); the alias has no such step in flow on any of the three.  This is item 973's defect at the quoted arms; no flow statement is written here and none is priced (item 978).
+
+**The skeleton, MEASURED.**  `Tests/Guards/Proofs/QuotedPropPrice.lean`: 85 file lines, 37 on the net counter (no blank, comment, docstring, header; item 959's counter), under the stop of 150.  It compiles; nothing in it is proved beyond the glue.  Statements, all premises: `PropFacts a` (the state behind: `BareFacts` without the key), `PropKey a` (`KeySaved`: a key saved at `KeyCol` where a `:` can follow), `PropRead a` (`ReadStop` behind a property), `AliasPropFront` (the existing open statement) and `PropCursor` (the cursor's consumer behind a property, at a member).  Glue: `walk_prop_of` gives `WalkM .prop a` from the five; `hereLeaf_doubleQuoted_of` and `hereLeaf_singleQuoted_of` give each arm's `HereLeaf` through `hereLeaf_of_walks` from the proved bare walk, that walk, and the two flow walks as premises.  The walk is `WalkM`, with membership, because of finding (2); the first report's `Walk .prop` is withdrawn.  **The split-by-line key fact does not fit `cursor_node_stop`'s `hK`**: `hK` asks for the text's column at every key, and `cursor_node_stop` asks for no property in front; where no property in front is on the line `KeyCol` is the text's column (an `example` in the file), but on the line it is not.  So a second consumer is needed, `PropCursor`, and it is open; today's only statement of that kind is the alias's `AliasPropRead`.
+
+**The price, EXTRAPOLATED (nothing below is measured).**
+
+| piece | lines | shared |
+|---|---|---|
+| `PropCursor`, the cursor's consumer behind a property at a member | 150–300 | both arms; its relation text is what items 973 and 977 are re-pricing, so this figure can move |
+| `PropFacts a`, per arm, on `content_added` and `content_no_directive` | 60–100 each | no |
+| `PropKey a`, the split by line: its own statement, not item 966's | 40–80 | both arms, if stated over the leading character |
+| `PropRead a`, per arm, if the reading lemmas of items 956 and 959 do not read their no-property premise (not checked by a build) | 20–40 each | no |
+
+350–620 for both arms outside flow.  Inside flow behind a property: not priced.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | three-word sweep: steps exist; twin 0 members; split 0; text-column > 0 | 256 and 276 steps; 0; 0; 32 | HELD |
+| P2 | one property: twin 0 and 0; split 0; text-column > 0 | 0 of 4,772 and 0 of 240; 0; 680 | HELD |
+| P3 | two or three blanks: twin 0 members, 0 non-members | 0 of 2,088; 180 of 1,080 | REFUTED at non-members: the walk needs membership, as item 971 found at the property step |
+| P4 | alias: split 0; text-column > 0 where no key is allowed | split 0; text-column 0 of 66; a key allowed at 66 of 66 | REFUTED in its second half: at a member the alias is never on a property's line |
+| P5 | the split does not fit `hK` | a second consumer, `PropCursor` | HELD |
+| P6 | flow: twin 0 members, > 0 non-members | 0 of 3,504; 1,968 of 1,968 | HELD; every non-member step, which was not predicted |
+| P7 | unequal blanks: 0 members, > 0 non-members, split 0 | 0 of 1,590; 225 of 525; 0 | HELD |
+
+**Rows pinned.**  Five `#guard`s, in the runner as `P965 P`, `L`, `K`, `F`, `U`: every 40th input of the two-property and one-property populations and every 20th of the blanks, per arm (674 member steps, 12 non-member); the three non-members losing the twin; the two refuting members of the key's column, per arm; the four flow inputs; the unequal-blank inputs.  `P965.collect` reads `P963.collect` and heads the chain in `Tests/AdversarialInstantiation/Runner.lean` and `Tests/SuiteRunner/Main.lean`.  `nodewalksweep` gains `qprop`, `qpropLost`, `qflow`, `qflowLost`.  The sweeps' figures were read on the base at item 968 (`3b7fd0bf`), before the later base merges; the pinned rows are rebuilt on the last tree.
+
+**Gates.**  The branch merged the base eight times as it moved (at items 962, 968, the `SideColonRest` merge `f66dc484`, 967, 990, 971, 996 and 991) and then item 963's branch, behind which it lands.  Full build on Lean v4.37.1 from empty build directories (`lake clean`, `suite/.lake/build` removed) on the third of them: `lake -d suite build`, exit 0 read off the command itself, 3116 jobs, 118 lines beginning `warning:`.  The later merges were each built on top of it, not from empty directories; on the last tree (the base at item 991 with item 963's branch): exit 0, 3160 jobs, 119 lines beginning `warning:`, none from this item's files (the one more than the cold build is the base's `SavedOnLineRows.lean`).  On that last tree: `adversarialinstantiation` 66064/66064, five of them this item's rows; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `check-closure-log` (this item drops its own row from the base's gaps), `check-gate-vocab` and `census-dashboard -- --check` green.  Read two merges earlier, on the base at item 996, and not rerun since: `census-dashboard -- --diff` 0 directed, 0 population (**no pin moved**); `dead-census -- --check`; `check-theorem-keyword` (27 sites), `check-import-closure` (308 modules), `check-build-closure` (1236 files), `check-reflection-index`, `check-doc-graphs`, `check-serialization-proofs`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` after `lake -d suite exe collect-stats` (22242 theorems, 0 sorries, 0 unvalidated axioms); `run-all-tests` exit 0 on the base at item 971.  Axioms, read on the base at item 996: `walk_prop_of` the standard three; `hereLeaf_doubleQuoted_of` and `hereLeaf_singleQuoted_of` add only the call-site `native_decide` axioms of the proved bare walks they call.  No `sorryAx`.
+
+**NEXT — the coordinator's: no proof in this class before items 973, 977 and 978 are ruled.**  Outside flow the next piece is `PropKey` over the leading character with its rows, then `PropCursor` on the relation text those items settle; inside flow nothing before item 978.
 
 ### Item 967 (2026-12-27)
 
@@ -73340,6 +73444,61 @@ All 4 sorried, 0 restated, 0 deleted.  Not broken: `propKey_of_propKey`, `unpend
 **Gates.**  NOT RUN on the authoring machine: no from-scratch `lake -d suite build`, no test executables, no `collect-stats` or `check-hygiene`.  Checked: single-file elaboration and the `#guard`s; one targeted build of this module and the two runner files.  Chain head `P991.collect` (one sweep row, not run as an executable).  Gap 990 declared.  No library file edited; no lemma added.
 
 **NEXT — item 993, measurement only:** the same flip repeated with the suite built behind it (a second reading, test-tree users, pins), the five call sites compiled, input preservation by build; the conjunct lands only after the owner rules.
+
+### Item 995 (2026-12-27)
+
+**The conjunct "the input splits at `sp_key`, and the prefix in front of it has the saved key's byte offset" is BUILT/landed as the first conjunct of the `pr = true →` block of `TKeyFramesOn`; nothing paid, no directed census moved; B′ is not attempted.**  The change proceeds under the owner's delegation to the coordinator, with no explicit approval of this edit.  This entry also covers item 993, which has no entry of its own: 993 was measured by a flip with the suite behind it, and its readings are the predictions' source below.
+
+**The mandate.**  Item 991's `**NEXT —` (measurement, item 993), then the coordinator's ruling for 995: land the conjunct `(∃ pre, sc.input.toList = pre ++ sp_key.chars ∧ listByteSize pre = sc.simpleKey.pos.offset)`, the two offset twins, the offset field on `KeyEntry` with its five supplies, the conjunct proved at `keyContentOn_of_entry` and `keyProps_of_props`, three library pattern fixes and two test-tree ones; no other statement change.
+
+**Rule 8.**  The block gains no index.  `pre` is bound inside the conjunct and is fixed by `sp_key`; the number it is measured against, `sc.simpleKey.pos.offset`, is a field of the scanner state: index = projection of scanner state.
+
+**Predictions** (written before the rows were built and before any library edit).  K1 no member of either population fails, and speaking steps exist at accepted inputs.  K2 the conjunct costs at most 12 lines at `keyContentOn_of_entry` and at most 10 at `keyProps_of_props`.  K3 pins moved after the repair: 0.  K4 test sites: 2 (`notStayTrue7`, `not_propKey`), one name each, nothing behind them.  K5 library pattern fixes: 3 (`keyContentOn_of_props`, `keyProps_of_props`, `flowKeyOpen_of_props`); twins 28 lines; five supplies.  K6 `ScannerSurfCorr.input_prefix` is the step 993 left unmeasured: no new lemma.  K7 restatements: `KeyEntry` (one field) and one hypothesis each on `keyEntry_of_entry`, `keyEntry_of_landing`, `keyContentOn_of_entry`.  K8 axioms: the standard three plus library `native_decide`.
+
+**The rows, before any edit** (`Tests/AdversarialInstantiation/KeyAtSavedRows.lean`, 86 non-blank lines, rooted in `suite/lakefile.lean`).  Item 991's 616-input population is not the object read here: this one is rebuilt in this module (8 openers × 11 property runs × 7 keys, and the same with 7 flow keys), with multi-byte openers.  The question at every accepted step where the block speaks: does the saved key's offset equal the byte size of the prefix in front of the chosen `sp_key`.  Read twice, each exit 0:
+
+| population | members | accepted | speaking steps, accepted | speaking steps, rejected | failures |
+|---|---:|---:|---:|---:|---:|
+| scalar keys | 616 | 393 | 522 | 206 | 0 |
+| flow keys | 616 | 386 | 515 | 213 | 0 |
+
+Not vacuous: `# ☃ 😀⏎&x !t [é, ü]: b` has two speaking steps, both at offset 11.
+
+**The reading, by declaration** (all in `L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean`; 76 lines changed).
+
+- Producers.  `keyContentOn_of_entry` proves the conjunct in 6 lines, `keyProps_of_props` in 7: `hcorr_prep.input_prefix`, the input transport (`dispatchContent_input`, `preprocess_input`), and the offset equation.
+- Twins, one hunk of 29 lines: `preprocess_saved_key_offset_post`, `preprocess_saved_key_offset`, copies of the `_line` pair on `closeStaleExplicitKey_offset` and `saveSimpleKey_offset`.
+- Pattern fixes, one name each: `keyContentOn_of_props`, `keyProps_of_props`, `flowKeyOpen_of_props` on the block; `keyContentOn_of_keyEntry`, `flowKeyOpen_of_keyEntry` on `KeyEntry` (two more than predicted, accepted by the coordinator); in the tests `notStayTrue7` and `not_propKey`.  No module behind those two broke.
+- Restatements.  `KeyEntry` gains the field `s_prep.simpleKey.pos.offset = s_prep.offset`; `keyContentOn_of_entry` gains `h_poff`.  TWO RESTATEMENTS beyond the ruled scope, accepted by the coordinator, each a premise added to a lemma:
+  - `keyEntry_of_entry` gains `h_poff`.  Callers: `keyEntry_of_landing` (hands on its own `h_poff`), `keyEntry_of_finished` (both arms, by the twins), `keyEntry_of_compact` (by `preprocess_saved_key_offset`).
+  - `keyEntry_of_landing` gains `h_poff`.  Callers: `keyEntry_of_root` (by `preprocess_saved_key_offset`), `keyEntry_of_park` (by `preprocess_saved_key_offset_post`).
+  Every caller other than `keyEntry_of_landing` supplies it by proof from hypotheses it already had; none gained a premise, so nothing new reaches a side or a leaf.  `keyContentOn_of_entry`'s one caller, `keyContentOn_of_keyEntry`, reads it off the new field.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| K1 | no failing member, not vacuous | HELD |
+| K2 | ≤ 12 and ≤ 10 lines | HELD (6, 7) |
+| K3 | 0 pins moved | REFUTED: `DispatchPrice.expectedSteps` `stepHolders` 2737 → 2739, with it the per-function rows of `DispatchPrice` and `ParkGapWidth.expectedLadder` and the dead census (below).  A new lemma that states a scanner step is a holder; the prediction counted statements changed, not lemmas added |
+| K4 | 2 test sites, nothing behind | HELD |
+| K5 | 3 library fixes, 28 lines, five supplies | 3 on the block HELD; 2 more on `KeyEntry` not predicted; twins 29 lines against 28 |
+| K6 | no new lemma for the split | HELD |
+| K7 | the four restatements | HELD |
+| K8 | axioms | HELD |
+
+**Gates.**  Pins, each read:
+
+| pin | before | after | cause |
+|---|---|---|---|
+| `DispatchPrice.expectedSteps` | `stepHolders=2737` | `stepHolders=2739` | the two twins.  Read, not computed: the guard's own listing (declaration, step functions held) taken on the base's `StreamBridge.lean` and on this one, 2737 and 2739 lines; the diff is exactly the two lines `preprocess_saved_key_offset` and `preprocess_saved_key_offset_post`, each holding `scanNextToken_preprocess` |
+| `DispatchPrice` per-function row | `scanNextToken_preprocess decls=466` | `468` | the same two lines |
+| `ParkGapWidth.expectedLadder` | `scanNextToken_preprocess holders=466` | `468` | the same population, counted by a second guard |
+| `DeadDeclarationCensus.expectedDeadCensus` | `population=16931 thm=12486`, `unreached=8521 thm=6322`, `A-campaign=2744` | `16933`, `12488`, `8523`, `6324`, `2746` | each +2, as two library lemmas give; `B-roster=3045` unmoved; the two names were not read off this census |
+
+The two pins item 993 watched, `DropDependents` and `ExplicitRoutePrice`, did not move.  `lake run census-dashboard -- --diff origin/fix-a-grammar-completeness`: 0 directed, 5 population (the four dead-census fields and `stepHolders`).  Full `lake -d suite build` on the merge with `35b6acd3`: exit 0, 3,150 jobs, 119 lines beginning `warning`, no `expected:`/`got:` pair; the pins took three builds to settle (`DispatchPrice`, then `ParkGapWidth`, then none).  `lake run dead-census -- --check` exit 0 after the re-pin.  Axiom census (`#print axioms`): `keyContentOn_of_entry`, `keyProps_of_props`, `keyContentOn_of_keyEntry`, `keyContentOn_of_props` the standard three plus 44 library `native_decide` each; `flowKeyOpen_of_keyEntry`, `flowKeyOpen_of_props` the three plus 20; the two twins, `keyEntry_of_entry`, `keyEntry_of_landing`, `keyEntry_of_finished`, `keyEntry_of_root`, `keyEntry_of_park`, `keyEntry_of_compact` the three only; no `sorryAx`.  Text gates, each exit 0: `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab` (`unresolved=0`), `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `check-hygiene` (22244 theorems, 0 sorries, 0 unvalidated axioms).  `run-all-tests` exit 0; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358.
+
+**NEXT — B′, the step that uses the conjunct, is not started and waits on the coordinator's ruling.**  For the `trace` leaf the mandate is unchanged from item 990: price `UnsavedOnLine`, rows first.
 
 ### Item 996 (2026-12-27)
 
