@@ -221,6 +221,11 @@ lean_exe scalarbaresweep where
 lean_exe scalarpropsweep where
   root := `Tests.AdversarialInstantiation.ScalarPropMain
 
+/-- Search instrument: the rows of `IndOpen` and `PreInd` on member and non-member inputs, with and without a step, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe indentopensweep where
+  root := `Tests.AdversarialInstantiation.IndentOpenMain
+
 lean_lib «Tests.AdversarialInstantiation» where
   roots := #[`Tests.AdversarialInstantiation, `Tests.AdversarialInstantiation.FoldStep,
     `Tests.AdversarialInstantiation.ContentRest,
@@ -291,7 +296,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.PlainSideRows,
     `Tests.AdversarialInstantiation.PlainSidesCollect,
     `Tests.AdversarialInstantiation.ScalarPropRows,
-    `Tests.AdversarialInstantiation.ScalarPropCollect]
+    `Tests.AdversarialInstantiation.ScalarPropCollect,
+    `Tests.AdversarialInstantiation.IndentOpenRows]
 
 -- A library of its own: it imports `ScanSweep`, whose root-level `main` keeps it out of the runner.
 @[default_target]
