@@ -59,6 +59,15 @@ Second round, predictions written before its instrument exists: the same rows by
   there.  `undeclared` reads each population's `!t` as `!e!t`, a tag whose handle no directive declares: the scanner takes
   it, the parser refuses it.  Predicted there: every class-0 input holding `!t` becomes class 1 with its asked rows, and
   the side has no stop at class 1.
+
+Second round, read (`cls`, `left`, `inputs`, `askedcls`; provisional as above):
+
+* the refused rows, (0, 495), (0, 576) and (0, 372): all at class 2, all with one accepted step left.
+* class 0: (585, 0), (3232, 0) and (541, 0) asked rows, no stop.  Class 1: no input of the six populations.
+* `undeclared`, class 1: (0, 585), (0, 3232) and (0, 481) asked rows, no stop and no refused `:`.
+
+Scored: S1, S2 HELD.  S3 HELD at class 0, vacuous at class 1 on the six populations.  S4 HELD on the stops and on `P926.pop` and
+`two`; REFUTED on `directed`, where `&x!e!t` is one anchor's name and the input still parses (488 inputs, 30 asked rows).
 -/
 
 namespace Tests.AdversarialInstantiation.P1012
@@ -235,6 +244,51 @@ def factAlone : List String → List Cell := hist fun r => Id.run do
     | _ => fuel := 0
   return out
 
+/-- The accepted steps from `t` to the scan's error (0: the next step refuses); `none` where the steps end without one. -/
+def stepsLeft (fuel : Nat) (t : ScannerState) (n : Nat := 0) : Option Nat :=
+  match fuel with
+  | 0 => none
+  | fuel + 1 =>
+    match scanNextToken t with
+    | .error _ => some n
+    | .ok none => none
+    | .ok (some u) => stepsLeft fuel u (n + 1)
+
+/-- The asked rows of the side at `r`: (outcome, what `f` reads at the asked step). -/
+def rowsBy (f : ScannerState → String) (r : String) : List (String × String) :=
+  (P957.arms r P1003.ownRunClearB fun s _ => " || " ++ f s).filterMap fun l =>
+    if P957.sideOf l == "aheadRest" && P957.asked l then
+      match l.splitOn " || " with
+      | [o, k] => some ((o.splitOn "aheadRest | ").getLastD "", k)
+      | _ => some ("unread", l)
+    else none
+
+def clsLabel (r : String) : String := s!"cls {P869.cls r}"
+
+/-- The refused rows by the input's class, the sides of `KeyOwed` and the scanner's refusal. -/
+def refusedByCls : List String → List Cell := hist fun r =>
+  ((rows false r).filter (isRefused ·.1)).map fun x =>
+    let ks := x.2.splitOn " | "
+    s!"{clsLabel r} | {ks.headD ""} | {ks.getLastD ""}"
+
+/-- The refused rows by the accepted steps left, with the scanner's refusal. -/
+def refusedByLeft : List String → List Cell := hist fun r =>
+  ((rowsBy (fun s => match scanNextToken s with
+    | .ok (some t) =>
+      let e := match scanNextToken t with | .ok (some u) => P957.why u | _ => "no scalar's step"
+      (match stepsLeft ((r.utf8ByteSize + 1) * 4) t with | some n => s!"{n} left" | none => "no refusal") ++ s!" | {e}"
+    | _ => "no step") r).filter (isRefused ·.1)).map (·.2)
+
+/-- The inputs by class. -/
+def inputsByCls : List String → List Cell := hist fun r => [clsLabel r]
+
+/-- Every asked row by the input's class and the outcome: `STOP` is a row no mirror clears. -/
+def askedByCls : List String → List Cell := hist fun r => (rows true r).map fun x => s!"{clsLabel r} | {x.1}"
+
+/-- The inputs holding `!t`, each with its handle undeclared: `P869.cls` 1 where the original parses. -/
+def undeclared (rs : List String) : List String :=
+  (rs.filter fun r => (r.splitOn "!t").length > 1).map (·.replace "!t" "!e!t")
+
 /-- The first input of every class the readings name, members and non-members, and three inputs the side is not asked at. -/
 def pinned : List String :=
   ["- &x\n  !t\n&y !u b: c", "- &x !t\n!u &y b: c", "a: &x !t b: c", "a: &x !t b", "a: &x !t\nb: c", "a: &x !t\n  &y\nb: c",
@@ -266,5 +320,28 @@ Members first, non-members second.  The large populations are read by `aheadrest
 #guard tally (factAlone pinned) ==
   [("a tab before the key: the `:` refused", 0, 8), ("the `---`'s line: the `:` refused", 0, 4),
     ("the key at the sequence's column: the `:` refused", 0, 4), ("the value's line: the `:` refused", 0, 4)]
+
+#guard tally (inputsByCls pinned) == [("cls 0", 8, 0), ("cls 2", 0, 20)]
+
+#guard (tally (refusedByCls pinned)).all (fun x => x.1.startsWith "cls 2") &&
+  ((refusedByCls pinned).map (·.no)).sum == 15
+
+#guard tally (refusedByLeft pinned) ==
+  [("1 left | the `:` refused (contentOnDocumentStartLine)", 0, 4), ("1 left | the `:` refused (nestedMappingOnLine)", 0, 3),
+    ("1 left | the `:` refused (tabInIndentation)", 0, 5), ("1 left | the `:` refused (trailingContent)", 0, 3)]
+
+#guard tally ((askedByCls pinned).filter fun c => !c.key.startsWith "cls 2") ==
+  [("cls 0 | asked, `PropOwed` at the next step", 2, 0),
+    ("cls 0 | asked, no inherited key's `:` behind the next step: no `:` next", 3, 0),
+    ("cls 0 | asked, no inherited key's `:` behind the next step: the key saved at the `:`", 1, 0),
+    ("cls 0 | asked, the next step is no content's", 1, 0)]
+
+#guard tally (inputsByCls (undeclared pinned)) == [("cls 1", 0, 5), ("cls 2", 0, 11)]
+
+#guard tally ((askedByCls (undeclared pinned)).filter fun c => c.key.startsWith "cls 1") ==
+  [("cls 1 | asked, `PropOwed` at the next step", 0, 1),
+    ("cls 1 | asked, no inherited key's `:` behind the next step: no `:` next", 0, 1),
+    ("cls 1 | asked, no inherited key's `:` behind the next step: the key saved at the `:`", 0, 1),
+    ("cls 1 | asked, the next step is no content's", 0, 1)]
 
 end Tests.AdversarialInstantiation.P1012
