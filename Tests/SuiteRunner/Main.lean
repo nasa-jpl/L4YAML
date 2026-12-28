@@ -46,6 +46,7 @@ public import Tests.AdversarialInstantiation.CompactBehindProp
 public import Tests.AdversarialInstantiation.ScalarPropCollect
 public import Tests.AdversarialInstantiation.StartAtStreamRows
 public import Tests.AdversarialInstantiation.PlainSidesCollect
+public import Tests.AdversarialInstantiation.IndentOpenCollect
 public import Tests.AdversarialInstantiation.PlainKeySharedCollect
 public import Tests.MutationSuiteTests
 public import Tests.PropertyTests

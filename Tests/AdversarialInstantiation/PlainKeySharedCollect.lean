@@ -1,6 +1,6 @@
 module
 
-public import Tests.AdversarialInstantiation.PropRunFullCollect
+public import Tests.AdversarialInstantiation.IndentOpenCollect
 public import Tests.AdversarialInstantiation.PlainKeySharedRows
 public meta import Tests.AdversarialInstantiation.PlainKeySharedRows
 
@@ -59,7 +59,7 @@ def valStartFalse : Bool :=
 #guard valStartFalse
 
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P1010.collect
+  let r ← P1014.collect
   let state ← IO.mkRef ({ category := "P1015" } : Tests.TestCollector)
   check state "P1015 S `Behind`, `KeysKept`, `LevelsCut` and the restated `KeyStop` by side: false at no step, on or off the twin (directed inputs)" rowSteps
   check state "P1015 K `KeySaved` as stated is false at `a:b⏎c`; with a blank, a break or the end behind the `:`, at none" keySavedFalse
