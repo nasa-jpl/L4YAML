@@ -38,6 +38,7 @@ public import Tests.AdversarialInstantiation.TokenSurfSample
 public import Tests.AdversarialInstantiation.SpKeyRows
 public import Tests.AdversarialInstantiation.OnePropertyKey
 public import Tests.AdversarialInstantiation.SuffixKeyRows
+public import Tests.AdversarialInstantiation.ContentAllowedRows
 public import Tests.AdversarialInstantiation.QuotedPropRows
 public import Tests.AdversarialInstantiation.ScalarBareCollect
 public import Tests.AdversarialInstantiation.CompactBehindProp
