@@ -283,7 +283,6 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.AheadRestNoColon,
     `Tests.AdversarialInstantiation.AheadRestNoColonCollect,
     `Tests.AdversarialInstantiation.AheadRestRefused,
-    `Tests.AdversarialInstantiation.AheadRestSide,
     `Tests.AdversarialInstantiation.AheadRestSideRows,
     `Tests.AdversarialInstantiation.PropWalkRows,
     `Tests.AdversarialInstantiation.SingleQuotedBareRows,

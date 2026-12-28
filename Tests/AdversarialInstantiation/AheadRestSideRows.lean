@@ -22,7 +22,16 @@ proof exists over a test-tree `NoColon` of the same text (383 lines); these are 
 
 Read (`aheadrestrefused exhaust`, `wide` 0-5, `deep` 5-7, `props` 3-5, and `nested`; twice, byte-identical): 324,170 asked steps,
 173,070 with the key saved, none without `NoColon`; 616 on the nested levels, none.  Every row and count is the earlier reading's.
-Scored: M1, M2, M3 HELD.  M4 HELD so far: no library file has changed; the pins are read by the next full build.
+Scored: M1, M2, M3 HELD (M2: 380 proof lines, 383 counted three comment lines).  M4 HELD while the draft stood in the test tree.
+
+The landing, one item with the stop raised to 390.  Predictions, written once `ContentTransports` had built with the proof in it and
+before any guard, census or test was built over it:
+
+* N1: at most 390 proof lines in the library, 380 as drafted; one new import (`StepFacts`), no new module.
+* N2: `TraceSidesCensus` 25 / 22 / 3, by a payer of type `SideAll SideAheadRest` with no premise.
+* N3: the dead census: population +10 (thm +9, def +1), A-campaign +10, and A-orphan 138 → 137 (`noColon_prop` is called).
+* N4: `scanNextToken_preprocess`'s holder pins move by at most the ten added declarations; no other directed pin moves.
+* N5: `sideAheadRest`'s axioms are `sideAheadSeq`'s; `suiterunner` and `eventscore` unmoved.
 
 What the rows evaluate: `NoColon` is `StreamBridge.NoColon`, by `decide`; the steps are `scanNextToken`'s.  Which steps are asked
 (`P1012.owedSides`, `runOwed`, the clear run) are Boolean mirrors with no build-checked link as a whole.  A search, not a proof.

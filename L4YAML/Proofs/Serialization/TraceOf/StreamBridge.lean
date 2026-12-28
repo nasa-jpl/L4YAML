@@ -17187,7 +17187,7 @@ lemma aheadFree_of_noColon {input : String} {sp : SurfPos} {s : ScannerState} (p
       ← StreamAccum.preprocess_preserves_flowLevel _ _ _ hp]; split <;> rfl
   · rw [(StreamAccum.dispatchContent_value_key_facts hc.2.2 h1 h3 h4 h5).1.2.2, StreamAccum.allowDirectives_update_simpleKey]
 
-/-- `NoColon` rides a second property on the first one's line (read by the proof of `SideAheadRest`, not yet landed). -/
+/-- `NoColon` rides a second property on the first one's line (read by `ContentTransports.noColon_of_owed`). -/
 lemma noColon_prop {input : String} {s p t : ScannerState} {c : Char} (path : ScanPrefix input s)
     (h0 : s.flowLevel = 0) (hn : s.needIndentCheck = false) (ha : s.simpleKeyAllowed = false)
     (hp : scanNextToken_preprocess s = .ok (some (p, c))) (hc : ContentStep p t c) (hcc : c = '&' ∨ c = '!')
