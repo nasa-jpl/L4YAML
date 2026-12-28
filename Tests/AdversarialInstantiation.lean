@@ -38134,7 +38134,7 @@ lemma not_propKey {sp : SurfPos} {sc : ScannerState} (h : noPropKeyB sc = true) 
   simp only [noPropKeyB, Bool.or_eq_true, Bool.not_eq_true'] at h
   have key : ∀ ks, ¬ TKeyFramesOn true ks sp sc := by
     rintro ks ⟨_, _, _, _, _, _, _, _, -, -, -, -, -, -, -, hpos, -, hnd, -, -, hpr⟩
-    obtain ⟨-, -, hsep, hni, hska, ⟨t, ht, hp⟩, -⟩ := hpr rfl
+    obtain ⟨-, -, -, hsep, hni, hska, ⟨t, ht, hp⟩, -⟩ := hpr rfl
     rcases h with ((((h | h) | h) | h) | h) | h
     rotate_left 5
     · unfold P281.propLastB at h
