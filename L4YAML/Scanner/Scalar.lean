@@ -1075,7 +1075,7 @@ def scanBlockScalarBody (s_orig : ScannerState) (s_after_newline : ScannerState)
       | .clip =>
         let stripped := stripTrailingNewlines rawContent
         -- §8.1.1.2: an empty scalar has no final content break to clip.
-        if !stripped.isEmpty && rawContent.endsWith "\n" then stripped ++ "\n" else stripped
+        if rawContent.endsWith "\n" && !stripped.isEmpty then stripped ++ "\n" else stripped
       | .keep => rawContent
     let content := if isLiteral then content else foldBlockContent content
     let style := if isLiteral then ScalarStyle.literal else ScalarStyle.folded

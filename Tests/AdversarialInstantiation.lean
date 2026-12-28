@@ -2154,6 +2154,29 @@ def checkFoldContent (state : IO.Ref TestCollector) (label : String) (raw : Stri
 def testScalarFinishBridges (state : IO.Ref TestCollector) : IO Unit := do
   let ws := L4YAML.CharPredicates.isWhiteSpaceBool
   let lf := L4YAML.CharPredicates.isLineFeedBool
+  -- §8.1.1.2: literal suffixes give an independent oracle for both finish rules.
+  let breaks : List (Nat × String) := [(0, ""), (1, "\n"), (2, "\n\n"), (3, "\n\n\n")]
+  for (pending, suffix) in breaks do
+    -- No stem ends in LF. With no suffix the premise fails and clip preserves the stem.
+    for stem in ["", "x", " ", "\t", "\r", "a\nb", "\n😀"] do
+      let raw := stem ++ suffix
+      let endsLF := raw.endsWith "\n"
+      let expected := if suffix.isEmpty || stem.isEmpty then stem else stem ++ "\n"
+      let actual := Indexed.applyChomp .clip raw
+      let ok := endsLF == (pending != 0) && Indexed.stripTrailingNewlines raw == stem &&
+        actual == expected
+      let verdict := if !endsLF then "failed-hypothesis"
+        else if ok then "theorem-holds" else "theorem-refuted"
+      checkM state s!"applyChomp_clip_of_endsWith/{repr raw}/{verdict}" ok
+        s!"clip {repr actual}, expected {repr expected}, endsLF={endsLF}"
+    -- The .start equation quantifies over arbitrary accumulators, even nonempty ones.
+    for acc in ["", "acc", "x\n", "é😀"] do
+      let expected := acc ++ suffix
+      let actual := foldBlockContentGo [] acc .start pending
+      let ok := actual == Indexed.appendNewlines acc pending && actual == expected
+      let verdict := if ok then "theorem-holds" else "theorem-refuted"
+      checkM state s!"foldBlockContentGo_nil_start/{repr acc}/{pending}/{verdict}" ok
+        s!"fold {repr actual}, expected {repr expected}"
   -- trimEndIx: empty, singleton match / non-match, all-match, trailing run, interior run kept.
   checkTrimEnd state "empty/ws" ws ""
   checkTrimEnd state "singleton/match" ws " "
