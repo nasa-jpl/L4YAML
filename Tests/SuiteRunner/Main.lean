@@ -40,6 +40,7 @@ public import Tests.AdversarialInstantiation.OnePropertyKey
 public import Tests.AdversarialInstantiation.SuffixKeyRows
 public import Tests.AdversarialInstantiation.QuotedPropRows
 public import Tests.AdversarialInstantiation.ScalarBareCollect
+public import Tests.AdversarialInstantiation.CompactBehindProp
 public import Tests.AdversarialInstantiation.StartAtStreamRows
 public import Tests.MutationSuiteTests
 public import Tests.PropertyTests

@@ -191,7 +191,7 @@ def Peeled (P : TRel) (a x m : SurfPos) : Prop :=
 /-- `node_peel` behind an indicator at column `n`. -/
 lemma indented_peel {n : Nat} {c : YamlContext} {a m x : SurfPos} {ev : List Event} (hcol : a.col = n + 1)
     (hE : EndsAt (skipSep a) x) (hq : Hd PropP (skipSep a)) (h : TBlockIndented n c a m ev) :
-    SSLComments a m ∨ (n ≤ (skipSep a).col ∧ Peeled (TBlockIndented n c) a x m) := by
+    SSLComments a m ∨ (n ≤ (skipSep a).col ∧ Peeled (TAlt (TBlockNode (n + 1) c) (Lift SSLComments)) a x m) := by
   cases h with
   | compactSeq _ _ k _ s₁ _ _ hi hs =>
     cases hs; rename_i hl _
@@ -207,7 +207,7 @@ lemma indented_peel {n : Nat} {c : YamlContext} {a m x : SurfPos} {ev : List Eve
   | node _ _ _ _ _ hn =>
     rcases node_peel (by omega) hE hq hn with hc | ⟨hw, ⟨hx, e, h⟩ | h⟩
     · exact .inl hc
-    · exact .inr ⟨by omega, .inl ⟨hx, e, .node _ _ _ _ _ h⟩⟩
+    · exact .inr ⟨by omega, .inl ⟨hx, e, .left _ _ _ h⟩⟩
     · exact .inr ⟨by omega, .inr h⟩
   | empty _ _ _ _ hc => exact .inl hc
 
@@ -264,13 +264,12 @@ def Stops (s : ScannerState) (a m : SurfPos) : Prop :=
 
 /-- A reading at the top level's column or right of it: the park's production behind the property, or a first key. -/
 def Reads (i : String) (s s' : ScannerState) (a x m : SurfPos) : Prop :=
-  topWidth s ≤ (skipSep a).col ∧ ((levelsOf s' = levelsOf s → ∃ e, Node i s' x m e) ∨ ∃ e, KeyAt (skipSep a) m e)
+  topWidth s ≤ (skipSep a).col ∧ ((levelsOf s' = levelsOf s → ∃ e, PropNode i s' x m e) ∨ ∃ e, KeyAt (skipSep a) m e)
 
 /-- **The park's production read at a property with none in front**: it stops in front of the property, or is read
 behind it. -/
 lemma park_peel {i : String} {s s' : ScannerState} {a m x : SurfPos} {ev : List Event} (hp : (propsOf s).isEmpty = true)
     (hp' : levelsOf s' = levelsOf s → (propsOf s').isEmpty = false ∧ parkOf s' = parkOf s)
-    (hX : explicitKey i s' (topWidth s) = explicitKey i s (topWidth s))
     (hE : EndsAt (skipSep a) x) (hq : Hd PropP (skipSep a)) (h : Node i s a m ev)
     (hv : parkOf s = .value → explicitKey i s (topWidth s) = false → topWidth s + 1 ≤ a.col)
     (hi : parkOf s = .blockEntry ∨ parkOf s = .key ∨ (parkOf s = .value ∧ explicitKey i s (topWidth s) = true) →
@@ -285,12 +284,12 @@ lemma park_peel {i : String} {s s' : ScannerState} {a m x : SurfPos} {ev : List 
     · exact .inl (h ▸ h')
   -- one production `P` of the park, behind the property
   have mk : ∀ {P : TRel}, topWidth s ≤ (skipSep a).col → Peeled P a x m →
-      (levelsOf s' = levelsOf s → ∀ {e}, P x m e → Node i s' x m e) → Stops s a m ∨ Reads i s s' a x m :=
+      (levelsOf s' = levelsOf s → ∀ {e}, P x m e → PropNode i s' x m e) → Stops s a m ∨ Reads i s s' a x m :=
     fun hw h hN => .inr ⟨hw, h.imp_left fun ⟨_, e, hb⟩ hk => ⟨e, hN hk hb⟩⟩
   have wid : levelsOf s' = levelsOf s → topWidth s' = topWidth s := fun h => by simp [topWidth, h]
   -- a document, behind separations that keep where the property stands
   have opt : ∀ {a₁ : SurfPos} {e}, levelsOf s = [] → skipSep a₁ = skipSep a → TOpt TLAnyDocument a₁ m e →
-      (levelsOf s' = levelsOf s → ∀ {e}, TLBareDocument x m e → Node i s' x m e) → Stops s a m ∨ Reads i s s' a x m := by
+      (levelsOf s' = levelsOf s → ∀ {e}, TLBareDocument x m e → PropNode i s' x m e) → Stops s a m ∨ Reads i s s' a x m := by
     intro a₁ e hl hs hd hN
     rcases optAny_peel (hs ▸ hE) (hs ▸ hq) hd with h | ⟨_, e, hb⟩ | h
     · exact .inl ⟨h.trans hs, .inr (.inr hl)⟩
@@ -300,7 +299,7 @@ lemma park_peel {i : String} {s s' : ScannerState} {a m x : SurfPos} {ev : List 
   case streamStart =>
     simp only [hp, ↓reduceIte] at h
     cases h; rename_i a₁ _ _ hpre hdoc
-    refine opt (hD (.inl hpk)) ?_ hdoc fun hk _ hb => by simpa [Node, (hp' hk).2, hpk, (hp' hk).1] using hb
+    refine opt (hD (.inl hpk)) ?_ hdoc fun hk _ hb => by simpa [PropNode, Node, Val, (hp' hk).2, hpk, (hp' hk).1] using hb
     cases hpre.1 with
     | comments _ _ hc => exact (gstar_slComment_skip hc).symm
     | bom rest col _ hc =>
@@ -313,14 +312,14 @@ lemma park_peel {i : String} {s s' : ScannerState} {a m x : SurfPos} {ev : List 
     · rcases bare_peel hE hq hb with hc | h
       · exact .inl (com hc)
       · exact mk (by simp [topWidth, hl]) h fun hk _ hb => by
-          simp only [Node, (hp' hk).2, hpk]; exact .left _ _ _ hb
+          simp only [PropNode, Node, (hp' hk).2, hpk]; exact .left _ _ _ hb
     · exact .inl (com hc.1)
   case documentEnd =>
     simp only [hp, ↓reduceIte] at h
     cases h; rename_i a₁ _ _ hc h
     cases h; rename_i a₂ _ _ hc' hdoc
     exact opt (hD (.inr (.inr (.inl hpk)))) ((sslComments_skip hc.1).trans (gstar_slComment_skip hc'.1)).symm hdoc
-      fun hk _ hb => by simpa [Node, (hp' hk).2, hpk, (hp' hk).1] using hb
+      fun hk _ hb => by simpa [PropNode, Node, Val, (hp' hk).2, hpk, (hp' hk).1] using hb
   case directive =>
     cases h; rename_i a₁ _ _ hc h
     cases h; rename_i a₂ _ _ hd h
@@ -333,23 +332,23 @@ lemma park_peel {i : String} {s s' : ScannerState} {a m x : SurfPos} {ev : List 
     · rename_i hx
       rcases indented_peel (hi (.inr (.inr ⟨hpk, hx⟩))) hE hq h with hc | ⟨hw, h⟩
       · exact .inl (com hc)
-      · exact mk hw h fun hk _ hb => by simpa [Node, (hp' hk).2, hpk, wid hk, hX, hx] using hb
+      · exact mk hw h fun hk _ hb => by simpa [PropNode, Node, Val, (hp' hk).2, hpk, wid hk] using hb
     · rename_i hx
       cases h with
       | left _ _ _ h =>
         rcases node_peel (hv hpk (by simpa using hx)) hE hq h with hc | ⟨hw, h⟩
         · exact .inl (com hc)
         · exact mk (P := TBlockNode (topWidth s + 1) .blockOut) (by omega) h fun hk _ hb => by
-            simp only [Node, (hp' hk).2, hpk, wid hk, hX, hx]; exact .left _ _ _ hb
+            simp only [PropNode, Val, (hp' hk).2, hpk, wid hk]; exact .left _ _ _ hb
       | right _ _ _ h => exact .inl (com h.1)
   case blockEntry =>
     rcases indented_peel (hi (.inl hpk)) hE hq h with hc | ⟨hw, h⟩
     · exact .inl (com hc)
-    · exact mk hw h fun hk _ hb => by simpa [Node, (hp' hk).2, hpk, wid hk] using hb
+    · exact mk hw h fun hk _ hb => by simpa [PropNode, Node, Val, (hp' hk).2, hpk, wid hk] using hb
   case key =>
     rcases indented_peel (hi (.inr (.inl hpk))) hE hq h with hc | ⟨hw, h⟩
     · exact .inl (com hc)
-    · exact mk hw h fun hk _ hb => by simpa [Node, (hp' hk).2, hpk, wid hk] using hb
+    · exact mk hw h fun hk _ hb => by simpa [PropNode, Node, Val, (hp' hk).2, hpk, wid hk] using hb
   case finished => exact h.elim
   case other => exact h.elim
 
@@ -382,7 +381,7 @@ lemma headPeel_bare : HeadPeel .bare := by
     | left _ _ _ h => exact .inl ⟨(done_skip h).1, (done_stop h).imp id .inl⟩
     | right _ _ _ h => exact (colonVal_prop h.2 hq).elim
   simp only [hfin, ↓reduceIte] at hH
-  rcases park_peel hp (fun h => ⟨st.behind.props, (st.behind.run h).1⟩) st.behind.explicitTop hE hq hH hv hi hD with
+  rcases park_peel hp (fun h => ⟨st.behind.props, (st.behind.run h).1⟩) hE hq hH hv hi hD with
     h | ⟨hw, h⟩
   · exact .inl h
   -- the levels are kept, and the head behind the property reads one of its alternatives

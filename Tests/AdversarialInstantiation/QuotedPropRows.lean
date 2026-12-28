@@ -177,7 +177,7 @@ def rowPinned : Bool := (quoted.map fun a => (pinned a).map (row a)) == expected
 
 /-- each `lostNon`, per arm: non-member steps, those with the cursor twin lost behind -/
 def rowLost : Bool := (lostNon.map fun i => quoted.map fun a => ((row a [i]).getD 14 9, (row a [i]).getD 26 9)) ==
-  [[(1, 1), (0, 0)], [(1, 1), (0, 0)], [(0, 0), (1, 1)]]
+  [[(0, 0), (0, 0)], [(0, 0), (0, 0)], [(0, 0), (0, 0)]]
 
 /-- each `keyAt`, per arm: member steps, the failures of the text's column, of the column in front, of the split -/
 def rowKey : Bool := (keyAt.map fun i => quoted.map fun a =>
@@ -196,7 +196,7 @@ def unevenAt : List String := ["-  &x \"q\": v\n  z: w", "- &x  \"q\": v\n   z: 
 /-- each `unevenAt`, per arm: member steps, non-member steps, those with the cursor twin lost behind -/
 def rowUneven : Bool := (unevenAt.map fun i => quoted.map fun a =>
     ((row a [i]).getD 0 9, (row a [i]).getD 14 9, (row a [i]).getD 26 9)) ==
-  [[(0, 1, 1), (0, 0, 0)], [(0, 1, 1), (0, 0, 0)], [(0, 0, 0), (0, 1, 1)], [(1, 0, 0), (0, 0, 0)]]
+  [[(0, 0, 0), (0, 0, 0)], [(0, 0, 0), (0, 0, 0)], [(0, 0, 0), (0, 0, 0)], [(1, 0, 0), (0, 0, 0)]]
 
 #guard rowPinned
 #guard rowLost
