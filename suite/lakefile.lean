@@ -263,6 +263,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.SpKeyRows,
     `Tests.AdversarialInstantiation.OnePropertyKey,
     `Tests.AdversarialInstantiation.SuffixKeyRows,
+    `Tests.AdversarialInstantiation.ContentAllowedRows,
     `Tests.AdversarialInstantiation.QuotedPropRows,
     `Tests.AdversarialInstantiation.HereBlockRows,
     `Tests.AdversarialInstantiation.ScalarReadRows,
