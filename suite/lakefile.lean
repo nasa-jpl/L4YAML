@@ -201,6 +201,16 @@ lean_exe aheadrestsweep where
 lean_exe propkeysweep where
   root := `Tests.AdversarialInstantiation.PropKeySweep
 
+/-- Search instrument: item 1011's rows of the refused inputs by refusal on the large populations, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe keyrestatesweep where
+  root := `Tests.AdversarialInstantiation.KeyRestateSweep
+
+/-- Search instrument: item 1012's asked rows of `aheadRest` by the disjunct of `KeyOwed` on the large populations, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe aheadrestrefused where
+  root := `Tests.AdversarialInstantiation.AheadRestRefusedSweep
+
 /-- Search instrument: `SavedOnLine`'s rows on the large populations, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe savedonlinesweep where
@@ -239,6 +249,9 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.SavedOnLineRows,
     `Tests.AdversarialInstantiation.KeyAtSavedRows,
     `Tests.AdversarialInstantiation.PropKeyRows,
+    `Tests.AdversarialInstantiation.KeyRestateRows,
+    `Tests.AdversarialInstantiation.AheadRestRefused,
+    `Tests.AdversarialInstantiation.KeyRestateScan,
     `Tests.AdversarialInstantiation.AliasRest,
     `Tests.AdversarialInstantiation.PerSiteRows,
     `Tests.AdversarialInstantiation.FlowWalkPrice,

@@ -49,6 +49,9 @@ public import Tests.AdversarialInstantiation.OnePropertyKey
 public import Tests.AdversarialInstantiation.SuffixKeyRows
 public import Tests.AdversarialInstantiation.KeyAtSavedRows
 public import Tests.AdversarialInstantiation.PropKeyRows
+public import Tests.AdversarialInstantiation.KeyRestateRows
+public import Tests.AdversarialInstantiation.AheadRestRefused
+public import Tests.AdversarialInstantiation.KeyRestateScan
 public import Tests.AdversarialInstantiation.ScalarBareCollect
 public import Tests.AdversarialInstantiation.PropRunFullCollect
 public import Tests.AdversarialInstantiation.StartAtStreamRows
