@@ -60,7 +60,7 @@ example (s : ScannerState) : decide (NoColon s) = true ↔ NoColon s := decide_e
 /-- The mirror the facts' tables read, at the constant. -/
 lemma landingFacts_iff (p : ScannerState) : P1012.landingFacts p ≠ [] ↔ NoColon p := by
   unfold P1012.landingFacts NoColon L4YAML.Proofs.StreamAccum.SeqTopKey
-  cases h : p.indents.back? <;> simp [h] <;> grind
+  cases h : p.indents.back? <;> simp <;> grind
 
 #guard ([("a: &x !t b: c", 5), ("- &x !t\n!u &y b: c", 6), ("--- &x b: c", 3), ("\t&x b: c", 2)].map fun (i, n) =>
   decide (NoColon (stateAt i n))) == [true, true, true, true]
