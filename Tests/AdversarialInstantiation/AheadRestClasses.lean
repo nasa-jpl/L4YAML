@@ -88,6 +88,15 @@ def probe : List String :=
     ["&x", "!t", "&x !t", "!t &x"].flatMap fun pr =>
       [" b: c", " b : c", " b:", " \"b\": c", " *b : c", " [b]: c", " b"].map fun post => pre ++ " " ++ pr ++ post)
 
+/-- The same finished nodes, the property on a later line (the scanner's key flag up at the property),
+at three indentations. -/
+def probeLine : List String :=
+  (["a", "*a", "\"a\"", "'a'", "[a]", "{a: b}", "a: b", "- a", "? a", "a:\n  b", "- a: b", "&z a", "!s a",
+    "a: *z", "? a\n: b", "- - a", "a: [b]", "--- a", "a: |\n  x\nb", "a: &z !s b", "a:\n  - b", "a:\n- b",
+    "- a:\n    b", "a:\n  b: c", "? - a", "- ? a", "a: \"b\"", "---", "--- |\n x", "a:"].flatMap fun pre =>
+    ["\n", "\n ", "\n  ", "\n   ", "\n\t"].flatMap fun br => ["&x", "!t", "&x !t", "!t &x"].flatMap fun pr =>
+      [" b: c", " b : c", " b:", " \"b\": c", " *b : c", " b"].map fun post => pre ++ br ++ pr ++ post)
+
 /-- The stops of a reading: per text, (accepted, refused). -/
 def stopRows (flip : Bool) (rs : List String) : List (String × Nat × Nat) :=
   ((hist flip true rs).filter fun x => P957.isStop x.1).map fun (l, a, n, _) => (l, a, n)
