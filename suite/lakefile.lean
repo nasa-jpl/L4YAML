@@ -166,6 +166,11 @@ lean_exe nodewalksweep where
 lean_exe plainwalksweep where
   root := `Tests.AdversarialInstantiation.PlainWalkSweep
 
+/-- Search instrument: item 1000's `StartRest` rows on the large sweeps, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe startrestsweep where
+  root := `Tests.AdversarialInstantiation.StartRestSweep
+
 /-- Search instrument: item 954's property rows on the large sweeps, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe propwalksweep where
@@ -176,6 +181,11 @@ lean_exe propwalksweep where
 lean_exe tailpeelsweep where
   root := `Tests.AdversarialInstantiation.TailPeelSweep
 
+/-- Search instrument: item 977's rows of the text as it stood against the cursor twin, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe compactsweep where
+  root := `Tests.AdversarialInstantiation.CompactBehindPropSweep
+
 /-- Search instrument: item 957's rows of the five open `trace` sides on the large populations, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe tracesidesweep where
@@ -185,6 +195,11 @@ lean_exe tracesidesweep where
 @[default_target]
 lean_exe savedonlinesweep where
   root := `Tests.AdversarialInstantiation.SavedOnLineSweep
+
+/-- Search instrument: item 1008's rows of `SepsBar` at an arbitrary position, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe scalarbaresweep where
+  root := `Tests.AdversarialInstantiation.ScalarBareMain
 
 lean_lib «Tests.AdversarialInstantiation» where
   roots := #[`Tests.AdversarialInstantiation, `Tests.AdversarialInstantiation.FoldStep,
@@ -212,6 +227,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.TraceSidePrice,
     `Tests.AdversarialInstantiation.CloseKeyLineRows,
     `Tests.AdversarialInstantiation.SavedOnLineRows,
+    `Tests.AdversarialInstantiation.KeyAtSavedRows,
     `Tests.AdversarialInstantiation.AliasRest,
     `Tests.AdversarialInstantiation.PerSiteRows,
     `Tests.AdversarialInstantiation.FlowWalkPrice,
@@ -219,6 +235,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.OwedSeedPrice,
     `Tests.AdversarialInstantiation.OwedSeedProof,
     `Tests.AdversarialInstantiation.OwedLeafCensus,
+    `Tests.AdversarialInstantiation.StartRestRows,
+    `Tests.AdversarialInstantiation.StartAtStreamRows,
     `Tests.AdversarialInstantiation.OwedRestatement,
     `Tests.AdversarialInstantiation.NodeWalkRows,
     `Tests.AdversarialInstantiation.DoubleQuotedBareRows,
@@ -229,6 +247,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.PropWalkRows,
     `Tests.AdversarialInstantiation.SingleQuotedBareRows,
     `Tests.AdversarialInstantiation.HeadPeelBareRows,
+    `Tests.AdversarialInstantiation.PropFactsRows,
     `Tests.AdversarialInstantiation.AheadRestWitness,
     `Tests.AdversarialInstantiation.PlainWalkRows,
     `Tests.AdversarialInstantiation.TailPeelRows,
@@ -239,7 +258,19 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.SpKeyRows,
     `Tests.AdversarialInstantiation.OnePropertyKey,
     `Tests.AdversarialInstantiation.SuffixKeyRows,
-    `Tests.AdversarialInstantiation.ContentAllowedRows]
+    `Tests.AdversarialInstantiation.ContentAllowedRows,
+    `Tests.AdversarialInstantiation.QuotedPropRows,
+    `Tests.AdversarialInstantiation.HereBlockRows,
+    `Tests.AdversarialInstantiation.ScalarReadRows,
+    `Tests.AdversarialInstantiation.ScalarSkeletonRows,
+    `Tests.AdversarialInstantiation.ScalarBareRows,
+    `Tests.AdversarialInstantiation.ScalarBareCollect,
+    `Tests.AdversarialInstantiation.CompactBehindProp]
+
+-- A library of its own: it imports `ScanSweep`, whose root-level `main` keeps it out of the runner.
+@[default_target]
+lean_lib «Tests.CompactCopies» where
+  roots := #[`Tests.AdversarialInstantiation.CompactCopies]
 
 @[default_target]
 lean_exe adversarialinstantiation where

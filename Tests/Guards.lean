@@ -306,6 +306,7 @@ import Tests.Guards.Proofs.QuoteSitesPrice
 import Tests.Guards.Proofs.OwedSeedPrice
 import Tests.Guards.Proofs.OwedSeedProof
 import Tests.Guards.Proofs.OwedLeafOrder
+import Tests.Guards.Proofs.StartRestSplit
 import Tests.Guards.Proofs.PerSitePrice
 import Tests.Guards.Proofs.NodeWalkPrice
 import Tests.Guards.Proofs.DoubleQuotedBare
@@ -314,6 +315,8 @@ import Tests.Guards.Proofs.PropWalkPrice
 import Tests.Guards.Proofs.SingleQuotedBare
 import Tests.Guards.Proofs.HeadPeelBare
 import Tests.Guards.Proofs.TailPeel
+import Tests.Guards.Proofs.PropScanFacts
+import Tests.Guards.Proofs.QuotedPropPrice
 import Tests.Guards.Proofs.DirectiveReplayAxioms
 import Tests.Guards.Proofs.ParseStops
 import Tests.Guards.Proofs.ContentOnDocStartLineUnraised
@@ -334,3 +337,4 @@ import Tests.Guards.Proofs.ResumeFramesOne
 import Tests.Guards.Proofs.SeqTopKeyFace
 import Tests.Guards.Proofs.CapstoneAxioms
 import Tests.Guards.Proofs.SelfSavedWalks
+import Tests.Guards.Proofs.ScalarReadBare

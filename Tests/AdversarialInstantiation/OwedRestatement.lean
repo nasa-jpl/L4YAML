@@ -25,12 +25,14 @@ open P868B (here nope gd optT val colonVal propKey done oSep flowColonVal close 
 `sep`: behind a flow `?`, the `:` of an open entry needs a separation in front of its value unless adjacent to JSON.
 `emptyKey` (item 955): the column of an empty key's `:` behind properties: 0 the run's first property, 1 the first on the
 cursor's line, 2 the run's last, 3 the saved key, 4 the saved key where no level is open, the column is right of the top
-level or a mapping is open there. -/
+level or a mapping is open there.  `propNode` (item 977): behind a property the park's production has no compact
+collection. -/
 structure Fix where
   docEnd : Nat := 0
   comment : Bool := false
   sep : Bool := false
   emptyKey : Nat := 0
+  propNode : Bool := false
 deriving Repr, BEq
 
 def node (fx : Fix) (i : String) (s : ScannerState) : T :=
@@ -39,7 +41,7 @@ def node (fx : Fix) (i : String) (s : ScannerState) : T :=
     let d : T := tseq (lift sSLComments) (tseq (lift (gstar sLComment)) (topt tAnyDocument))
     if (propsOf s).isEmpty || fx.docEnd == 0 then d
     else if fx.docEnd == 1 then talt d tBareDocument else tBareDocument
-  | _ => P868B.node i s
+  | _ => if fx.propNode && !(propsOf s).isEmpty then P868B.propNode i s else P868B.node i s
 
 def blockHead (fx : Fix) (i : String) (s : ScannerState) : T :=
   let w := topWidth s
@@ -217,8 +219,8 @@ def admitted : List (String × Nat) :=
     [(s!"&x a: [{w} # c{b}\n]", 5), (s!"- &x a\n- \{{w} # c{b}\n}", 6)]) ++
   [("a\n...\n&x &x |\n", 3), ("a\n...\n!t !t |\n", 3)]
 
-/-- the twin in `OwedTwin` against the mirror: item 943's text with item 955's empty key -/
-def twinIs : Fix := {narrow with emptyKey := 3}
+/-- the twin in `OwedTwin` against the mirror: item 943's text with item 955's empty key and item 977's park behind a property -/
+def twinIs : Fix := {narrow with emptyKey := 3, propNode := true}
 
 -- members: one trace each; the first four off both twins at one state as the text stood, at none restated
 #guard members.map (witness narrow) ==

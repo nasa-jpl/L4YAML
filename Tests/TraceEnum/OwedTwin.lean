@@ -62,6 +62,14 @@ def node (i : String) (s : ScannerState) : T :=
   | .key => tBlockIndented w .blockOut
   | .finished | .other => nope
 
+/-- behind a property: no compact collection -/
+def propNode (i : String) (s : ScannerState) : T :=
+  let w := L4YAML.Tests.Guards.OwedStatement.topWidth s
+  match L4YAML.Tests.Guards.OwedStatement.parkOf s with
+  | .blockEntry => talt (tBlockNode (w + 1) .blockIn) (lift sSLComments)
+  | .value | .key => val w
+  | _ => node i s
+
 def blockHead (i : String) (s : ScannerState) : T :=
   let w := L4YAML.Tests.Guards.OwedStatement.topWidth s
   let k := s.simpleKey.pos.col
@@ -79,7 +87,7 @@ def blockHead (i : String) (s : ScannerState) : T :=
       tBlockSeqEntries (nSeq + m) a₁ ++ tBlockMapEntries (n₀ + m) a₁
     let next := ((L4YAML.Tests.Guards.OwedStatement.surf i s).chars.dropWhile fun c => c == ' ' || c == '\t').head?
     gd (next != some '*')
-      (talt (done blank) (talt content (talt coll (talt (node i s)
+      (talt (done blank) (talt content (talt coll (talt (propNode i s)
         (talt (gd (L4YAML.Tests.Guards.OwedStatement.keyOk s) (propKey k)) key)))))
 
 section Flow

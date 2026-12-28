@@ -22,7 +22,7 @@ open L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedStepSplit
 open Tests.AdversarialInstantiation.P930 (steps)
 open Tests.AdversarialInstantiation.P943
 
-/-- item 943's text; the saved key's column (the text of `OwedStatement`); the first property on the cursor's line; the
+/-- item 943's text; the saved key's column (item 955's text; item 977 adds `propNode`); the first property on the cursor's line; the
 last property of the run; the saved key's column under a condition on the open levels -/
 def before : Fix := {narrow with emptyKey := 0}
 def saved : Fix := {narrow with emptyKey := 3}
@@ -68,7 +68,7 @@ def newly (fx : Fix) (rows : List String) : List (String × Nat × Option Arm ×
 #guard newly saved [newNonMember] == [(newNonMember, 3, some .tag, false)] && newly openLevel [newNonMember] == []
 #guard let r := reading newNonMember [before, saved, openLevel]
   r.1 == 0 && !r.2.1 && r.2.2 == [(4, 4), (3, 4), (4, 4)]
-#guard twinDiff twinIs (newNonMember :: refuters) == 0 && twinIs == saved
+#guard twinDiff twinIs (newNonMember :: refuters) == 0 && twinIs == {saved with propNode := true}
 
 /-! ## The populations
 

@@ -130,12 +130,12 @@ def starFlow (rows : List String) : List Nat := Id.run do
   return r
 #guard starFlow ["[&x *b : c]", "{!t *b : c}", "[? &x *b : c]", "{? !t *b}", "[&x !t *b]"] == [0, 5]
 
-/-! `HeadPeel .prop` as item 954 states it is false at non-members: behind a property the park's production opens a compact
-mapping at a column counted from the blanks, `!t`'s here, where the key saved at `&x` stands left of it.  The first two
-are members, and read behind it. -/
+/-! `HeadPeel .prop` was false at non-members on the text as it stood until item 977: behind a property the park's
+production opened a compact mapping at a column counted from the blanks, `!t`'s here, where the key saved at `&x` stands
+left of it.  The first two are members, and read behind it; the others are off the cursor twin in front of the step now. -/
 #guard propRow ["- &x !t k: v\n  z: w", "- &x  !t k: v\n  z: w"] |>.getD 5 [] |> (· == [2, 0, 0, 2, 0])
-#guard ["- &x  !t k: v\n   z: w", "- !t  &x : v\n   z: w"].all fun i => (propRow [i]).getD 5 [] == [0, 1, 0, 0, 1]
-#guard (propRow ["? &x  !t k: v\n   z: w"]).getD 6 [] == [0, 1, 0, 0, 1]
+#guard ["- &x  !t k: v\n   z: w", "- !t  &x : v\n   z: w"].all fun i => (propRow [i]).getD 5 [] == [0, 0, 0, 0, 0]
+#guard (propRow ["? &x  !t k: v\n   z: w"]).getD 6 [] == [0, 0, 0, 0, 0]
 
 /-! ## The pinned population
 
