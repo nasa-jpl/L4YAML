@@ -1,0 +1,568 @@
+cursor dependence probe; zero collisions is evidence on the populations read, not a proof
+
+== populations ==
+944a      137257   new 137257   item 944: length ≤ 6 over a".&|⏎␠
+944b      66430    new 65065    item 944: length ≤ 5 over a"\␠⏎[,]:
+1009      54       new 49       item 1009: the pinned plain population
+stop      5670     new 5654     item 1014: directedStop
+scalar    4200     new 4193     item 1001: directedScalar
+ind       840      new 817      item 1001: directedInd
+non       1728     new 1341     item 1005: directedNon
+prop      43890    new 43720    item 1006: directedProp
+dedent    20736    new 20268    item 1006: directedDedent
+sweep2    12719    new 11925    item 941: the sweep of 2 words
+sweep3    292560   new 270678   item 941: the sweep of 3 words
+flow      579194   new 558509   item 930: flowSweep
+propsweep 488169   new 484553   item 930: propSweep
+added     40651    new 23335    new: flow in block, explicit keys, documents, comments, BOM, tabs
+inputs 1627364 (members 453479, non-members 1173885); reached states 8512309; steps 6884945
+states by what the scanner does next (step, stop, then the refusals by constructor): [6884945, 600791, 21728, 44077, 21915, 794, 1108, 0, 0, 28046, 0, 1557]
+keys: K0 = nothing (control); K1 = token values; K2 = tokens with pos and endPos; K3 = consumed prefix; K4 = K2 and offset; K5 = K3 and 1 character ahead; K6 = K3 and 2 characters ahead; K7 = K3 and the rest of the line; K8 = K2 and K3; K10 = token values with pos only; K11 = K3 and 3 characters ahead; K12 = the input and offset; K9 = input and token count (control)
+
+== field x key, members: groups in which the field takes more than one value ==
+states                    2253344  2253344  2253344  2253344  2253344  2253344  2253344  2253344  2253344  2253344  2253344  2253344  2253344  
+groups                    1        124555   248802   335487   267689   398537   467845   862476   336380   248802   520984   2253344  2253344  
+groups of 2 or more       1        43083    66552    39226    72763    18500    23509    53722    39504    66552    26261    0        0        
+field                     K0       K1       K2       K3       K4       K5       K6       K7       K8       K10      K11      K12      K9       
+offset                    1        30505    14161    0        0        0        0        0        0        14161    0        0        0        
+line                      1        27700    14612    0        16152    0        0        0        0        14612    0        0        0        
+col                       1        31558    24652    0        16978    0        0        0        0        24652    0        0        0        
+flowLevel                 1        0        0        0        0        0        0        0        0        0        0        0        0        
+flowStack                 1        0        0        0        0        0        0        0        0        0        0        0        0        
+indents                   1        2989     0        383      0        0        0        0        0        0        0        0        0        
+tokens.val                1        0        0        893      0        0        0        0        0        0        0        0        0        
+tokens.pos                1        29167    0        520      0        0        0        0        0        0        0        0        0        
+simpleKey.possible        1        0        0        821      0        0        0        0        0        0        0        0        0        
+simpleKey.pos.line        1        11596    0        318      0        0        0        0        0        0        0        0        0        
+simpleKey.pos.col         1        12596    0        410      0        0        0        0        0        0        0        0        0        
+levelsOf                  1        2989     0        383      0        0        0        0        0        0        0        0        0        
+topWidth                  1        2989     0        90       0        0        0        0        0        0        0        0        0        
+parkOf                    1        0        0        893      0        0        0        0        0        0        0        0        0        
+propsOf.isEmpty           1        0        0        0        0        0        0        0        0        0        0        0        0        
+keyOk                     1        13511    13458    819      14933    0        0        0        0        13458    0        0        0        
+key col under keyOk       1        24387    13458    819      14933    0        0        0        0        13458    0        0        0        
+blank (charBefore)        1        6716     10230    0        2428     0        0        0        0        10230    0        0        0        
+next (surf)               1        12743    22335    30814    27715    7320     2986     21196    30814    22335    283      0        0        
+explicitKey at top        1        734      0        16       0        0        0        0        0        0        0        0        0        
+level tails (explicitOpen)1        0        0        385      0        0        0        0        0        0        0        0        0        
+flowStart.col             1        1050     0        0        0        0        0        0        0        0        0        0        0        
+jsonLast                  1        0        0        0        0        0        0        0        0        0        0        0        0        
+flowExplicitOpen          1        0        0        72       0        0        0        0        0        0        0        0        0        
+last real token           1        0        0        893      0        0        0        0        0        0        0        0        0        
+Pending                   1        0        0        893      0        0        0        0        0        0        0        0        0        
+surf                      1        35168    44297    39226    49970    18500    23509    53722    39504    44297    26261    0        0        
+rewind's view             1        35846    51327    31913    57487    12548    12341    27252    31298    51327    12326    0        0        
+rewind's view less surf   1        20034    1208     893      1225     0        0        0        0        1208     0        0        0        
+view less surf            1        40716    38622    30814    43260    7320     2986     21196    30814    38622    283      0        0        
+view                      1        42849    58809    39226    64970    18500    23509    53722    39504    58809    26261    0        0        
+
+== field x key, non-members: groups in which the field takes more than one value ==
+states                    6258965  6258965  6258965  6258965  6258965  6258965  6258965  6258965  6258965  6258965  6258965  6258965  6258965  
+groups                    1        48422    106178   140285   113501   248053   401702   2817647  141045   106178   582138   6258965  6258965  
+groups of 2 or more       1        24062    51690    53099    55118    62089    93278    141330   53470    51690    127692   0        0        
+field                     K0       K1       K2       K3       K4       K5       K6       K7       K8       K10      K11      K12      K9       
+offset                    1        13575    4891     0        0        0        0        0        0        4891     0        0        0        
+line                      1        8885     1258     0        1204     0        0        0        0        1258     0        0        0        
+col                       1        10767    4342     0        1290     0        0        0        0        4342     0        0        0        
+flowLevel                 1        0        0        0        0        0        0        0        0        0        0        0        0        
+flowStack                 1        0        0        0        0        0        0        0        0        0        0        0        0        
+indents                   1        548      0        13       0        0        0        0        0        0        0        0        0        
+tokens.val                1        0        0        760      0        0        0        0        0        0        0        0        0        
+tokens.pos                1        12604    0        264      0        0        0        0        0        0        0        0        0        
+simpleKey.possible        1        0        0        674      0        0        0        0        0        0        0        0        0        
+simpleKey.pos.line        1        5466     0        307      0        0        0        0        0        0        0        0        0        
+simpleKey.pos.col         1        6185     0        556      0        0        0        0        0        0        0        0        0        
+levelsOf                  1        548      0        13       0        0        0        0        0        0        0        0        0        
+topWidth                  1        548      0        5        0        0        0        0        0        0        0        0        0        
+parkOf                    1        0        0        760      0        0        0        0        0        0        0        0        0        
+propsOf.isEmpty           1        0        0        0        0        0        0        0        0        0        0        0        0        
+keyOk                     1        920      865      670      879      0        0        0        0        865      0        0        0        
+key col under keyOk       1        6557     865      670      879      0        0        0        0        865      0        0        0        
+blank (charBefore)        1        1296     2442     0        150      0        0        0        0        2442     0        0        0        
+next (surf)               1        14357    32310    43108    34765    13958    3459     10464    43103    32310    406      0        0        
+explicitKey at top        1        740      0        1        0        0        0        0        0        0        0        0        0        
+level tails (explicitOpen)1        0        0        13       0        0        0        0        0        0        0        0        0        
+flowStart.col             1        1059     0        0        0        0        0        0        0        0        0        0        0        
+jsonLast                  1        0        0        0        0        0        0        0        0        0        0        0        0        
+flowExplicitOpen          1        0        0        86       0        0        0        0        0        0        0        0        0        
+last real token           1        0        0        760      0        0        0        0        0        0        0        0        0        
+Pending                   1        0        0        760      0        0        0        0        0        0        0        0        0        
+surf                      1        21882    42137    53099    44679    62089    93278    141330   53470    42137    127692   0        0        
+rewind's view             1        16882    32650    33959    36012    35788    50395    55258    33570    32650    60391    0        0        
+rewind's view less surf   1        8919     935      760      950      0        0        0        0        935      0        0        0        
+view less surf            1        21761    35166    43108    36253    13958    3459     10464    43103    35166    406      0        0        
+view                      1        23992    48250    53099    51628    62089    93278    141330   53470    48250    127692   0        0        
+
+== field x key, all: groups in which the field takes more than one value ==
+states                    8512309  8512309  8512309  8512309  8512309  8512309  8512309  8512309  8512309  8512309  8512309  8512309  8512309  
+groups                    1        148597   309689   415079   331557   607760   831903   3647707  416249   309689   1065472  8512309  8512309  
+groups of 2 or more       1        70441    122064   115879   130231   93028    128826   189604   116742   122064   165862   0        0        
+field                     K0       K1       K2       K3       K4       K5       K6       K7       K8       K10      K11      K12      K9       
+offset                    1        37601    15647    0        0        0        0        0        0        15647    0        0        0        
+line                      1        32657    15092    0        16649    0        0        0        0        15092    0        0        0        
+col                       1        36792    25822    0        17522    0        0        0        0        25822    0        0        0        
+flowLevel                 1        0        0        0        0        0        0        0        0        0        0        0        0        
+flowStack                 1        0        0        0        0        0        0        0        0        0        0        0        0        
+indents                   1        3247     0        391      0        0        0        0        0        0        0        0        0        
+tokens.val                1        0        0        1170     0        0        0        0        0        0        0        0        0        
+tokens.pos                1        36161    0        589      0        0        0        0        0        0        0        0        0        
+simpleKey.possible        1        0        0        1083     0        0        0        0        0        0        0        0        0        
+simpleKey.pos.line        1        14786    0        438      0        0        0        0        0        0        0        0        0        
+simpleKey.pos.col         1        15659    0        641      0        0        0        0        0        0        0        0        0        
+levelsOf                  1        3247     0        391      0        0        0        0        0        0        0        0        0        
+topWidth                  1        3247     0        90       0        0        0        0        0        0        0        0        0        
+parkOf                    1        0        0        1169     0        0        0        0        0        0        0        0        0        
+propsOf.isEmpty           1        0        0        0        0        0        0        0        0        0        0        0        0        
+keyOk                     1        13935    13680    1075     15145    0        0        0        0        13680    0        0        0        
+key col under keyOk       1        27583    13680    1075     15145    0        0        0        0        13680    0        0        0        
+blank (charBefore)        1        6978     10762    0        2453     0        0        0        0        10762    0        0        0        
+next (surf)               1        36986    72762    100989   80838    23732    9802     31024    100988   72762    1210     0        0        
+explicitKey at top        1        1091     0        16       0        0        0        0        0        0        0        0        0        
+level tails (explicitOpen)1        0        0        393      0        0        0        0        0        0        0        0        0        
+flowStart.col             1        1956     0        0        0        0        0        0        0        0        0        0        0        
+jsonLast                  1        0        0        0        0        0        0        0        0        0        0        0        0        
+flowExplicitOpen          1        0        0        86       0        0        0        0        0        0        0        0        0        
+last real token           1        0        0        1170     0        0        0        0        0        0        0        0        0        
+Pending                   1        0        0        1169     0        0        0        0        0        0        0        0        0        
+surf                      1        60867    99764    115879   108488   93028    128826   189604   116742   99764    165862   0        0        
+rewind's view             1        56310    90621    85310    98722    55423    68605    79783    85004    90621    78354    0        0        
+rewind's view less surf   1        25033    1889     1169     1906     0        0        0        0        1889     0        0        0        
+view less surf            1        66963    89498    100989   96323    23732    9802     31024    100988   89498    1210     0        0        
+view                      1        70168    115721   115879   123838   93028    128826   189604   116742   115721   165862   0        0        
+
+== smallest witness pair found, per key and field (all states) ==
+  K1 / offset
+      "" state 0 offset 0 offset = 0 tokens [streamStart]
+      "﻿" state 0 offset 3 offset = 3 tokens [streamStart]
+  K1 / line
+      "a" state 1 offset 1 line = 0 tokens [streamStart, placeholder, placeholder, scalar "a" (plain)]
+      "\na" state 1 offset 2 line = 1 tokens [streamStart, placeholder, placeholder, scalar "a" (plain)]
+  K1 / col
+      "a" state 1 offset 1 col = 1 tokens [streamStart, placeholder, placeholder, scalar "a" (plain)]
+      " a" state 1 offset 2 col = 2 tokens [streamStart, placeholder, placeholder, scalar "a" (plain)]
+  K1 / indents
+      ":" state 1 offset 1 indents = [(-1, false), (0, false)] tokens [streamStart, blockMappingStart, key, value]
+      " :" state 1 offset 2 indents = [(-1, false), (1, false)] tokens [streamStart, blockMappingStart, key, value]
+  K1 / tokens.pos
+      "a" state 1 offset 1 tokens.pos = [{ offset := 0, line := 0, col := 0 }, { offset := 0, line := 0, col := 0 }, { offset := 0, line := 0, col := 0 }, { offset := 0, line := 0, col := 0 }] tokens [streamStart, placeholder, placeholder, scalar "a" (plain)]
+      "\na" state 1 offset 2 tokens.pos = [{ offset := 0, line := 0, col := 0 }, { offset := 1, line := 1, col := 0 }, { offset := 1, line := 1, col := 0 }, { offset := 1, line := 1, col := 0 }] tokens [streamStart, placeholder, placeholder, scalar "a" (plain)]
+  K1 / simpleKey.pos.line
+      "a" state 1 offset 1 simpleKey.pos.line = 0 tokens [streamStart, placeholder, placeholder, scalar "a" (plain)]
+      "\na" state 1 offset 2 simpleKey.pos.line = 1 tokens [streamStart, placeholder, placeholder, scalar "a" (plain)]
+  K1 / simpleKey.pos.col
+      "a" state 1 offset 1 simpleKey.pos.col = 0 tokens [streamStart, placeholder, placeholder, scalar "a" (plain)]
+      " a" state 1 offset 2 simpleKey.pos.col = 1 tokens [streamStart, placeholder, placeholder, scalar "a" (plain)]
+  K1 / levelsOf
+      ":" state 1 offset 1 levelsOf = [{ width := 0, isSeq := false, pend := false }] tokens [streamStart, blockMappingStart, key, value]
+      " :" state 1 offset 2 levelsOf = [{ width := 1, isSeq := false, pend := false }] tokens [streamStart, blockMappingStart, key, value]
+  K1 / topWidth
+      ":" state 1 offset 1 topWidth = 0 tokens [streamStart, blockMappingStart, key, value]
+      " :" state 1 offset 2 topWidth = 1 tokens [streamStart, blockMappingStart, key, value]
+  K1 / keyOk
+      "[]" state 2 offset 2 keyOk = true tokens [streamStart, placeholder, placeholder, flowSequenceStart, placeholder, placeholder, flowSequenceEnd]
+      "[\n]" state 2 offset 3 keyOk = false tokens [streamStart, placeholder, placeholder, flowSequenceStart, placeholder, placeholder, flowSequenceEnd]
+  K1 / key col under keyOk
+      "a" state 1 offset 1 key col under keyOk = some 0 tokens [streamStart, placeholder, placeholder, scalar "a" (plain)]
+      " a" state 1 offset 2 key col under keyOk = some 1 tokens [streamStart, placeholder, placeholder, scalar "a" (plain)]
+  K1 / blank (charBefore)
+      "a" state 1 offset 1 blank (charBefore) = false tokens [streamStart, placeholder, placeholder, scalar "a" (plain)]
+      "a " state 1 offset 2 blank (charBefore) = true tokens [streamStart, placeholder, placeholder, scalar "a" (plain)]
+  K1 / next (surf)
+      "" state 0 offset 0 next (surf) = none tokens [streamStart]
+      "a" state 0 offset 0 next (surf) = some 'a' tokens [streamStart]
+  K1 / explicitKey at top
+      "[? ]" state 3 offset 4 explicitKey at top = false tokens [streamStart, placeholder, placeholder, flowSequenceStart, placeholder, placeholder, key, flowSequenceEnd]
+      "[\n? ]" state 3 offset 5 explicitKey at top = true tokens [streamStart, placeholder, placeholder, flowSequenceStart, placeholder, placeholder, key, flowSequenceEnd]
+  K1 / flowStart.col
+      "[" state 1 offset 1 flowStart.col = 0 tokens [streamStart, placeholder, placeholder, flowSequenceStart]
+      " [" state 1 offset 2 flowStart.col = 1 tokens [streamStart, placeholder, placeholder, flowSequenceStart]
+  K1 / surf
+      "" state 0 offset 0 surf = ([], 0) tokens [streamStart]
+      "a" state 0 offset 0 surf = (['a'], 0) tokens [streamStart]
+  K1 / rewind's view
+      "a" state 1 offset 1 rewind's view = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 0,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false,  keyColOk := 
+      "\na" state 1 offset 2 rewind's view = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 1,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false,  keyColOk :
+  K1 / rewind's view less surf
+      "a" state 1 offset 1 rewind's view less surf = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 0,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false,  ke
+      "\na" state 1 offset 2 rewind's view less surf = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 1,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false,  
+  K1 / view less surf
+      "" state 0 offset 0 tokens [streamStart]
+      "a" state 0 offset 0 tokens [streamStart]
+  K1 / view
+      "" state 0 offset 0 tokens [streamStart]
+      "a" state 0 offset 0 tokens [streamStart]
+  K2 / offset
+      "" state 0 offset 0 offset = 0 tokens [streamStart]
+      "﻿" state 0 offset 3 offset = 3 tokens [streamStart]
+  K2 / line
+      "|" state 1 offset 1 line = 0 tokens [streamStart, placeholder, placeholder, scalar "" (literal)]
+      "|\n" state 1 offset 2 line = 1 tokens [streamStart, placeholder, placeholder, scalar "" (literal)]
+  K2 / col
+      "|" state 1 offset 1 col = 1 tokens [streamStart, placeholder, placeholder, scalar "" (literal)]
+      "|\n" state 1 offset 2 col = 0 tokens [streamStart, placeholder, placeholder, scalar "" (literal)]
+  K2 / keyOk
+      "a\na" state 1 offset 3 keyOk = false tokens [streamStart, placeholder, placeholder, scalar "a a" (plain)]
+      "a a" state 1 offset 3 keyOk = true tokens [streamStart, placeholder, placeholder, scalar "a a" (plain)]
+  K2 / key col under keyOk
+      "a\na" state 1 offset 3 key col under keyOk = none tokens [streamStart, placeholder, placeholder, scalar "a a" (plain)]
+      "a a" state 1 offset 3 key col under keyOk = some 0 tokens [streamStart, placeholder, placeholder, scalar "a a" (plain)]
+  K2 / blank (charBefore)
+      "a" state 1 offset 1 blank (charBefore) = false tokens [streamStart, placeholder, placeholder, scalar "a" (plain)]
+      "a " state 1 offset 2 blank (charBefore) = true tokens [streamStart, placeholder, placeholder, scalar "a" (plain)]
+  K2 / next (surf)
+      "" state 0 offset 0 next (surf) = none tokens [streamStart]
+      "a" state 0 offset 0 next (surf) = some 'a' tokens [streamStart]
+  K2 / surf
+      "" state 0 offset 0 surf = ([], 0) tokens [streamStart]
+      "a" state 0 offset 0 surf = (['a'], 0) tokens [streamStart]
+  K2 / rewind's view
+      "a" state 1 offset 1 rewind's view = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 0,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false,  keyColOk := 
+      "a\n" state 1 offset 1 rewind's view = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 0,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false,  keyColOk :
+  K2 / rewind's view less surf
+      " \na" state 1 offset 3 rewind's view less surf = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 1,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false, 
+      "\x0d\na" state 1 offset 3 rewind's view less surf = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 1,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := fals
+  K2 / view less surf
+      "" state 0 offset 0 tokens [streamStart]
+      "a" state 0 offset 0 tokens [streamStart]
+  K2 / view
+      "" state 0 offset 0 tokens [streamStart]
+      "a" state 0 offset 0 tokens [streamStart]
+  K3 / indents
+      ":" state 1 offset 1 indents = [(-1, false), (0, false)] tokens [streamStart, blockMappingStart, key, value]
+      "::" state 1 offset 1 indents = [(-1, false)] tokens [streamStart, placeholder, placeholder, scalar ":" (plain)]
+  K3 / tokens.val
+      ":" state 1 offset 1 tokens.val = [streamStart, blockMappingStart, key, value] tokens [streamStart, blockMappingStart, key, value]
+      "::" state 1 offset 1 tokens.val = [streamStart, placeholder, placeholder, scalar ":" (plain)] tokens [streamStart, placeholder, placeholder, scalar ":" (plain)]
+  K3 / tokens.pos
+      "a:" state 2 offset 2 tokens.pos = [{ offset := 0, line := 0, col := 0 }, { offset := 0, line := 0, col := 0 }, { offset := 0, line := 0, col := 0 }, { offset := 0, line := 0, col := 0 }, { offset := 1, line := 0, col := 1 }] tokens [streamStart, blockMappingStart, key, scalar "a" (plain), value]
+      "a::" state 1 offset 2 tokens.pos = [{ offset := 0, line := 0, col := 0 }, { offset := 0, line := 0, col := 0 }, { offset := 0, line := 0, col := 0 }, { offset := 0, line := 0, col := 0 }] tokens [streamStart, placeholder, placeholder, scalar "a:" (plain)]
+  K3 / simpleKey.possible
+      ":" state 1 offset 1 simpleKey.possible = false tokens [streamStart, blockMappingStart, key, value]
+      "::" state 1 offset 1 simpleKey.possible = true tokens [streamStart, placeholder, placeholder, scalar ":" (plain)]
+  K3 / simpleKey.pos.line
+      "\n:" state 1 offset 2 simpleKey.pos.line = 0 tokens [streamStart, blockMappingStart, key, value]
+      "\n::" state 1 offset 2 simpleKey.pos.line = 1 tokens [streamStart, placeholder, placeholder, scalar ":" (plain)]
+  K3 / simpleKey.pos.col
+      " :" state 1 offset 2 simpleKey.pos.col = 0 tokens [streamStart, blockMappingStart, key, value]
+      " ::" state 1 offset 2 simpleKey.pos.col = 1 tokens [streamStart, placeholder, placeholder, scalar ":" (plain)]
+  K3 / levelsOf
+      ":" state 1 offset 1 levelsOf = [{ width := 0, isSeq := false, pend := false }] tokens [streamStart, blockMappingStart, key, value]
+      "::" state 1 offset 1 levelsOf = [] tokens [streamStart, placeholder, placeholder, scalar ":" (plain)]
+  K3 / topWidth
+      " :" state 1 offset 2 topWidth = 1 tokens [streamStart, blockMappingStart, key, value]
+      " ::" state 1 offset 2 topWidth = 0 tokens [streamStart, placeholder, placeholder, scalar ":" (plain)]
+  K3 / parkOf
+      ":" state 1 offset 1 parkOf = L4YAML.Tests.Guards.OwedStatement.Park.value tokens [streamStart, blockMappingStart, key, value]
+      "::" state 1 offset 1 parkOf = L4YAML.Tests.Guards.OwedStatement.Park.finished tokens [streamStart, placeholder, placeholder, scalar ":" (plain)]
+  K3 / keyOk
+      ":" state 1 offset 1 keyOk = false tokens [streamStart, blockMappingStart, key, value]
+      "::" state 1 offset 1 keyOk = true tokens [streamStart, placeholder, placeholder, scalar ":" (plain)]
+  K3 / key col under keyOk
+      ":" state 1 offset 1 key col under keyOk = none tokens [streamStart, blockMappingStart, key, value]
+      "::" state 1 offset 1 key col under keyOk = some 0 tokens [streamStart, placeholder, placeholder, scalar ":" (plain)]
+  K3 / next (surf)
+      "" state 0 offset 0 next (surf) = none tokens [streamStart]
+      "a" state 0 offset 0 next (surf) = some 'a' tokens [streamStart]
+  K3 / explicitKey at top
+      "? : a" state 2 offset 3 explicitKey at top = false tokens [streamStart, placeholder, placeholder, blockMappingStart, key, blockMappingStart, key, value]
+      "? ::" state 2 offset 3 explicitKey at top = true tokens [streamStart, placeholder, placeholder, blockMappingStart, key, placeholder, placeholder, scalar ":" (plain)]
+  K3 / level tails (explicitOpen)
+      ":" state 1 offset 1 level tails (explicitOpen) = [(false, false)] tokens [streamStart, blockMappingStart, key, value]
+      "::" state 1 offset 1 level tails (explicitOpen) = [] tokens [streamStart, placeholder, placeholder, scalar ":" (plain)]
+  K3 / flowExplicitOpen
+      "[? : " state 3 offset 4 flowExplicitOpen = false tokens [streamStart, placeholder, placeholder, flowSequenceStart, placeholder, placeholder, key, value]
+      "[? ::" state 3 offset 4 flowExplicitOpen = true tokens [streamStart, placeholder, placeholder, flowSequenceStart, placeholder, placeholder, key, scalar ":" (plain)]
+  K3 / last real token
+      ":" state 1 offset 1 last real token = some (value) tokens [streamStart, blockMappingStart, key, value]
+      "::" state 1 offset 1 last real token = some (scalar ":" (plain)) tokens [streamStart, placeholder, placeholder, scalar ":" (plain)]
+  K3 / Pending
+      ":" state 1 offset 1 Pending = false tokens [streamStart, blockMappingStart, key, value]
+      "::" state 1 offset 1 Pending = true tokens [streamStart, placeholder, placeholder, scalar ":" (plain)]
+  K3 / surf
+      "" state 0 offset 0 surf = ([], 0) tokens [streamStart]
+      "a" state 0 offset 0 surf = (['a'], 0) tokens [streamStart]
+  K3 / rewind's view
+      "a" state 1 offset 1 rewind's view = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 0,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false,  keyColOk := 
+      "a\n" state 1 offset 1 rewind's view = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 0,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false,  keyColOk :
+  K3 / rewind's view less surf
+      ":" state 1 offset 1 rewind's view less surf = none tokens [streamStart, blockMappingStart, key, value]
+      "::" state 1 offset 1 rewind's view less surf = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 0,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false,  k
+  K3 / view less surf
+      "" state 0 offset 0 tokens [streamStart]
+      "a" state 0 offset 0 tokens [streamStart]
+  K3 / view
+      "" state 0 offset 0 tokens [streamStart]
+      "a" state 0 offset 0 tokens [streamStart]
+  K4 / line
+      "|\n" state 1 offset 2 line = 1 tokens [streamStart, placeholder, placeholder, scalar "" (literal)]
+      "| " state 1 offset 2 line = 0 tokens [streamStart, placeholder, placeholder, scalar "" (literal)]
+  K4 / col
+      "|\n" state 1 offset 2 col = 0 tokens [streamStart, placeholder, placeholder, scalar "" (literal)]
+      "| " state 1 offset 2 col = 2 tokens [streamStart, placeholder, placeholder, scalar "" (literal)]
+  K4 / keyOk
+      "a\na" state 1 offset 3 keyOk = false tokens [streamStart, placeholder, placeholder, scalar "a a" (plain)]
+      "a a" state 1 offset 3 keyOk = true tokens [streamStart, placeholder, placeholder, scalar "a a" (plain)]
+  K4 / key col under keyOk
+      "a\na" state 1 offset 3 key col under keyOk = none tokens [streamStart, placeholder, placeholder, scalar "a a" (plain)]
+      "a a" state 1 offset 3 key col under keyOk = some 0 tokens [streamStart, placeholder, placeholder, scalar "a a" (plain)]
+  K4 / blank (charBefore)
+      "|\n" state 1 offset 2 blank (charBefore) = false tokens [streamStart, placeholder, placeholder, scalar "" (literal)]
+      "| " state 1 offset 2 blank (charBefore) = true tokens [streamStart, placeholder, placeholder, scalar "" (literal)]
+  K4 / next (surf)
+      "" state 0 offset 0 next (surf) = none tokens [streamStart]
+      "a" state 0 offset 0 next (surf) = some 'a' tokens [streamStart]
+  K4 / surf
+      "" state 0 offset 0 surf = ([], 0) tokens [streamStart]
+      "a" state 0 offset 0 surf = (['a'], 0) tokens [streamStart]
+  K4 / rewind's view
+      "a" state 1 offset 1 rewind's view = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 0,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false,  keyColOk := 
+      "a\n" state 1 offset 1 rewind's view = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 0,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false,  keyColOk :
+  K4 / rewind's view less surf
+      " \na" state 1 offset 3 rewind's view less surf = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 1,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false, 
+      "\x0d\na" state 1 offset 3 rewind's view less surf = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 1,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := fals
+  K4 / view less surf
+      "" state 0 offset 0 tokens [streamStart]
+      "a" state 0 offset 0 tokens [streamStart]
+  K4 / view
+      "" state 0 offset 0 tokens [streamStart]
+      "a" state 0 offset 0 tokens [streamStart]
+  K5 / next (surf)
+      " " state 0 offset 0 next (surf) = none tokens [streamStart]
+      " a" state 0 offset 0 next (surf) = some 'a' tokens [streamStart]
+  K5 / surf
+      "a" state 0 offset 0 surf = (['a'], 0) tokens [streamStart]
+      "aa" state 0 offset 0 surf = (['a', 'a'], 0) tokens [streamStart]
+  K5 / rewind's view
+      "a\n" state 1 offset 1 rewind's view = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 0,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false,  keyColOk :
+      "a\n\n" state 1 offset 1 rewind's view = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 0,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false,  keyColOk
+  K5 / view less surf
+      " " state 0 offset 0 tokens [streamStart]
+      " a" state 0 offset 0 tokens [streamStart]
+  K5 / view
+      "a" state 0 offset 0 tokens [streamStart]
+      "aa" state 0 offset 0 tokens [streamStart]
+  K6 / next (surf)
+      "  " state 0 offset 0 next (surf) = none tokens [streamStart]
+      "  a" state 0 offset 0 next (surf) = some 'a' tokens [streamStart]
+  K6 / surf
+      "aa" state 0 offset 0 surf = (['a', 'a'], 0) tokens [streamStart]
+      "aaa" state 0 offset 0 surf = (['a', 'a', 'a'], 0) tokens [streamStart]
+  K6 / rewind's view
+      "a\n\n" state 1 offset 1 rewind's view = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 0,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false,  keyColOk
+      "a\n\n\n" state 1 offset 1 rewind's view = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 0,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false,  keyCol
+  K6 / view less surf
+      "  " state 0 offset 0 tokens [streamStart]
+      "  a" state 0 offset 0 tokens [streamStart]
+  K6 / view
+      "aa" state 0 offset 0 tokens [streamStart]
+      "aaa" state 0 offset 0 tokens [streamStart]
+  K7 / next (surf)
+      "" state 0 offset 0 next (surf) = none tokens [streamStart]
+      "\n" state 0 offset 0 next (surf) = some '\n' tokens [streamStart]
+  K7 / surf
+      "" state 0 offset 0 surf = ([], 0) tokens [streamStart]
+      "\n" state 0 offset 0 surf = (['\n'], 0) tokens [streamStart]
+  K7 / rewind's view
+      "a" state 1 offset 1 rewind's view = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 0,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false,  keyColOk := 
+      "a\n" state 1 offset 1 rewind's view = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 0,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false,  keyColOk :
+  K7 / view less surf
+      "" state 0 offset 0 tokens [streamStart]
+      "\n" state 0 offset 0 tokens [streamStart]
+  K7 / view
+      "" state 0 offset 0 tokens [streamStart]
+      "\n" state 0 offset 0 tokens [streamStart]
+  K8 / next (surf)
+      "" state 0 offset 0 next (surf) = none tokens [streamStart]
+      "a" state 0 offset 0 next (surf) = some 'a' tokens [streamStart]
+  K8 / surf
+      "" state 0 offset 0 surf = ([], 0) tokens [streamStart]
+      "a" state 0 offset 0 surf = (['a'], 0) tokens [streamStart]
+  K8 / rewind's view
+      "a" state 1 offset 1 rewind's view = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 0,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false,  keyColOk := 
+      "a\n" state 1 offset 1 rewind's view = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 0,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false,  keyColOk :
+  K8 / view less surf
+      "" state 0 offset 0 tokens [streamStart]
+      "a" state 0 offset 0 tokens [streamStart]
+  K8 / view
+      "" state 0 offset 0 tokens [streamStart]
+      "a" state 0 offset 0 tokens [streamStart]
+  K10 / offset
+      "" state 0 offset 0 offset = 0 tokens [streamStart]
+      "﻿" state 0 offset 3 offset = 3 tokens [streamStart]
+  K10 / line
+      "|" state 1 offset 1 line = 0 tokens [streamStart, placeholder, placeholder, scalar "" (literal)]
+      "|\n" state 1 offset 2 line = 1 tokens [streamStart, placeholder, placeholder, scalar "" (literal)]
+  K10 / col
+      "|" state 1 offset 1 col = 1 tokens [streamStart, placeholder, placeholder, scalar "" (literal)]
+      "|\n" state 1 offset 2 col = 0 tokens [streamStart, placeholder, placeholder, scalar "" (literal)]
+  K10 / keyOk
+      "a\na" state 1 offset 3 keyOk = false tokens [streamStart, placeholder, placeholder, scalar "a a" (plain)]
+      "a a" state 1 offset 3 keyOk = true tokens [streamStart, placeholder, placeholder, scalar "a a" (plain)]
+  K10 / key col under keyOk
+      "a\na" state 1 offset 3 key col under keyOk = none tokens [streamStart, placeholder, placeholder, scalar "a a" (plain)]
+      "a a" state 1 offset 3 key col under keyOk = some 0 tokens [streamStart, placeholder, placeholder, scalar "a a" (plain)]
+  K10 / blank (charBefore)
+      "a" state 1 offset 1 blank (charBefore) = false tokens [streamStart, placeholder, placeholder, scalar "a" (plain)]
+      "a " state 1 offset 2 blank (charBefore) = true tokens [streamStart, placeholder, placeholder, scalar "a" (plain)]
+  K10 / next (surf)
+      "" state 0 offset 0 next (surf) = none tokens [streamStart]
+      "a" state 0 offset 0 next (surf) = some 'a' tokens [streamStart]
+  K10 / surf
+      "" state 0 offset 0 surf = ([], 0) tokens [streamStart]
+      "a" state 0 offset 0 surf = (['a'], 0) tokens [streamStart]
+  K10 / rewind's view
+      "a" state 1 offset 1 rewind's view = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 0,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false,  keyColOk := 
+      "a\n" state 1 offset 1 rewind's view = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 0,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false,  keyColOk :
+  K10 / rewind's view less surf
+      " \na" state 1 offset 3 rewind's view less surf = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 1,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false, 
+      "\x0d\na" state 1 offset 3 rewind's view less surf = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 1,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := fals
+  K10 / view less surf
+      "" state 0 offset 0 tokens [streamStart]
+      "a" state 0 offset 0 tokens [streamStart]
+  K10 / view
+      "" state 0 offset 0 tokens [streamStart]
+      "a" state 0 offset 0 tokens [streamStart]
+  K11 / next (surf)
+      "   " state 0 offset 0 next (surf) = none tokens [streamStart]
+      "   a" state 0 offset 0 next (surf) = some 'a' tokens [streamStart]
+  K11 / surf
+      "aaa" state 0 offset 0 surf = (['a', 'a', 'a'], 0) tokens [streamStart]
+      "aaaa" state 0 offset 0 surf = (['a', 'a', 'a', 'a'], 0) tokens [streamStart]
+  K11 / rewind's view
+      "a\n\n\n" state 1 offset 1 rewind's view = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 0,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false,  keyCol
+      "a\n\n\n\n" state 1 offset 1 rewind's view = some ({ offset := 0,  line := 0,  col := 0,  flowLevel := 0,  flowStack := [],  indents := [(-1, false)],  vals := [streamStart],  poss := [{ offset := 0, line := 0, col := 0 }],  keyPossible := false,  keyLine := 0,  keyCol := 0 }, { levels := [],  topWidth := 0,  park := L4YAML.Tests.Guards.OwedStatement.Park.streamStart,  propsEmpty := true,  keyOk := false,  keyC
+  K11 / view less surf
+      "   " state 0 offset 0 tokens [streamStart]
+      "   a" state 0 offset 0 tokens [streamStart]
+  K11 / view
+      "aaa" state 0 offset 0 tokens [streamStart]
+      "aaaa" state 0 offset 0 tokens [streamStart]
+
+== A. every field of ScannerState: the smallest set of other fields found that determines it ==
+states 8512309
+input                 NOT determined by all the others: 126027 groups
+      "a" state 0 offset 0 tokens [streamStart]
+      "\"" state 0 offset 0 tokens [streamStart]
+inputEnd              0 collisions given {input}
+offset                0 collisions given {line, col, input}
+line                  0 collisions given {offset, input}
+col                   0 collisions given {offset, input}
+indents               0 collisions given {tokens}
+pendingKeys           0 collisions given {tokens}
+flowLevel             0 collisions given {tokens}
+tokens                0 collisions given {line, col, input}
+simpleKey             0 collisions given {tokens, input}
+simpleKeyStack        0 collisions given {tokens}
+simpleKeyAllowed      0 collisions given {tokens}
+needIndentCheck       0 collisions given {line, tokens}
+allowDirectives       0 collisions given {tokens}
+seenYamlDirective     0 collisions given {tokens}
+directivesPresent     0 collisions given {tokens}
+documentEverStarted   0 collisions given {tokens}
+flowStack             0 collisions given {tokens}
+explicitKeyLine       0 collisions given {tokens}
+implicitValueLine     0 collisions given {tokens}
+docStartLine          0 collisions given {tokens}
+explicitKeyCol        0 collisions given {tokens}
+explicitKeyStack      0 collisions given {tokens}
+comments              0 collisions given {input, offset}
+definedAnchors        0 collisions given {tokens}
+
+-- each field against each single other field: collisions --
+                      0       1       2       3       4       5       6       7       8       9       10      11      12      13      14      15      16      17      18      19      20      21      22      23      24      
+0 input               0       41      39      8       30      231     114     6       122064  3771    1213    2       2       2       2       2       2       63      7       8       6       19      119     530     941     
+1 inputEnd            0       0       38      8       29      231     114     6       89498   2739    894     2       2       2       2       2       2       63      7       8       6       19      111     278     941     
+2 offset              1533704 42      0       8       27      231     117     6       15647   2321    332     2       2       2       2       2       2       55      7       8       6       16      70      368     941     
+3 line                803845  41      37      0       27      150     41      6       15092   306     57      2       2       2       2       2       2       63      5       5       4       13      29      147     900     
+4 col                 1532391 42      37      7       0       151     103     6       25822   2321    332     2       2       2       2       2       2       63      7       8       4       16      39      368     916     
+5 indents             760147  42      38      8       29      0       108     6       0       2111    140     2       2       1       1       1       1       63      6       7       4       16      42      351     81      
+6 pendingKeys         760147  42      38      8       29      160     0       6       0       1797    101     2       2       1       1       1       1       63      6       7       4       16      42      352     79      
+7 flowLevel           739915  37      30      5       28      29      30      0       0       357     0       2       2       1       1       1       1       0       6       5       4       18      0       136     7       
+8 tokens              1533704 42      38      8       30      231     117     6       0       3636    1214    2       2       2       2       2       2       63      7       8       6       18      119     617     941     
+9 simpleKey           1466400 42      38      7       28      183     91      5       688     0       331     2       2       2       2       2       2       31      7       8       4       12      38      326     941     
+10 simpleKeyStack     739915  37      30      5       28      29      30      5       0       388     0       2       2       1       1       1       1       62      6       5       4       18      67      136     7       
+11 simpleKeyAllowed   1437896 42      38      7       22      144     82      5       0       1374    331     0       2       1       1       1       1       31      7       8       4       16      38      236     192     
+12 needIndentCheck    1527345 42      36      7       14      29      30      6       644     181     141     2       0       2       1       1       2       47      6       5       4       12      32      147     37      
+13 allowDirectives    1532161 42      35      7       12      1       1       1       0       36      1       1       2       0       1       1       1       1       1       4       4       1       1       138     1       
+14 seenYamlDirective  13797   29      18      5       9       1       1       1       0       35      1       1       1       1       0       1       2       1       1       1       3       1       1       19      1       
+15 directivesPresent  16127   32      19      5       10      1       1       1       0       35      1       1       1       1       1       0       2       1       1       1       3       1       1       19      1       
+16 documentEverStarted1532161 42      21      4       12      1       1       1       0       26      1       1       2       1       2       2       0       1       1       1       1       1       1       16      1       
+17 flowStack          739915  37      30      5       28      29      30      5       0       465     1170    2       2       1       1       1       1       0       6       5       4       18      118     136     7       
+18 explicitKeyLine    185660  36      34      6       23      144     29      5       0       959     217     2       2       1       1       1       1       31      0       6       4       15      36      278     37      
+19 implicitValueLine  515490  42      38      8       28      168     98      6       0       1158    51      2       2       2       1       1       1       39      7       0       5       16      35      257     81      
+20 docStartLine       144327  38      35      8       23      46      25      4       0       472     32      2       2       2       2       2       1       15      6       6       0       9       12      120     5       
+21 explicitKeyCol     185660  36      34      6       23      134     67      5       0       1002    217     2       2       1       1       1       1       31      6       6       4       0       36      278     37      
+22 explicitKeyStack   739915  37      30      5       28      29      30      4       0       374     164     2       2       1       1       1       1       30      6       5       4       18      0       136     7       
+23 comments           79219   38      34      8       18      77      31      6       3519    876     26      2       2       2       2       2       2       37      7       8       5       9       31      0       22      
+24 definedAnchors     1187776 41      36      8       29      108     63      6       0       2746    343     2       2       1       1       1       1       47      7       7       4       18      44      332     0       
+
+fields: 0 input, 1 inputEnd, 2 offset, 3 line, 4 col, 5 indents, 6 pendingKeys, 7 flowLevel, 8 tokens, 9 simpleKey, 10 simpleKeyStack, 11 simpleKeyAllowed, 12 needIndentCheck, 13 allowDirectives, 14 seenYamlDirective, 15 directivesPresent, 16 documentEverStarted, 17 flowStack, 18 explicitKeyLine, 19 implicitValueLine, 20 docStartLine, 21 explicitKeyCol, 22 explicitKeyStack, 23 comments, 24 definedAnchors
+
+== B1. write: steps of the arm that change the field ==
+arm           steps    0              1              2              3              4              5              6              7              8              9              10             11             12             13             14             15             16             17             18             19             20             21             22             23             24             
+docStart      198793   0              0              198793         125167         198446         269            269            0              198793         124662         0              109616         73754          88746          12689          15019          88645          0              54             0              198793         54             0              96             108679         
+docEnd        20979    0              0              20979          16693          20672          1894           1894           0              20979          16132          0              16105          4510           19765          0              0              0              0              322            0              0              322            0              179            2816           
+directive     16128    0              0              16128          246            16128          0              0              0              16128          16128          0              0              16010          0              13798          16128          0              0              0              0              0              0              0              52             0              
+seqStart      632005   0              0              632005         22178          631212         113            190            632005         632005         10399          632005         7314           395769         378627         0              0              378006         632005         8132           0              0              8559           632005         7345           0              
+seqEnd        84665    0              0              84665          10848          84050          0              0              84665          84665          83501          84665          41543          11879          0              0              0              0              84665          8363           0              0              9913           84665          2179           0              
+mapStart      332348   0              0              332348         20653          331800         113            190            332348         332348         114130         332348         7324           148608         131625         0              0              131004         332348         8511           0              0              8938           332348         7345           0              
+mapEnd        38552    0              0              38552          2295           38323          0              0              38552          38552          37871          38552          19680          3695           0              0              0              0              38552          3711           0              0              4328           38552          80             0              
+flowEntry     446433   0              0              446433         1918           446243         0              0              0              446433         430582         0              432246         1485           0              0              0              0              0              7142           0              0              0              0              0              0              
+blockEntry    452111   0              0              452111         191057         448277         279521         279521         0              452111         452111         0              165457         214311         213298         0              0              212669         0              75             0              0              75             0              1348           0              
+key           197230   0              0              197230         44062          194008         114637         124655         0              197230         17411          0              8061           100112         83550          0              0              82921          0              194248         0              0              196878         0              8687           0              
+value         896212   0              0              896212         112866         891751         614172         672502         0              896212         800388         0              787737         12544          4772           0              0              4080           0              64006          643482         0              64405          0              5802           0              
+anchor        1393157  0              0              1393157        92089          1386616        4127           4583           0              1393157        1379258        0              1365663        481517         466752         0              0              464033         0              953            0              0              961            0              10155          1393157        
+alias         57782    0              0              57782          18747          57205          1371           1490           0              57782          55089          0              54899          7667           0              0              0              0              0              312            0              0              316            0              3964           0              
+tag           102816   0              0              102816         38481          99116          3718           4215           0              102816         92192          0              76587          2463           3102           0              0              2026           0              963            0              0              967            0              1508           0              
+blockScalar   69609    0              0              69609          68575          67096          5560           5836           0              69609          51165          0              42095          60745          7547           0              0              6674           0              1232           0              0              1232           0              11046          0              
+doubleQuoted  95933    0              0              95933          21318          95444          66             105            0              95933          84000          0              88992          14340          6252           0              0              6118           0              54             0              0              54             0              7312           0              
+singleQuoted  13785    0              0              13785          1090           13437          67             108            0              13785          12276          0              12550          625            656            0              0              513            0              56             0              0              56             0              78             0              
+plain         1836407  0              0              1836407        185351         1826281        5603           6606           0              1836407        690872         0              688472         176386         158285         0              0              155472         0              1841           0              0              1847           0              12079          0              
+empty write cells (197 of 450): docStart/0 docStart/1 docStart/7 docStart/10 docStart/17 docStart/19 docStart/22 docEnd/0 docEnd/1 docEnd/7 docEnd/10 docEnd/14 docEnd/15 docEnd/16 docEnd/17 docEnd/19 docEnd/20 docEnd/22 directive/0 directive/1 directive/5 directive/6 directive/7 directive/10 directive/11 directive/13 directive/16 directive/17 directive/18 directive/19 directive/20 directive/21 directive/22 directive/24 seqStart/0 seqStart/1 seqStart/14 seqStart/15 seqStart/19 seqStart/20 seqStart/24 seqEnd/0 seqEnd/1 seqEnd/5 seqEnd/6 seqEnd/13 seqEnd/14 seqEnd/15 seqEnd/16 seqEnd/19 seqEnd/20 seqEnd/24 mapStart/0 mapStart/1 mapStart/14 mapStart/15 mapStart/19 mapStart/20 mapStart/24 mapEnd/0 mapEnd/1 mapEnd/5 mapEnd/6 mapEnd/13 mapEnd/14 mapEnd/15 mapEnd/16 mapEnd/19 mapEnd/20 mapEnd/24 flowEntry/0 flowEntry/1 flowEntry/5 flowEntry/6 flowEntry/7 flowEntry/10 flowEntry/13 flowEntry/14 flowEntry/15 flowEntry/16 flowEntry/17 flowEntry/19 flowEntry/20 flowEntry/21 flowEntry/22 flowEntry/23 flowEntry/24 blockEntry/0 blockEntry/1 blockEntry/7 blockEntry/10 blockEntry/14 blockEntry/15 blockEntry/17 blockEntry/19 blockEntry/20 blockEntry/22 blockEntry/24 key/0 key/1 key/7 key/10 key/14 key/15 key/17 key/19 key/20 key/22 key/24 value/0 value/1 value/7 value/10 value/14 value/15 value/17 value/20 value/22 value/24 anchor/0 anchor/1 anchor/7 anchor/10 anchor/14 anchor/15 anchor/17 anchor/19 anchor/20 anchor/22 alias/0 alias/1 alias/7 alias/10 alias/13 alias/14 alias/15 alias/16 alias/17 alias/19 alias/20 alias/22 alias/24 tag/0 tag/1 tag/7 tag/10 tag/14 tag/15 tag/17 tag/19 tag/20 tag/22 tag/24 blockScalar/0 blockScalar/1 blockScalar/7 blockScalar/10 blockScalar/14 blockScalar/15 blockScalar/17 blockScalar/19 blockScalar/20 blockScalar/22 blockScalar/24 doubleQuoted/0 doubleQuoted/1 doubleQuoted/7 doubleQuoted/10 doubleQuoted/14 doubleQuoted/15 doubleQuoted/17 doubleQuoted/19 doubleQuoted/20 doubleQuoted/22 doubleQuoted/24 singleQuoted/0 singleQuoted/1 singleQuoted/7 singleQuoted/10 singleQuoted/14 singleQuoted/15 singleQuoted/17 singleQuoted/19 singleQuoted/20 singleQuoted/22 singleQuoted/24 plain/0 plain/1 plain/7 plain/10 plain/14 plain/15 plain/17 plain/19 plain/20 plain/22 plain/24
+
+== B2. read, on reached states only: pairs of pre-states that agree on every other field and differ on this one ==
+cell: pairs / outcome differs elsewhere / outcome differs in the field alone, not by copying
+arm           steps    0              1              2              3              4              5              6              7              8              9              10             11             12             13             14             15             16             17             18             19             20             21             22             23             24             
+docStart      198793   169858/100120/00/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          
+docEnd        20979    17630/1533/0   0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          
+directive     16128    34478/34466/0  0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          
+seqStart      632005   335690/203993/00/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          
+seqEnd        84665    33784/24046/0  0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          
+mapStart      332348   147540/42747/0 0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          
+mapEnd        38552    7435/4155/0    0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          
+flowEntry     446433   428751/18137/0 0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          
+blockEntry    452111   477361/296054/00/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          
+key           197230   415937/382940/00/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          
+value         896212   818187/91726/0 0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          
+anchor        1393157  763444/635977/00/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          
+alias         57782    109760/107960/00/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          
+tag           102816   49645/45104/0  0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          
+blockScalar   69609    120920/119612/00/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          
+doubleQuoted  95933    10663/9421/0   0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          
+singleQuoted  13785    0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          
+plain         1836407  2814267/1601655/00/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          0/0/0          
+fields with no such pair of reached states under any arm: inputEnd, offset, line, col, indents, pendingKeys, flowLevel, tokens, simpleKey, simpleKeyStack, simpleKeyAllowed, needIndentCheck, allowDirectives, seenYamlDirective, directivesPresent, documentEverStarted, flowStack, explicitKeyLine, implicitValueLine, docStartLine, explicitKeyCol, explicitKeyStack, comments, definedAnchors
+
+== B3. read, by changing one field of a reached pre-state (states no scan need reach) ==
+cell: mutants / outcome differs elsewhere (status, or another field) / outcome differs in the field alone, not by copying
+arm           steps    0              1              2              3              4              5              6              7              8              9              10             11             12             13             14             15             16             17             18             19             20             21             22             23             24             
+docStart      198793   670079/670039/0397586/199132/0324088/323948/0199304/199304/0522625/147441/0398124/397855/0397586/0/269   198793/198793/0596379/30/596349993965/0/0     198793/0/0     198793/73626/0 198793/23/0    198793/0/0     198793/0/0     198793/0/0     198793/0/0     397586/0/0     198793/0/0     198793/0/0     198793/0/0     397572/0/0     198793/0/0     198797/0/96    307472/0/0     
+docEnd        20979    67381/67341/0  41958/21382/0  40933/40788/0  24694/24694/0  58427/8929/0   45746/43852/0  41958/0/1894   20979/20979/0  62937/30/62907 104895/0/0     20979/0/0      20979/4286/0   20979/349/0    20979/0/0      20979/0/0      20979/20979/0  20979/0/0      41958/0/0      20979/0/0      20979/0/0      20979/0/0      41676/0/0      20979/0/0      21828/0/193    23795/0/0      
+directive     16128    64335/64299/0  32256/16232/0  16317/16278/0  16211/16211/0  32374/31854/0  32256/236/0    32256/0/0      16128/16128/0  48384/48384/0  80640/0/0      16128/0/0      16128/15882/0  16128/0/0      16128/16128/0  16128/13798/0  16128/0/0      16128/0/0      32256/0/0      16128/0/0      16128/0/0      16128/0/0      32256/0/0      16128/0/0      16129/0/52     16128/0/0      
+seqStart      632005   2338464/2329035/01264010/632005/0966446/956405/0656913/656913/01517878/1474633/01540900/156042/01264010/6/184  769387/406786/3626011896015/1858389/376263160025/62710/0769387/0/769387632005/622178/0632005/43/0    632005/378006/0632005/0/0     632005/632005/0632005/0/0     1401392/0/1401392632005/632005/0632005/0/0     632005/0/0     1263976/1263820/0769387/0/769387635901/0/7345  816570/0/0     
+seqEnd        84665    314928/310009/0169330/123972/0169330/164878/0114449/114449/0253995/227970/0198248/135104/0169330/0/0     169330/67903/101427253995/0/253995423325/0/0     169330/167711/161984665/77894/0  84665/0/0      84665/0/0      84665/0/0      84665/84665/0  84665/0/0      253995/148053/10594284665/41543/0  84665/0/0      84665/0/0      169319/0/0     169330/4210/11094495691/0/2179   152412/0/0     
+mapStart      332348   1169483/1160054/0664696/332348/0534347/524461/0459936/459936/0865909/826086/0937468/105178/0664696/6/184   419096/159791/259305997044/959382/376621661740/62770/0419096/0/419096332348/323885/0332348/43/0    332348/131004/0332348/0/0     332348/332348/0332348/0/0     751444/0/751444332348/332348/0332348/0/0     332348/0/0     664662/664506/0419096/0/419096336239/0/7345  516882/0/0     
+mapEnd        38552    144943/143504/077104/57597/0  77104/76270/0  57136/57136/0  115656/109005/0105460/60604/0 77104/0/0      77104/30243/46861115656/0/115656192760/0/0     77104/76213/89138552/35776/0  38552/0/0      38552/0/0      38552/0/0      38552/38552/0  38552/0/0      115656/70518/4513838552/19680/0  38552/0/0      38552/0/0      77099/0/0      77104/2372/4986339932/0/80     70900/0/0      
+flowEntry     446433   1770567/1769506/0892866/446433/0892866/892196/0466187/466187/01339299/1333545/0918698/864642/0892866/0/0     892866/439331/01339299/35116/13041832232165/0/0    892866/0/0     446433/439291/0446433/0/0     446433/0/0     446433/0/0     446433/446433/0446433/0/0     1339299/0/0    446433/14187/0 446433/0/0     446433/0/0     892866/0/0     892866/0/0     452447/0/0     888177/0/0     
+blockEntry    452111   1570235/1569902/0904222/452142/0692215/679654/0476771/476771/01142022/572219/01372730/976851/220932904222/71/558076452111/452111/01356333/1356333/02260555/0/0    452111/0/0     452111/261054/0452111/470/0   452111/212669/0452111/0/0     452111/452111/0452111/0/0     904222/0/0     452111/75/0    452111/258808/0452111/260553/0904062/2/0     452111/0/0     452453/0/1351  638893/0/0     
+key           197230   715891/706403/0394460/197258/0312201/290235/0235861/235861/0508520/401533/0508064/394152/24805394460/0/237569269805/182061/0591690/228578/363112986150/0/0     269805/0/0     197230/170350/0197230/8/0     197230/82921/0 197230/0/0     197230/197230/0197230/0/0     467035/0/0     197230/72575/0 197230/95758/0 197230/97272/0 394397/0/0     269805/0/0     199419/0/8693  295179/0/0     
+value         896212   2694999/2688692/01792424/907651/01789079/1759623/01092679/1092679/02684422/2361886/02340320/1829664/3781761792424/156/12848071090569/874226/02688636/50645/26379914481060/2872576/01090569/0/0    896212/786461/0896212/126/0   896212/4080/0  896212/0/0     896212/896212/0896212/0/0     1986781/402/0  896212/138304/0896212/498692/0896212/588978/01792362/2/0    1090569/0/0    903721/0/5802  1632939/0/0    
+anchor        1393157  5079529/5068965/02786314/1409775/02377182/2338304/01514533/1514533/03715268/3470797/03548572/1032052/02786314/440/41431872905/622025/04179471/4137774/416976965785/0/0    1872905/0/0    1393157/1313348/01393157/43/0   1393157/464033/01393157/0/0    1393157/1393157/01393157/0/0    3266062/0/0    1393157/480302/01393157/0/0    1393157/0/0    2786269/0/0    1872905/0/0    1396552/0/101551572671/0/1572671
+alias         57782    190555/185928/0115564/66291/0 115564/106029/080556/80556/0  173339/128240/0182024/64141/0 115564/169/132192009/34129/0  173346/165267/8079288910/0/0     92009/0/0      57782/44330/0  57782/1/0      57782/0/0      57782/0/0      57782/57782/0  57782/0/0      149791/0/0     57782/34543/0  57782/0/0      57782/0/0      115563/0/0     92009/0/0      59635/0/3964   115564/57782/0 
+tag           102816   319551/318663/0205632/102816/0204261/189575/0159086/159086/0306291/194483/0355094/91801/0 205632/223/3992113451/44496/0 308448/276576/31872514080/0/0     113451/0/0     102816/64258/0 102816/43/0    102816/2026/0  102816/0/0     102816/102816/0102816/0/0     216267/0/0     102816/11195/0 102816/0/0     102816/0/0     205598/0/0     113451/0/0     102983/0/1508  173360/0/0     
+blockScalar   69609    217773/214122/0139218/86589/0 133203/125618/0102470/102470/0201961/118595/0234986/115288/0139218/6/5830  69609/69609/0  208827/7231/201596348045/0/0     69609/0/0      69609/38208/0  69609/995/0    69609/6674/0   69609/0/0      69609/69609/0  69609/0/0      139218/0/0     69609/1232/0   69609/0/0      69609/0/0      139173/0/0     69609/0/0      69622/0/11046  104438/0/0     
+doubleQuoted  95933    334175/324803/0191866/100604/0185898/176013/0117456/117456/0281622/245045/0243964/106245/0191866/6/99    183007/52870/0 287799/251190/36609479665/0/3807  183007/0/0     95933/88356/0  95933/25/0     95933/6118/0   95933/0/0      95933/95933/0  95933/0/0      278940/0/0     95933/80786/0  95933/0/0      95933/0/0      191850/0/0     183007/0/0     99824/0/7312   175676/0/0     
+singleQuoted  13785    50161/50109/0  27570/14948/0  27216/27022/0  16653/16653/0  40778/37769/0  38676/18575/0  27570/6/102    24851/5799/0   41355/36780/457568925/0/147    24851/0/0      13785/12614/0  13785/26/0     13785/513/0    13785/0/0      13785/13785/0  13785/0/0      38636/0/0      13785/10284/0  13785/0/0      13785/0/0      27553/0/0      24851/0/0      13795/0/78     17623/0/0      
+plain         1836407  5664680/5650726/03672814/2015821/03520262/3489740/01992418/1992418/05343858/4967480/04744380/742164/03672814/231/63752502718/841584/05509221/2072622/34365999182035/0/0    2502718/0/0    1836407/1712565/01836407/4068/0 1836407/155472/01836407/0/0    1836407/1836407/01836407/0/0    4339125/0/0    1836407/258311/01836407/0/0    1836407/0/0    3671015/0/0    2502718/0/0    1846656/0/120923365050/0/0    
+cells where no mutant changed the outcome (169): docStart/9 docStart/10 docStart/13 docStart/14 docStart/15 docStart/16 docStart/17 docStart/18 docStart/19 docStart/20 docStart/21 docStart/22 docStart/24 docEnd/9 docEnd/10 docEnd/13 docEnd/14 docEnd/16 docEnd/17 docEnd/18 docEnd/19 docEnd/20 docEnd/21 docEnd/22 docEnd/24 directive/6 directive/9 directive/10 directive/12 directive/15 directive/16 directive/17 directive/18 directive/19 directive/20 directive/21 directive/22 directive/24 seqStart/14 seqStart/16 seqStart/19 seqStart/20 seqStart/24 seqEnd/6 seqEnd/9 seqEnd/12 seqEnd/13 seqEnd/14 seqEnd/16 seqEnd/19 seqEnd/20 seqEnd/21 seqEnd/24 mapStart/14 mapStart/16 mapStart/19 mapStart/20 mapStart/24 mapEnd/6 mapEnd/9 mapEnd/12 mapEnd/13 mapEnd/14 mapEnd/16 mapEnd/19 mapEnd/20 mapEnd/21 mapEnd/24 flowEntry/6 flowEntry/9 flowEntry/10 flowEntry/12 flowEntry/13 flowEntry/14 flowEntry/16 flowEntry/17 flowEntry/19 flowEntry/20 flowEntry/21 flowEntry/22 flowEntry/23 flowEntry/24 blockEntry/9 blockEntry/10 blockEntry/14 blockEntry/16 blockEntry/17 blockEntry/22 blockEntry/24 key/9 key/10 key/14 key/16 key/17 key/21 key/22 key/24 value/10 value/14 value/16 value/22 value/24 anchor/9 anchor/10 anchor/14 anchor/16 anchor/17 anchor/19 anchor/20 anchor/21 anchor/22 alias/9 alias/10 alias/13 alias/14 alias/16 alias/17 alias/19 alias/20 alias/21 alias/22 tag/9 tag/10 tag/14 tag/16 tag/17 tag/19 tag/20 tag/21 tag/22 tag/24 blockScalar/9 blockScalar/10 blockScalar/14 blockScalar/16 blockScalar/17 blockScalar/19 blockScalar/20 blockScalar/21 blockScalar/22 blockScalar/24 doubleQuoted/10 doubleQuoted/14 doubleQuoted/16 doubleQuoted/17 doubleQuoted/19 doubleQuoted/20 doubleQuoted/21 doubleQuoted/22 doubleQuoted/24 singleQuoted/10 singleQuoted/14 singleQuoted/16 singleQuoted/17 singleQuoted/19 singleQuoted/20 singleQuoted/21 singleQuoted/22 singleQuoted/24 plain/9 plain/10 plain/14 plain/16 plain/17 plain/19 plain/20 plain/21 plain/22 plain/24
+cells with no mutant tried (0): 
