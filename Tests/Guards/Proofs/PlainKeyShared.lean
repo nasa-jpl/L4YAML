@@ -69,5 +69,7 @@ lemma plain_shared {i : String} {s s' p : ScannerState} {c : Char} (path : ScanP
   · unfold LevelsCut
     rw [hcol, L4YAML.Proofs.StepFacts.levels_content_of_prefix path hpre hc, ite_eq_left hf]
 
+#print axioms plain_start
+#print axioms plain_sepStop
 #print axioms plain_shared
 end L4YAML.Tests.Guards.PlainKeyShared

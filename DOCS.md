@@ -74028,3 +74028,67 @@ No statement fails on a row.  The twin's property population is the one item 977
 **Gates.**  All readings are on the branch with the base merged at `54388400` (items 1007 and 966 landed while this was built; the base was merged twice, at `255268d7` and at `54388400`).  `lake -d suite build` exits 0, 3237 jobs, 119 lines beginning `warning`, none in a file of this item; no pin moved and no guard file is edited (`census-dashboard -- --diff`: 0 directed, 0 population).  `OwedStepSplit.expectedLeaves` is 49.  `lake -d suite exe collect-stats` exits 0 and `check-hygiene -- docs/reports/stats.json` reads 22244 theorems, 0 sorries, 0 unvalidated axioms.  Exit 0: `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules, 5 default targets), `check-build-closure` (1269 tracked files, 0 unbuilt, 31 libraries, every root reached), `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard`, `check-scripts-lean`, `run-all-tests` and `lake -d suite exe adversarialinstantiation` (66073/66073, the `P1013` row among them).  `suiterunner`: 869 passed, 0 failed, 151 skipped.  `eventscore`: 347/358.  Axioms (`#print axioms` in `ScalarReadProp.lean`): `prop_head`, `propBar` and `bar_skip` depend on `propext`, `Classical.choice`, `Quot.sound`; `propCut` and `scalarRead_indent` also inherit the library's `native_decide` call sites; no proof here calls `native_decide`, and there is no `sorryAx`.  New modules: `Tests.Guards.Proofs.ScalarReadProp` (imported by `Tests/Guards.lean`), `Tests.AdversarialInstantiation.ScalarPropRows` and `ScalarPropCollect` (roots of the library in `suite/lakefile.lean`, imported by both runner files), `ScalarPropMain` (root of the default target `scalarpropsweep`).  Collector: `P1013.collect` calls `P966.collect`, the head of both runner files on the base, and both now end in `P1013.collect`.  `declaredGaps` gains 1009 to 1012, taken by other lanes.
 
 **NEXT — `IndentBar false`, the one piece `here × blockScalar` waits for.**  Prove it on the draft's plan (a level is open behind an indicator and its properties, by induction along the scan) with the stop the lane sets; then `leaf_blockScalar (scalarRead_indent indentBar_false)` pays the leaf and `expectedLeaves` moves to 50.
+
+### Item 1015 (2026-12-28)
+
+**The key sides and the shared pieces of the bare `plain` step: the shared three, `Behind`, `KeysKept` and `LevelsCut`, are PROVED as item 1009 stated them, in 54 lines against a stop of 98 (`Tests/Guards/Proofs/PlainKeyShared.lean`).  `ValStart` and `KeySaved` are FALSE as stated, at `b` and at `a:b⏎c`, and are STOPPED with no proof line; `KeyStop`, restated, is false at no row and is STOPPED with no line written: the fact it needs is proved nowhere.  BUILT, tests only; no leaf is paid: `OwedStepSplit.expectedLeaves` stays 49, no library line, no relation text, no statement changed.**  Capstone 7.7 (`parse_iff_grammar`), through `here × plain`, which stays open.
+
+**The mandate.**  Item 1009's NEXT: "Item 1015, the key sides and the shared pieces: `KeyStop` (16), `ValStart` (40), `KeySaved` (36), and `LevelsCut`, `KeysKept`, `Behind` (65), 157 lines, stop 235. […] Each piece stops at its price plus 50%."  The ruling on it: predictions committed first; rows of each statement as it is to be proved, members and non-members, read twice; a statement false on a row is stopped with its first witness and the narrowest correction, and gets no proof line; no hypothesis added and no restatement beyond the accepted `KeyStop`; stops 24, 60, 54 and 98 lines.  Number 1014 is held by another lane.
+
+**Predictions.**  Written in `Tests/AdversarialInstantiation/PlainKeySharedCollect.lean` and committed in `9e898d92`, before any instrument or proof line.  P1 `ValStart` is false as stated, at column 0, and no sweep reads it false behind a `:`.  P2 `KeySaved` is false as stated at `a:b⏎c`.  P3 `KeyStop`, restated, is false at no row and does not close in 24 lines.  P4 the shared three hold at every row and close in 60 to 80 lines.  P5 no population has a bare `plain` step from a state on the cursor twin at a non-member.  P6 more than 0 bare `plain` steps start with `-`, `?` or `:`, where `cursor_plain_sides`' `Hd CP` is not this item's to prove.  P7 no pin moves, `expectedLeaves` stays 49, the suite build keeps 119 warning lines.
+
+**Rule 8.**  The new lemmas quantify over the input `i`, the scanner states `s`, `s'` and the preprocessed state `p` with its content character `c`.  No index of a fourth kind, no scan-history index.
+
+**Rows before the proof (Rule 2).**  `Tests/AdversarialInstantiation/PlainKeySharedRows.lean`, run by `lake -d suite exe plainkeysweep (steps|val) POP K`, over five input sets: this item's 24 inputs (`new`), and item 1009's `directed` (99), `comments` (46), `w 2` (12,719) and `prop` (18,620).  Every table was read twice on the head with the base merged at `942e243f`, the two readings byte-identical.  The step rows are the bare `plain` steps outside flow, by side on the cursor twin (`P1009B.side`), and off the twin.
+
+| steps | member, node | member, first key | member, next key | non-member, on the twin | non-member, off the twin |
+|---|---|---|---|---|---|
+| steps | 3,779 | 1,458 | 12 | 0 | 4,331 |
+| an implicit key at the content character ends at a `:` | 6 | 1,458 | 12 | 0 | 3,028 |
+| one with a blank, a break or the end behind it (`KeyStop` asked) | 0 | 1,458 | 12 | 0 | 3,027 |
+| `KeyStop` false | 0 | 0 | 0 | 0 | 0 |
+| `KeySaved` false | 4 | 0 | 0 | 0 | 1 |
+| `KeySaved` false where `KeyStop` is asked | 0 | 0 | 0 | 0 | 0 |
+| `LevelsCut` false | 0 | 0 | 0 | 0 | 0 |
+| `KeysKept` false | 0 | 0 | 0 | 0 | 0 |
+| `Behind` false | 0 | 0 | 0 | 0 | 0 |
+
+Empty and vacuous populations.  No member step is off the twin and no step is on the side `other`.  The non-member side on the twin is empty in every set, as item 1009 found; the population where it is not empty is the steps off the twin, 4,331 of them, where each statement is read as well (none asks for `Cursor`).  `KeyStop` and `KeySaved` are vacuous on the node side except at the 6 node steps of `new` where a key reading ends at a `:`; `KeyStop` is asked at none of those.  The 5 false `KeySaved` rows are all in `new`, each at a scalar that spans a line break (first witness `a:b⏎c`).
+
+`ValStart` asks of every position and every `k`, so its rows are the pairs of a position of an input and a `k` up to the input's length, with `Val k` read by the grammar's mirror.
+
+| `ValStart` | member, column 0 | member, column > 0 | non-member, column 0 | non-member, column > 0 |
+|---|---|---|---|---|
+| pairs | 448,375 | 1,700,705 | 1,303,659 | 5,033,920 |
+| `Val k` reads | 448,375 | 687,001 | 1,303,659 | 1,886,355 |
+| `ValStart` false | 260,378 | 0 | 632,953 | 0 |
+| false with a `:` in front of the position | 0 | 0 | 0 | 0 |
+
+**The two false statements.**  `ValStart`, first witness `b`: at `⟨['b'], 0⟩` the start of the line is a separation, `Val k` reads the node `b`, and `b` is none of a blank, a break or the end.  Narrowest correction: ask it right of column 0, `∀ k r col y e, Val k ⟨r, col + 1⟩ y e → colonEnd r = true`; the position behind a `:` is never at column 0, and right of column 0 the rows read 0 false in 2,573,356 readings.  `KeySaved`, first witness `a:b⏎c`: the grammar reads the implicit key `a` in front of the first `:`, the scanner's scalar is `a:b c`, and no key is saved on the scanner's line.  It is a node-side step, and `cursor_plain_sides` asks `KeySaved` of it too.  Narrowest correction: `KeyStop`'s condition, `colonEnd r = true` behind `u = ⟨':' :: r, col⟩`; with it the rows read 0 false at 4,497 steps.  Neither correction is made here: both are restatements, which this item may not make.  `NodeWalkPrice.BareFacts .plain` holds `KeySaved`'s text as its last conjunct and is false at `a:b⏎c` with it.  The collector pins both witnesses (`keySavedFalse`, `valStartFalse`).  A sweep is a measurement, not a proof: neither refutation is a kernel-checked derivation.
+
+**The reading, by piece.**  Lines are those of the piece's lemmas, statements included.
+
+| piece | stop | lines | result |
+|---|---|---|---|
+| `Behind`, `KeysKept`, `LevelsCut` | 98 | 54 (`plain_start` 11, `plain_sepStop` 10, `plain_shared` 33) | proved, statements unchanged |
+| `ValStart` | 60 | 0 | STOPPED: false at `b` |
+| `KeySaved` | 54 | 0 | STOPPED: false at `a:b⏎c` |
+| `KeyStop` | 24 | 0 | STOPPED: not attempted past the survey |
+
+`plain_shared` proves the three at a `plain` step outside flow from `ScanPrefix i s`, `s.flowLevel = 0`, the preprocessing and `Arm.plain.At p c s'`, which `BareFacts` supplies: `Behind` and `KeysKept` on `bareFacts_singleQuoted`'s pattern (`content_added`, `park_finished`, `explicitOpen_append`), `LevelsCut` by `levels_content_of_prefix`.  `KeysKept` is proved at every width, which is more than the statement asks.  `KeyStop` needs two facts no lemma supplies: that the scanner's scalar stays on its line when an implicit key read at the content character ends at a `:` with a blank, a break or the end behind it (`dispatchContent_plainScalar_key_prod` gives the scanner's one-line reading only under `s'.line = s.line`), and that no plain step leaves the scanner's stop (`UniqueBlock.pstep_keyFollow` gives it at the grammar's stop, and `star_det` needs it at both).  Each is an induction along `collectPlainScalarLoop`, not 24 lines; item 1016's `RouteA` needs the second as well.
+
+**Predictions, scored.**
+
+| | predicted | result |
+|---|---|---|
+| P1 | `ValStart` false at column 0; 0 false behind a `:` | HELD: false at `b`; 0 false right of column 0 |
+| P2 | `KeySaved` false at `a:b⏎c` | HELD: 5 steps, each at a scalar spanning a break |
+| P3 | `KeyStop` false at no row, not closed in 24 lines | HELD on the rows (0 false of 4,497 asked); the proof was not attempted, so "does not close" is a survey, not a build |
+| P4 | shared three: 0 false, 60 to 80 lines | REFUTED on the lines: 54; 0 false |
+| P5 | non-members on the twin empty | HELD: 0 in five sets; 4,331 off the twin |
+| P6 | more than 0 steps start with `-`, `?` or `:` | HELD: 470 (`-a`, `:{`); read off the content character, not off `Hd CP` |
+| P7 | no pin moves, leaves 49, 119 warning lines | HELD: 0 directed and 0 population pins, 49, 119 |
+
+**Gates.**  All readings are on the branch with the base merged at `942e243f` (the base was merged three times while this was built, at `1c25f8ca`, `dceb2006` and `942e243f`; `P1015.collect` was re-chained each time).  `lake -d suite build` exits 0, 3294 jobs, 119 lines beginning `warning`, none in a file of this item; no pin moved and no guard file is edited (`census-dashboard -- --diff`: 0 directed, 0 population; `dead-census -- --check` agrees).  `OwedStepSplit.expectedLeaves` is 49.  `lake -d suite exe collect-stats` exits 0 and `check-hygiene -- docs/reports/stats.json` reads 22245 theorems, 0 sorries, 0 unvalidated axioms.  Exit 0: `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules, 5 default targets), `check-build-closure` (1286 tracked files, 0 unbuilt, 31 libraries, every root reached), `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard`, `check-scripts-lean`, `run-all-tests` and `lake -d suite exe adversarialinstantiation` (66083/66083, the three `P1015` rows among them).  `suiterunner`: 869 passed, 0 failed, 151 skipped.  `eventscore`: 347/358.  Axioms (`#print axioms` in `PlainKeyShared.lean`): `plain_start` depends on `propext`, `Classical.choice`, `Quot.sound`; `plain_sepStop` and `plain_shared` also inherit the library's `native_decide` call sites (plain-scalar lemmas of `ScalarProduction`, `ScannerPlainContent`, `ScannerPlainScalar` and `ScannerProofs`); no proof here calls `native_decide`, and there is no `sorryAx`.  New modules: `Tests.Guards.Proofs.PlainKeyShared` (imported by `Tests/Guards.lean`), `Tests.AdversarialInstantiation.PlainKeySharedRows` and `PlainKeySharedCollect` (roots of the library in `suite/lakefile.lean`, imported by both runner files), `PlainKeySharedMain` (root of the default target `plainkeysweep`).  Collector: `P1015.collect` calls `P1010.collect`, the head of both runner files on the base, and both now end in `P1015.collect`.  `declaredGaps` gains 1014, taken by another lane.
+
+**NEXT — a ruling on the two false statements, then the scanner's stop.**  `ValStart` at `col + 1` and `KeySaved` under `colonEnd r = true` are the narrowest corrections the rows support; both change `cursor_plain_sides`' hypotheses and `BareFacts .plain`'s last conjunct, so they are a restatement for the lane to accept or refuse, with the rows repeated on the accepted text before any proof.  `KeyStop` and item 1016's `RouteA` share one missing fact, "no plain step leaves the scanner's stop": price it once, by induction along `collectPlainScalarLoop`, before either is retried.  `here × plain` stays open and `expectedLeaves` stays 49.
