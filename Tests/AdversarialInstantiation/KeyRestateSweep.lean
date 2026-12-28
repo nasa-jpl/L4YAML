@@ -46,6 +46,10 @@ public def main (args : List String) : IO Unit := do
     for r in popE pop do IO.println (String.join (r.toUTF8.toList.map fun b => String.ofList (Nat.toDigits 16 b.toNat |> fun ds => if ds.length < 2 then '0' :: ds else ds)))
   | ["dumpsuite", dir] =>
     for r in (← suitePop dir) do IO.println (String.join (r.toUTF8.toList.map fun b => String.ofList (Nat.toDigits 16 b.toNat |> fun ds => if ds.length < 2 then '0' :: ds else ds)))
+  | ["histdoom", pop] =>
+    for (l, n) in histDoom (popE pop) do IO.println s!"histdoom {pop} {n} {l}"
+  | ["suitedoom", dir] =>
+    for (l, n) in histDoom (← suitePop dir) do IO.println s!"histdoom suite {n} {l}"
   | ["histm", pop] =>
     for (l, n) in histM (popE pop) do IO.println s!"histm {pop} {n} {l}"
   | ["histr", pop] =>

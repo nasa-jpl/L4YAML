@@ -1,97 +1,122 @@
 {
- "item": 1011,
- "tag": "EARLY-REFUSAL",
- "rev": "HEAD",
- "target": "L4YAML",
- "log": "scratch/1011-flip.log",
- "msgWidth": 100,
- "rounds": 12,
- "files": [
-  {
-   "file": "L4YAML/Scanner/Scanner.lean",
-   "patches": [
+  "item": 1011,
+  "tag": "EARLY-REFUSAL",
+  "rev": "HEAD",
+  "target": "L4YAML",
+  "log": "scratch/1011-flip2.log",
+  "msgWidth": 100,
+  "rounds": 12,
+  "files": [
     {
-     "name": "DEF",
-     "old": [
-      "/-- Is the cursor directly after a node property?  `[104] c-ns-alias-node` is an"
-     ],
-     "new": [
-      "/-- A property at depth 0 at the column of the sequence level on top of the stack. -/",
-      "def propertyAtSequenceColumn (s : ScannerState) : Bool :=",
-      "  !s.inFlow && (match s.indents.back? with",
-      "    | some e => e.isSequence && e.column == (s.col : Int)",
-      "    | none => false)",
-      "",
-      "/-- Is the cursor directly after a node property?  `[104] c-ns-alias-node` is an"
-     ],
-     "count": 1
+      "file": "L4YAML/Scanner/Scanner.lean",
+      "patches": [
+        {
+          "name": "DEF",
+          "old": [
+            "/-- Is the cursor directly after a node property?  `[104] c-ns-alias-node` is an"
+          ],
+          "new": [
+            "/-- A property at depth 0 at the column of the sequence level on top of the stack. -/",
+            "def propertyAtSequenceColumn (s : ScannerState) : Bool :=",
+            "  !s.inFlow && (match s.indents.back? with",
+            "    | some e => e.isSequence && e.column == (s.col : Int)",
+            "    | none => false)",
+            "",
+            "/-- Is the cursor directly after a node property?  `[104] c-ns-alias-node` is an"
+          ],
+          "count": 1
+        },
+        {
+          "name": "ANCHOR",
+          "old": [
+            "    if propertyRunHasAnchor s || propertyRunFull s ||",
+            "        !propertyFollowerOk (anchorNameEnd s) then"
+          ],
+          "new": [
+            "    if propertyRunHasAnchor s || propertyRunFull s || propertyAtSequenceColumn s ||",
+            "        !propertyFollowerOk (anchorNameEnd s) then"
+          ],
+          "count": 1
+        },
+        {
+          "name": "TAG",
+          "old": [
+            "    if propertyRunHasTag s || propertyRunFull s || !propertyScanOk r then"
+          ],
+          "new": [
+            "    if propertyRunHasTag s || propertyRunFull s || propertyAtSequenceColumn s || !propertyScanOk r then"
+          ],
+          "count": 1
+        }
+      ]
     },
     {
-     "name": "ANCHOR",
-     "old": [
-      "    if propertyRunHasAnchor s || propertyRunFull s ||",
-      "        !propertyFollowerOk (anchorNameEnd s) then"
-     ],
-     "new": [
-      "    if propertyRunHasAnchor s || propertyRunFull s || propertyAtSequenceColumn s ||",
-      "        !propertyFollowerOk (anchorNameEnd s) then"
-     ],
-     "count": 1
+      "file": "L4YAML/Scanner/IndexedDispatch.lean",
+      "patches": [
+        {
+          "name": "DEF-IX",
+          "old": [
+            "/-- §6.9 [104]: is the cursor directly after a node property?  (Indexed twin of"
+          ],
+          "new": [
+            "/-- Indexed twin of `L4YAML.Scanner.propertyAtSequenceColumn`. -/",
+            "def propertyAtSequenceColumnIx {input : String} (s : ScannerStateIx input) : Bool :=",
+            "  !s.inFlow && (match s.indents.back? with",
+            "    | some e => e.isSequence && e.column == (s.cursor.pos.col : Int)",
+            "    | none => false)",
+            "",
+            "/-- §6.9 [104]: is the cursor directly after a node property?  (Indexed twin of"
+          ],
+          "count": 1
+        },
+        {
+          "name": "ANCHOR-IX",
+          "old": [
+            "    if propertyRunHasAnchorIx s || propertyRunFullIx s ||",
+            "        !propertyFollowerOkIx (anchorNameEndIx s) then"
+          ],
+          "new": [
+            "    if propertyRunHasAnchorIx s || propertyRunFullIx s || propertyAtSequenceColumnIx s ||",
+            "        !propertyFollowerOkIx (anchorNameEndIx s) then"
+          ],
+          "count": 1
+        },
+        {
+          "name": "TAG-IX",
+          "old": [
+            "    if propertyRunHasTagIx s || propertyRunFullIx s || !propertyScanOkIx r then"
+          ],
+          "new": [
+            "    if propertyRunHasTagIx s || propertyRunFullIx s || propertyAtSequenceColumnIx s || !propertyScanOkIx r then"
+          ],
+          "count": 1
+        }
+      ]
     },
     {
-     "name": "TAG",
-     "old": [
-      "    if propertyRunHasTag s || propertyRunFull s || !propertyScanOk r then"
-     ],
-     "new": [
-      "    if propertyRunHasTag s || propertyRunFull s || propertyAtSequenceColumn s || !propertyScanOk r then"
-     ],
-     "count": 1
+      "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+      "patches": [
+        {
+          "name": "ACC-RUN",
+          "old": [
+            "· rename_i hg; simp at hg; exact hg.1.1"
+          ],
+          "new": [
+            "· rename_i hg; simp at hg; exact hg.1.1.1"
+          ],
+          "count": 2
+        },
+        {
+          "name": "ACC-FULL",
+          "old": [
+            "· rename_i hg; simp at hg; exact hg.1.2"
+          ],
+          "new": [
+            "· rename_i hg; simp at hg; exact hg.1.1.2"
+          ],
+          "count": 2
+        }
+      ]
     }
-   ]
-  },
-  {
-   "file": "L4YAML/Scanner/IndexedDispatch.lean",
-   "patches": [
-    {
-     "name": "DEF-IX",
-     "old": [
-      "/-- §6.9 [104]: is the cursor directly after a node property?  (Indexed twin of"
-     ],
-     "new": [
-      "/-- Indexed twin of `L4YAML.Scanner.propertyAtSequenceColumn`. -/",
-      "def propertyAtSequenceColumnIx {input : String} (s : ScannerStateIx input) : Bool :=",
-      "  !s.inFlow && (match s.indents.back? with",
-      "    | some e => e.isSequence && e.column == (s.cursor.pos.col : Int)",
-      "    | none => false)",
-      "",
-      "/-- §6.9 [104]: is the cursor directly after a node property?  (Indexed twin of"
-     ],
-     "count": 1
-    },
-    {
-     "name": "ANCHOR-IX",
-     "old": [
-      "    if propertyRunHasAnchorIx s || propertyRunFullIx s ||",
-      "        !propertyFollowerOkIx (anchorNameEndIx s) then"
-     ],
-     "new": [
-      "    if propertyRunHasAnchorIx s || propertyRunFullIx s || propertyAtSequenceColumnIx s ||",
-      "        !propertyFollowerOkIx (anchorNameEndIx s) then"
-     ],
-     "count": 1
-    },
-    {
-     "name": "TAG-IX",
-     "old": [
-      "    if propertyRunHasTagIx s || propertyRunFullIx s || !propertyScanOkIx r then"
-     ],
-     "new": [
-      "    if propertyRunHasTagIx s || propertyRunFullIx s || propertyAtSequenceColumnIx s || !propertyScanOkIx r then"
-     ],
-     "count": 1
-    }
-   ]
-  }
- ]
+  ]
 }

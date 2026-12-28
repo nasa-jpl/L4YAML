@@ -100,6 +100,33 @@ def histE (rs : List String) : List (String × Nat) :=
     s!"cls {P869.cls r} | {if es.any id then "early" else "-"} | {if rf > 0 then "refuted-levels" else "-"} | {if unc > 0 then "UNCOVERED" else "-"}"
   (ls.eraseDups.map fun l => (l, ls.count l)).mergeSort fun a b => a.1 ≤ b.1
 
+/-- The doom invariant's candidate, a projection of the token array: walking the tokens with the stack of open
+block collections and the flow depth, a property at depth 0 stands at the column of the sequence on top. -/
+def doomB (s : ScannerState) : Bool := Id.run do
+  let mut st : List (Bool × Nat) := []
+  let mut d : Nat := 0
+  let mut doom := false
+  for t in s.tokens do
+    match t.val with
+    | .blockSequenceStart => st := (true, t.pos.col) :: st
+    | .blockMappingStart => st := (false, t.pos.col) :: st
+    | .blockEnd => st := st.drop 1
+    | .flowSequenceStart | .flowMappingStart => d := d + 1
+    | .flowSequenceEnd | .flowMappingEnd => d := d - 1
+    | v => if v.isNodeProperty && d == 0 && st.head? == some (true, t.pos.col) then doom := true
+  return doom
+
+/-- The inputs of `rs` by class, a candidate refusal on the accepted prefix, and `doomB` on the states of the
+prefix: at one before the first candidate (`pre`), failing at one behind it (`gap`), at the last (`last`). -/
+def histDoom (rs : List String) : List (String × Nat) :=
+  let ls := rs.map fun r =>
+    let ps := pres r
+    let k := (ps.map earlyB).findIdx id
+    let ds := ps.map doomB
+    let last := match scanNextToken (ps.getLastD (scanSeed r)) with | .ok (some t) => doomB t | _ => (ds.getLastD false)
+    s!"cls {P869.cls r} | {if k < ps.length then "early" else "-"} | {if (ds.take (k + 1)).any id then "pre" else "-"} | {if k < ps.length && (ds.drop (k + 1)).any (!·) then "gap" else "-"} | {if last then "last" else "-"}"
+  (ls.eraseDups.map fun l => (l, ls.count l)).mergeSort fun a b => a.1 ≤ b.1
+
 /-- The inputs of `rs` by class: accepted, the parser's refusal, the scanner's. -/
 def sizes (rs : List String) : List Nat := [0, 1, 2].map fun k => (rs.filter (P869.cls · == k)).length
 
