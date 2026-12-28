@@ -1,6 +1,7 @@
 module
 
 public import Tests.AdversarialInstantiation.KeyRestateRows
+public import Tests.SuiteRunner.Meta
 public meta import Tests.AdversarialInstantiation.KeyRestateRows
 open Tests.AdversarialInstantiation.P957 Tests.AdversarialInstantiation.P1004 Tests.AdversarialInstantiation Tests.AdversarialInstantiation.P1011
 
@@ -21,8 +22,32 @@ def popE (p : String) : List String :=
   else if p.startsWith "s:" then q.map (· ++ "\n---\n!e!x c")
   else popOf p
 
+/-- The inputs of the suite's cases under `dir/src`. -/
+def suitePop (dir : String) : IO (List String) := do
+  let mut out : List String := []
+  for e in (← System.FilePath.readDir (dir ++ "/src")).insertionSort (fun a b => a.path.toString < b.path.toString) do
+    if e.path.extension == some "yaml" then
+      for tc in Tests.SuiteRunner.parseTestFile (e.path.fileStem.getD "") (← IO.FS.readFile e.path) do
+        out := out ++ [Tests.SuiteRunner.unescapeTestYaml tc.yaml]
+  return out
+
 public def main (args : List String) : IO Unit := do
   match args with
+  | ["suite", dir] =>
+    let rs ← suitePop dir
+    IO.println s!"sizes suite {sizes rs}"
+    for (l, n) in histM rs do IO.println s!"histm suite {n} {l}"
+    IO.println s!"examples suite {repr ((rs.filter fun r => (P1004.rows r).any fun l => (l.splitOn "refuted-levels").length > 1).take 6)}"
+  | ["histe", pop] =>
+    for (l, n) in histE (popE pop) do IO.println s!"histe {pop} {n} {l}"
+  | ["suitee", dir] =>
+    for (l, n) in histE (← suitePop dir) do IO.println s!"histe suite {n} {l}"
+  | ["dump", pop] =>
+    for r in popE pop do IO.println (String.join (r.toUTF8.toList.map fun b => String.ofList (Nat.toDigits 16 b.toNat |> fun ds => if ds.length < 2 then '0' :: ds else ds)))
+  | ["dumpsuite", dir] =>
+    for r in (← suitePop dir) do IO.println (String.join (r.toUTF8.toList.map fun b => String.ofList (Nat.toDigits 16 b.toNat |> fun ds => if ds.length < 2 then '0' :: ds else ds)))
+  | ["histm", pop] =>
+    for (l, n) in histM (popE pop) do IO.println s!"histm {pop} {n} {l}"
   | ["histr", pop] =>
     for (l, n) in histR (popE pop) do IO.println s!"histr {pop} {n} {l}"
   | ["histd", pop] =>

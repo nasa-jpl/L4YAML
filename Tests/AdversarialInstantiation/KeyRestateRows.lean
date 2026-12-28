@@ -73,6 +73,33 @@ def histF (rs : List String) : List (String × Nat) :=
       else "- | " ++ l
   (ls.eraseDups.map fun l => (l, ls.count l)).mergeSort fun a b => a.1 ≤ b.1
 
+/-- The rows of every input of `rs` behind a property, by the input's class and the mirror of `PropKey`
+(`refuted-levels`: where the scanner refusing at the property's step would refuse), counted. -/
+def histM (rs : List String) : List (String × Nat) :=
+  let ls := rs.flatMap fun r =>
+    ((P1004.rows r).filter fun l => l != "other" && l != "flow").map fun l =>
+      s!"cls {P869.cls r} | {(l.splitOn " | ").getD 4 ""}"
+  (ls.eraseDups.map fun l => (l, ls.count l)).mergeSort fun a b => a.1 ≤ b.1
+
+/-- The candidate earlier refusal, mirrored at the state a step leaves from: a property dispatched at depth 0
+at the column of the sequence level on top of the preprocessed stack. -/
+def earlyB (s : ScannerState) : Bool :=
+  match scanNextToken_preprocess s with
+  | .ok (some (p, c)) => (c == '&' || c == '!') && p.flowLevel == 0 &&
+      (match p.indents.back? with | some e => e.isSequence && e.column == (p.col : Int) | none => false)
+  | _ => false
+
+/-- The inputs of `rs` by class, whether a step of the scan's accepted prefix is a candidate refusal, and the
+`refuted-levels` rows with no candidate at or before their step, counted. -/
+def histE (rs : List String) : List (String × Nat) :=
+  let ls := rs.map fun r =>
+    let es := (pres r).map earlyB
+    let unc := ((P1004.rows r).zipIdx.filter fun (l, i) =>
+      (l.splitOn "refuted-levels").length > 1 && !(es.take (i + 1)).any id).length
+    let rf := ((P1004.rows r).filter fun l => (l.splitOn "refuted-levels").length > 1).length
+    s!"cls {P869.cls r} | {if es.any id then "early" else "-"} | {if rf > 0 then "refuted-levels" else "-"} | {if unc > 0 then "UNCOVERED" else "-"}"
+  (ls.eraseDups.map fun l => (l, ls.count l)).mergeSort fun a b => a.1 ≤ b.1
+
 /-- The inputs of `rs` by class: accepted, the parser's refusal, the scanner's. -/
 def sizes (rs : List String) : List Nat := [0, 1, 2].map fun k => (rs.filter (P869.cls · == k)).length
 

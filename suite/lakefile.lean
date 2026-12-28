@@ -206,6 +206,11 @@ lean_exe propkeysweep where
 lean_exe keyrestatesweep where
   root := `Tests.AdversarialInstantiation.KeyRestateSweep
 
+/-- Search instrument: item 1011's reading of a scanner's refusals off a file of inputs; imports no proof, so it builds under a flip of the scanner. Proves nothing. -/
+@[default_target]
+lean_exe scanrefusal where
+  root := `Tests.AdversarialInstantiation.ScanRefusal
+
 /-- Search instrument: item 1012's asked rows of `aheadRest` by the disjunct of `KeyOwed` on the large populations, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe aheadrestrefused where
