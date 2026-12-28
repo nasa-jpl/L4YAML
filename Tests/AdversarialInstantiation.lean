@@ -38438,7 +38438,7 @@ lemma propRunClear_sound {s p : ScannerState} {c : Char}
   · exact hl h
   · exact hc0 h
   · exact ho h
-  · rw [full_sound h] at hf; cases hf
+  · rw [full_sound (by obtain ⟨ts, t₁, t₂, h, h1, h2⟩ := h; exact ⟨ts, t₁, [], t₂, by simpa using h, h1, h2, by simp⟩)] at hf; cases hf
   · rcases ha with ha | ha
     · exact ha hx
     · simp only [anchorLastB, hb, hv] at ha; cases ha

@@ -153,6 +153,22 @@ lemma propFull_of_fullB {s : ScannerState} (h : fullB s.tokens.toList = true) : 
         revert this
         cases m.val <;> simp [isPh]
 
+/-- `PropRunFull`, decided on the token list (item 1010). -/
+def runB (l : List (Positioned YamlToken)) : Bool :=
+  match l.reverse with
+  | t₂ :: t₁ :: _ => t₂.val.isNodeProperty && t₁.val.isNodeProperty
+  | _ => false
+
+lemma runB_of_full {s : ScannerState} (h : PropRunFull s) : runB s.tokens.toList = true := by
+  obtain ⟨ts, t₁, t₂, h, h1, h2⟩ := h
+  simp [runB, h, h1, h2]
+
+/-- The step's property repeats the kind of the last token (item 1010). -/
+def sameB (s : ScannerState) (c : Char) : Bool :=
+  match s.tokens.back? with
+  | some t => (c == '&' && t.val.isAnchorProperty) || (c == '!' && t.val.isTagProperty)
+  | none => false
+
 structure Facts (i : String) : Prop where
   ok : ∀ k, k < 8 → stepOk i k = true
   pk : ∀ k, k < 8 → preOk i k = true
@@ -174,6 +190,10 @@ structure Facts (i : String) : Prop where
   col5' : (stateAt i 5).col ≠ 0
   last5 : lastProp (stateAt i 5) = some true
   full5 : fullB (stateAt i 5).tokens.toList = true
+  line5' : ¬ (stateAt i 5).line < (pre i 5).1.line
+  off5 : (pre i 5).1.offset ≠ (stateAt i 5).offset
+  run5 : runB (stateAt i 5).tokens.toList = false
+  same5 : sameB (stateAt i 5) (pre i 5).2 = false
   in5 : (stateAt i 5).input = i
   inp5 : (pre i 5).1.input = i
   ascii : i.toList.all (fun c => c.utf8Size == 1) = true
@@ -273,17 +293,32 @@ lemma notEntry5 : ¬ EntryLast (stateAt i 5) := by
   simp only [Option.map_some, Option.some.injEq] at this
   rcases h with h | h | ⟨h, -⟩ <;> rw [h] at this <;> cases this
 
-/-- Premise 5 of the side: `KeyOwed`, and `PropRunOwed` by its `PropFull` disjunct. -/
+lemma content5 : ContentStep (pre i 5).1 (stateAt i 6) (pre i 5).2 :=
+  content_step i 5 (F.ok 5 (by omega)) (F.pk 5 (by omega)) (F.fl 5 (by omega)) F.b5 (F.nm 5 (by omega))
+    (by rcases F.c5 with h | h <;> rw [h] <;> decide)
+
+/-- `PropRunOwed` is refuted at `s5` (item 1010): the landing is across a white on the run's line, the last
+two tokens are not both properties, and the last property is of the other kind. -/
+lemma notRunOwed5 : ¬ PropRunOwed (stateAt i 5) (pre i 5).1 (pre i 5).2 := by
+  rintro (h | h | h | h | ⟨hc, t, ht, ha⟩ | ⟨hc, t, ht, ha⟩)
+  · exact F.line5' h
+  · exact F.col5' h
+  · exact F.off5 h
+  · have := F.run5; rw [runB_of_full h] at this; cases this
+  · have := F.same5; simp [sameB, ht, hc, ha] at this
+  · have := F.same5; simp [sameB, ht, hc, ha] at this
+
+/-- Premise 5 of the side, restated (item 1010): `KeyOwed` holds and `PropRunOwed` is REFUTED.  Before the
+flip the second conjunct read `PropStepClear → PropRunOwed` and held by `PropFull`. -/
 lemma premise5 : ∀ s_prep c, scanNextToken_preprocess (stateAt i 5) = .ok (some (s_prep, c)) →
     ContentStep s_prep (stateAt i 6) c → c = '&' ∨ c = '!' →
-    KeyOwed ⟨i.toList, 0⟩ (stateAt i 5) s_prep (stateAt i 6) c ∧
-      (PropStepClear i (stateAt i 5) → PropRunOwed (stateAt i 5) s_prep c) := by
+    KeyOwed ⟨i.toList, 0⟩ (stateAt i 5) s_prep (stateAt i 6) c ∧ ¬ PropRunOwed (stateAt i 5) s_prep c := by
   intro p c hp _ hc
   obtain ⟨rfl, rfl⟩ := pre_inj (F.pk 5 (by omega)) hp
   have hcol : (pre i 5).1.col ≠ 0 := by rw [F.col5]; omega
   refine ⟨.inr (.inr ⟨fun hs => ?_, .inr ⟨F.line6, .inr (.inl ⟨?_, ?_, .inl (.inr (.inr (.inl
-    ⟨whiteRun5 F, fun _ he _ => absurd he (notEntry5 F)⟩)))⟩)⟩⟩), fun _ =>
-    .inr (.inr (.inr (.inl (propFull_of_fullB F.full5))))⟩
+    ⟨whiteRun5 F, fun _ he _ => absurd he (notEntry5 F)⟩)))⟩)⟩⟩),
+    notRunOwed5 F⟩
   · rcases hc with h | h
     · exact hs.1 h
     · exact hs.2.2.1 h
@@ -362,20 +397,28 @@ lemma ahead_iff : PropAheadFree ⟨i.toList, 0⟩ (stateAt i 6) ↔ TKeyStay0 fa
     obtain rfl := step_inj (F.ok 6 (by omega)) hok
     exact .inr (.inl ⟨false, h⟩)
 
-/-- **The side at this step**: with the fold's three invariants at `s5` (`BaseStep`'s grammar part),
-the side gives the key's state at `s7`. -/
-lemma side_gives (S : SideAheadRest i) (hD : Depth0 ⟨i.toList, 0⟩ (stateAt i 5))
-    (hT : TFrames0 ⟨i.toList, 0⟩ (stateAt i 5)) (hK : PropColonKey ⟨i.toList, 0⟩ (stateAt i 5)) :
-    TKeyStay0 false ⟨i.toList, 0⟩ (stateAt i 7) :=
-  (ahead_iff F).mp (S _ _ ⟨step_eq i 5 (F.ok 5 (by omega)), F.f5, pfx5 F, hD, hT, hK⟩ F.f6 (notValue F)
-    (notSeq F) (premise5 F))
+/-- The side's fifth premise at this step, as `SideAheadRest` states it. -/
+def SidePremise (i : String) : Prop :=
+  ∀ s_prep c, scanNextToken_preprocess (stateAt i 5) = .ok (some (s_prep, c)) →
+    ContentStep s_prep (stateAt i 6) c → c = '&' ∨ c = '!' →
+    KeyOwed ⟨i.toList, 0⟩ (stateAt i 5) s_prep (stateAt i 6) c ∧
+      (PropStepClear i (stateAt i 5) → PropRunOwed (stateAt i 5) s_prep c)
 
-/-- The side's statement fails at the input iff, at this step, the invariants hold and the key's
-state does not: the one refutation this step offers. -/
+/-- **The side at this step**, restated (item 1010): with the fold's three invariants at `s5` and the side's
+fifth premise, the side gives the key's state at `s7`.  Before the flip the premise was proved here
+(`premise5`, by `PropFull`); now it is refuted where the run is clear (`side_not_asked`). -/
+lemma side_gives (S : SideAheadRest i) (hD : Depth0 ⟨i.toList, 0⟩ (stateAt i 5))
+    (hT : TFrames0 ⟨i.toList, 0⟩ (stateAt i 5)) (hK : PropColonKey ⟨i.toList, 0⟩ (stateAt i 5))
+    (hP : SidePremise i) : TKeyStay0 false ⟨i.toList, 0⟩ (stateAt i 7) :=
+  (ahead_iff F).mp (S _ _ ⟨step_eq i 5 (F.ok 5 (by omega)), F.f5, pfx5 F, hD, hT, hK⟩ F.f6 (notValue F)
+    (notSeq F) hP)
+
+/-- The side's statement fails at the input iff, at this step, the invariants and the premise hold and the
+key's state does not (item 1010: the premise is now a hypothesis). -/
 lemma side_fails_of (hD : Depth0 ⟨i.toList, 0⟩ (stateAt i 5)) (hT : TFrames0 ⟨i.toList, 0⟩ (stateAt i 5))
-    (hK : PropColonKey ⟨i.toList, 0⟩ (stateAt i 5))
+    (hK : PropColonKey ⟨i.toList, 0⟩ (stateAt i 5)) (hP : SidePremise i)
     (hn : ¬ TKeyStay0 false ⟨i.toList, 0⟩ (stateAt i 7)) : ¬ SideAheadRest i :=
-  fun S => hn (side_gives F S hD hT hK)
+  fun S => hn (side_gives F S hD hT hK hP)
 
 end
 
@@ -453,6 +496,11 @@ lemma clear5 : PropStepClear i (stateAt i 5) :=
     (content_step i 4 (F.ok 4 (by omega)) (F.pk 4 (by omega)) (F.fl 4 (by omega)) G.b4 (F.nm 4 (by omega))
       (by rcases G.c4 with h | h <;> rw [h] <;> decide)) G.c4 (notKeyOwed4 F G)
 
+/-- **The side is not asked at this step** (item 1010; before the flip its premise held, by `PropFull`):
+the run is clear and `PropRunOwed` is refuted. -/
+lemma side_not_asked : ¬ SidePremise i :=
+  fun h => notRunOwed5 F ((h _ _ (pre_eq i 5 (F.pk 5 (by omega))) (content5 F) F.c5).2 (clear5 F G))
+
 end
 
 /-! ## Item 961, part 1: what the fold's producers give at these steps
@@ -461,7 +509,8 @@ end
 (its `ColonKey` side is vacuous: no `:` is next), `PropKey` at `s5` off the frames at `s4`
 (`propAhead_of_prop`), and `TKeyStay0 false` at `s7` off `PropKey` at `s6` (`colonKey_of_propKey`).
 The step between, `PropKey s5 → PropKey s6`, has `propKey_of_propKey` as its one producer, and that
-lemma's other disjunct, `PropRunOwed`, holds here (`premise5`): the producer is silent. -/
+lemma's other disjunct, `PropRunOwed`, held here by `PropFull` until item 1010 narrowed it to `PropRunFull`;
+now it is refuted (`notRunOwed5`) and the producer speaks (`producer_speaks`, `stay7`). -/
 
 section
 variable {i : String} (F : Facts i)
@@ -495,9 +544,18 @@ lemma stay7_of_producer (G : Facts4 i) (hT4 : TFrames0 ⟨i.toList, 0⟩ (stateA
     TKeyStay0 false ⟨i.toList, 0⟩ (stateAt i 7) :=
   stay7_of_propKey6 F hT6 (hB (propKey5 F G hT4))
 
-/-- The one producer of that step is silent here: its other disjunct holds. -/
-lemma producer_silent : PropRunOwed (stateAt i 5) (pre i 5).1 (pre i 5).2 :=
-  .inr (.inr (.inr (.inl (propFull_of_fullB F.full5))))
+/-- The one producer of that step speaks here (item 1010; it was silent by `PropFull` before the flip): its
+other disjunct, `PropRunOwed`, is refuted, the run's two properties not being adjacent tokens. -/
+lemma producer_speaks (hT : TFrames0 ⟨i.toList, 0⟩ (stateAt i 5)) (hK : PropKey ⟨i.toList, 0⟩ (stateAt i 5)) :
+    PropKey ⟨i.toList, 0⟩ (stateAt i 6) :=
+  (propKey_of_propKey hT hK F.f5 (pre_eq i 5 (F.pk 5 (by omega))) (content5 F)
+    (step_eq i 5 (F.ok 5 (by omega))) F.c5).resolve_right (notRunOwed5 F)
+
+/-- The key's state behind the scalar, off the frames at `s4`, `s5` and `s6` alone (item 1010). -/
+lemma stay7 (G : Facts4 i) (hT4 : TFrames0 ⟨i.toList, 0⟩ (stateAt i 4))
+    (hT5 : TFrames0 ⟨i.toList, 0⟩ (stateAt i 5)) (hT6 : TFrames0 ⟨i.toList, 0⟩ (stateAt i 6)) :
+    TKeyStay0 false ⟨i.toList, 0⟩ (stateAt i 7) :=
+  stay7_of_producer F G hT4 hT6 (producer_speaks F hT5)
 
 end
 
@@ -513,36 +571,34 @@ lemma in1_stay7_of_producer : TFrames0 ⟨in1.toList, 0⟩ (stateAt in1 4) → T
 lemma in2_stay7_of_producer : TFrames0 ⟨in2.toList, 0⟩ (stateAt in2 4) → TFrames0 ⟨in2.toList, 0⟩ (stateAt in2 6) →
     (PropKey ⟨in2.toList, 0⟩ (stateAt in2 5) → PropKey ⟨in2.toList, 0⟩ (stateAt in2 6)) →
     TKeyStay0 false ⟨in2.toList, 0⟩ (stateAt in2 7) := stay7_of_producer facts2 facts4_2
-lemma in1_producer_silent : PropRunOwed (stateAt in1 5) (pre in1 5).1 (pre in1 5).2 := producer_silent facts1
-lemma in2_producer_silent : PropRunOwed (stateAt in2 5) (pre in2 5).1 (pre in2 5).2 := producer_silent facts2
+lemma in1_producer_speaks : TFrames0 ⟨in1.toList, 0⟩ (stateAt in1 5) → PropKey ⟨in1.toList, 0⟩ (stateAt in1 5) →
+    PropKey ⟨in1.toList, 0⟩ (stateAt in1 6) := producer_speaks facts1
+lemma in2_producer_speaks : TFrames0 ⟨in2.toList, 0⟩ (stateAt in2 5) → PropKey ⟨in2.toList, 0⟩ (stateAt in2 5) →
+    PropKey ⟨in2.toList, 0⟩ (stateAt in2 6) := producer_speaks facts2
+lemma in1_stay7 : TFrames0 ⟨in1.toList, 0⟩ (stateAt in1 4) → TFrames0 ⟨in1.toList, 0⟩ (stateAt in1 5) →
+    TFrames0 ⟨in1.toList, 0⟩ (stateAt in1 6) → TKeyStay0 false ⟨in1.toList, 0⟩ (stateAt in1 7) :=
+  stay7 facts1 facts4_1
+lemma in2_stay7 : TFrames0 ⟨in2.toList, 0⟩ (stateAt in2 4) → TFrames0 ⟨in2.toList, 0⟩ (stateAt in2 5) →
+    TFrames0 ⟨in2.toList, 0⟩ (stateAt in2 6) → TKeyStay0 false ⟨in2.toList, 0⟩ (stateAt in2 7) :=
+  stay7 facts2 facts4_2
 lemma in1_ahead_iff : PropAheadFree ⟨in1.toList, 0⟩ (stateAt in1 6) ↔ TKeyStay0 false ⟨in1.toList, 0⟩ (stateAt in1 7) :=
   ahead_iff facts1
 lemma in2_ahead_iff : PropAheadFree ⟨in2.toList, 0⟩ (stateAt in2 6) ↔ TKeyStay0 false ⟨in2.toList, 0⟩ (stateAt in2 7) :=
   ahead_iff facts2
-lemma in1_side_gives : SideAheadRest in1 → Depth0 ⟨in1.toList, 0⟩ (stateAt in1 5) →
-    TFrames0 ⟨in1.toList, 0⟩ (stateAt in1 5) → PropColonKey ⟨in1.toList, 0⟩ (stateAt in1 5) →
-    TKeyStay0 false ⟨in1.toList, 0⟩ (stateAt in1 7) := side_gives facts1
-lemma in2_side_gives : SideAheadRest in2 → Depth0 ⟨in2.toList, 0⟩ (stateAt in2 5) →
-    TFrames0 ⟨in2.toList, 0⟩ (stateAt in2 5) → PropColonKey ⟨in2.toList, 0⟩ (stateAt in2 5) →
-    TKeyStay0 false ⟨in2.toList, 0⟩ (stateAt in2 7) := side_gives facts2
-lemma in1_side_fails_of : Depth0 ⟨in1.toList, 0⟩ (stateAt in1 5) →
-    TFrames0 ⟨in1.toList, 0⟩ (stateAt in1 5) → PropColonKey ⟨in1.toList, 0⟩ (stateAt in1 5) →
-    ¬ TKeyStay0 false ⟨in1.toList, 0⟩ (stateAt in1 7) → ¬ SideAheadRest in1 := side_fails_of facts1
-lemma in2_side_fails_of : Depth0 ⟨in2.toList, 0⟩ (stateAt in2 5) →
-    TFrames0 ⟨in2.toList, 0⟩ (stateAt in2 5) → PropColonKey ⟨in2.toList, 0⟩ (stateAt in2 5) →
-    ¬ TKeyStay0 false ⟨in2.toList, 0⟩ (stateAt in2 7) → ¬ SideAheadRest in2 := side_fails_of facts2
+lemma in1_side_not_asked : ¬ SidePremise in1 := side_not_asked facts1 facts4_1
+lemma in2_side_not_asked : ¬ SidePremise in2 := side_not_asked facts2 facts4_2
 
 #print axioms premise5
 #print axioms ahead_iff
+#print axioms notRunOwed5
+#print axioms side_not_asked
 #print axioms side_gives
 #print axioms side_fails_of
 #print axioms clear5
-#print axioms in1_side_gives
-#print axioms in2_side_gives
+#print axioms in1_side_not_asked
+#print axioms in2_side_not_asked
 #print axioms in1_clear
 #print axioms in2_clear
-#print axioms in1_side_fails_of
-#print axioms in2_side_fails_of
 #print axioms in1_ahead_iff
 #print axioms in2_ahead_iff
 #print axioms stay7_of_producer
@@ -550,7 +606,10 @@ lemma in2_side_fails_of : Depth0 ⟨in2.toList, 0⟩ (stateAt in2 5) →
 #print axioms in1_propColonKey5
 #print axioms in1_stay7_of_producer
 #print axioms in2_stay7_of_producer
-#print axioms in1_producer_silent
+#print axioms in1_producer_speaks
+#print axioms in2_producer_speaks
+#print axioms in1_stay7
+#print axioms in2_stay7
 #print axioms parses1
 #print axioms parses2
 end Tests.AdversarialInstantiation.P961

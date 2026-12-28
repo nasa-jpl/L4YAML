@@ -257,7 +257,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.ScalarReadRows,
     `Tests.AdversarialInstantiation.ScalarSkeletonRows,
     `Tests.AdversarialInstantiation.ScalarBareRows,
-    `Tests.AdversarialInstantiation.ScalarBareCollect]
+    `Tests.AdversarialInstantiation.ScalarBareCollect,
+    `Tests.AdversarialInstantiation.PropRunFullCollect]
 
 @[default_target]
 lean_exe adversarialinstantiation where

@@ -131,22 +131,24 @@ def KeyPropsB' : Prop :=
         levelsOf s' = levelsOf sc) ∨ PropRunOwedB' sc s_prep c
 
 /-- What each of the three call sites of `propKey_of_propKey` holds (`hT`, `hPK hcl`, `h0`, `hp`, `hcs`, `h_ok`,
-`hc`) plus the `path` its `block` binds, gives the key off B′; `¬ PropRunOwed` refutes the rest as today. -/
+`hc`) plus the `path` its `block` binds, gives the key off B′.  Restated (item 1010): `¬ PropRunOwed` no longer
+refutes the rest alone — the library reads `PropRunFull` (adjacent tokens), the slot run allows reservations
+between its two properties — so the run is sent there by `hrun`. -/
 lemma propKey_of_propKeyB' (B : KeyPropsB') {input : String} {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     {c : Char} (path : ScanPrefix input sc) (hT : TFrames0 sp_start sc) (hK : PropKey sp_start sc)
     (h0 : sc.flowLevel = 0) (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_c : ContentStep s_prep s' c) (h_ok : scanNextToken sc = .ok (some s')) (hc : c = '&' ∨ c = '!')
-    (hno : ¬ PropRunOwed sc s_prep c) : PropKey sp_start s' := by
+    (hno : ¬ PropRunOwed sc s_prep c) (hrun : KeyRunSlot sc → PropRunFull sc) : PropKey sp_start s' := by
   have h_back : ∀ e, ForbiddenFree.DocFree s' e → ForbiddenFree.DocFree sc e := by
     obtain ⟨_, _, _, _, _, _, _, _, h_corr, _⟩ := id hT
     exact docFree_back h_corr h_ok h_pre h_c.not_boundary
   have hMc := (ContentStep.marksLe_prep h_c).trans (L4YAML.Proofs.PendingKeySound.preprocess_marksLe h_pre)
   have hno' : ¬ PropRunOwedB' sc s_prep c := fun h => hno <| by
-    rcases h with h | h | h | ⟨ts, t₁, mid, t₂, h, h1, h2, hm, -⟩ | h
+    rcases h with h | h | h | ⟨ts, t₁, mid, t₂, h, h1, h2, hm, ho⟩ | h
     · exact .inl h
     · exact .inr (.inl h)
     · exact .inr (.inr (.inl h))
-    · exact .inr (.inr (.inr (.inl ⟨ts, t₁, mid, t₂, h, h1, h2, hm⟩)))
+    · exact .inr (.inr (.inr (.inl (hrun ⟨ts, t₁, mid, t₂, h, h1, h2, hm, ho⟩))))
     · exact .inr (.inr (.inr (.inr h)))
   rcases hK with hK | ⟨ks, hK, hl⟩
   · obtain ⟨hK', hcol, hlv⟩ := (B path hK.1 h0 h_pre h_c hc h_back).resolve_right hno'
