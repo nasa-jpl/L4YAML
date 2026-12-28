@@ -1,6 +1,8 @@
 module
 
 public import Tests.AdversarialInstantiation.PlainKeySharedCollect
+public import Tests.AdversarialInstantiation.PlainCorrectedRows
+public meta import Tests.AdversarialInstantiation.PlainCorrectedRows
 
 /-!
 # Item 1019 — the corrected key-side statements of the bare `plain` step, priced
@@ -42,4 +44,67 @@ any instrument ran or any line of this item was compiled.
 @[expose] public section
 
 namespace Tests.AdversarialInstantiation.P1019
+open Tests.AdversarialInstantiation.P1019R (stepRow prefixRow)
+
+/-- this item's witnesses and their members beside them -/
+def inputs : List String := ["b", "a:b\nc", "a:", "k: a", "k: v\nj: w", "a #", "a\n...", "a\nb", "a:{", "- a: b\n- c"]
+
+/-- the rows that hold a step, in front of the empty ones -/
+def top (r : List (List Nat) × List String) (k : Nat) : List (List Nat) × Bool :=
+  (r.1.take k, (r.1.drop k).all fun x => x.all (· == 0))
+
+/-- `P1019R.stepRow` on the ten inputs: `KeySaved` as stated false at 1 node step, corrected at none of 5 keys;
+the two scanner facts as first stated false at 1 and 1 node step, at no key -/
+def rowSteps : Bool :=
+  top (stepRow inputs) 3 ==
+    ([[11, 2, 0, 1, 0, 0, 0, 1, 1, 1, 2, 0, 0, 9], [4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4],
+      [1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1]], true)
+#guard rowSteps
+
+/-- `a:b⏎c`: the one step reads a key at the `:` with no blank, break or end behind it; `KeySaved` false,
+`KeySavedE` not asked -/
+def keySavedAt : Bool := top (stepRow ["a:b\nc"]) 1 == ([[1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]], true)
+#guard keySavedAt
+
+/-- `a #`: an in-line entry leaves the scanner's stop (the `#`), none leaves the end of the content -/
+def stopEntryAt : Bool := top (stepRow ["a #"]) 1 == ([[1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1]], true)
+#guard stopEntryAt
+
+/-- `a⏎...`: a next line leaves the scanner's stop, and it is a marker line -/
+def stopLineAt : Bool := top (stepRow ["a\n..."]) 1 == ([[1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1]], true)
+#guard stopLineAt
+
+/-- `k: v⏎j: w`: the second key's step moves the line from the state's in front of preprocessing (column 10) and
+not from the preprocessed state's (column 6) -/
+def lineAt : Bool :=
+  top (stepRow ["k: v\nj: w"]) 3 ==
+    ([[2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2], [1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+      [1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1]], true)
+#guard lineAt
+
+/-- every state of the sweeps' `P930.steps` is a `stepN` of `scanSeed`: 0 of 39 off it, members and non-members,
+2 inputs the scanner rejects -/
+def prefixStates : Bool :=
+  (prefixRow (inputs ++ ["a\nb: c", "}", "["])).1 == [[10, 34, 0, 0, 10, 0, 0], [3, 5, 0, 0, 3, 2, 0]]
+#guard prefixStates
+
+/-- item 1009's own instrument on item 1015's two witnesses: 1 node step each, no key side, so its `ValStart`
+and `KeySaved` columns are asked at neither -/
+def oldInstrument : Bool :=
+  top (P1009C.sideRow ["b"]) 1 == ([[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1]], true) &&
+    top (P1009C.sideRow ["a:b\nc"]) 1 == ([[1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1]], true)
+#guard oldInstrument
+
+def collect : IO Tests.VerifiedSuiteResult := do
+  let r ← P1015.collect
+  let state ← IO.mkRef ({ category := "P1019" } : Tests.TestCollector)
+  check state "P1019 S `KeySaved` as stated false at 1 node step of ten inputs, with a blank, a break or the end behind the `:` at none of 5 keys" rowSteps
+  check state "P1019 K `a:b⏎c`: `KeySaved` false at the one step, the corrected statement not asked" keySavedAt
+  check state "P1019 E `a #`: an in-line entry leaves the scanner's stop, none leaves the end of the content" stopEntryAt
+  check state "P1019 L `a⏎...`: a next line leaves the scanner's stop, a marker line" stopLineAt
+  check state "P1019 N `k: v⏎j: w`: the scalar's line is the preprocessed state's, not the state's in front of it" lineAt
+  check state "P1019 P every state of `P930.steps` is a `stepN` of `scanSeed` (39 states, 13 inputs)" prefixStates
+  check state "P1019 O item 1009's instrument on `b` and `a:b⏎c`: a node step each, no key side read" oldInstrument
+  return { r with tests := r.tests ++ (← Tests.finish state) }
+
 end Tests.AdversarialInstantiation.P1019

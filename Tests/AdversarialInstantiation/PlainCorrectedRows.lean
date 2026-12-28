@@ -17,7 +17,7 @@ open Tests.AdversarialInstantiation.P953 (front)
 open Tests.AdversarialInstantiation.P1015R (ends)
 open Tests.AdversarialInstantiation
 
-def cols : Nat := 13
+def cols : Nat := 14
 def groups : Nat := 5
 
 /-- the conclusion `KeySaved` and `KeySavedE` share, on the constants' own projections; tied to `KeySaved` in
@@ -32,7 +32,8 @@ false; 4 `KeySavedE` false; 5 `KeyStop` false; 6 first fact false: such a key is
 `flowOut`; 9 a continuation line of a `flowOut` plain at the floor's indentation or deeper leaves the scanner's
 stop; 10 the scanner's line moved from the state's in front of preprocessing; 11 an in-line entry leaves the end of the
 one-line `blockKey` plain whose blanks reach the scanner's stop; 12 column 9 where the line behind the stop's break
-does not start with `---` or `...`. -/
+does not start with `---` or `...`; 13 where column 11 is asked (the stop is a one-line `blockKey` plain's end
+plus blanks). -/
 def stepRow (rows : List String) : List (List Nat) × List String := Id.run do
   let mut t : Array (Array Nat) := Array.replicate (2 * groups) (Array.replicate cols 0)
   let mut w : Array String := Array.replicate cols ""
@@ -58,7 +59,8 @@ def stepRow (rows : List String) : List (List Nat) × List String := Id.run do
           line,
           s'.line != s.line,
           (sPlainOneLine .blockKey q).any fun g => (gstar sWhite g).contains e && !(sInLineEntry .blockKey g).isEmpty,
-          line && !mark]
+          line && !mark,
+          (sPlainOneLine .blockKey q).any fun g => (gstar sWhite g).contains e]
         let r := (if P868B.cursorB i s then P1009B.side i s else 4) + (if mem then 0 else groups)
         t := t.modify r fun c => c.zipWith (fun c (b : Bool) => c + b.toNat) fs.toArray
         for (b, k) in fs.zip (List.range cols) do

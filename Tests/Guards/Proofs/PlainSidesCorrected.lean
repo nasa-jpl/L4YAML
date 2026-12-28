@@ -165,11 +165,19 @@ def StaysOnLine (i : String) (s s' : ScannerState) : Prop :=
   ∀ p c u e r col, scanNextToken_preprocess s = .ok (some (p, c)) → TImplicitKey (skipSep (surf i s)) u e →
     u = ⟨':' :: r, col⟩ → colonEnd r = true → s'.line = p.line
 
-/-- SECOND FACT `KeyStop` lacks: no in-line entry of a plain leaves the scanner's stop. -/
+/-- SECOND FACT `KeyStop` lacks, as first stated: no in-line entry of a plain leaves the scanner's stop.  FALSE at
+`a #` on the node side (the stop is the `#`, which `SNbNsPlainInLineEntry.hash` reads); false at no key row. -/
 def StopNoEntry (c : YamlContext) (i : String) (s' : ScannerState) : Prop :=
   ∀ z, ¬ SNbNsPlainInLineEntry c (surf i s') z
 
-/-- What route A needs beside it: no continuation line at the floor's indentation or deeper leaves the stop. -/
+/-- The second fact where the rows read no failure: the stop is the blanks behind the end of a one-line plain read
+at the content character, and no in-line entry leaves that end. -/
+def EndNoEntry (i : String) (s s' : ScannerState) : Prop :=
+  ∃ g, SNsPlainOneLine .blockKey (skipSep (surf i s)) g ∧ GStar SSWhite g (surf i s') ∧
+    ∀ z, ¬ SNbNsPlainInLineEntry .blockKey g z
+
+/-- What route A needs beside it: no continuation line at the floor's indentation or deeper leaves the stop.
+FALSE as stated at `a⏎...`: the line behind the break is a marker line, which only `SForbiddenFree` excludes. -/
 def StopNoLine (i : String) (s s' : ScannerState) : Prop :=
   ∀ n a b d e z, n₀ s ≤ n → GStar SSWhite (surf i s') a → SBBreak a b → GStar (SLEmpty n .flowIn) b d →
     SFlowLinePrefix n d e → ¬ SNsPlainChar .flowOut e z
