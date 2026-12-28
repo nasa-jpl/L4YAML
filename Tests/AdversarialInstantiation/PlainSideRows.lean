@@ -1,10 +1,16 @@
-import Tests.AdversarialInstantiation.PlainBlankRows
+module
+
+public import Tests.AdversarialInstantiation.PlainBlankRows
+public meta import Tests.AdversarialInstantiation.PlainBlankRows
+
 /-! Item 1009 (c): rows of the named hypotheses of `Tests/Guards/Proofs/PlainSidesSkeleton.lean`, at the bare `plain`
 steps from a state on the cursor twin, by the side the cursor's reading takes (`P1009B.side`).  At a cursor end
 `m` that a flow node with comments ends at, its witnesses are the `(n, m₀)` with `m₀` an end of `tFlowNode n` at the
 content character and `m` in `sSLComments m₀`: what `Land`'s node side says exists.  A search over the grammar's
 mirror; not a gate. -/
-namespace P1009C
+@[expose] public section
+
+namespace Tests.AdversarialInstantiation.P1009C
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf Tests.TraceEnum
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (levelsOf)
 open L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedStepSplit L4YAML.Tests.Guards.OwedAliasRest
@@ -35,7 +41,9 @@ that is free (`hPick` false); 6 route A's conclusion false at a witness with `n�
 content character ends at a `:` the blanks from the scanner's stop do not reach (`hY`); 9 the saved key is not
 on the line or not at the content character's column (`hK`, asked where such a key is read); 10 no implicit key
 ending at a `:` is read.  All sides: 11 the levels behind are not the cut (`hL`); 12 a `?` state of a kept level
-changed (`hE`); 13 behind: in flow, a property, or not a finished node. -/
+changed (`hE`); 13 behind: in flow, a property, or not a finished node.  Key sides, restated: 14 column 8 asked only when a
+blank, a break or the end is behind the `:` (`KeyStop`); 15 a block value read behind a `:` that none of them follows
+(`ValStart` false); 16 no implicit key ending at such a `:` is read. -/
 def sideRow (rows : List String) : List (List Nat) × List String := Id.run do
   let mut t : Array (Array Nat) := Array.replicate 8 (Array.replicate cols 0)
   let mut w : Array String := Array.replicate cols ""
@@ -91,7 +99,4 @@ def main (args : List String) : IO Unit := do
   for (x, k) in r.zip (List.range 8) do
     IO.println s!"  {if k < 4 then "member" else "non-member"} {names.getD (k % 4) ""}: {x}"
   IO.println s!"  witnesses {w.map String.quote}"
-end P1009C
-/-- `blank …` runs part (b)'s rows, `sides …` part (c)'s -/
-def main (args : List String) : IO Unit :=
-  if args.head? == some "blank" then P1009B.main args.tail else P1009C.main args.tail
+end Tests.AdversarialInstantiation.P1009C

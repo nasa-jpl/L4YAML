@@ -1,4 +1,9 @@
 import Tests.Guards.Proofs.NodeWalkPrice
+/-! Item 972: `cursor_node_stop` with a tail-carrying stop, a skeleton whose missing pieces are hypotheses; superseded by
+`PlainSidesSkeleton.lean`, which reads its floor `n₀`.  Two hypotheses read false on the rows of items 972 and 1009 as
+stated here: `hBl` at `a #` (the scanner stops at the `#` behind a blank, where `SSLComments` does not start) and `hY`
+at `a:{` (see `NodeWalkPrice.BareRead`).  `PlainSides.BlankDone` and `PlainSides.KeyStop` with `PlainSides.ValStart`
+replace them.  Nothing is proved of `plain` here. -/
 open L4YAML L4YAML.Surface L4YAML.CharPredicates L4YAML.Scanner
 open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
 open L4YAML.Proofs.Serialization.TraceOf
@@ -10,7 +15,7 @@ open L4YAML.Tests.Guards.PerSitePrice (HereLeaf leaf_of_hereLeaf)
 open L4YAML.Proofs.StepFacts (cutLevels)
 open L4YAML.Tests.Guards.PositionalStepFacts (PT)
 open L4YAML.Proofs.IndentStackCover (FrameLevel)
-namespace L4YAML.Tests.Guards.Scratch972
+namespace L4YAML.Tests.Guards.PlainTail
 open L4YAML.Tests.Guards.NodeWalkPrice
 
 /-- item 970's floor -/
@@ -138,4 +143,4 @@ lemma cursor_node_stop_tail {i : String} {s s' : ScannerState} (hf : s.flowLevel
       · exact land hl (by simp [topWidth, hnil])
 
 #print axioms cursor_node_stop_tail
-end L4YAML.Tests.Guards.Scratch972
+end L4YAML.Tests.Guards.PlainTail

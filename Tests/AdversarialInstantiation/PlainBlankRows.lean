@@ -1,4 +1,8 @@
-import Tests.AdversarialInstantiation.PlainWalkRows
+module
+
+public import Tests.AdversarialInstantiation.PlainWalkRows
+public meta import Tests.AdversarialInstantiation.PlainWalkRows
+
 /-! Item 1009 (b): `hBl` of `cursor_node_stop_tail` with `Done`'s third alternative as its conclusion,
 
     ∀ m₀ m, GOpt SSeparateInLine m₀ e → SSLComments m₀ m →
@@ -6,7 +10,9 @@ import Tests.AdversarialInstantiation.PlainWalkRows
 
 with `e := surf i s'`, at the `plain` steps from a state on the cursor twin, per side of item 1009 (a).  A search over
 the grammar's mirror; not a gate. -/
-namespace P1009B
+@[expose] public section
+
+namespace Tests.AdversarialInstantiation.P1009B
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf Tests.TraceEnum
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (levelsOf)
 open L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedStepSplit L4YAML.Tests.Guards.OwedAliasRest
@@ -97,4 +103,4 @@ def main (args : List String) : IO Unit := do
   for (x, k) in r.zip (List.range (2 * groups)) do
     IO.println s!"  {if k < groups then "member" else "non-member"} {names.getD (k % groups) ""}: {x}"
   IO.println s!"  witnesses {w.map String.quote}"
-end P1009B
+end Tests.AdversarialInstantiation.P1009B

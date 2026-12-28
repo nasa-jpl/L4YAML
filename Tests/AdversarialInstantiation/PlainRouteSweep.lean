@@ -1,6 +1,6 @@
 import Tests.AdversarialInstantiation.PlainWalkRows
-/-! Item 972, scratch: rows for the two holes of `cursor_node_stop_tail`.  Not a gate. -/
-namespace Scratch972H
+/-! Item 972: rows for the two holes of `cursor_node_stop_tail`.  A search over the grammar's mirror; not a gate. -/
+namespace P972
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf Tests.TraceEnum
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (levelsOf)
 open L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedStepSplit L4YAML.Tests.Guards.OwedAliasRest
@@ -78,5 +78,5 @@ def main (args : List String) : IO Unit := do
   IO.println s!"holes {args} {pop.length}"
   for x in r do IO.println s!"  {x}"
   IO.println s!"  witnesses {w.map String.quote}"
-end Scratch972H
-def main := Scratch972H.main
+end P972
+def main := P972.main

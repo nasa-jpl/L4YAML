@@ -1,7 +1,13 @@
-import Tests.AdversarialInstantiation.PlainWalkRows
+module
+
+public import Tests.AdversarialInstantiation.PlainWalkRows
+public meta import Tests.AdversarialInstantiation.PlainWalkRows
+
 /-! Item 1009 (a): the bare `plain` steps at which no reading `(n, m₀, m)` of a flow node with comments is completed
 by the tail, by how the cursor relation reads the plain there.  A search over the grammar's mirror; not a gate. -/
-namespace P1009
+@[expose] public section
+
+namespace Tests.AdversarialInstantiation.P1009
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf Tests.TraceEnum
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (levelsOf)
 open L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedStepSplit L4YAML.Tests.Guards.OwedAliasRest
@@ -80,5 +86,4 @@ def main (args : List String) : IO Unit := do
   for x in r do IO.println s!"  {x}"
   IO.println s!"  by park {pk}"
   IO.println s!"  witnesses {w.map String.quote}"
-end P1009
-def main := P1009.main
+end Tests.AdversarialInstantiation.P1009

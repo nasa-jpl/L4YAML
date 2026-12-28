@@ -174,12 +174,12 @@ lean_exe plainroutesweep where
 /-- Search instrument: item 1009's classes of the bare `plain` steps no flow-node reading completes, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe plainreadingsweep where
-  root := `Tests.AdversarialInstantiation.PlainReadingClasses
+  root := `Tests.AdversarialInstantiation.PlainReadingMain
 
 /-- Search instrument: item 1009's rows by side of the bare plain step's named hypotheses (`sides`) and of the comments read from the scanner's stop (`blank`), read by hand. Proves nothing. -/
 @[default_target]
 lean_exe plainsidesweep where
-  root := `Tests.AdversarialInstantiation.PlainSideRows
+  root := `Tests.AdversarialInstantiation.PlainSidesMain
 
 /-- Search instrument: item 1000's `StartRest` rows on the large sweeps, read by hand. Proves nothing. -/
 @[default_target]
@@ -279,7 +279,11 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.ScalarSkeletonRows,
     `Tests.AdversarialInstantiation.ScalarBareRows,
     `Tests.AdversarialInstantiation.ScalarBareCollect,
-    `Tests.AdversarialInstantiation.CompactBehindProp]
+    `Tests.AdversarialInstantiation.CompactBehindProp,
+    `Tests.AdversarialInstantiation.PlainReadingClasses,
+    `Tests.AdversarialInstantiation.PlainBlankRows,
+    `Tests.AdversarialInstantiation.PlainSideRows,
+    `Tests.AdversarialInstantiation.PlainSidesCollect]
 
 -- A library of its own: it imports `ScanSweep`, whose root-level `main` keeps it out of the runner.
 @[default_target]
