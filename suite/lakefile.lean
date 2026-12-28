@@ -255,6 +255,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.HereDirectiveRows,
     `Tests.AdversarialInstantiation.AheadRestCheck,
     `Tests.AdversarialInstantiation.AheadRestClasses,
+    `Tests.AdversarialInstantiation.AheadRestClose,
     `Tests.AdversarialInstantiation.AheadRestPieces,
     `Tests.AdversarialInstantiation.AheadRestRefused,
     `Tests.AdversarialInstantiation.AheadRestScan,

@@ -23,6 +23,7 @@ public import Tests.AdversarialInstantiation.HereDirectiveRows
 public import Tests.AdversarialInstantiation.PropWalkRows
 public import Tests.AdversarialInstantiation.AheadRestCheck
 public import Tests.AdversarialInstantiation.AheadRestClasses
+public import Tests.AdversarialInstantiation.AheadRestClose
 public import Tests.AdversarialInstantiation.AheadRestPieces
 public import Tests.AdversarialInstantiation.AheadRestRefused
 public import Tests.AdversarialInstantiation.AheadRestScan
