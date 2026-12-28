@@ -68,4 +68,7 @@ def directed : List String :=
     ["", " ", "  ", "- ", "  - ", ": ", "j: ", "  j: ", "? ", "# c\n", "\t"].flatMap fun g =>
       ["|", ">-", "|1"].flatMap fun h => ["", "\n", "\n a\n", "\n  a\nb: c\n", "\n...\n", "\n--- |\n a\n"].map fun b => f ++ g ++ h ++ b
 
+/-- every tenth directed input: the population the collector reads -/
+def sample : List String := (directed.zipIdx.filter fun (_, k) => k % 10 == 0).map (·.1)
+
 end Tests.AdversarialInstantiation.P1008

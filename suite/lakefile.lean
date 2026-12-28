@@ -244,7 +244,12 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.TokenSurfSample,
     `Tests.AdversarialInstantiation.SpKeyRows,
     `Tests.AdversarialInstantiation.OnePropertyKey,
-    `Tests.AdversarialInstantiation.SuffixKeyRows]
+    `Tests.AdversarialInstantiation.SuffixKeyRows,
+    `Tests.AdversarialInstantiation.HereBlockRows,
+    `Tests.AdversarialInstantiation.ScalarReadRows,
+    `Tests.AdversarialInstantiation.ScalarSkeletonRows,
+    `Tests.AdversarialInstantiation.ScalarBareRows,
+    `Tests.AdversarialInstantiation.ScalarBareCollect]
 
 @[default_target]
 lean_exe adversarialinstantiation where

@@ -1,7 +1,7 @@
 import Tests.AdversarialInstantiation.ScalarBareRows
 open Tests.AdversarialInstantiation.P1008 Tests.AdversarialInstantiation
 def sets : List (String × (Unit → List String)) :=
-  [("directed", fun _ => directed), ("scalar", fun _ => P1001.directedScalar), ("ind", fun _ => P1001.directedInd),
+  [("sample", fun _ => sample), ("directed", fun _ => directed), ("scalar", fun _ => P1001.directedScalar), ("ind", fun _ => P1001.directedInd),
    ("non", fun _ => P1005.directedNon), ("prop", fun _ => P1006.directedProp), ("dedent", fun _ => P1006.directedDedent),
    ("sweep2", fun _ => P941.sweep 2), ("sweep3", fun _ => (P941.sweep 3).filter fun i => i.any (· == '|'))]
 def main (args : List String) : IO Unit := do
