@@ -3,11 +3,13 @@ module
 public import Tests.AdversarialInstantiation.StartRestRows
 public import Tests.AdversarialInstantiation.SpKeyRows
 public meta import Tests.AdversarialInstantiation.StartRestRows
+public import Tests.AdversarialInstantiation.QuotedPropRows
+public meta import Tests.AdversarialInstantiation.QuotedPropRows
 
 /-!
 # Item 1007 — `StartAtStream a`, rows per content arm at the stream's start
 
-Rows only, read before the proof of `StartRestSplit.startAtStream` (`Tests/Guards/Proofs/StartRestSplit.lean`).  The instruments are item 1000's: a
+Rows only, read before the proof of `StartRestSplit.startAtStream`.  The instruments are item 1000's: a
 step's arm is `OwedStepSplit.armOf`, `Owed` is read by `P868B.owedB`, the `start` field by `P868B.startB`, a trace's
 existence by `Tests.TraceEnum.traces`; searches, none proved against its `Prop`.  The populations too large for the
 build are read by `lake -d suite exe startrestsweep`.
@@ -77,5 +79,51 @@ start twin false behind -/
 def witness (rows : List String) (a : Arm) (mem bad : Bool) (n : Nat := 4) : List String :=
   (rows.filter fun i => (Tests.TraceEnum.traces i).isEmpty != mem && (steps i).1.any fun (s, s') =>
     armOf s == some a && atStream s && P868B.owedB i s && (!bad || !P868B.startB i s')).take n
+
+/-! ## The rows of the build -/
+
+/-- members of `startPop`, a step from the stream's start alone: every one on `Owed`'s twin with a node pending
+behind and the start twin true; a third behind a byte-order mark; the alias arm takes no such step. -/
+def rowStart : Bool := streamRow true startPop ==
+  [[42, 42, 42, 0, 14, 0], [0, 0, 0, 0, 0, 0], [54, 54, 54, 0, 18, 0], [48, 48, 48, 0, 16, 0], [18, 18, 18, 0, 6, 0],
+   [18, 18, 18, 0, 6, 0], [18, 18, 18, 0, 6, 0]]
+
+/-- an alias first in the input: the scan twin takes no step at all, on a member or not -/
+def rowAlias : Bool :=
+  (["*x", "*x\n", "\uFEFF*x", "*x: a"].map fun i => ((steps i).1.length, !(Tests.TraceEnum.traces i).isEmpty)) ==
+    [(0, true), (0, true), (0, true), (0, false)] && (["&x a: *x"].map fun i => (steps i).1.length) == [4]
+
+/-- non-members: steps from the stream's start alone exist, `Owed`'s twin holds in front of none (vacuous) -/
+def rowOut : Bool :=
+  streamRow false ["&x\ta", "a: b: c", "&x &y a", "!t a: b: c", "a\n b: c", "&x a b: c: d", "!t [", "a: [", "&x - a",
+    "a\tb: - c"] == [[3, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [2, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0], [4, 0, 0, 0, 0, 0]]
+
+/-- the widening behind a finished node (item 1000's `reachRow`): a tag and a single-quoted scalar are reached behind
+a scalar and behind an alias, the start twin true; no block scalar step has `StartRest`'s two hypotheses. -/
+def rowFinished : Bool :=
+  P1000.reachRow ["k: v\n!t a: b", "&x a: *x\n!t b: c", "k: v\n'q': b", "&x a: *x\n'q': c", "k: v\n|\n a", "- a\n!t b",
+    "[a]: b\n!t c: d", "a\n|\n"] ==
+  [[2, 2, 2, 2, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0], [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   [3, 3, 3, 3, 0, 0, 0, 0, 0, 0, 2, 1, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0],
+   [17, 3, 3, 3, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0]]
+
+#guard rowStart
+#guard rowAlias
+#guard rowOut
+#guard rowFinished
+
+open Tests
+
+/-- item 965's rows and those before, then this item's -/
+def collect : IO Tests.VerifiedSuiteResult := do
+  let r ← P965.collect
+  let state ← IO.mkRef ({ category := "P1007" } : Tests.TestCollector)
+  check state "P1007 S members, a content step from the stream's start alone: on `Owed`'s twin, a node pending behind, the start twin true, a third behind a byte-order mark; the alias arm takes none" rowStart
+  check state "P1007 A an alias first in the input: the scan twin takes no step, so the alias arm is unreached at the stream's start" rowAlias
+  check state "P1007 O non-members: `Owed`'s twin holds in front of no step from the stream's start alone (vacuous)" rowOut
+  check state "P1007 F behind a finished node: a tag and a single-quoted scalar reached behind a scalar and an alias, the start twin true; the block scalar unreached" rowFinished
+  return { r with tests := r.tests ++ (← Tests.finish state) }
 
 end Tests.AdversarialInstantiation.P1007
