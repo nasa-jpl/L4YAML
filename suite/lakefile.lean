@@ -166,6 +166,21 @@ lean_exe nodewalksweep where
 lean_exe plainwalksweep where
   root := `Tests.AdversarialInstantiation.PlainWalkSweep
 
+/-- Search instrument: item 972's rows on the two holes of `cursor_node_stop_tail`, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe plainroutesweep where
+  root := `Tests.AdversarialInstantiation.PlainRouteSweep
+
+/-- Search instrument: item 1009's classes of the bare `plain` steps no flow-node reading completes, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe plainreadingsweep where
+  root := `Tests.AdversarialInstantiation.PlainReadingMain
+
+/-- Search instrument: item 1009's rows by side of the bare plain step's named hypotheses (`sides`) and of the comments read from the scanner's stop (`blank`), read by hand. Proves nothing. -/
+@[default_target]
+lean_exe plainsidesweep where
+  root := `Tests.AdversarialInstantiation.PlainSidesMain
+
 /-- Search instrument: item 1000's `StartRest` rows on the large sweeps, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe startrestsweep where
@@ -271,6 +286,10 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.ScalarBareRows,
     `Tests.AdversarialInstantiation.ScalarBareCollect,
     `Tests.AdversarialInstantiation.CompactBehindProp,
+    `Tests.AdversarialInstantiation.PlainReadingClasses,
+    `Tests.AdversarialInstantiation.PlainBlankRows,
+    `Tests.AdversarialInstantiation.PlainSideRows,
+    `Tests.AdversarialInstantiation.PlainSidesCollect,
     `Tests.AdversarialInstantiation.ScalarPropRows,
     `Tests.AdversarialInstantiation.ScalarPropCollect]
 

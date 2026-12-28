@@ -73815,6 +73815,95 @@ tag and singleQuoted, unreached behind a finished node in item 1000, are REACHED
 
 **NEXT — the property half of `ScalarRead`, after item 977: `PropBar`, `PropCut` and `IndentBar false`, rows first on the corrected relation.**  `scalarRead_props` is the statement they close; with them `leaf_blockScalar` pays `here × blockScalar` and `expectedLeaves` moves to 50.  Before any proof, repeat item 1006's property rows and the table above on item 977's text.
 
+### Item 1009 (2026-12-27)
+
+**The bare `plain` step of the cursor relation, PRICED by side: a skeleton of 232 lines assembles it from nine named hypotheses, each rowed and false at 0 steps, priced at 389 lines together.  The first wording of one of them, `KeyStop`, was FALSE at `a:{`; it is restated, and `ValStart` joins it.  Nothing proved of `plain`, nothing paid: `expectedLeaves` stays paid=49, no library line, no relation text, no hypothesis added to a landed statement.**  Capstone 7.7 (`parse_iff_grammar`), through `here × plain`, which stays open.  This entry also records item 972, which has none of its own: its skeleton and its sweep land here.
+
+**The mandate.**  Item 970's `NEXT`, "item 972, pricing only […] where route A's tail is discharged", extended to four parts: classify the steps no flow-node reading completes (a), row the comments behind the node from the scanner's stop (b), split the skeleton by side with a price for each missing piece (c), and land the result as one PRICED tests-only item.  Two rulings are carried out here: the restated `KeyStop` with `ValStart` is accepted, its first wording's refutation kept as a `#guard`; and the skeleton is not split, though it is 82 lines over the 150-line stop.
+
+**Predictions.**  The predictions for the first readings of (a) and (c) exist in no commit: they were reported in chat only, not recorded in the tree, so they are neither quoted nor scored here.  No commit holds one for (b) either.  That is a departure from the protocol: whether any was written before its instrument ran cannot be read off the repository, where each instrument is committed together with its reading (`03a52ea5`, `528e9da6`, `218b1238`).  For the re-read, written in `PlainSidesCollect.lean` and committed in `3c5e4b70` before the first pass of either sweep, for the base at `255268d7` (it moved to `54388400` before the passes reported here); two were not blind, L3 because a search of the source had found no instance, and L4 because 119 is the count of the entries before this one and an interrupted build had printed 118: L1, two passes of `blank` and of `sides` are byte-identical.  L2, no number moves from the first reading, which predates item 977's text.  L3, no declaration instantiates `BareRead` at `.plain`.  L4, no pin moves, and the suite build has 119 warning lines.
+
+**The instruments.**  `lake -d suite exe plainreadingsweep POP K` (a), `plainsidesweep blank POP K` (b), `plainsidesweep sides POP K` (c), `plainroutesweep POP K` (item 972).  Searches over the grammar's mirror, none proved against its `Prop`.  **A sweep is a measurement, not a proof.**  Populations: `w 3` (292,560 inputs), `w 2` (12,719), `prop` (18,620: item 953's property population), `directed` (99), `comments` (46).  `prop 0` and `prop 1` are the same 18,620 inputs for these instruments, and are counted once.
+
+**(a) Which reading the step has** (`w 3`; bare steps from a state on the cursor twin).
+
+| | members | non-members |
+|---|---|---|
+| bare `plain` steps | 39,577 | 0, EMPTY |
+| a flow-node reading the tail completes | 26,232 | |
+| none, the plain is the first key of a mapping the head opens (`a:`) | 13,097 | |
+| none, the plain is the next key of an open mapping (`:⏎k: `) | 248 | |
+| none, unclassified | 0 | |
+
+On `w 2`: 1,911 = 1,203 + 702 + 6, 0 unclassified, 0 non-members.  So `Pick` and `RouteA` are asked at 26,232 steps, and the other 13,345 want the key pieces.  The bare non-member side is empty on every population: these rows say nothing about whether membership is needed.
+
+**(b) The comments behind the node, from the scanner's stop.**  Item 972's `hBl` concludes `SSLComments (surf i s') m`; restated, it concludes `Done`, third alternative included (`BlankDone`).  Steps / steps with a comment reading to ask about / old `hBl` false; the restated one is false at 0 in every cell, members and non-members.
+
+| side, members | `w 3` | `w 2` | `prop` | `directed` | `comments` |
+|---|---|---|---|---|---|
+| bare, node | 26,232 / 26,232 / 1,321 | 1,203 / 1,203 / 22 | 2,454 / 2,454 / 0 | 69 / 69 / 17 | 36 / 36 / 15 |
+| bare, first key | 13,097 / 0 | 702 / 0 | 736 / 0 | 9 / 0 | 4 / 0 |
+| bare, next key | 248 / 0 | 6 / 0 | 0 | 3 / 0 | 2 / 0 |
+| property, node | 13,808 / 13,808 / 726 | 694 / 694 / 14 | 1,564 / 1,564 / 0 | 13 / 13 / 6 | 6 / 6 / 6 |
+| property, first key | 3,019 / 0 | 207 / 0 | 1,902 / 0 | 1 / 0 | 0 |
+| property, next key | 6 / 0 | 0 | 116 / 0 | 0 | 0 |
+| flow | 15,060 / 758 / 24 | 836 / 28 / 0 | 1,776 / 492 / 0 | 19 / 2 / 2 | 0 |
+| flow key | 584 / 28 / 0 | 24 / 0 | 0 | 6 / 0 | 0 |
+
+- Every failure of the old `hBl` has a `#` at the scanner's stop, a blank in front of it; the shortest is `a #`.
+- **The key sides are VACUOUS**: no comment reading starts there, at 0 of their steps on every population.
+- Non-members, bare: EMPTY.  Behind a property, node side: 97 steps on `w 3` and 280 on `prop`, both `hBl` false at 0; key side 152, 4 and 64 steps on `w 3`, `w 2` and `prop`, vacuous; flow 42 and 876 steps on `w 3` and `prop`, vacuous.  Every other non-member cell is empty.
+
+**(c) The nine hypotheses by side** (`w 3`, bare members; non-members EMPTY).
+
+| | node, 26,232 | first key, 13,097 | next key, 248 |
+|---|---|---|---|
+| `Pick`, `RouteA`, `BlankDone` false | 0, 0, 0 | not asked | not asked |
+| `KeyStop` as first worded, false | 680 | 96 | 0 |
+| no implicit key read, so it is vacuous | 25,552 | 0 | 0 |
+| `KeyStop` restated, false | 0, VACUOUS at all 26,232 | 0 | 0 |
+| `ValStart` false | 0 | 0 | 0 |
+| `KeySaved` false | not asked | 0 | 0 |
+| `LevelsCut`, `KeysKept`, `Behind` false | 0, 0, 0 | 0, 0, 0 | 0, 0, 0 |
+
+- `w 2` (1,203 / 702 / 6), `prop` (2,454 / 736 / 0, the next key EMPTY), `directed` (69 / 9 / 3) and `comments` (36 / 4 / 2) read 0 in every "false" row, the first wording of `KeyStop` included: only `w 3` and the pinned `a:{` reach its failure.
+- **The first wording of `KeyStop`** asks that the blanks from the scanner's stop reach the `:` of any implicit key read at the content character.  Shortest witness `a:{`: the grammar reads the key `a`, the scanner's scalar is `a:{`.  The 680 + 96 = 776 failures are as many as item 953 counted for `ReadStop`'s key half.  The narrowest correction asks it only when a blank, a break or the end is behind the `:`; the key sides then need `ValStart`, that a block value read behind a `:` starts at one of the three.  Both stand in the skeleton as hypotheses.
+- **Two readings at one end.**  At 11,945 node steps (`w 2` 511, `prop` 2,018, `directed` 26, `comments` 11) a reading with `n` below the floor `n₀ s` ends where one at the floor or deeper does (`- a`).  `Land` keeps neither `n` nor the marker condition, so `Pick` has to choose the reading; it cannot take the one it is handed.
+
+**Item 972's rows** (`plainroutesweep w 3`; bare / property members).  At no step is every reading the tail completes below the floor, and at no member is every one cut by a document marker, so route A's two side conditions can always be met by some reading: 0 / 0 each.  Some reading is below the floor at 11,945 / 3,638 and crosses a marker at 4,250 / 189.  Non-members behind a property: 249 steps, 97 with a completed reading, 60 with one below the floor, and 37 where every one crosses a marker (`&x a⏎--- [`).
+
+**The skeleton, by piece** (`Tests/Guards/Proofs/PlainSidesSkeleton.lean`; lines are EXTRAPOLATED from the analogue named, the stop is the price plus 50%).
+
+| piece | side | lines | stop | analogue | reads relation text |
+|---|---|---|---|---|---|
+| `Pick` | node | 120 | 180 | the `Land` chain | yes |
+| `RouteA` | node | 69 | 103 | the `sq_*` lemmas | no |
+| `BlankDone` | node | 43 | 64 | `comments_stop`, `done_stop` | yes |
+| `KeyStop`, restated | keys | 16 | 24 | none | no |
+| `ValStart` | keys | 40 | 60 | none | yes |
+| `KeySaved` | keys | 36 | 54 | `key_span` | no |
+| `LevelsCut`, `KeysKept`, `Behind` | all | 65 | 97 | `bareFacts_singleQuoted` | no |
+| node / keys / all | | 232 / 92 / 65, total 389 | | | |
+
+The skeleton file MEASURES 232 lines against a 150-line stop, 82 over.  By ruling it is not split.  What it proves is the assembly alone: `node_side`, `first_key_side`, `next_key_side` and `cursor_plain_sides` conclude `Cursor i s'` from the pieces.
+
+**`BareRead .plain`, corrected where it lives.**  Both halves of `ReadStop` read false at `.plain`: the node half at `a ` and `a⏎a` (item 970), the key half at `a:{`.  The docstring of `BareRead` (`NodeWalkPrice.lean`) called it open; it now says so and names the witnesses, and `PlainTailSkeleton.lean` says which two of item 972's hypotheses read false.  **By build, no declaration instantiates `BareRead` at `.plain`**: `BareReadInstances.lean` reads the environment under a `#guard_msgs`, `BareRead` applied at an arm and any declaration taking `BareRead a` applied at one.  It finds the two quoted arms (the control) and nothing at `.plain` or `.alias`.  Read again with all of `Tests.Guards` and the two quoted row modules imported, it prints the same.  An `example` leaves no declaration and is not counted.
+
+**The re-read, twice.**  Every population of the four instruments was read twice on the tree with the base merged at `54388400`, and the 18 pairs of outputs are byte-identical.  No count differs from the first reading, taken before the base was merged at `255268d7`, nor from a reading at `255268d7` itself (one pass, without `plainroutesweep comments`; the second was stopped when the base moved).  The witness quoted for the 11,945 row, `- a`, is the directed population's first; `w 3` prints `? a`.  The passes were not taken again after the base was merged at `6356adf9` (item 1013): the three executables built there are byte-identical to the ones that made them, and the build's pinned rows hold.
+
+**Predictions, scored.**
+
+| | said | result |
+|---|---|---|
+| L1 | the two passes byte-identical | HELD, 18 pairs |
+| L2 | no number moves | HELD |
+| L3 | no instance at `.plain` | HELD, by build |
+| L4 | no pin moves; 119 warning lines | HELD: 0 moved, 119 |
+
+**Gates.**  The sweeps are on the tree with the base merged at `54388400` (item 966); every gate below is on the tree with the base merged at `6356adf9` (item 1013).  `lake -d suite build`: exit 0, 3270 jobs, 119 lines beginning `warning`, none in this item's files.  **No pin moved**: `census-dashboard -- --diff origin/fix-a-grammar-completeness` lists 0 directed and 0 population moves, and `expectedLeaves` reads paid=49.  The one pin added is the output of `BareReadInstances.lean`.  Exit 0: `collect-stats`, `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules), `check-build-closure` (1279 tracked files, 0 unbuilt), `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `check-hygiene` (22244 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests`.  Adversarial collector: 66077/66077, four rows of `P1009` among them.  `suiterunner`: 869 passed, 0 failed, 151 skipped.  `eventscore`: 347/358.  Axioms of every declaration of the seven new modules that hold any: at most `propext`, `Classical.choice`, `Quot.sound`; no `native_decide` site, no `sorryAx`.  Collector: `P1009.collect` (`PlainSidesCollect.lean`) calls `P1013.collect`, the head of both runner files on the base, and both now end in `P1009.collect`.  `declaredGaps`: the row for 972 now names this entry, and the row item 1013 added for 1009 is dropped; 1010 to 1012 stay.
+
+**NEXT — items 1015 and 1016, in either order; each proves its pieces as stated here or stops at the first false one.**  Item 1015, the key sides and the shared pieces: `KeyStop` (16), `ValStart` (40), `KeySaved` (36), and `LevelsCut`, `KeysKept`, `Behind` (65), 157 lines, stop 235.  Item 1016, the node side: `Pick` (120), `RouteA` (69), `BlankDone` (43), 232 lines, stop 350.  Item 1016 widens `Pick`'s rows before any proof: a population whose non-members are not empty, and both readings at the 11,945 steps that have two.  Each piece stops at its price plus 50%.  `here × plain` is paid in item 1016 only if all the pieces close with no hypothesis and no restatement; otherwise `expectedLeaves` stays where it is.
+
 ### Item 1013 (2026-12-27)
 
 **Two of the three property pieces of `ScalarRead` are proved as item 1006 stated them: `PropBar` (57 lines, stop 131) and `PropCut` (26 lines, stop 75), in `Tests/Guards/Proofs/ScalarReadProp.lean`.  `IndentBar false` is STOPPED at its stop: the first full draft is 140 lines against 131 and does not compile.  BUILT, tests only; no leaf is paid: `OwedStepSplit.expectedLeaves` stays 49, and `here × blockScalar` now waits on `IndentBar false` alone (`scalarRead_indent`).**
