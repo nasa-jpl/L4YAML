@@ -1,7 +1,7 @@
 module
 public import Tests.AdversarialInstantiation.TailPeelRows
 public meta import Tests.AdversarialInstantiation.TailPeelRows
-public import Tests.AdversarialInstantiation.QuotedPropRows
+public import Tests.AdversarialInstantiation.ScalarBareCollect
 
 /-!
 # Item 977 — no compact collection behind a property: the text as it stood against the cursor twin
@@ -105,9 +105,9 @@ def expectedAt : List (List Nat) :=
 def expectedTable : List (List Nat) :=
   [[64, 106, 106, 0, 0, 106, 0, 0, 56, 95, 33, 5, 0, 0, 0, 0], [356, 517, 517, 0, 0, 517, 0, 0, 316, 395, 314, 10, 0, 0, 0, 0]]
 
-/-- item 965's rows and those before, then this item's -/
+/-- item 1008's rows and those before, then this item's -/
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P965.collect
+  let r ← P1008.collect
   let state ← IO.mkRef ({ category := "P977" } : Tests.TestCollector)
   check state "P977 P behind `-`, `?`, an explicit `:`, blanks 1 or 2 on both sides of a property run: no member step lost by either text; the non-member steps the old text lost start off the cursor twin now; with no property in front, equal" (["-", "?", ":"].map (rowAt · false) ++ ["-", "?", ":"].map (rowAt · true) == expectedAt)
   check state "P977 M the states the restatement touches, 2874 inputs of items 962 and 971: 623 at members, none dropped, none admitted; 490 at non-members, 15 dropped, none admitted; none moves on `Owed`'s twin" ([P971.pop, P962.pop].map table == expectedTable)
