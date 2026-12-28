@@ -73969,6 +73969,81 @@ No stop of another side appears or disappears (`indicatorRest` (704, 0) and `col
 
 **NEXT — item 1003's residue: `aheadRest` where the key's `:` is refused or has no possible key.**  After this narrowing the side is asked at (0, 495) on `P926.pop` and (0, 576) on `two` with "the `:` refused" behind the next step, e.g. `a: &x !t b: c` and `- &x⏎  !t⏎&y !u b: c`, spread over `KeyOwed`'s disjuncts.  Rows first: class those by the `KeyOwed` disjunct that asks, and price the refusal proof per class against `sideAheadValue` and `sideAheadSeq` (about 190 lines each) before any proof; ruling A applies if the classes split.
 
+### Item 1012 (2026-12-27)
+
+**The refusal behind a property is one lemma, `NoColon` → `ColonKey`, and it rides the scalar and a second property; `sideAheadValue` and `sideAheadSeq` are re-proved over it, 176 lines → 17.  BUILT, library and tests; NO side is paid: `TraceSidesCensus` stays 25 sides / 21 paid / 4 open (`aheadRest` among the open), and it stays there until the proof of `SideAheadRest` feeds the field (item 1017).  No statement changes, no caller gains a premise, no `native_decide` is written.**
+
+(The number was reserved before item 1013 landed, so the entry stands before it and carries its neighbours' date; the readings are of 2026-12-28 on 942e243f, the battery on 08922286, item 1014's merge, which changes no file under `L4YAML/`.)
+
+**The mandate.**  Item 1010's NEXT: "Rows first: class those by the `KeyOwed` disjunct that asks, and price the refusal proof per class against `sideAheadValue` and `sideAheadSeq` […] before any proof; ruling A applies if the classes split."  The rows do not split (below), so one refusal serves every class.  The ruling on the price: the side is closed in two items, each under its own stop of 150 proof lines, with no statement change, no hypothesis and no caller premise: this one (the refusal, its two rides, the two paid sides over them), then item 1017 (the premises of `SideAheadRest` give `NoColon`, and the side).
+
+**Predictions.**  Written in `Tests/AdversarialInstantiation/AheadRestNoColon.lean` and committed before any build or reading on 942e243f.  L1 the rows repeat the earlier readings of the branch (on caf3f47c): asked (585, 1830), (3232, 2579), (541, 2306) on `P926.pop`, `P957.two`, `P1012.directed`; the refused `:` at (0, 495), (0, 576), (0, 372), all at class 2 with one accepted step left; `NoColon` behind the property at every asked row and behind the scalar at every refused one.  L2 at most 150 proof lines (97 for the pieces, 17 for the two sides in the draft), and the library shrinks.  L3 no statement changes, no caller gains a premise, no `native_decide` is written; `sideAheadSeq`'s axioms are unmoved and `sideAheadValue`'s become `sideAheadSeq`'s.  L4 `TraceSidesCensus` 25 / 21 / 4, no directed pin moves; the dead census moves by the added declarations, `noColon_prop` an orphan.
+
+**Rule 8.**  `NoColon s` reads the scanner state only (`implicitValueLine`, `docStartLine`, `line`, `indents`, `simpleKey`, `input`).  No new index.
+
+**The rows** (`lake -d suite exe aheadrestrefused MODE POP`; Boolean mirrors, a search, not a proof).  Each population read twice on 942e243f, 50 files byte-identical between the two readings and equal to the earlier ones on caf3f47c; those two took `NoColon` from a test-tree definition of the same text, so mode `four` was read twice more once the constant was in the library, byte-identical to them.  (members, non-members); a member is an accepted input.
+
+| Population | Inputs | Asked | of them `NoColon` behind the property | the `:` refused | of them `NoColon` behind the scalar |
+|---|---|---|---|---|---|
+| `P926.pop` | 39,480 | (585, 1830) | all | (0, 495) | all |
+| `P957.two` | 40,704 | (3232, 2579) | all | (0, 576) | all |
+| `P1012.directed` | 8,424 | (541, 2306) | all | (0, 372) | all |
+
+The refused rows, by the disjunct of `KeyOwed`, all behind a property with no key saved at the step and no clear run:
+
+| Disjunct (off the mapping and `SeqTop` columns) | `P926.pop` | `two` | `directed` | First non-member |
+|---|---|---|---|---|
+| whites on the park's own line | (0, 495) | (0, 576) | (0, 324) | `a: &x !t b: c` |
+| a tab from the line's start | (0, 0) | (0, 0) | (0, 48) | `\t&x b: c` |
+
+Beside the first, the necessary half of `OpenFinished` holds at 495, 192 and 96 of its rows.  So item 1010's "spread over `KeyOwed`'s disjuncts" is wrong: they stand in one on its two populations.  The scanner's refusals are four: `trailingContent` (the key at the sequence's column; 495, 192, 96), `nestedMappingOnLine` (the value's line; 0, 384, 36), `contentOnDocumentStartLine` (the `---`'s line; 0, 0, 72), `tabInIndentation` (a tab before the key; 0, 0, 168).  Every one is a scan error (class 2) with one accepted step left, the scalar's.  28 inputs, one or more per class, are pinned by `#guard` in `AheadRestRefused` and `AheadRestNoColon` and read by the collector `P1012S.collect` (3 checks, chained on `P1014.collect`, at the head of both `Tests/AdversarialInstantiation/Runner.lean` and `Tests/SuiteRunner/Main.lean`).
+
+**Which constant the rows evaluate.**  (`AheadRestNoColon.lean`, checked by the build.)
+
+| Reading | Evaluates | Link to the stated constant |
+|---|---|---|
+| `NoColon` behind the property and the scalar (`four`) | `StreamBridge.NoColon`, the constant the lemmas state, by `decide` | the constant itself; `#guard`s at four witnesses where it holds and two where it does not |
+| the facts by name (`P1012.landingFacts`) | a mirror | `landingFacts_iff`: some fact is listed iff `NoColon` |
+| the scan's steps, errors and refusals | `scanNextToken` | the function itself |
+| which steps the side asks (`P957.arms`, `P1003.ownRunClearB`), the park and the clear run | Boolean mirrors | none as a whole; `Depth0`, `TFrames0`, `PropColonKey` are not read |
+| the sides of `KeyOwed` (`P1012.owedSides`) | Boolean mirrors | none as a whole; `SeqTop` alone by `seqTop_iff`, `OpenFinished` by its necessary half only |
+
+So the rows say of the stated `NoColon` that it holds, at steps a mirror selects.  Item 1017's search, not in the tree, decides a test-tree `NoColon` of the same text at steps selected by the same mirrors, with no link to the library's constant: it is read again on the constant before it is quoted.
+
+**The library edit** (`L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean`, +130 −183).  One definition and five lemmas, 97 lines, and the two sides, 17 lines: 114 against the stop of 150.
+
+| Declaration | Lines | What it says |
+|---|---|---|
+| `NoColon` | 3 | one of the four facts holds: the value's line, the `---`'s line, the key at the sequence's column, a tab before the key |
+| `colonKey_of_noColon` | 43 | outside flow, behind such a state no `:` confirms an earlier key: `ColonKey` (off `scanValue_ok_sameLine_false`, `seqTopKey_refuted_at_colon`, `scanValue_tab_keyrun_ne`, `colon_key_line`) |
+| `noColon_content` | 20 | the four facts ride a content step on the line that keeps the key's position |
+| `prop_step` | 13 | what a base property's step leaves: the key and the line, the two flags down |
+| `aheadFree_of_noColon` | 12 | `NoColon` behind the property gives `PropAheadFree` |
+| `noColon_prop` | 6 | `NoColon` rides a second property on the line |
+| `sideAheadValue` | 6 (was 74) | the first fact |
+| `sideAheadSeq` | 11 (was 102) | the third fact |
+
+`noColon_prop` has no library caller yet: it is the piece item 1017 spends.  Its one consumer is the test lemma `P1012S.ahead_of_second`, which composes it with `aheadFree_of_noColon`: behind a second property the side's conclusion still holds.
+
+**Axioms** (`#print axioms` in a scratch file, before on 942e243f and after).  `sideAheadSeq`: `propext`, `Classical.choice`, `Quot.sound` and 20 `native_decide` sites, unmoved.  `sideAheadValue`: the three and 2 sites (`consumeNewline_line_succ`, `ScalarProduction.lean` 1715 and 1718) → the three and the same 20.  The 18 it takes on are existing library sites, admitted because `sideAheadSeq` already holds them: `Proofs/Production/ScalarProduction.lean` 886, 887; `Proofs/Scanner/ScannerPlainContent.lean` 113, 120, 127, 165, 180; `Proofs/Scanner/ScannerPlainScalar.lean` 191 (three), 201 (three); `Proofs/Scanner/ScannerProofs.lean` 147 (five).  `prop_step` and `NoColon` are on the three alone, `colonKey_of_noColon` on the three and the first 2 sites, `noColon_content`, `aheadFree_of_noColon`, `noColon_prop` on `sideAheadSeq`'s set.
+
+**Predictions, scored.**
+
+| | Predicted | Read | |
+|---|---|---|---|
+| L1 | the rows repeat the earlier readings; `NoColon` at every asked and every refused row | as predicted, twice | HELD |
+| L2 | at most 150 proof lines; the library shrinks | 114; `StreamBridge.lean` −53 | HELD |
+| L3 | no statement or premise moves; `sideAheadSeq`'s axioms unmoved, `sideAheadValue`'s become the same | as predicted | HELD |
+| L4 | 25 / 21 / 4; no directed pin moves; `noColon_prop` an orphan | 25 / 21 / 4; the orphan makes the directed field `A-orphan` move, 137 → 138 | REFUTED on the directed pin: the prediction contradicted itself, `A-orphan` has a goal of 0 |
+
+One more, from the branch's preparation: "the two flags behind the property come from `park_kind_of_prefix`".  REFUTED: the property's own step gives them (`prop_step`).
+
+**Gates.**  Pins moved: `Tests/Guards/Proofs/DispatchPrice.lean` `stepHolders` 2740 → 2743 and `scanNextToken_preprocess decls` 468 → 471, and `Tests/Guards/Proofs/ParkGapWidth.lean` `scanNextToken_preprocess holders` 468 → 471, all three by `noColon_content`, `prop_step` and `noColon_prop`, which hold the preprocess step; `Tests/Guards/Proofs/DeadDeclarationCensus.lean` population 16936 → 16942, unreached 8526 → 8532, A-campaign 2749 → 2755 by the six added declarations, and A-orphan 137 → 138, AWAY from its goal and temporary, by `noColon_prop` until item 1017 calls it.  `lake -d suite build`: exit 0, 3312 jobs (base 3298), 119 warnings, none in the added lines, no `sorry`.  `suiterunner` 869 passed / 0 failed / 151 skipped, unmoved; `run-all-tests` exit 0, `adversarialinstantiation` 66084/66084 (base 66081, the 3 checks of `P1012S.collect`); `eventscore` 347/358, unmoved; `check-hygiene` 22250 theorems (base 22245, the five lemmas), 0 sorries, 0 unvalidated axioms.  `dead-census -- --check` and the text gates green.
+
+**Not checked.**  That the premises of `SideAheadRest` give `NoColon` behind the property: the rows find no asked step without it, and that is a search.  Class 1 inputs (the scan succeeds, the parser refuses) are not in these three populations.
+
+**NEXT — item 1017: the side.**  `NoColon` behind the first property off the premises of `SideAheadRest` (the key saved at the property), the second property by `noColon_prop`, then `sideAheadRest` into `TraceSides`' field, 21 → 22 of 25.  Predictions first, each part under its own stop; the statement of `SideAheadRest` stays as it is.
+
 ### Item 1013 (2026-12-27)
 
 **Two of the three property pieces of `ScalarRead` are proved as item 1006 stated them: `PropBar` (57 lines, stop 131) and `PropCut` (26 lines, stop 75), in `Tests/Guards/Proofs/ScalarReadProp.lean`.  `IndentBar false` is STOPPED at its stop: the first full draft is 140 lines against 131 and does not compile.  BUILT, tests only; no leaf is paid: `OwedStepSplit.expectedLeaves` stays 49, and `here × blockScalar` now waits on `IndentBar false` alone (`scalarRead_indent`).**
