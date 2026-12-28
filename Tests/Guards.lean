@@ -344,3 +344,4 @@ import Tests.Guards.Proofs.ScalarReadBare
 import Tests.Guards.Proofs.ScalarReadProp
 import Tests.Guards.Proofs.IndentOpenStatement
 import Tests.Guards.Proofs.IndentBarFalse
+import Tests.Guards.Proofs.OwedLeafPaid

@@ -9,7 +9,7 @@ public meta import Tests.Guards.Proofs.OwedStepSplit
 /-!
 # The open leaves of the `Owed` step, by name, and two reductions that price them (item 941, PRICED)
 
-24 at item 941; 23 since item 952 paid `here × directive`.
+24 at item 941; 23 since item 952 paid `here × directive`; 22 since item 1018 paid `here × blockScalar`.
 
 No leaf is paid here and no open statement is proved.
 
@@ -39,16 +39,16 @@ open L4YAML.Proofs.StepFacts (cutLevels)
 
 /-! ## The open leaves, by name -/
 
-/-- The leaves no lemma pays, in dispatch order: 14 of the cursor, 9 of the pending start. -/
+/-- The leaves no lemma pays, in dispatch order: 13 of the cursor, 9 of the pending start. -/
 def openLeaves : List (Field × Arm) :=
   [(.here, .seqStart), (.here, .seqEnd), (.here, .mapStart), (.here, .mapEnd),
    (.here, .blockEntry), (.here, .key), (.here, .value), (.here, .anchor), (.here, .alias), (.here, .tag),
-   (.here, .blockScalar), (.here, .doubleQuoted), (.here, .singleQuoted), (.here, .plain),
+   (.here, .doubleQuoted), (.here, .singleQuoted), (.here, .plain),
    (.start, .seqEnd), (.start, .mapEnd), (.start, .anchor), (.start, .alias), (.start, .tag),
    (.start, .blockScalar), (.start, .doubleQuoted), (.start, .singleQuoted), (.start, .plain)]
 
 #guard openLeaves == (Field.all.flatMap fun f => Arm.all.map fun a => (f, a)).filter fun (f, a) => payment f a == .open
-#guard openLeaves.length == 23 && (openLeaves.filter (·.1 == .here)).length == 14 &&
+#guard openLeaves.length == 22 && (openLeaves.filter (·.1 == .here)).length == 13 &&
   (openLeaves.filter (·.1 == .start)).length == 9
 
 /-! ## The pending start behind a content arm -/
@@ -208,10 +208,6 @@ lemma owedAlong_of (hS : OwedSeed) (hF : OwedStepFree) : OwedAlong := fun i s m 
   induction path with
   | seed => exact hS i m
   | step q h ih => exact hF i _ _ m q ih h
-
-/-- The same from the seed and the open leaves. -/
-lemma owedAlong_of_open (hS : OwedSeed) (L : ∀ f a, payment f a = .open → Leaf f a) : OwedAlong :=
-  owedAlong_of hS (owedStepFree_of_open L)
 
 /-- The converse: `OwedAlong` is no more than the seed and the step at states of a scan. -/
 lemma owedSeed_of_along (h : OwedAlong) : OwedSeed := fun i m => h i _ m .seed
