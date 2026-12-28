@@ -49,6 +49,26 @@ or the landing (`trailingContent`); behind a finished node off every level, the 
 
 Scored: Q1 HELD on these sets.  Q2 REFUTED on the one side it had reached: no landing stands on a mapping level's column behind a
 tab; HELD on the rest.  Q3 HELD: no second property is asked on `PropRunOwed` behind a clear one.  Q4: a price, nothing built.
+
+Item 1012 is the first item, item 1017 the second.  The sites `sideAheadValue` takes on with the pieces, all in `sideAheadSeq`'s
+profile already (`L4YAML/Proofs/`, line, uses): `Production/ScalarProduction.lean` `isPlainSafe_not_newline` 886, 887;
+`Scanner/ScannerPlainContent.lean` `noColonSpaceProp_space` 113, `noSpaceHashProp_space` 120, `noFlowIndicatorsProp_space` 127,
+`getLast_append_space` 165, `head_space` 180; `Scanner/ScannerPlainScalar.lean` `canStart_not_whitespace` 191 (3),
+`canStart_not_linebreak` 201 (3); `Scanner/ScannerProofs.lean` `isFlowIndicator_implies_isIndicator` 147 (5): 18.  Before, by
+`#print axioms`: `sideAheadValue` the standard three and `consumeNewline_line_succ` 1715, 1718; `sideAheadSeq` those and the 18.
+
+Item 1017's own predictions, off the definitions, before any build of pieces 4-6:
+
+* T1: pieces 4-6 read the scan's path, the flow level and the step alone.  `Depth0`, `TFrames0`, `PropColonKey`, `¬ PropValueStep`
+  and `¬ PropSeqStep` are not used: on the last two `NoColon` holds by its own disjuncts.
+* T2: the induction is on the path.  A property that saves no key stands behind a property on its line (`park_kind_of_prefix`,
+  `nodeRest_of_prefix`), and that one's step was itself asked, or cleared.
+* T3: behind a cleared property `PropRunOwed` is refuted by the scanner's own checks at the second one: the run full, the kind
+  twice, no character between (`propertyFollowerOk`).  No fact of the frames is needed.
+* T4: at a saved key each side of `KeyOwed` is a tab, the `---`'s line, the value's line, the sequence's column, or refuted; none
+  asks for a fifth disjunct of `NoColon`.
+* T5: at most 150 lines, piece 4 at most 95 of them.  If it passes 150 the draft stops there and is reported, not split.
+* T6: no `native_decide` is written; the profile is `sideAheadSeq`'s and what `nodeRest_of_prefix` already carries.
 -/
 
 namespace Tests.AdversarialInstantiation.P1012P
