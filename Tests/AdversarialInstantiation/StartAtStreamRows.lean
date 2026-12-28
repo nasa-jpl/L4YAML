@@ -5,6 +5,7 @@ public import Tests.AdversarialInstantiation.SpKeyRows
 public meta import Tests.AdversarialInstantiation.StartRestRows
 public import Tests.AdversarialInstantiation.QuotedPropRows
 public meta import Tests.AdversarialInstantiation.QuotedPropRows
+public import Tests.AdversarialInstantiation.ScalarBareCollect
 
 /-!
 # Item 1007 — `StartAtStream a`, rows per content arm at the stream's start
@@ -118,7 +119,7 @@ open Tests
 
 /-- item 965's rows and those before, then this item's -/
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P965.collect
+  let r ← P1008.collect
   let state ← IO.mkRef ({ category := "P1007" } : Tests.TestCollector)
   check state "P1007 S members, a content step from the stream's start alone: on `Owed`'s twin, a node pending behind, the start twin true, a third behind a byte-order mark; the alias arm takes none" rowStart
   check state "P1007 A an alias first in the input: the scan twin takes no step, so the alias arm is unreached at the stream's start" rowAlias
