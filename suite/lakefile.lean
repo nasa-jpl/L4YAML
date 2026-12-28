@@ -176,6 +176,11 @@ lean_exe propwalksweep where
 lean_exe tailpeelsweep where
   root := `Tests.AdversarialInstantiation.TailPeelSweep
 
+/-- Search instrument: item 977's rows of the text as it stood against the cursor twin, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe compactsweep where
+  root := `Tests.AdversarialInstantiation.CompactBehindPropSweep
+
 /-- Search instrument: item 957's rows of the five open `trace` sides on the large populations, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe tracesidesweep where
@@ -241,7 +246,13 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.SpKeyRows,
     `Tests.AdversarialInstantiation.OnePropertyKey,
     `Tests.AdversarialInstantiation.SuffixKeyRows,
-    `Tests.AdversarialInstantiation.QuotedPropRows]
+    `Tests.AdversarialInstantiation.QuotedPropRows,
+    `Tests.AdversarialInstantiation.CompactBehindProp]
+
+-- A library of its own: it imports `ScanSweep`, whose root-level `main` keeps it out of the runner.
+@[default_target]
+lean_lib «Tests.CompactCopies» where
+  roots := #[`Tests.AdversarialInstantiation.CompactCopies]
 
 @[default_target]
 lean_exe adversarialinstantiation where
