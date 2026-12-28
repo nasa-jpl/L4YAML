@@ -74159,3 +74159,100 @@ Empty and vacuous populations.  No member step is off the twin and no step is on
 **Gates.**  All readings are on the branch with the base merged at `08922286` (the base was merged four times while this was built, at `1c25f8ca`, `dceb2006`, `942e243f` and `08922286`; `P1015.collect` was re-chained each time).  `lake -d suite build` exits 0, 3313 jobs, 119 lines beginning `warning`, none in a file of this item; no pin moved and no guard file is edited (`census-dashboard -- --diff`: 0 directed, 0 population; `dead-census -- --check` agrees).  `OwedStepSplit.expectedLeaves` is 49.  `lake -d suite exe collect-stats` exits 0 and `check-hygiene -- docs/reports/stats.json` reads 22245 theorems, 0 sorries, 0 unvalidated axioms.  Exit 0: `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules, 5 default targets), `check-build-closure` (1286 tracked files, 0 unbuilt, 31 libraries, every root reached), `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard`, `check-scripts-lean`, `run-all-tests` and `lake -d suite exe adversarialinstantiation` (66084/66084, the three `P1015` rows among them).  `suiterunner`: 869 passed, 0 failed, 151 skipped.  `eventscore`: 347/358.  Axioms (`#print axioms` in `PlainKeyShared.lean`): `plain_start` depends on `propext`, `Classical.choice`, `Quot.sound`; `plain_sepStop` and `plain_shared` also inherit the library's `native_decide` call sites (plain-scalar lemmas of `ScalarProduction`, `ScannerPlainContent`, `ScannerPlainScalar` and `ScannerProofs`); no proof here calls `native_decide`, and there is no `sorryAx`.  New modules: `Tests.Guards.Proofs.PlainKeyShared` (imported by `Tests/Guards.lean`), `Tests.AdversarialInstantiation.PlainKeySharedRows` and `PlainKeySharedCollect` (roots of the library in `suite/lakefile.lean`, imported by both runner files), `PlainKeySharedMain` (root of the default target `plainkeysweep`).  Collector: `P1015.collect` calls `P1014.collect`, the head of both runner files on the base, and both now end in `P1015.collect`.  `declaredGaps` is the base's (1011 and 1012): item 1014 landed first and this entry skips no number.
 
 **NEXT — item 1019, pricing only: the two corrected statements and `KeyStop`'s missing facts.**  Five parts.  The cause of item 1009's 0-readings, by build: `ValStart`'s column read the use site and `KeySaved`'s sets held no key in front of a scalar that crosses a break.  The skeleton re-assembled by build from the two corrected statements, `ValStart` at `⟨r, col + 1⟩` and `KeySaved` under `colonEnd r = true`.  Rows of the corrected statements, on the constants themselves.  The two facts `KeyStop` lacks, stated and priced: the scanner's scalar stays on its line where such a key is read, and no plain step leaves the scanner's stop.  A revised table for item 1016, whose `RouteA` shares the second.  No proof line in item 1019; `here × plain` stays open and `expectedLeaves` stays 49.
+
+### Item 1019 (2026-12-28)
+
+**The `here × plain` leaf re-priced: PRICED, nothing proved of what is priced, nothing paid.  `ValStart` and `KeySaved` are refuted on the stated constants (`not_valStart`, `not_keySaved`, standard three axioms); the skeleton reassembles from the two corrected statements with no new hypothesis; two of the three scanner facts this item first wrote for `KeyStop` and `RouteA` are false as first written, and one more wording was false before it was stated.  The leaf's remaining price is 714 lines against 389.  `expectedLeaves` stays paid=49.**
+
+**The mandate.**  Item 1015's NEXT: "item 1019, pricing only: the two corrected statements and `KeyStop`'s missing facts.  Five parts.  The cause of item 1009's 0-readings, by build […].  The skeleton re-assembled by build from the two corrected statements […].  Rows of the corrected statements, on the constants themselves.  The two facts `KeyStop` lacks, stated and priced […].  A revised table for item 1016, whose `RouteA` shares the second.  No proof line in item 1019; `here × plain` stays open and `expectedLeaves` stays 49."  The ruling on it changed the order and added three parts: the two negations compiled on the stated constants come first and no restatement is priced before them; an audit, by build, of which instruments of items 1009, 1013, 966, 1014 and 1015 read a Bool twin instead of the stated constant; the price of one lemma tying the sweeps' states to `ScanPrefix`; and the feasibility of a standing instrument over the open `Owed` cases, priced and not built.  The two short refutations are the only proofs the mandate allows.
+
+**Predictions.**  P1 to P11, written in `Tests/AdversarialInstantiation/PlainCorrectedCollect.lean` and committed in `e88ace46`, before any instrument ran or any line of this item compiled.  Scored below.
+
+**Rule 8.**  Every statement proposed here quantifies over the input `i`, the scanner states `s`, `s'`, the preprocessed state `p` with its content character, surface positions and an indentation `n`.  No scan-history index.
+
+**The two negations, on the stated constants** (`Tests/Guards/Proofs/PlainSidesCorrected.lean`).  `not_valStart : ¬ ValStart`, 2 proof lines, at `⟨['b'], 0⟩` with `k = 0`.  The witness is not the node `b` item 1015 named: `Val`'s comments alternative reads nothing at column 0 (`SSLComments.startOfLine` with no comment line), so `ValStart` is false at every column-0 position whose head is not a blank or a break.  `not_keySaved : ∃ s', scanNextToken (scanSeed "a:b\nc") = .ok (some s') ∧ ¬ KeySaved "a:b\nc" (scanSeed "a:b\nc") s'`; the scanner's side closes by `decide +kernel`, no `native_decide`.  Both: `[propext, Classical.choice, Quot.sound]`.
+
+**The cause of item 1009's 0-readings, by build.**  Both of item 1015's inferences are confirmed.  `Tests/AdversarialInstantiation/PlainCorrectedAudit.lean` reads the compiled environment: none of the nine `PlainSides` constants is among the constants `P1009C.sideRow` reaches, so every column of it is a twin.  Its `ValStart` column (15) tests the use site right behind an implicit key's `:`, at `k = q.col + 1`; its `KeySaved` column (9) has the skeleton's wording on the grammar's mirror.  Item 1009's own instrument on item 1015's witnesses, read twice and pinned (`P1019.oldInstrument`): at `b`, 1 node step, columns 9 and 15 not asked; at `a:b⏎c`, 1 node step, column 8 (a key at the `:`) 1 and column 9 1, column 15 0.  So the `ValStart` 0 is the column's test, and the `KeySaved` 0 is the input sets: `plainsidesweep sides w 3`, read twice with equal output, has 26,232 node, 13,097 first-key and 248 next-key steps and 0 in column 9 in every row.
+
+**The corrected statements and the skeleton.**  `ValStartR` asks `ValStart` at `⟨r, col + 1⟩`; `KeySavedE` asks `KeySaved` under `colonEnd r = true`.  Each follows from the statement it corrects (`valStartR_of`, `keySavedE_of`), so neither is strengthened.  `first_key_sideR`, `next_key_sideR` and `cursor_plain_sidesR` compile from them with 4 changed proof lines and no new hypothesis, standard three axioms.  Neither corrected statement is proved.
+
+**Rows, read twice.**  `lake -d suite exe plaincorrectedsweep (steps|prefix) POP K` (`Tests/AdversarialInstantiation/PlainCorrectedRows.lean`) and item 1015's `plainkeysweep val`, over `new` (24), `directed` (99), `comments` (46), `w 2` (12,719) and `prop` (18,620).  Each run was taken twice and the two outputs are equal.  What each column evaluates: every column is a Bool twin on the grammar's mirror (`Tests.TraceEnum`) or on the scanner state's projections; the audit pins that `P1019R.stepRow` reaches none of `KeySaved`, `KeySavedE`, `StaysOnLine`, `StopNoEntry`, `StopNoLine`, `EndNoEntry`.  One tie compiles, in one direction: `P1019T.keySaved_of_row`, where the row's conclusion `P1019R.savedB` is true, `KeySaved` holds at that step, and so `KeySavedE` (`keySavedE_of_row`).  The other direction needs every reading of `TImplicitKey` to be among the mirror's, which nothing proves.  `ValStartR` has no tie.
+
+| bare `plain` steps outside flow, five sets summed | member, node | member, first key | member, next key | non-member, off the twin |
+|---|---|---|---|---|
+| steps | 3,779 | 1,458 | 12 | 4,331 |
+| a key at the `:`, a blank, a break or the end behind it (`KeySavedE` asked) | 0 | 1,458 | 12 | 3,027 |
+| `KeySaved` as stated false (`a:b⏎c`) | 4 | 0 | 0 | 1 |
+| `KeySavedE` false | 0 | 0 | 0 | 0 |
+| restated `KeyStop` false | 0 | 0 | 0 | 0 |
+| the scalar's line is not the preprocessed state's (`StaysOnLine` false) | 0 | 0 | 0 | 0 |
+| an in-line entry leaves the scanner's stop (`StopNoEntry` false, `a #`) | 54 | 0 | 0 | 10 |
+| a next line leaves the scanner's stop (`StopNoLine` false, `a⏎...`) | 751 | 0 | 0 | 793 |
+| … and that line is not a `---` or `...` line | 0 | 0 | 0 | 0 |
+| the stop is the blanks behind a one-line plain's end (`EndNoEntry` asked) | 3,752 | 1,458 | 12 | 4,328 |
+| … and an in-line entry leaves that end | 0 | 0 | 0 | 0 |
+
+No population has a non-member step on the twin, and the "other" and "off the twin" member rows are empty.  The rejected inputs are in the last column.  `ValStartR`'s twin (item 1015's `valRow`, column `colonEnd` false right of column 0) is false at 0 of 2,573,356 readings, members and non-members; at column 0 it is false at 893,331.
+
+**False, with witnesses.**  Five statements; none is repaired by a silent premise.
+1. `ValStart` as item 1009 stated it: `⟨['b'], 0⟩` (compiled).
+2. `KeySaved` as item 1009 stated it: `a:b⏎c` (compiled).
+3. The first fact as this item first worded it, against the line of the state in front of preprocessing: false at `k: v⏎j: w`, where the second key's step starts on line 0 and the scalar is on line 1 (`P1019.lineAt`, column 10 against column 6).  `StaysOnLine` is stated against the preprocessed state's line and reads 0.
+4. `StopNoEntry`, the second fact at the scanner's stop: false at `a #` on the node side, where the stop is the `#` and `SNbNsPlainInLineEntry.hash` reads it (`P1019.stopEntryAt`).  False at no key row.  `EndNoEntry` states it at the end of the content and reads 0 of 9,550 asked.
+5. `StopNoLine`, what `RouteA` needs beside it: false at `a⏎...`, the line behind the break being a marker line (`P1019.stopLineAt`).  Every one of its 1,544 failures is a `---` or `...` line, which `RouteA`'s premise `SForbiddenFree` is there to exclude; the fact must carry it.
+The statements 4 and 5 stay in the file as first written, with their witnesses in the docstrings.
+
+**`KeyStop`'s two facts, priced.**  Analogues along `collectPlainScalarLoop` of items 784 and 786's loop lemmas, whose sizes are read off the file: `P784.halt_of_stuck` 25 lines, `loop_cause` 65, `scan_cause` 22; `P786.blanks` 83, `tie` 114, `stop` 43.  `StaysOnLine`: the loop does not cross a break while the grammar's key is on one line, 65 for the loop, 22 for the wrapper, about 40 to tie the loop's stop to `TImplicitKey`'s one-line reading by `star_det`: **130 lines**.  `EndNoEntry`: the loop halts where no entry continues, 25 for the halt, 83 for the blanks in front of the stop, the wrapper shared: **110 lines**.  `RouteA` and the second fact, by build: `stop_no_pstep` compiles `¬ PStep n .flowOut (surf i s') z` from `StopNoEntry .blockKey` and `StopNoLine`, through `stopNoEntry_iff` (`blockKey` and `flowOut` read the same entries).  So `RouteA` needs the second fact, the same statement as the key side's, and a third that the key side does not: no continuation line, about **150 lines** on `P786.tie` and `stop`.  That each of `PStep`'s two constructors needs its own fact is read off the inductive, not shown by a build.
+
+**The audit** (`PlainCorrectedAudit.lean`, a `#guard_msgs` on the compiled environment: `[31, 31, 0]`).  For each row function, the constants its entry states, and whether its definition reaches them: 0 of 31 pairs, 25 in the five items and 6 in this one.  21 instrument columns read a twin.  No lemma in the environment names a stated constant beside a row or mirror constant, except this item's two.
+
+| item | file, row function | twin of | compiled tie |
+|---|---|---|---|
+| 1009 | `PlainSideRows.lean`, `P1009C.sideRow` | `Pick`, `RouteA`, `BlankDone`, `KeyStop`, `ValStart`, `KeySaved`, `LevelsCut`, `KeysKept`, `Behind` | none |
+| 1009 | `PlainBlankRows.lean`, `P1009B.blankRow`; `PlainReadingClasses.lean`, `P1009.classRow` | `BlankDone`; `Pick` | none |
+| 1015 | `PlainKeySharedRows.lean`, `P1015R.stepRow` | `KeyStop`, `KeySaved`, `LevelsCut`, `KeysKept`, `Behind` | none; the last three are since proved as stated |
+| 1015 | `PlainKeySharedRows.lean`, `P1015R.valRow` | `ValStart` (shares no definition with it) | none |
+| 1014 | `IndentOpenRows.lean`, `P1014.openRow`, `preRow` | `IndOpen`, `PreInd` (share `indProp` only) | none; both since proved |
+| 1013 | `ScalarPropRows.lean`, `P1013.reading` | `PropBar`, `PropCut`, `IndentBar` | none; the first two since proved, the third refuted and corrected by proof |
+| 966 | `ContentAllowedRows.lean`, `P966.row` | the hypotheses of `content_allowed_ns`, `Cursor` (by `P868B.cursorB`) | none; `content_allowed_ns` is a lemma |
+
+Listed, not fixed.
+
+**The quantifier lemma, priced and not proved.**  `∀ i, (∀ p ∈ (P930.steps i).1, ScanPrefix i p.1 ∧ scanNextToken p.1 = .ok (some p.2)) ∧ ScanPrefix i (P930.steps i).2`.  The landed `stepN_prefix` gives it for `stepN k (scanSeed i)` (`stepN_seed_prefix`, compiled); what is missing is that the sweeps' loop is `stepN`.  Rows (`prefix`, four sets, twice): 0 of 52,715 states differ from `stepN` at their index, the first state is `scanSeed i` at all 12,888 inputs, 6,132 last states are a rejected input's.  Price: an invariant over the `for` loop with its three mutable variables, **55 lines**.
+
+**The revised table.**  Prices are estimates off the sizes of the analogue lemmas; none is a measurement of a proof.
+
+| piece | old | new | stop |
+|---|---|---|---|
+| `Pick` | 120 | 120 | 180 |
+| `RouteA` | 69 | 219 (69, and 150 for the line fact) | 328 |
+| `BlankDone` | 43 | 43 | 64 |
+| `KeyStop`, restated | 16 | 256 (16, `StaysOnLine` 130, `EndNoEntry` 110) | 384 |
+| `ValStartR` | 40 | 40 | 60 |
+| `KeySavedE` | 36 | 36, after `StaysOnLine` | 54 |
+| `LevelsCut`, `KeysKept`, `Behind` | 65 | 0 (proved in item 1015, 54 lines) | — |
+| total | 389 | 714 | |
+
+Beside the leaf: the quantifier lemma, 55, stop 82.  Recommended split: (a) the two loop facts `StaysOnLine` and `EndNoEntry`, 240, stop 360, rows of the exact wording first; (b) `KeyStop`, `KeySavedE` and `ValStartR` from them, 92, stop 138; (c) item 1016 as written loses `RouteA`'s line fact to an item of its own, 150, stop 225, stated with `SForbiddenFree`, and keeps `RouteA`'s 69, `BlankDone` and `Pick`.
+
+**A standing instrument over the open `Owed` cases, priced and not built.**  `expectedLeaves` reads open=23 on this tree: `here` × 14 arms and `start` × 9.  Read off the source, not off a build: 6 of the 14 `here` cases have a skeleton of their own with stated sides today (`plain`: `PlainSidesSkeleton`; `blockScalar`: `ScalarReadSkeleton`, `HereBlockPrice`; `doubleQuoted`, `singleQuoted`: `QuotedPropPrice`, `QuoteReadingAt`; `anchor`, `tag`: `PropWalkPrice`, `FirstCharReading`, `HeadPeelBare`); `FlowWalkPrice` and `NodeWalkPrice` state sides several cases share; the 9 `start` cases share `StartRestSplit`, `OwedLeafOrder` and `OwedSeedPrice`.  The other 8 `here` cases have no skeleton of their own.  Decidable as stated, per reached state: the sides that speak of the scanner state alone (`Behind`, `KeysKept`, `LevelsCut`, `PreInd`, the conclusions of `IndOpen` and `KeySaved`), on the fields' projections since `ScannerState` has no `BEq`; and `ScanPrefix i` on reached states, by `stepN_prefix`.  Not decidable as stated: a side with `∀` over surface positions and events under a grammar relation (`TImplicitKey` in `KeyStop`, `KeySaved`; `Val` in `ValStart`; `TFlowNode`, `SSLComments` in `Pick`, `RouteA`, `BlankDone`; `Tails`, `Rest`, `TBlockNode` in the walks), a side under `∃ ev, TraceOf i ev` (`Completes`), and a side under `Cursor i s`.  Each has only a search twin, and no soundness or completeness lemma ties `Tests.TraceEnum` to the relations.  So the instrument is feasible in two tiers.  Tier 1, the state-only sides and one-direction ties of the kind of `keySaved_of_row`, on the exact constants: about 250 lines, about 7 minutes on the five sets.  Tier 2, every side, needs the mirror's completeness for the relations the sides name, which is a proof campaign of its own and is not priced here; without it tier 2 is this item's audit run on every new skeleton, about 80 lines, seconds, which catches a row that does not reach its constant but not a false side.
+
+**Predictions, scored.**
+
+| | predicted | scored |
+|---|---|---|
+| P1 | `¬ ValStart` in 5 lines or fewer, through the comments alternative | HELD: 2 lines |
+| P2 | `¬ KeySaved` at `a:b⏎c` in 40 lines or fewer, no `native_decide` | HELD |
+| P3 | item 1009's instrument: column 15 0 at both, column 9 1 at `a:b⏎c` | HELD |
+| P4 | `sides w 3`: 26,232 / 13,097 / 248 and column 9 0 | HELD |
+| P5 | skeleton reassembles, no new hypothesis, 8 changed lines or fewer | HELD: 4 |
+| P6 | corrected statements false at 0 of 2,573,356 and 0 of 4,497; one direction of a tie | HELD |
+| P7 | the two facts false at 0 rows; 90 and 70 lines; `RouteA` needs the second | REFUTED in three places: the first wording of the first fact is false, the second at the stop is false on the node side, and the prices are 130 and 110.  `RouteA` does need the second, and a third.  A fact about the scanner's stop must say which stop: the end of the content or the blanks behind it |
+| P8 | 19 or more twin columns, no tie | HELD: 21, none |
+| P9 | the quantifier lemma false at 0 rows, 45 lines | rows HELD; price 55 |
+| P10 | no pin moves, leaves 49, 119 warning lines | GATEP10 |
+| P11 | the leaf between 500 and 650 lines | REFUTED: 714; the line fact of `RouteA` was not in the prediction |
+
+**Gates.**  GATES
+
+**NEXT — the two loop facts of the bare `plain` scalar, rows on the exact wording first.**  `StaysOnLine` and `EndNoEntry` as `Tests/Guards/Proofs/PlainSidesCorrected.lean` states them, 240 lines, stop 360.  Before any proof line: each rowed twice on its own constant where a tie compiles and on its twin with that said where none does, with the quantifier lemma (55) proved first so that the sweeps' states are the statements'.  Then `KeyStop`, `KeySavedE` and `ValStartR` (92, stop 138).  Item 1016 is held: its `RouteA` needs the line fact restated with `SForbiddenFree`, 150 lines, in an item of its own.
