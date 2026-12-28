@@ -373,4 +373,73 @@ lemma flowStart_eq (i : String) (s : ScannerState) (ho : flowStart.outer (realTo
   rw [Cont.flowStart, flow_eq, hr]
   exact h.symm
 
+/-! ## Steps: a placeholder or a `,` away from a `?` -/
+
+/-- A placeholder or a `,`, not standing on a `?`. -/
+def Plain (i : String) (t : PT) : Prop :=
+  (t.val = .placeholder ∨ t.val = .flowEntry) ∧ charAt i t.pos.offset ≠ some '?'
+
+/-- A kept key reads its own `?`; the last token's has nothing behind it yet. -/
+lemma key_inv (i : String) (l : List PT) (w : Nat) (x : KeyInfo) (h : (cont i l).keys w = some x) :
+    x.q = (charAt i x.off == some '?') ∧ ((cont i l).lastKey = some w → x.next = none) := by
+  obtain ⟨hk, hl⟩ := keys_eq i l
+  rw [hk] at h; rw [hl]
+  simp only [keyAt, Option.map_eq_some_iff] at h
+  obtain ⟨k, hk', rfl⟩ := h
+  refine ⟨rfl, fun hlast => ?_⟩
+  cases hr : l.reverse with
+  | nil => simp [hr] at hlast
+  | cons u r =>
+    have hu : (u.val == .key && u.pos.col == w) = true := by
+      rw [hr] at hlast; by_cases hv : (u.val == .key) = true <;> simp_all [Option.filter]
+    have hu2 : u.val = .key ∧ u.pos.col = w := by simpa using hu
+    simp [List.takeWhile_cons, hu2.1, hu2.2]
+
+lemma plain_levels (i : String) (k : Cont) (t : PT) (h : Plain i t) : (step i k t).levels = k.levels := by
+  rcases h.1 with hv | hv <;> simp [Cont.levels, Cont.frame, step, hv, L4YAML.Proofs.IndentReplay.act] <;> rfl
+
+lemma plain_flowStart (i : String) (k : Cont) (t : PT) (h : Plain i t) : (step i k t).flowStart = k.flowStart := by
+  rcases h.1 with hv | hv <;> simp [Cont.flowStart, step, fstep, isReal, hv]
+
+lemma plain_explicit (i : String) (l : List PT) (t : PT) (h : Plain i t) (w : Nat) :
+    (cont i (l ++ [t])).explicitKey w = (cont i l).explicitKey w ∧
+      (cont i (l ++ [t])).explicitOpen w = (cont i l).explicitOpen w := by
+  have hkv : (t.val == .key) = false ∧ (t.val == .value) = false := by rcases h.1 with hv | hv <;> simp [hv]
+  have hk : (cont i (l ++ [t])).keys w =
+      if (cont i l).lastKey = some w then ((cont i l).keys w).map fun x => { x with next := some t.pos.offset }
+      else (cont i l).keys w := by
+    rw [cont_snoc]; simp [step, hkv.1, hkv.2]
+  simp only [Cont.explicitOpen, Cont.explicitKey, hk]
+  by_cases hl : (cont i l).lastKey = some w
+  · cases hx : (cont i l).keys w with
+    | none => simp [hl]
+    | some x =>
+      obtain ⟨hq, hn⟩ := key_inv i l w x hx
+      have hne : x.q = true → (t.pos.offset != x.off) = true := by
+        intro hq'; rw [hq'] at hq
+        have : charAt i x.off = some '?' := by simpa using hq.symm
+        simp only [bne_iff_ne]; intro he; exact h.2 (he ▸ this)
+      cases hqq : x.q <;> simp [hl, hn hl, hqq]
+      have h' : ¬ t.pos.offset = x.off := by simpa using hne hqq
+      exact ⟨h', fun _ => h'⟩
+  · simp [hl]
+
+/-- A run of such tokens leaves the levels, the flow start and every `?`. -/
+lemma plain_run (i : String) (l : List PT) : ∀ m : List PT, (∀ t ∈ m, Plain i t) →
+    (cont i (l ++ m)).levels = (cont i l).levels ∧ (cont i (l ++ m)).flowStart = (cont i l).flowStart ∧
+      ∀ w, (cont i (l ++ m)).explicitKey w = (cont i l).explicitKey w ∧
+        (cont i (l ++ m)).explicitOpen w = (cont i l).explicitOpen w := by
+  intro m
+  induction m using snoc_ind with
+  | nil => intro _; simp
+  | snoc m t ih =>
+    intro hm
+    obtain ⟨h1, h2, h3⟩ := ih fun u hu => hm u (by simp [hu])
+    have ht := hm t (by simp)
+    rw [← List.append_assoc]
+    refine ⟨?_, ?_, fun w => ?_⟩
+    · rw [cont_snoc, plain_levels i _ t ht, h1]
+    · rw [cont_snoc, plain_flowStart i _ t ht, h2]
+    · exact ⟨(plain_explicit i _ t ht w).1.trans (h3 w).1, (plain_explicit i _ t ht w).2.trans (h3 w).2⟩
+
 end L4YAML.Tests.Guards.ContFold
