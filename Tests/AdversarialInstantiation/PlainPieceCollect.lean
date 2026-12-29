@@ -113,6 +113,46 @@ def rowBehind : Bool := [pairs, members, others, none_, ["a\na"], ["a: b"]].map 
    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]]
 #guard rowBehind
 
+/-! ## `PlainHeadAt` and `MarkerFreeAt`: the plain arm's conclusions, at every state (`P1023H.atRow`) -/
+
+/-- the rows with a state, as `(row of P1023H.ctxNames, columns P1023H.atNames)` -/
+def ats (rows : List String) : List (Nat × List Nat) :=
+  ((P1023H.atRow rows).1.zipIdx.filter fun (r, _) => r.any (· > 0)).map fun (r, k) => (k, r)
+/-- the four pairs, sixteen members, nine inputs with no trace, four with no plain step, five flow inputs: `PlainHead`
+false at 0 of the 7, 27, 13, 0, 10 states the plain arm takes; a document marker at 1 of the members' and 2 of the
+others', none of them a step of the scanner's plain arm -/
+def rowAtSmall : Bool := [pairs, members, others, none_, flows].map ats ==
+  [[(0, [7, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0])],
+   [(0, [26, 0, 1, 25, 0, 0, 0, 0, 1, 0, 0]), (3, [1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])],
+   [(0, [2, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0]), (3, [11, 0, 2, 9, 0, 0, 0, 0, 2, 0, 0])], [],
+   [(2, [8, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0]), (5, [2, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0])]]
+#guard rowAtSmall
+/-- `?a` and the flow heads `[-a]`, `[:a]`, `[?a]`: one plain step each, `PlainHead` true, no marker -/
+def rowAtHeads : Bool := ["?a", "[-a]", "[:a]", "[?a]"].map (fun i => ats [i]) ==
+  [[(0, [1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])], [(2, [1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])],
+   [(2, [1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])], [(2, [1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])]]
+#guard rowAtHeads
+/-- **`MarkerFreeAt` is false as stated**: at `...`, `---` and `--- a` the plain arm takes the preprocessed state
+somewhere (`armB`, so `Arm.plain.At p c s'` for some `s'`) at a document marker; the scanner's step there is not the
+plain arm's.  `.a`, ` ...`, `..`, `...a`: one plain step, at no marker. -/
+def rowAtMarks : Bool := ["...", ".a", "---", " ...", "..", "...a", "--- a"].map (fun i => ats [i]) ==
+  [[(0, [1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0])], [(0, [1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])],
+   [(0, [1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0])], [(0, [1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])],
+   [(0, [1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])], [(0, [1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])],
+   [(0, [2, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0])]]
+#guard rowAtMarks
+/-- a marker inside flow at a state with no step behind (`[⏎...⏎]`); a marker behind a plain (`a⏎...`); `...` off the
+margin and inside flow, a plain behind a property at `-` and `:`, a `%` behind a key: no marker, `PlainHead` true;
+` %a`, `[-,a]`, `[- a]`: the plain arm takes no state -/
+def rowAtMore : Bool := ["[\n...\n]", "a\n...", "- ...", "[...]", "!t -a", "&x :a", "a: %b", " %a", "[-,a]", "[- a]"].map
+    (fun i => ats [i]) ==
+  [[(5, [1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0])], [(0, [2, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0])],
+   [(0, [1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])], [(2, [1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])],
+   [(1, [1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])], [(1, [1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])],
+   [(3, [1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])], [], [], []]
+#guard rowAtMore
+#guard P1023H.atNames.length == P1023H.nAt
+
 def collect : IO Tests.VerifiedSuiteResult := do
   let r ← P1022.collect
   let state ← IO.mkRef ({ category := "P1023" } : Tests.TestCollector)
@@ -127,5 +167,9 @@ def collect : IO Tests.VerifiedSuiteResult := do
   check state "P1023 HS sixteen members, nine inputs with no trace: `PlainHead` false at 0 of 26 and 11 plain steps" rowHeadSmall
   check state "P1023 HC a plain at `-` `:` `?` `.`: on the cursor twin, `PlainHead` true, no marker; none at a blank, a marker, `%`" rowHeadChars
   check state "P1023 B `ColFloor.Behind` behind the bare plain steps: false at 0; true with the saved line not the cursor's at `a⏎a`" rowBehind
+  check state "P1023 AS `PlainHeadAt`: `PlainHead` false at 0 of the states the plain arm takes on the pairs, members, others, flow inputs" rowAtSmall
+  check state "P1023 AH `?a`, `[-a]`, `[:a]`, `[?a]`: one plain step each, `PlainHead` true, no marker" rowAtHeads
+  check state "P1023 AM `MarkerFreeAt` false as stated at `...`, `---`, `--- a` (the scanner's step is not the plain arm's); `.a`, ` ...`, `..`, `...a` at no marker" rowAtMarks
+  check state "P1023 AX a marker inside flow at a last state, behind a plain; none off the margin, behind a property, at `%`" rowAtMore
   return { r with tests := r.tests ++ (← Tests.finish state) }
 end Tests.AdversarialInstantiation.P1023

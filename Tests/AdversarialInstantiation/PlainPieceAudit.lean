@@ -36,7 +36,7 @@ run_cmd Lean.Elab.Command.liftCoreM do
   let ns := (["at_of_row", "kept_iff", "across_iff", "possible_iff", "col_iff", "allowed_iff", "noStruct_iff",
     "flowStop_iff", "concl_iff", "not_cp_of_row", "whites", "entry_sound", "ends_sound", "first_sound", "key_sound",
     "implicitKey_of_mem", "keySavedE_refuted", "keySaved_refuted", "propKey_refuted", "propKeyE_refuted",
-    "flowStays_refuted", "flowKey_refuted", "flowEnd_row", "hd_iff", "cp_iff", "plainHead_of_cp"].map fun x => t ++ Name.mkSimple x) ++
+    "flowStays_refuted", "flowKey_refuted", "flowEnd_row", "hd_iff", "cp_iff", "plainHead_of_cp", "arm_iff", "follow_iff", "mark_iff", "markerFree_iff"].map fun x => t ++ Name.mkSimple x) ++
     (["walk_bare_plain_of", "propKeySavedE_of", "keySavedE_of_pieces", "acrossPlain_of_across", "keySavedE_of_across", "across_of_kept", "possible_of_kept", "behind_of_step",
       "colPlain_of_prefix"].map fun x => k ++ Name.mkSimple x)
   let std := [``propext, ``Classical.choice, ``Quot.sound]

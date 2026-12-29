@@ -258,4 +258,43 @@ lemma plainHead_of_cp {q : SurfPos} (h : Hd CP q) : Hd P1023H.PlainP q := by
   obtain ⟨ch, r, col, he, hc⟩ := h
   exact ⟨ch, r, col, he, (cp_iff.1 hc).1⟩
 
+/-! ## The plain arm and the document marker -/
+
+/-- the row twin of "the plain arm takes `p` at `c` somewhere", both ways -/
+lemma arm_iff : P1023H.armB p c = true ↔ ∃ s', Arm.plain.At p c s' := by
+  unfold P1023H.armB
+  constructor
+  · intro h
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+    obtain ⟨h7, h⟩ := h
+    cases hd : scanNextToken_dispatchContent (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.adOf p) c with
+    | ok x => exact ⟨x, h7, hd⟩
+    | error e => rw [hd] at h; simp at h
+  · rintro ⟨s', h7, hd⟩
+    simp only [Bool.and_eq_true, decide_eq_true_eq]
+    exact ⟨h7, by rw [hd]⟩
+
+lemma follow_iff {r : List Char} : P1023H.followB r = true ↔ isMarkerFollower r := by
+  cases r with
+  | nil => simp [P1023H.followB, isMarkerFollower]
+  | cons a _ =>
+    simp [P1023H.followB, isMarkerFollower, isWhiteSpaceProp, isLineBreakProp, isSpaceProp, isTabProp, isLineFeedProp,
+      isCarriageReturnProp, or_assoc]
+
+/-- the row twin of the library's `SCForbidden`, both ways -/
+lemma mark_iff {q : SurfPos} : P1023H.markB q = true ↔ SCForbidden q := by
+  constructor
+  · intro h
+    unfold P1023H.markB at h
+    split at h
+    · exact .directivesEnd _ (follow_iff.1 h)
+    · exact .documentEnd _ (follow_iff.1 h)
+    · simp at h
+  · rintro (⟨r, h⟩ | ⟨r, h⟩) <;> simp [P1023H.markB, follow_iff.2 h]
+
+/-- `MarkerFree` is the column, both ways -/
+lemma markerFree_iff : P1023H.markB (skipSep (surf i s)) = false ↔ P1023H.MarkerFree i s := by
+  unfold P1023H.MarkerFree
+  rw [← mark_iff]; simp
+
 end Tests.AdversarialInstantiation.P1023T

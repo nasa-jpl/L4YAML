@@ -74906,7 +74906,7 @@ The four pairs, per input, steps asked and false in the first two columns: `:` 0
 
 ### Item 1023 (2026-12-29)
 
-**PRICED, nothing proved: item 1019's 714 for `here × plain` is the bare walk's alone, one of four, and that walk under a hypothesis (`Hd CP`) false at 17,384 members' steps; re-priced, the bare walk is 912 (567 open, 345 paid) and the leaf at least 1,212, item 1026's `Across` cited and not counted (937 and 1,237 with it), with three lines unpriced.  `KeySavedE` is searched at all 405 positions, not refuted; `FlowKeySaved` is refuted at `[? a:]`; carrying `hstr` in `Arm.At` costs 20 lines by flip against 130 for an exclusion lemma.**
+**PRICED, nothing proved: item 1019's 714 for `here × plain` is the bare walk's alone, one of four, and that walk under a hypothesis (`Hd CP`) false at 17,384 members' steps; re-priced, the bare walk is 912 (567 open, 345 paid) and the leaf at least 1,212, item 1026's `Across` cited and not counted (937 and 1,237 with it), with three lines unpriced; with the `Hd CP` repair (238, the lines a flip to a fixpoint breaks) and `PlainHead` as a conclusion of the plain arm (30) the leaf is at least 1,480, three lines unpriced, and the left-margin marker fact is refuted as stated at `...`.  `KeySavedE` is searched at all 405 positions, not refuted; `FlowKeySaved` is refuted at `[? a:]`; carrying `hstr` in `Arm.At` costs 20 lines by flip against 130 for an exclusion lemma.**
 
 **The mandate.**  Item 1022's NEXT: "item 1023, the key pieces `KeyStop`, `KeySavedE` and `ValStartR`, stop 138.  It waits on two things: item 1026's pricing of the shared saved-key lemma, and the 405 member steps of the width-3 sweep where item 1021's `KeySavedE` column reads false (`a⏎a`) being read against the stated declaration `KeySavedE` itself and not its column. […] `hstr` it must price first: `step_arms` proves it and `step_arm` drops it, so no walk holds it. […] The two flow walks of the leaf are outside both facts."  By the coordination's ruling this entry is the pricing step only: nothing is proved beyond the compiled ties and examples a row needs, `L4YAML/` and `OwedStepSplit.step_arm` are not edited, and a ruling on the split comes before any proof.  Four questions: (a) which of the four walks of `NodeWalkPrice.hereLeaf_plain_of` item 1019's 714 lines cover; (b) the price of keeping `hstr` in `step_arm` against a lemma that excludes a structural step at a plain `At`; (c) the pieces of `KeySavedE` item 1026 names, stated and read, and a constructed-key refuter on the 405 positions; (d) one table and a new total.
 
@@ -74967,7 +74967,7 @@ The four pairs (7 plain steps), the sixteen members (26), the nine inputs with n
 | `KeySavedE` at the 405 | `no_key_of_line` | searched, not passed (bound above) | paid | — |
 | `ValStartR` | `ValStartR` (grammar only) | not a step statement | 40 | 60 |
 | **bare walk** | | | **567 open + 345 paid = 912 without the `Across` piece; 592 + 345 = 937 with it** | |
-| bare, `Hd CP` | hypothesis of `cursor_plain_sidesR` | FALSE at 17,384 / 2,303 | 185, ×1.4 = 259 (second pricing, below; ESTIMATED) | 280 |
+| bare, `Hd CP` | hypothesis of `cursor_plain_sidesR` | FALSE at 17,384 / 2,303 | 238, ×1.4 = 333 (third pricing, below; breakage MEASURED, price ESTIMATED; the second pricing's 185 was a floor) | 360 |
 | property walk, key | `PropKeySavedE` | 0 false of 3,025 / 23,309 built | 45 | 68 |
 | flow walks, stop | `FlowStop` | 0 false of 15,644 / 58,646 | 30 | 45 |
 | flow walks, line | `FlowStaysOnLine` | 0 false of 6,393 / 36,143 built | 110 | 165 |
@@ -75082,7 +75082,100 @@ The width-3 alphabet has no step at `?`; the directed population `new` has one (
 * R5.  Prices, after the rows: `PlainHead` as a conclusion 60, stop 90 (×1.4 = 84), against item 1022's `plain_at`; the marker fact 40, stop 60 (×1.4 = 56).
 * R6.  `behind_of_step`: 20 sites in 10 lemmas of 4 library files.  Battery: 3487 jobs within 3, 119 warning lines; `adversarialinstantiation` 66,146 within 4; 869 / 0 / 151; 347 / 358; no `Tests/Guards/Proofs` pin moved.
 
-**NEXT — a ruling, before any proof.**  The `Hd CP` row has a number: restate the landing family at `Hd PlainP` (21 sites in 13 lemmas, a floor; 185, stop 280, ×1.4 = 259), with the document-marker fact reported beside it and not added.  The bare walk is then 752 open (777 with `Across` at item 1026's 25): `Hd CP` 185, `PossiblePlain` 15 (stop 25), `AllowedPlain` 80 (stop 120), `KeyStop`'s glue 30 (stop 45), `ValStartR` 40 (stop 60), and item 1019's `Pick`, `RouteA`, `BlankDone`.  `hstr` is its own item (`Arm.At`'s `.plain` case, 20, stop 30); `.prop`, `.flow`, `.flowKey` are each a skeleton-and-price item; `FlowKeySaved` is restated only in the flow walks' item; `Across` is item 1026's.  Nothing is proved until the ruling.
+**Third pricing, the readings** (every sweep figure read on SLOT3_HEAD; the flip on the tree of `b70dbdf5`, whose `Tests/` is that commit's).
+
+*(a) The flip `CP` → `PlainP`, at a fixpoint.*  `OwedHereBlock.lean`'s `CP` cut to `PlainP`'s body, every breaking site sorried (one, `star_cp`, trimmed), rebuilt until `lake -d suite build` (3487 jobs) exits 0; seven builds, never beside another.  What breaks: **21 proof sites in 14 lemmas of 4 files of `Tests/Guards/Proofs`** — `OwedHereBlock.lean`: `entry_key` (4 sites, 12 lines), `node_land` (1, 12), `indented_land` (1, 23), `optAny_land` (2, 18), `park_land` (2, 58), `ind_clash` (2, 10), `suffixes_land` (1, 11), `rest_land` (2, 32); `OwedHereAlias.lean`: `star_cp` (1, 8; trimmed, not sorried), `colonVal_clash` (1, 11), `node_col` (1, 10), `indented_col` (1, 16); `OwedAliasStep.lean`: `content_allowed` (1, 5; it takes `c ≠ ':'` from `CP`); `BlockBareWalk.lean`: `node_opens` (1, 12).  The 14 declarations span **238 lines**.  Beside them: one `example` (`LeadingChar.lean:63`, which says `CP` excludes the seven characters), this item's own two ties about `CP` (`not_cp_of_row`, `cp_iff`), and four AXIOM pins that record `sorryAx` behind the sorried lemmas (`OwedLeafOrder.lean` on `cursor_node`, `QuoteSitesPrice.lean` on `quoteReadingAt`, `PlainCorrectedAudit.lean` on `cursor_plain_sidesR` and `next_key_sideR`, `PlainPieceAudit.lean`).  No count pin moved; no definition restated but `CP`; 10 files touched, 29 lines added, 33 removed.  The second pricing's "13 lemmas" counted the sorried ones; with `star_cp` they are 14, and the floor of 21 sites was the fixpoint's figure.  Restored: `git checkout Tests/`, `git status` clean; the SHA-256 of `sha256sum Tests/Guards/Proofs/*.lean` is `dd33eab7ee8cd8e2f3dd64e93ca3d12bfe6b1037f39746a149ce99d659261dff` before the flip and after it, and the per-file lists are equal line by line.  The flip says what breaks, not whether each sorried statement still holds at `PlainP`: that is not read.  **The 185 is replaced by 238, stop 360, ×1.4 = 333: MEASURED as the lines the flip breaks, ESTIMATED as a price (each broken declaration re-proved at its present length).**
+
+*(b) `PlainHead` as a conclusion of the plain arm.*  `Arm.At`'s `.plain` case is `(c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>' ∧ c ≠ '"' ∧ c ≠ '\'') ∧ scanNextToken_dispatchContent (adOf p) c = .ok s'`.  Stated in `PlainHeadRows.lean`, not proved, not a premise of the leaf:
+
+```lean
+def PlainHeadAt (i : String) : Prop := ∀ s p c s', ScanPrefix i s → scanNextToken_preprocess s = .ok (some (p, c)) →
+  Arm.plain.At p c s' → PlainHead i s
+```
+
+No step, no `flowLevel`, no property hypothesis.  The row (`P1023H.atRow`) reads it at EVERY state of the scan, the last one included: the hypothesis by the twin `armB p c`, tied both ways to `∃ s', Arm.plain.At p c s'` by the compiled `arm_iff`; the conclusion by `hdB`, tied both ways to `Hd PlainP` by `hd_iff`; the states are `P930.steps`' (scan prefixes by `P1020.steps_prefix`).  "Plain step" below is the narrower `plainAtB` (the scanner's own step is the plain arm's; tied one way by `at_of_row`).
+
+| population | states the plain arm takes | `PlainHead` false | of them the scanner's plain steps | last states (no step behind) | a step that is not the plain arm's |
+|---|---|---|---|---|---|
+| the four pairs | 7 | 0 | 7 | 0 | 0 |
+| sixteen members | 27 | 0 | 26 | 0 | 1 |
+| nine inputs with no trace (5 rejected) | 13 | 0 | 11 | 0 | 2 |
+| the empty input, ` `, `⏎`, `#` | 0 | nothing asked | 0 | 0 | 0 |
+| `[a: b]`, `[a⏎b]`, `{a: b, c}`, `[a,⏎b]: c`, `[? a: b]` | 10 | 0 | 10 | 0 | 0 |
+| `?a`, `[-a]`, `[:a]`, `[?a]` | 1 each | 0 | 1 each | 0 | 0 |
+| width 3, members: bare / behind a property / inside flow | SLOT3_MB / SLOT3_MP / SLOT3_MF | SLOT3_MFALSE | SLOT3_MBS / SLOT3_MPS / SLOT3_MFS | SLOT3_MLAST | SLOT3_MOTHER |
+| width 3, non-members: bare / property / flow | SLOT3_NB / SLOT3_NP / SLOT3_NF | SLOT3_NFALSE | SLOT3_NBS / SLOT3_NPS / SLOT3_NFS | SLOT3_NLAST | SLOT3_NOTHER |
+
+`PlainHeadAt` is read false nowhere: searched, not passed.  ` %a`, `[-,a]`, `[- a]`, `[%a]`, `- %a`: the plain arm takes no state (the content dispatcher refuses the character), nothing asked.
+
+*(c) The twins.*  `markB` is rewritten by pattern match and tied BOTH ways to the library's `SCForbidden` (`L4YAML/Surface/Document.lean`: `---` or `...` at column 0 and `isMarkerFollower` behind) by the compiled `mark_iff` (with `follow_iff`); `markerFree_iff` ties the column to the constant below.  `P868B.cursorB` is NOT tied and cannot be here: it runs on `Tests.TraceEnum`'s `partial def`s (`tstarGo`, `gstarGo`), which no lemma unfolds; item 1025 priced that tie and bought nothing.  **Its rows do not count and are withdrawn**: the second pricing's route (cursor in front of all 17,384, the three sides), the parks under the cursor, and "the conclusion false behind 0 of the 17,384".  What stands of the `Hd CP` row is read on exact constants or two-way ties: the histogram (the head character, `cp_iff`), that no compiled lemma states `CP` at `Arm.plain` (the environment), that `cursor_plain_sidesR` cannot be applied where its hypothesis is false, and `PlainHead` (above).  Needed-or-artefact for `Hd CP` is therefore NOT READ, on any constant.
+
+The left-margin fact, its own constant, stated and not proved:
+
+```lean
+def MarkerFree (i : String) (s : ScannerState) : Prop := ¬ SCForbidden (skipSep (surf i s))
+def MarkerFreeAt (i : String) : Prop := ∀ s p c s', ScanPrefix i s → scanNextToken_preprocess s = .ok (some (p, c)) →
+  Arm.plain.At p c s' → MarkerFree i s
+```
+
+**`MarkerFreeAt` is FALSE as stated; evaluated witness `...`** (and `---`, `--- a`, `a⏎...`).  At the first state of `...` the preprocessed pair is `(p, '.')`, `armB p '.'` is true, so by `arm_iff` some `s'` has `Arm.plain.At p '.' s'`, and `SCForbidden (skipSep (surf i s))` holds: the content dispatcher WOULD scan `...` as a plain; the scanner's step there is the structural dispatcher's, which `Arm.plain.At` does not exclude (it does not carry `hstr`).  No premise is added.
+
+| input | states the plain arm takes | at a document marker | the scanner's plain steps | at a marker |
+|---|---|---|---|---|
+| `:`, `::`, `a⏎a`, `a a`, `a`, `a `, `? : a`, `? ::` | 7 | 0 | 7 | 0 |
+| `...` | 1 | 1 | 0 | — |
+| `.a` | 1 | 0 | 1 | 0 |
+| `---` | 1 | 1 | 0 | — |
+| ` ...` | 1 | 0 | 1 | 0 |
+| `..` | 1 | 0 | 1 | 0 |
+| `...a` | 1 | 0 | 1 | 0 |
+| `--- a` | 2 | 1 | 1 | 0 |
+| `a⏎...` | 2 | 1 | 1 | 0 |
+| `[⏎...⏎]` (rejected) | 1, a last state | 1 | 0 | — |
+| width 3, members | SLOT3_MALL | SLOT3_MMARK | SLOT3_MSTEPS | SLOT3_MMARKS |
+| width 3, non-members | SLOT3_NALL | SLOT3_NMARK | SLOT3_NSTEPS | SLOT3_NMARKS |
+
+At the scanner's own plain steps the marker is read at none: searched, on a hypothesis (`plainAtB`) tied one way only, so this is not a reading of a stated constant.  The constant that would say it needs the structural dispatcher's refusal at the plain arm, which is item 1024's `hstr`.
+
+*(d) `behind_of_step`'s 20 inherited `native_decide` axioms*, by `#print axioms`, through `bundle_of_prefix`; each is a call site of the named library lemma: `L4YAML/Proofs/Production/ScalarProduction.lean` — `consumeNewline_line_succ` (2), `isPlainSafe_not_newline` (2); `L4YAML/Proofs/Scanner/ScannerPlainContent.lean` — `getLast_append_space` (1), `head_space` (1), `noColonSpaceProp_space` (1), `noFlowIndicatorsProp_space` (1), `noSpaceHashProp_space` (1); `L4YAML/Proofs/Scanner/ScannerPlainScalar.lean` — `canStart_not_linebreak` (3), `canStart_not_whitespace` (3); `L4YAML/Proofs/Scanner/ScannerProofs.lean` — `isFlowIndicator_implies_isIndicator` (5).  10 lemmas, 4 files, 20 axioms.
+
+*Prices, after the rows.*  `PlainHeadAt` outside flow: the landed `PlainLoopFacts.plain_at` (item 1022, 26 lines) already gives, at a plain step of a prefix with `flowLevel = 0`, `skipSep (surf i s) = ⟨c :: r0, p.col⟩` and `canStartPlainScalarBool c ((adOf p).peekAt? 1) false = true`; what is left is the unfolding of `canStartPlainScalarBool` into `PlainP`'s four conjuncts, the named analogue `PlainLoopFacts.start_sepStop` (17 lines, the same unfolding to a weaker conclusion) and the next-character tie of `colon_stops`: **30, stop 45, ×1.4 = 42, ESTIMATED.**  Inside flow `plain_at` is not stated (its `hf` gives `inFlow = false`): 15 more, stop 25, ×1.4 = 21, ESTIMATED, the flow walks' item's and not counted here.  `MarkerFreeAt`: refuted as stated, NOT PRICED.
+
+**The one table (third pricing; supersedes the rows it repeats).**
+
+| piece | statement | rows read: exact constant or tied twin | price | stop | ×1.4 | measured / estimated |
+|---|---|---|---|---|---|---|
+| `Hd CP` removed from the landing family | `CP` → `PlainP` in 14 lemmas | the flip at a fixpoint: 21 sites, 14 lemmas, 4 files, 238 lines; 0 count pins | 238 | 360 | 333 | breakage MEASURED; price ESTIMATED |
+| `PlainHead` supplied, outside flow | `PlainHeadAt` (conclusion of `Arm.plain.At`) | exact: `armB` ⇔ `∃ s', Arm.plain.At` (`arm_iff`), `hdB` ⇔ `Hd PlainP` (`hd_iff`); false at 0 of every state read | 30 | 45 | 42 | ESTIMATED, against `plain_at` and `start_sepStop` |
+| the same, inside flow | `PlainHeadAt` | the same rows | (15) | (25) | (21) | ESTIMATED; the flow walks' item's |
+| no marker at the left margin | `MarkerFreeAt` | exact: `markB` ⇔ `SCForbidden` (`mark_iff`); FALSE, witness `...` | not priced | — | — | REFUTED as stated |
+| the cursor's route, sides, conclusion behind the step | — | `P868B.cursorB`, untied | — | — | — | WITHDRAWN |
+| `hstr` | `Arm.At`'s `.plain` case carries it | flip (b) | 20 | 30 | 28 | MEASURED; item 1024, not this item |
+| `KeySavedE`: position kept | `AcrossPlain`, cites `P1026L.Across`, OPEN | exact (`across_iff`); residual `s'.simpleKey.pos = p.simpleKey.pos` | cited, 25 | 40 | 35 | ESTIMATED (item 1026's); not counted |
+| `KeySavedE`: still possible | `PossiblePlain` | exact (`possible_iff`); residual `s'.simpleKey.possible = true` | 15 | 25 | 21 | ESTIMATED |
+| `KeySavedE`: key allowed | `AllowedPlain`, bare | exact (`allowed_iff`) | 80 | 120 | 112 | ESTIMATED |
+| `KeySavedE`: bounds, assembly | `behind_of_step`, `keySavedE_of_across` | compiled | 0 | — | — | MEASURED (2 and 9 lines) |
+| `KeyStop`, glue | from `end_no_entry_r`, `key_end` | not read | 30 | 45 | 42 | ESTIMATED |
+| `ValStartR` | grammar only | not a step statement | 40 | 60 | 56 | ESTIMATED |
+| `Pick`, `RouteA`, `BlankDone` | item 1019's | not re-read | 382 | — | 535 | ESTIMATED (item 1019) |
+| loop facts | `stays_on_line`, `end_no_entry_r` | item 1022 | paid 345 | — | — | PAID |
+
+**The leaf's lower bound: at least 1,480, three lines unpriced** (`MarkerFreeAt`, refuted; `FlowKeySaved`, refuted; the cursor sides of the three other walks, no skeleton) — 1,212 and the two rows of this pricing that are the bare walk's, 238 and 30; 1,505 with `Across` at item 1026's 25.  The bare walk: 835 open (860 with `Across`) and 345 paid, 1,180.
+
+**Predictions R1 to R6, scored.**
+
+| | prediction | reading |
+|---|---|---|
+| R1 | 24 to 32 sites, 15 to 20 lemmas, 5 to 7 files; no definition restated; axiom pins only | REFUTED on the three counts, each lower: 21, 14, 4 (5 with the `example`).  The first flip had already reached every lemma; the fixpoint added an `example`, this item's two ties and four axiom pins.  HELD on the definitions and the pins |
+| R2 | `PlainHeadAt` with no step, `flowLevel` or property hypothesis, false at 0 everywhere | HELD: SLOT3_R2 |
+| R3 | `cursorB` cannot be tied, its rows withdrawn; `markB` tied to `SCForbidden` in 15 lines or fewer | HELD on the first; REFUTED on the second by 4 lines: `follow_iff` 6, `mark_iff` 9, `markerFree_iff` 4 |
+| R4 | the marker fact as a conclusion false at 0; `...`, `---`, `--- a` no plain step at the marker | REFUTED: the statement asks every state the plain arm WOULD take, and it would take `...`; the prediction read "plain step" as the scanner's step.  HELD on the seven inputs' plain steps |
+| R5 | `PlainHead` 60, stop 90; marker 40, stop 60 | REFUTED low on the first: 30, since `plain_at` is landed and gives the head and the start predicate; the second is not priced, the statement being false |
+| R6 | 20 sites, 10 lemmas, 4 files; 3487 jobs within 3, 119; 66,146 within 4; 869 / 0 / 151; 347 / 358; no pin | SLOT3_R6 |
+
+**Gates, third pricing.**  SLOT3_GATES
+
+**NEXT — a ruling, before any proof.**  The entry is PRICED and lands as tests and docs only.  Three things are for the ruling: (1) `MarkerFreeAt` is false as stated (`...`): whether the left-margin fact waits for item 1024's `hstr` in `Arm.At`'s `.plain` case and is restated there, or is stated with the scanner's step; (2) the `Hd CP` repair, 238 (stop 360, ×1.4 = 333), whose sorried statements have not been read at `PlainP`: an adversarial reading of the 14 before any of them is re-proved; (3) `PlainHeadAt`, 30 outside flow (stop 45), read false nowhere.  The bare walk is 835 open (860 with `Across` at item 1026's 25).  Not bought: the bare walk's proof, `AcrossPlain`, `PossiblePlain`, `Across` (`P1026L.Across`, open).  `hstr` is item 1024; `.prop`, `.flow`, `.flowKey` are each a skeleton-and-price item; `FlowKeySaved` is restated only in the flow walks' item.
 
 ### Item 1025 (2026-12-29)
 

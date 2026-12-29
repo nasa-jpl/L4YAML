@@ -11,6 +11,7 @@ cursor's reading goes (`P868B.cursorB`, `P1009B.side`, searches over the grammar
 
 namespace Tests.AdversarialInstantiation.P1023H
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf Tests.TraceEnum
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (adOf ScanPrefix)
 open L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedStepSplit
 open Tests.AdversarialInstantiation.P930 (steps)
 open Tests.AdversarialInstantiation.P1023R (plainAtB cpB)
@@ -29,9 +30,29 @@ def hdB (q : SurfPos) : Bool := match q.chars with | c :: r => decide (PlainP c 
 def flowPB (q : SurfPos) : Bool := match q.chars with | c :: r => decide (FlowP c r) | [] => false
 def propPB (q : SurfPos) : Bool := match q.chars with | c :: r => decide (PropP c r) | [] => false
 
-/-- a document marker at the left margin: `---` or `...` and a blank or the end behind it -/
-def markB (q : SurfPos) : Bool := q.col == 0 && ((q.chars.take 3 == ['-', '-', '-'] || q.chars.take 3 == ['.', '.', '.']) &&
-  (q.chars.drop 3).head?.all fun c => c == ' ' || c == '\t' || c == '\n' || c == '\r')
+/-- what may follow a document marker: the twin of `isMarkerFollower` (`P1023T.follow_iff`) -/
+def followB : List Char → Bool
+  | [] => true
+  | c :: _ => c == ' ' || c == '\t' || c == '\n' || c == '\r'
+/-- a document marker at the left margin: the twin of the library's `SCForbidden`, tied both ways by
+`P1023T.mark_iff` -/
+def markB : SurfPos → Bool
+  | ⟨'-' :: '-' :: '-' :: r, 0⟩ => followB r
+  | ⟨'.' :: '.' :: '.' :: r, 0⟩ => followB r
+  | _ => false
+/-- the left-margin fact `PlainP` does not say: no document marker where the node's text starts -/
+def MarkerFree (i : String) (s : ScannerState) : Prop := ¬ SCForbidden (skipSep (surf i s))
+/-- **`PlainHead` as a conclusion of the plain arm** (stated, not proved; no step, no `flowLevel`, no property
+hypothesis): a preprocessed state of a prefix that the plain arm takes somewhere starts at a `PlainP` character. -/
+def PlainHeadAt (i : String) : Prop := ∀ s p c s', ScanPrefix i s → scanNextToken_preprocess s = .ok (some (p, c)) →
+  Arm.plain.At p c s' → PlainHead i s
+/-- **No document marker in front of the plain arm** (stated, not proved). -/
+def MarkerFreeAt (i : String) : Prop := ∀ s p c s', ScanPrefix i s → scanNextToken_preprocess s = .ok (some (p, c)) →
+  Arm.plain.At p c s' → MarkerFree i s
+/-- the plain arm takes `p` at `c` to some state: tied both ways to `∃ s', Arm.plain.At p c s'` by `P1023T.arm_iff` -/
+def armB (p : ScannerState) (c : Char) : Bool :=
+  decide (c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>' ∧ c ≠ '"' ∧ c ≠ '\'') &&
+  (match scanNextToken_dispatchContent (adOf p) c with | .ok _ => true | .error _ => false)
 
 def heads : List Char := ['-', ':', '?', '.', '%', '\uFEFF']
 /-- the class of a content character: its index in `heads`; 6 another one `CP` excludes (none: `cpB` names these
@@ -105,6 +126,38 @@ def behindRow (rows : List String) : List Nat := rows.foldl (fun acc i => Id.run
 
 def clsNames : List String := ["`-`", "`:`", "`?`", "`.`", "`%`", "BOM", "other excluded", "CP admits"]
 
+def atNames : List String := ["0 states the plain arm takes (`armB`)", "1 `PlainHead` false there", "2 a document marker there",
+  "3 of 0: the scanner's step is the plain arm's (`plainAtB`)", "4 `PlainHead` false there", "5 a document marker there",
+  "6 of 0: no step behind (a last state)", "7 `PlainHead` false there", "8 of 0: a step behind that is not `plainAtB`",
+  "9 `PlainHead` false there", "10 `plainAtB` and not `armB`"]
+def nAt : Nat := 11
+def ctxNames : List String := ["member bare", "member prop", "member flow", "non-member bare", "non-member prop", "non-member flow"]
+
+/-- `PlainHeadAt` and `MarkerFreeAt` at every state of the scan, the last one included: rows `ctxNames` (bare: block
+context and no property in front; prop: block context behind a property; flow), columns `atNames`; the shortest
+input per column -/
+def atRow (rows : List String) : List (List Nat) × List String := Id.run do
+  let mut t : Array (Array Nat) := Array.replicate 6 (Array.replicate nAt 0)
+  let mut w : Array String := Array.replicate nAt ""
+  for i in rows do
+    let mem := !(traces i).isEmpty
+    let st := steps i
+    for (s, step) in st.1.map (fun (s, _) => (s, true)) ++ [(st.2, false)] do
+      if let .ok (some (p, c)) := scanNextToken_preprocess s then
+        let a := armB p c
+        let pa := step && plainAtB p c
+        if a || pa then
+          let q := skipSep (surf i s)
+          let nh := !hdB q
+          let mk := markB q
+          let fs := [a, a && nh, a && mk, a && pa, a && pa && nh, a && pa && mk, a && !step, a && !step && nh,
+            a && step && !pa, a && step && !pa && nh, pa && !a]
+          let ctx := (if s.flowLevel != 0 then 2 else if (propsOf s).isEmpty then 0 else 1) + (if mem then 0 else 3)
+          t := t.modify ctx fun x => x.zipWith (fun n (b : Bool) => n + b.toNat) fs.toArray
+          for (b, k) in fs.zip (List.range nAt) do
+            if b && (w[k]! == "" || i.length < (w[k]!).length) then w := w.set! k i
+  return (t.toList.map (·.toList), w.toList)
+
 /-- `plainheadsweep POP K POP K …`: one table per population, in one process -/
 def main (args : List String) : IO Unit := do
   for j in List.range (args.length / 2) do
@@ -120,4 +173,11 @@ def main (args : List String) : IO Unit := do
     for (x, k) in r.zip (List.range (2 * nCls)) do
       IO.println s!"  {if k < nCls then "member" else "non-member"} {clsNames.getD (k % nCls) ""}: {x}"
     IO.println s!"  shortest member witnesses where `CP` fails {(names.zip w).filter (·.2 != "")}"
+    let ar := (P941.parts pop 64).map (fun x => Task.spawn fun _ => atRow x) |>.map (·.get)
+    let at_ := (ar.map (·.1)).foldl (List.zipWith (List.zipWith (· + ·))) (List.replicate 6 (List.replicate nAt 0))
+    let aw := (ar.map (·.2)).foldl (List.zipWith fun a b => if a == "" || (b != "" && b.length < a.length) then b else a)
+      (List.replicate nAt "")
+    for (x, k) in at_.zip ctxNames do
+      IO.println s!"  at {k}: {x}"
+    IO.println s!"  shortest witnesses per column {(atNames.zip aw).filter (·.2 != "")}"
 end Tests.AdversarialInstantiation.P1023H
