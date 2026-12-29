@@ -74,6 +74,29 @@ lemma colPlain_of_prefix {i : String} {s s' : ScannerState} (path : ScanPrefix i
     ColPlain i s s' := fun p c hpre hat => by
   obtain ⟨r0, hsk, -⟩ := plain_at path hf hpre hat; rw [hsk]
 
+/-- **The plain step's piece is item 1026's `Across`, at the plain step.**  The hypothesis `h` is the body of
+`P1026L.Across` (`KeyLine.lean`, item 1026's branch; its conclusion `KeptAt p t` unfolded), which is not on this
+tree: one direction, from `Across` to the twin `AcrossPlain` at a step of a scan prefix. -/
+lemma acrossPlain_of_across
+    (h : ∀ (input : String) (s p t : ScannerState) (c : Char), ScanPrefix input s →
+      scanNextToken_preprocess s = .ok (some (p, c)) → scanNextToken s = .ok (some t) →
+      p.simpleKeyAllowed = true → p.inFlow = false → t.simpleKey.possible = true → t.simpleKey.pos = p.simpleKey.pos)
+    {i : String} {s s' : ScannerState} (path : ScanPrefix i s) (hs : scanNextToken s = .ok (some s')) :
+    AcrossPlain s s' := fun p c hpre _ ha hfl hk => h i s p s' c path hpre hs ha hfl hk
+
+/-- `KeySavedE` at a bare `plain` step with the key's position cited (`AcrossPlain`): `AllowedPlain` and
+`PossiblePlain` are what is left. -/
+lemma keySavedE_of_across {i : String} {s s' p : ScannerState} {c : Char} (path : ScanPrefix i s)
+    (hf : s.flowLevel = 0) (hpre : scanNextToken_preprocess s = .ok (some (p, c))) (hat : Arm.plain.At p c s')
+    (hA : AllowedPlain s s') (hP : PossiblePlain s s') (hX : AcrossPlain s s') : KeySavedE i s s' := by
+  refine keySavedE_of_pieces path hf hpre hat hA fun q d hq hqa => ?_
+  have hfl : q.inFlow = false := by
+    simp [ScannerState.inFlow, L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel s q _ hq, hf]
+  have ha := hA q d hq hqa
+  have hk := hP q d hq hqa ha hfl
+  exact ⟨by rw [hk, (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.preprocess_saved_key_post ha hfl hq).1],
+    hX q d hq hqa ha hfl hk⟩
+
 /-! ## (a) The plain step inside flow: the facts, stated -/
 
 /-- inside flow a `:` ends a key in front of a blank, a break, the end or a flow indicator -/

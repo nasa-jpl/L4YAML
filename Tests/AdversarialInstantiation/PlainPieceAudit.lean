@@ -37,7 +37,7 @@ run_cmd Lean.Elab.Command.liftCoreM do
     "flowStop_iff", "concl_iff", "not_cp_of_row", "whites", "entry_sound", "ends_sound", "first_sound", "key_sound",
     "implicitKey_of_mem", "keySavedE_refuted", "keySaved_refuted", "propKey_refuted", "propKeyE_refuted",
     "flowStays_refuted", "flowKey_refuted", "flowEnd_row"].map fun x => t ++ Name.mkSimple x) ++
-    (["walk_bare_plain_of", "propKeySavedE_of", "keySavedE_of_pieces", "across_of_kept", "possible_of_kept",
+    (["walk_bare_plain_of", "propKeySavedE_of", "keySavedE_of_pieces", "acrossPlain_of_across", "keySavedE_of_across", "across_of_kept", "possible_of_kept",
       "colPlain_of_prefix"].map fun x => k ++ Name.mkSimple x)
   let std := [``propext, ``Classical.choice, ``Quot.sound]
   let l ← ns.mapM fun n => do return (n, (← collectAxioms n).toList)
@@ -53,5 +53,5 @@ run_cmd Lean.Elab.Command.liftCoreM do
   unless here.length == ns.length do throwError "item 1023: the two modules hold {here.map (·.1)}, {ns.length} are checked"
   logInfo m!"PLAIN-SIDES {bySide.length} {bySide}\nARM-PLAIN-BY-FRONT {byFront}\nFLOW-MODULES {flowMods}"
   unless (bySide.length, byFront.map (·.2.length), flowMods.map fun (_, a, b, c) => (a, b.length, c)) ==
-      (18, [2, 1, 1, 1], [(37, 4, 0), (40, 0, 0)]) do throwError "item 1023: the lemmas stating the plain leaf's sides moved"
+      (19, [2, 1, 1, 1], [(37, 4, 0), (40, 0, 0)]) do throwError "item 1023: the lemmas stating the plain leaf's sides moved"
 end Tests.AdversarialInstantiation.P1023A
