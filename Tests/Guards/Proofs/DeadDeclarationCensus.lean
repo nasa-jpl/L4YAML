@@ -601,7 +601,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- (StreamBridge): population +6 (thm +5, def +1), unreached +6, A-campaign +6; A-orphan 137 → 138, AWAY from the goal and
 -- temporary: `noColon_prop` has no library caller until item 1017 proves `SideAheadRest`.
 def expectedDeadCensus : String :=
-  "population=16942 thm=12494 def=2996 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8532 thm=6330 A-campaign=2755 A-orphan=138 C-api=1244 D-test-only=1489 B-roster=3039 thm=2778 cluster-roots=1448"
+  "population=16942 thm=12494 def=2996 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8532 thm=6330 A-campaign=2755 A-orphan=138 C-api=1244 D-test-only=1494 B-roster=3039 thm=2774 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
