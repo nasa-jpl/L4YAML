@@ -74448,7 +74448,7 @@ Of the one `stepN` module, `stepN_seed_prefix` covers 0: `OwedStepSplit` defines
 
 ### Item 1025 (2026-12-29)
 
-**PRICED: tier 2's blocker, the tie of `Tests.TraceEnum` to the grammar relations the open `Owed` cases' sides name.  Headline and readings below the predictions, which were committed before any instrument line.**
+**PRICED: tier 2's blocker, the tie of `Tests.TraceEnum` to the grammar.  The mirror's completeness for implicit keys typechecks as stated and cannot be proved as it compiles: 25 of the mirror's functions are `partial`, so opaque.  Made total, it prices at 916 lines (stop 1200); the part the plain steps need, a one-line plain key, at 305 (stop 400), and that part turns `KeySavedE`'s column into a pass at all 462 steps it left unread and reads `KeyStop` too.  The whole grammar is 71 relations and 168 constructors; block node and stream are not priced, and none of the 7 structural `here` cases is read short of the cursor's tie.**
 
 **The mandate.**  Item 1021's NEXT, its last part: "1025 the pricing of tier 2's blocker, the `Tests.TraceEnum`-to-grammar tie."  With item 1019's wording of the blocker: "Tier 2, every side, needs the mirror's completeness for the relations the sides name, which is a proof campaign of its own and is not priced here."  Pricing only: no candidate is proved, nothing under `L4YAML/` is edited, `expectedLeaves` stays.  The first slice is priced on its own: the mirror's completeness for implicit keys, as it would compile `∀ q u e, TImplicitKey q u e → (u, e) ∈ Tests.TraceEnum.tImplicitKey q`.  Items 1022, 1023 and 1024 are not landed on this base.
 
@@ -74469,3 +74469,99 @@ Of the one `stepN` module, `stepN_seed_prefix` covers 0: `OwedStepSplit` defines
 * P13.  No guard pin moves; `expectedLeaves` stays paid=49 open=23; the dead census does not move.
 * P14.  Axioms of every compiled lemma: `propext`, `Classical.choice`, `Quot.sound` or fewer; no `native_decide` site.
 * P15.  suiterunner 869 / 0 / 151 and eventscore 347 / 358, unmoved.
+
+**What was built.**  Four files under `Tests/AdversarialInstantiation/` and the wiring.  `MirrorTieRows.lean` (`P1025R`) states the two candidates as `def … : Prop` (not proved), compiles four `TImplicitKey` derivations, and holds the rows; `MirrorTieCollect.lean` (`P1025.collect`) pins six rows; `MirrorTieAudit.lean` reads the compiled environment (a default library of its own); `MirrorTieMain.lean` is the root of `mirrortiesweep`.  Nothing under `L4YAML/` is touched, no landed statement is changed, no candidate is proved, no index is introduced.
+
+**What each row evaluates.**  The rows evaluate `Tests.TraceEnum.tImplicitKey`, which is the constant the candidate's conclusion names, through its compiled code.  No lemma ties that constant to the grammar, so a row over it is a reading of the candidate's conclusion and of nothing else; the hypothesis side is read only where a derivation is compiled (the four lemmas below).  `KeySavedE`'s column is item 1019's `P1019R.savedB`, tied column⇒side by `savedE_of_row`.  The steps are `P930.steps` (item 1020's `steps_prefix`); the member and non-member labels come from `Tests.TraceEnum.traces` and label rows only.  The audit reads constants of the compiled environment by name, not twins.
+
+**The first slice: the candidate as it compiles.**  `def Candidate : Prop := ∀ q u e, TImplicitKey q u e → (u, e) ∈ tImplicitKey q` (namespaces `L4YAML.Proofs.Serialization.TraceOf` and `Tests.TraceEnum`), in `MirrorTieRows.lean`.  It typechecks as ruled.  It cannot be proved as it compiles, and not because of its mathematics: 25 of the mirror's functions are declared `partial` (22 of the 23 of the mutual block, `gstarGo`, `tstarGo`, `multiLine`), and the environment holds a `partial` function as an `opaque` constant with no equation.  `tImplicitKey` itself is the one function of the mutual block that is a definition (it is on no cycle); its body names `tFlowNode` and, through `sPlain` and `gstar`, `gstarGo`.  By build: the candidate reaches 14 opaque constants (the 12 of the flow cycle, `gstarGo`, `multiLine`) and 66 other mirror definitions.  So no instance of the conclusion is provable, not even `key_a`'s, and no witness can refute it either: the statement is neither false nor provable until the mirror is total.  P1 said the candidate's own constant is opaque; it is not, its callees are.
+
+**Fuel and bounds.**  The mirror has no fuel: it is the `partial` keyword that makes it run.  A tie needs the 14 functions total, so by fuel or by a measure.  With fuel `f` the statement `TImplicitKey q u e → (u, e) ∈ tImplicitKeyF f q` is false at small `f` (at `f = 0` with `key_a`) and can hold only from a bound that grows with the input: a finding to state with the bound, which is not read here because no fuelled twin was built.  Two readings bear on it.  The implicit key reaches none of the mirror's three existential indentation ranges (`tBlockNode`, `tBlockIndented`, `sBlockScalar`, by build), so nothing but recursion depth bounds the first slice.  And `gstarGo` saturates a set of positions compared by `(characters left, column)`, the mirror's `BEq SurfPos`, which is equality only between suffixes of one input: completeness of the star needs the invariant that every listed position is a suffix of `q`, and a saturation argument, on top of the per-constructor cases.
+
+**Adversarial instantiation of the candidate.**  From the start of the eight inputs of `P1021.pairs` and of the empty input the mirror lists 0, 1, 1, 3, 1, 2, 0, 0, 0 ends: none on `:`, `? : a`, `? ::` and the empty input.  Each of the 8 listed ends has a compiled derivation (`key_colon` for `::`, `key_a` for `a⏎a`, `a a`, `a` and `a␠`, `key_a_blank` for `a a` and `a␠`, `key_a_a` for `a a`), and the list holds each (`rowHeld`); a position that is no end is not listed.  One of the 8 stands in front of a `:` with the end behind it: the key `:` of `::`.  The candidate reads true at all 8.  No derivation was found that the mirror misses; none was searched for beyond these, and the 0-listings on `:`, `? : a`, `? ::` and the empty input are the mirror's word alone.  Members, non-members and refused inputs are read at their plain steps (the table below and the rows `rowMembers`, `rowArms`, `rowOthers`); there the hypothesis is not compiled, so those are readings of the list, not of the candidate.
+
+**Would the first slice make `KeySavedE`'s column exact?  Yes, at every step read.**  `lake -d suite exe mirrortiesweep new 0 comments 0 directed 0 prop 0 prop 1 w 3`, read twice, the tables identical (269.91 s and 274.16 s, 772 MB).  At the bare plain steps outside flow, members then non-members:
+
+| Population | Steps asked | Column false | Column false, no key listed | Column false, a key listed | No key listed | A listed key the stop is not in front of | Content character opens another node | List differs from its plain half |
+|---|---|---|---|---|---|---|---|---|
+| `new 0` | 25, 7 | 4, 2 | 4, 2 | 0, 0 | 17, 5 | 0, 0 | 0, 0 | 0, 0 |
+| `comments 0` | 42, 18 | 4, 0 | 4, 0 | 0, 0 | 36, 15 | 0, 0 | 0, 0 | 0, 0 |
+| `directed 0` | 81, 20 | 19, 1 | 19, 1 | 0, 0 | 69, 17 | 0, 0 | 0, 0 | 0, 0 |
+| `prop 0`, `prop 1` | 3190, 3212 | 0, 0 | 0, 0 | 0, 0 | 2454, 1008 | 0, 0 | 0, 0 | 0, 0 |
+| `w 3` | 39577, 33094 | 405, 27 | 405, 27 | 0, 0 | 26232, 8717 | 0, 0 | 0, 0 | 0, 0 |
+
+"A key listed" is a listed end in front of a `:` with a blank, a break or the end behind it, which is what `KeySavedE` and `KeyStop` quantify over.  The column is false at 432 members' steps and 30 non-members' (item 1021's numbers, repeated), and at every one of the 462 no such key is listed.  With completeness, an empty list is "no `TImplicitKey` of that shape", and the stated `KeySavedE` holds there: all 462 turn from unread to pass.  More: completeness alone makes a pass exact at every step, since the side is a `∀` over keys and the list would contain them all; the soundness half is needed only to turn a listed key with a false conclusion into a refutation, and that happens at 0 steps (columns 4 and 6).  The same holds for `KeyStop`: its conclusion, the scanner's stop in front of the key blanks aside, is true of every listed key at every step.  So on these populations both sides would read pass at all 39,577 members' steps of `w 3`.
+
+**The cheaper first slice.**  The last two columns are 0 everywhere: at a plain step the content character opens no property, alias, quoted or flow node, and the mirror's list is its plain half's.  So what the plain steps need is not the whole of `TImplicitKey` but `def CandidatePlain : Prop := ∀ q u, SNsPlainOneLine .blockKey q u → u ∈ sPlainOneLine .blockKey q` (it reaches 1 opaque constant, `gstarGo`), with an inversion of `TImplicitKey` at a position whose first character is none of `& * ! " ' [ {`.
+
+**Prices.**  Analogue, read off `L4YAML/Proofs/Parser/TokenGrammar.lean`: the fuelled checker `check` (lines 367 to 525, 159 lines) and `check_sound` (lines 628 to 906, 279 lines) over the 65 constructors of `TG`: 2.4 lines a constructor for the function and 4.3 for the tie; its five helper ties (`propsLineOk_sound` to `flowSep_sound`, lines 589 to 626) are 7.6 lines each.  It is the nearest landed thing and it is the other direction (checker gives relation), where fuel is harmless.  No completeness of a search against an inductive grammar relation is landed, so the fuel-adequacy and star-saturation parts below have no analogue and are the risk.
+
+| Slice | Relations, constructors (by build) | Mirror functions: partial, others, indentation ranges | Price | Stop |
+|---|---|---|---|---|
+| Star: `gstarGo`, `tstarGo`, `multiLine` total, the 16 combinators' membership lemmas, the suffix invariant | the combinators | 3 partial | 230 lines: 16 lemmas at 7.6, 30 of functions, about 80 for saturation (no analogue) | 300 |
+| Plain key: `CandidatePlain`, the inversion at a plain head, the tie to `KeySavedE` and `KeyStop` | 10, 19; the inversion cases on 15 more constructors | 1, 18, 0 | 305 lines: 19 and 15 constructors at 4.3, 12 for the tie, 145 of the star slice (7 combinators, saturation) | 400 |
+| Implicit key, as ruled (`Candidate`) | 45, 117 | 14, 66, 0 | 916 lines: the star slice, 84 lines of the 13 functions rewritten with fuel, 117 constructors at 4.3, 13 fuel lemmas at 7.6 (no analogue) | 1200 |
+| Block node (`TBlockNode`) | 65, 158 (20, 41 more) | 24, 78, 3 | not priced: each of the 3 indentation ranges needs "an indentation past the bound reads the same", with no analogue; 316 lines without them | none |
+| Stream (`TLYamlStream`) and the cursor (`P868B.cursorB` against `Cursor`) | 71, 168 (6, 10 more); `Cursor` unfolds through 92 definitions of the guards | 25, 100, 3; the cursor twin 25, 124, 3 | not priced: `Cursor` stands in hypotheses and conclusions, so both halves are needed; it rests on the block slice; at 4.3 a constructor the two halves alone are 1,440 lines | none |
+
+Leaf slices inside the implicit key's, each needing the star slice: comments (`SSLComments`, `GOpt SSeparateInLine`) 12 relations, 21 constructors, 90 lines; properties and alias 7, 12, 52 lines; quoted scalars 18, 35, 150 lines a half.
+
+**The other relations the unread sides name (by build).**  The audit unfolds each side item 1021 lists as not read, stopping at `Cursor`, `TraceOf`, `Owed` and `ScanPrefix`, and lists the grammar relations it names: 33 distinct over 28 sides, their constructor closure 71 relations and 168 constructors, which is the whole stream's.  Per side: relations named, the smallest slice whose closure covers them, and what is needed beyond a slice.
+
+| Case | Side | Named | Slice | Beyond the slice |
+|---|---|---|---|---|
+| `here × plain` | `KeySavedE`, `KeyStop` | 1, 3 | implicit key; the plain key suffices at every step read | nothing for a pass |
+| `here × plain` | `BlankDone` | 7 | comments | its `∀ m₀` runs backward from the scanner's stop over positions the mirror does not list: not priced |
+| `here × plain` | `ValStartR` | 2 | block node | a `∀` over every position and indentation, no state: a sweep reads instances only |
+| `here × plain` | `Pick`, `RouteA` | 27, 17 | stream | `Completes` in the hypotheses; `Pick` concludes an `∃` of a reading, so soundness too |
+| `here × blockScalar` | `SepsBar`, `FinishedBar`, `BareCut`, `PropBar`, `PropCut` | 14, 20, 10, 20, 20 | stream | `Tails`, `Rest`, `BlockHead`: the cursor's pieces |
+| `here × doubleQuoted`, `singleQuoted` | `BareRead`, `PropRead`, `BareFacts`' key conjunct | 5, 5, 1 | implicit key | `ReadStop`'s `∀ n` over `TFlowNode n .flowOut` needs an indentation bound; `Cursor` in the hypotheses (asking every step over-asks) |
+| `here × doubleQuoted`, `singleQuoted` | `BlockBare`, `BlockProp`, `FlowWalk` | 2 each | quoted scalar | the conclusion is an `∃` of a reading: soundness for a pass; `Cursor` in the hypotheses |
+| `here × anchor`, `tag` | `PropExtent` | 2 | property and alias | `Cursor` in the hypotheses |
+| `here × anchor`, `tag` | `PropBehind.saved` | 1 | implicit key | nothing for a pass |
+| `here × anchor`, `tag` | `HeadPeel`, `TailPeel`, `FlowPeel` | 26, 26, 27 | stream | the cursor's pieces; `TailPeel` concludes `Cursor` |
+| `here × alias` | `FlowFacts`' `SCNsAliasNode` | 1 | property and alias | nothing |
+| `here × alias` | `AliasPropRead`, `AliasFlowRead`, `AliasFlowExplicit` | 1, 1, 0 | stream | each concludes `Cursor i s'` |
+| `here ×` the 7 structural arms | `Cursor` | 27 | stream | the conclusion is `Cursor i s'` |
+| `start ×` 9 arms | `StartBehindNode` | 0 | stream | `Cursor` at the rewound state |
+
+Counted by the audit's smallest slice: comments 1, property and alias 4, quoted scalar 3, implicit key 6, block node 1, stream 11, none named 2.  The audit sorts by the relations a side names; the table above moves `AliasPropRead` and `AliasFlowRead` from property and alias to stream, by their conclusion.
+
+**Which readings each slice makes exact.**
+
+| Slice | Of item 1021's 35 readings | Of the sides not read | Of the 7 structural `here` cases |
+|---|---|---|---|
+| Star | none | none | none |
+| Plain key | reading 5 (`KeySavedE`): exact at every step read, the 462 unread ones included | `KeyStop`: a pass at every step read | none |
+| Implicit key | the same; readings 10 and 14 (`BareFacts`) gain the key conjunct and readings 18 and 21 (`PropFacts`) gain `saved`, each still side⇒column with the `∀ w` conjunct unread | `KeyStop`; `BareRead` and `PropRead` once `n` is bounded | none |
+| Property and alias | reading 26 (`AliasFlowStep`) gains the `SCNsAliasNode` conjunct: 8 of 10 | `PropExtent`, over-asked | none |
+| Quoted scalar, both halves | none | `BlockBare`, `BlockProp`, `FlowWalk` at members' steps only, since `Cursor` is not read | none |
+| Comments | none | none (`BlankDone`'s backward quantifier) | none |
+| Block node | none | instances of `ValStartR` | none |
+| Stream and cursor, both halves | readings 19 and 22 (`PropStar`) and 24 gain their hypotheses; 27 to 35 gain the cursor at the rewound state | the other 11 and the two that name none | all 7: `seqStart`, `seqEnd`, `mapStart`, `mapEnd`, `blockEntry`, `key`, `value` |
+
+No slice short of the cursor's tie reads any of the 7 structural cases: each concludes `Cursor i s'` and no skeleton states a side of it on the states.
+
+**Predictions, scored.**
+
+| | Predicted | Read | |
+|---|---|---|---|
+| P1 | typechecks; `tImplicitKey` opaque; 15 partial within 2; 45 others within 10 | typechecks; `tImplicitKey` is a definition whose callees are opaque; 14; 66 | REFUTED in two parts: the function on no cycle is compiled as a definition, and the mirror's leaf layer is larger than I counted.  The conclusion stands: nothing is provable of it |
+| P2 | 50 relations within 15; 170 constructors within 50 | 45; 117 | relations HELD; constructors REFUTED, 3 under the range: the grammar is smaller than its text suggests |
+| P3 | 0, 1, 1, 3, 1, 2, 0, 0 and 0; 8 derivations, each listed; one in front of a `:` and the end | the same | HELD |
+| P4 | 4, 4, 19, 0, 405; no key listed at any of the 432; 25 or more of 30 non-members' | the same; 432 of 432; 30 of 30 | HELD |
+| P5 | 3 bound sites, none reached; fuel is the bound | 3; 0 reached; no fuelled twin built, so the bound is not read | HELD for what was read |
+| P6 | 12 relations within 5; closure 110 within 30 and 400 within 120 | 32 beside `TImplicitKey`; 71 and 168 | REFUTED: the sides unfold to the cursor's pieces, which name most of the grammar, and the whole grammar is 71 relations |
+| P7 | 900 lines within 300 | 916 by the analogue's rates | HELD, as an estimate; the plain-key variant at 305 was not predicted |
+| P8 | no key listed at 27,500 within 6,000 of 39,577 | 26,232 | HELD |
+| P9 | 1 of 35 exact; none of the 7; none short of the stream | reading 5; none; none | HELD |
+| P10 | 260 lines within 60 | 340 added (155, 53, 4, 105 and 23 of wiring; 6 replaced) | REFUTED: the audit of the sides is 155 lines |
+| P11 | 3383 jobs within 4; 119 warning lines | 3382; 119 | HELD |
+| P12 | 5 rows, 66,105 | 6 rows | REFUTED: the inputs with no trace took a row of their own |
+| P13 | no guard pin moves; paid=49 open=23; dead census unmoved | see Gates | see Gates |
+| P14 | the standard three or fewer; no `native_decide` | 6 lemmas, each on `propext`, `Classical.choice`, `Quot.sound` | HELD |
+| P15 | 869 / 0 / 151 and 347 / 358 | see Gates | see Gates |
+
+**Gates.**  `lake -d suite build`: 3382 jobs, exit 0, 119 warning lines (unmoved; 138 occurrences of `warning:` in the log); 3367 on the commit this item started from, re-read here.  The delta of 15 is two modules in the runner's library (`MirrorTieRows`, `MirrorTieCollect`), the executable `mirrortiesweep` (root `MirrorTieMain`, which imports the rows module alone), and the audit as a default library of its own (`Tests.MirrorTieAudit`), so no executable links a library it did not link before.  No pin moved in any guard file (P13 HELD): this item adds its own `#guard`s and the audit's three pins; `expectedLeaves` reads paid=49 open=23; `dead-census --check` agrees.  `Scripts/Docs/ClosureLog.lean`: 1022, 1023 and 1024 are declared gaps (41 declared), since this entry is past them and they are not landed.  `check-theorem-keyword` (27 sites), `check-import-closure`, `check-build-closure` (1312 files, 35 libraries), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (974 entries, items 11..1025), `check-serialization-proofs`, `check-gate-vocab` (the stale root `Tests`, `Scripts`, `Demo` outputs moved aside), `check-pack-births`, `check-scripts-lean`, `census-dashboard --check`, `dead-census --check` green.  `collect-stats` then `check-hygiene`: 22245 theorems, 0 sorries, 0 unvalidated axioms.  `run-all-tests` exit 0; adversarialinstantiation 66106 / 66106 (+6 for `P1025`); suiterunner 869 / 0 / 151; eventscore 347 / 358 (P15 HELD).  Axioms, the six lemmas of `P1025R` by name, by a `run_cmd` in `MirrorTieAudit.lean` that fails the build on a lemma of the rows module it does not name or an axiom outside the standard three: each on `propext`, `Classical.choice`, `Quot.sound`; no `native_decide` site.  The battery ran on the tree of this entry before the entry's text; after the commit of the entry `check-closure-log` and `check-gate-vocab` were run again.
+
+**NEXT — the plain-key slice, stop 400, if the ruling takes it: the mirror's star made total, `CandidatePlain` proved, and `KeySavedE`'s and `KeyStop`'s columns of `owedsidesweep` replaced by exact ones.**  Its statement first passes the pairs (`P1021.pairs`), and its entry says the fuel or measure it chose and the bound.  The implicit key as ruled (stop 1200) buys nothing more for the plain case; it is the step for the quoted arms' key conjuncts.  Block node and stream stay unpriced until the indentation-bound lemma is stated and instantiated.  Items 1022 to 1024 are not landed on this base; items 1016 and 1017 remain open.
