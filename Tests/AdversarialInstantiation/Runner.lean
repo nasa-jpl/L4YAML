@@ -64,13 +64,13 @@ public import Tests.AdversarialInstantiation.StartAtStreamRows
 public import Tests.AdversarialInstantiation.PlainSidesCollect
 public import Tests.AdversarialInstantiation.IndentOpenCollect
 public import Tests.AdversarialInstantiation.PlainCorrectedCollect
-public import Tests.AdversarialInstantiation.OwedSideCollect
+public import Tests.AdversarialInstantiation.KeyReplayCollect
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P1021.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P1026.collect >>= reportSuite
 
 end Blanket

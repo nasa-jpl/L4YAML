@@ -74801,3 +74801,200 @@ Of the one `stepN` module, `stepN_seed_prefix` covers 0: `OwedStepSplit` defines
 **Gates.**  `lake -d suite build` on the merged base (items 1018, 1015, 1017, 1020 and the trace lane's 1004 and 1011): 3413 jobs, exit 0, 119 warning lines (unmoved; 138 occurrences of `warning:` in the log).  Before the merges: 3367 jobs, 3350 on the tree this item started from; on the merge of item 1020's tree 3389, over the 3372 its entry reads.  The base under the last merge was not built apart; 3396 is 3413 less this item's 17.  The delta of 17 is two modules in the runner's library (`OwedSideRows`, `OwedSideCollect`), the executable `owedsidesweep` (root `OwedSideMain`, which imports the rows module alone), and the ties and the audit as a default library of their own (`Tests.OwedSideAudit`: `OwedSideTie`, `OwedSideAudit`), so no executable links a library it did not link before.  No pin moved in any guard file; this item adds only its own `#guard`s and the audit's pin, which the merge moved from 33 modules to 36 (above); `expectedLeaves` reads paid=50 open=22, moved by item 1018 (paid=49 open=23 on the starting tree); `expectedGateVocab` is the base's.  `Scripts/Docs/ClosureLog.lean`: the comment on the reserved numbers reads 1022 to 1025; `declaredGaps` is the base's (1016 open).  The battery was run twice, before the merges on the 3367-job tree and again on the merged base; the numbers that follow are the second run, with the first in brackets where it differs.  `check-theorem-keyword` (27 sites), `check-import-closure`, `check-build-closure` (1321 files [1308], 34 libraries), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (978 entries [973], items 11..1021, 33 gaps [38]), `check-serialization-proofs`, `check-gate-vocab` (the stale root `Tests`, `Scripts`, `Demo` outputs moved aside), `check-pack-births`, `census-dashboard --check`, `dead-census --check` green.  `collect-stats` then `check-hygiene`: 22261 theorems [22245], 0 sorries, 0 unvalidated axioms.  `run-all-tests` exit 0; adversarialinstantiation 66106 / 66106 [66100 / 66100] (+4 for `P1021`); suiterunner 869 / 0 / 151; eventscore 347 / 358.  Axioms, every lemma of `P1021T` by name, by a `run_cmd` in `OwedSideAudit.lean` that fails the build on a lemma of the tie module it does not name or an axiom outside the standard three: 20 lemmas, each within `propext`, `Classical.choice`, `Quot.sound`; no `native_decide` site, inherited or new.  The second run was on the Lean tree of the merged base after the entry's last wording but one; after this paragraph's own correction only `check-closure-log` and `check-gate-vocab` were run again.
 
 **NEXT — item 1022, the two loop facts `StaysOnLine` and `EndNoEntry`, stop 360.**  Stated on the exact constants, and before they are priced: every new statement passes this instrument where it can read it (`lake -d suite exe owedsidesweep new 0 comments 0 directed 0 prop 0 w 3`, about 4 minutes), with its column and its tie added beside the 25, and the entry says which of its sides the instrument reads and which it cannot.  A rule for all lanes from here on: any new statement that mentions the consumed input or the saved key's line is instantiated on the pairs `:` / `::`, `a⏎a` / `a a`, `a` / `a␠`, `? : a` / `? ::` before pricing (they are `P1021.pairs`).  The reason, from a search on another branch and not a proof: tokens are a function of the consumed prefix plus one character, not of the prefix, and `line` is not a function of tokens plus offset.  Then, each its own item: 1023 the key pieces `KeyStop`, `KeySavedE` and `ValStartR`, stop 138; 1024 the line fact of `RouteA`, stated with `SForbiddenFree`, stop 225; 1025 the pricing of tier 2's blocker, the `Tests.TraceEnum`-to-grammar tie.  Item 1016 remains open.
+
+**NEXT — item 1021, the tier-1 standing instrument, stop 375.**  The open `Owed` cases' sides on the exact constants or through one-direction compiled ties, its run time stated, and per open case which sides it evaluates and which it cannot; where its states come from `P930.steps` it cites `steps_prefix`, and where they come from one of the 33 modules above it says so.  Then, each its own item: 1022 the two loop facts `StaysOnLine` and `EndNoEntry`, stop 360; 1023 the key pieces `KeyStop`, `KeySavedE` and `ValStartR`, stop 138; 1024 the line fact of `RouteA`, stated with `SForbiddenFree`, stop 225; 1025 the pricing of tier 2's blocker.  Items 1016 and 1017 remain open.
+
+### Item 1026 (2026-12-29)
+
+**PRICED, and NO library item is bought.  Two wordings of "the saved key is determined" were priced.  (A), over the scanner state against the cursor's line: its first statement `AtSave` is the two landed lemmas `preprocess_saved_key_post` and `preprocess_saved_key_offset_post` (0 new library lines; false at 0 of 989,795 preprocessed states); its second, `Across` (the step from a save leaves no other key), is false at 0 of 978,679 steps and priced at 120 lines, stop 180, or 25, stop 40, for a plain scalar's step alone.  (B), the fold of the tokens (`KeyReplay`): false at 0 of 4,017,537 reached states, priced at 700 against `FlowReplay`'s 611, stop 1050, SHELVED.  Item 1017's piece 4 and the skeleton's `example` already follow from the two landed lemmas; `KeySavedE` needs three more facts, none of them a fold.  `AtSave` is proved in 3 lines from the landed lemmas; `Across` is stated, not proved, and its rows are a search, not a proof; nothing of (B) is proved.  Behind 31 of the 376,014 steps that keep a key the cursor's line moved; the rows say little about `StaysOnLine`.**
+
+**The mandate.**  Not item 1021's NEXT (item 1022; that lane holds 1022 to 1025, unlanded).  This item is a side lane off the cursor-dependence search (`Tests/AdversarialInstantiation/CursorDependence.md` on the branch `test/cursor-dependence-probe`, a search over 8.5M reached states, not a proof), which found `simpleKey.possible` and `simpleKey.pos` to be functions of the tokens with positions and found no library lemma saying so.  Mandate: price ONE library lemma or pair stating it along `ScanPrefix`; no proof.  Built on item 1020's tree, for `P1020.steps_prefix`, and read there; merged with item 1021's tree before landing (the gates' last paragraph).
+
+**Wording (B), the candidate as first priced; shelved by ruling after the first report, its price recorded and not bought** (`Tests/AdversarialInstantiation/KeyReplay.lean`; the fold in `KeyReplayRows.lean`):
+
+```lean
+abbrev KeyAcc := Option YamlPos × List (Option YamlPos)
+
+def keyStep (a : KeyAcc) (t : Positioned YamlToken) : KeyAcc :=
+  match t.val with
+  | .placeholder => (some t.pos, a.2)
+  | .key | .value | .flowEntry | .documentStart | .documentEnd => (none, a.2)
+  | .scalar _ .literal | .scalar _ .folded => (none, a.2)
+  | .flowSequenceStart | .flowMappingStart => (none, a.1 :: a.2)
+  | .flowSequenceEnd | .flowMappingEnd => (a.2.head?.join, a.2.tail)
+  | _ => a
+
+def keyOf (ts : Array (Positioned YamlToken)) : Option YamlPos := (ts.foldl keyStep (none, [])).1
+
+def KeyReplay (s : ScannerState) : Prop :=
+  s.simpleKey.possible = (keyOf s.tokens).isSome ∧ s.simpleKey.pos = (keyOf s.tokens).getD default
+
+def Along : Prop := ∀ (input : String) (s : ScannerState), ScanPrefix input s → KeyReplay s
+
+def AtLanding : Prop := ∀ (input : String) (s p : ScannerState) (c : Char),
+  ScanPrefix input s → scanNextToken_preprocess s = .ok (some (p, c)) → KeyReplay p
+```
+
+`Along` and `AtLanding` are `def … : Prop`, stated and not proved; the library pair would be their two bodies as lemmas.  The statement mentions neither the consumed input nor the cursor: its only index is the token array, a projection of the scanner state (Rule 8); the fold's stack mirrors `simpleKeyStack`.  That the key is a FUNCTION of the tokens is the compiled `same_of_tokens : Along → ScanPrefix i s → ScanPrefix j t → s.tokens = t.tokens → s.simpleKey.possible = t.simpleKey.possible ∧ s.simpleKey.pos = t.simpleKey.pos`, across two inputs.  `pos` is all of `line`, `col`, `offset` (the search did not read `offset`).
+
+**The four pairs, before the rows** (`P1026R.pair`, `#guard`ed as `pairsApart` and `pairsSame`, and run twice through `keyreplaysweep pairs`).  Columns: pairs of reached states, one of each input, with the same tokens; of them, a different `possible` or `pos`; a different cursor line; a different `possible && pos.line == line`; `KeyReplay` false at a reached state of either; at a preprocessed state of either; whether the two last states have the same tokens.
+
+| pair | same tokens | key differs | line differs | `keyOk` differs | false, reached | false, preprocessed | last tokens same |
+|---|---|---|---|---|---|---|---|
+| `:` / `::` | 1 | 0 | 0 | 0 | 0 | 0 | no |
+| `a⏎a` / `a a` | 2 | 0 | 1 | 1 | 0 | 0 | yes |
+| `a` / `a ` | 2 | 0 | 0 | 0 | 0 | 0 | yes |
+| `? : a` / `? ::` | 2 | 0 | 0 | 0 | 0 | 0 | no |
+
+`:`/`::` and `? : a`/`? ::` end on different tokens, so they do not test a function of the tokens; the states of the two that do share their tokens share the key.  `a⏎a`/`a a` is the pair that separates the candidate from what the callers read: the same tokens and the same saved key, a different cursor line, and with it a different `possible && pos.line == line`.  The candidate does not state the latter and no function of the tokens can.
+
+**The rows, twice.**  `keyreplaysweep` (`KeyReplayRows.lean`, `P1026R.row`) evaluates the exact constant of the statements' conclusion, `decide (KeyReplay s)` (no twin), at the states of `P930.steps` (first of every pair, then the last state), which `along_steps` ties to `Along` through `P1020.steps_prefix`, and at `scanNextToken_preprocess` of each.  `slotOf` IS a twin, a Boolean copy of `KeySlot.SlotOf` with no compiled tie; it is used for (b)'s counts only, and (b)'s claim rests on a compiled term.  Two runs, equal on every figure.
+
+| population | inputs | reached | `KeyReplay` false | preprocessed | false | key possible | `slotOf` false | `pos.line` ≠ line | allowed outside flow | fold ≠ cursor | errs at last | ends | budget | no step | no key | `pos` ≠ default |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| new, members | 20 | 56 | 0 | 36 | 0 | 28 | 2 | 4 | 28 | 0 | 0 | 20 | 0 | 1 | 28 | 0 |
+| new, non-members | 4 | 13 | 0 | 11 | 0 | 7 | 0 | 2 | 7 | 0 | 2 | 2 | 0 | 0 | 6 | 0 |
+| directed, members | 86 | 315 | 0 | 229 | 0 | 159 | 9 | 34 | 147 | 0 | 0 | 86 | 0 | 0 | 156 | 0 |
+| directed, non-members | 13 | 42 | 0 | 37 | 0 | 26 | 5 | 1 | 33 | 0 | 10 | 3 | 0 | 0 | 16 | 0 |
+| comments, members | 35 | 111 | 0 | 76 | 0 | 59 | 3 | 4 | 65 | 0 | 0 | 35 | 0 | 0 | 52 | 0 |
+| comments, non-members | 11 | 38 | 0 | 33 | 0 | 24 | 5 | 0 | 30 | 0 | 8 | 3 | 0 | 0 | 14 | 0 |
+| words to 2, members | 4,432 | 18,432 | 0 | 14,347 | 0 | 8,727 | 1,194 | 594 | 8,297 | 0 | 347 | 4,085 | 0 | 106 | 9,705 | 0 |
+| words to 2, non-members | 8,287 | 33,708 | 0 | 31,186 | 0 | 11,770 | 1,792 | 90 | 15,402 | 0 | 5,765 | 2,522 | 0 | 280 | 21,938 | 0 |
+| properties, members | 4,666 | 30,606 | 0 | 25,940 | 0 | 19,316 | 352 | 3,048 | 16,190 | 0 | 0 | 4,666 | 0 | 0 | 11,290 | 0 |
+| properties, non-members | 13,954 | 67,488 | 0 | 64,074 | 0 | 37,150 | 3,568 | 5,220 | 33,612 | 0 | 12,006 | 1,948 | 0 | 0 | 30,338 | 0 |
+| flow sweep, members | 54,533 | 438,482 | 0 | 389,789 | 0 | 226,306 | 6,051 | 24,472 | 78,736 | 0 | 5,840 | 48,693 | 0 | 0 | 212,176 | 0 |
+| flow sweep, non-members | 524,661 | 3,428,246 | 0 | 3,338,393 | 0 | 1,554,249 | 76,691 | 9,883 | 837,248 | 0 | 436,345 | 88,316 | 0 | 0 | 1,873,997 | 0 |
+| sum | 610,702 | 4,017,537 | 0 | 3,864,151 | 0 | 1,857,821 | 89,672 | 43,352 | 989,795 | 0 | 460,323 | 150,379 | 0 | 387 | 2,159,716 | 0 |
+
+The sum is over populations, not over distinct inputs.  The two halves of `KeyReplay` (`possible`, `pos`) are 0 separately as well, at both kinds of state.  Among the 1,857,821 states with a possible key the token at `tokenIndex` is a placeholder at `pos` in all, and `tokenIndex` is the fold's own index (`keyIx`) in all.  Among the 2,159,716 with none, `pos` is `default` in all.  The empty input is in "words" and in the collector (`rowEmpty`: the seed alone, no key, `pos` default, no preprocessed state); rejected inputs are the 460,323 last states where the scanner errs (`rowRejected`: `}`, rejected at the seed, read there and behind its preprocessing); the 387 inputs with no step and the 150,379 ended scans are states where no step follows; no input was cut by the loop's budget.  A sweep says REACHED and 0 off; it is not a proof.
+
+**(b) What `KeySlot` gives, and the delta.**  Item 919's `KeySlot` along `ScanPrefix` (`(kept_along path).keySlot`, compiled in `KeyReplayAudit.lean`) is an implication FROM `simpleKey.possible = true`: then either `SlotOf` (the token two past `tokenIndex` sits at `pos`, is not `.key`, and it and the later ones are past `pos`; or there is none and the cursor is `pos`), or the exception `simpleKeyAllowed ∧ ¬ inFlow`; and `SlotOf` for every possible key of the stack.  It bounds where `pos` is against later tokens and the cursor.  It does not say WHEN a key is possible, does not give `pos` as a value, and its exception gives nothing of `pos` at all: the exception is taken with `slotOf` false at 89,672 of the 1,857,821 states (witness `- a`).  The delta by a compiled term: `keySlot_clear : KeySlot s → KeySlot { s with simpleKey := { possible := false } }`, and on the state behind `a` a `#guard` that a key is possible and `KeyReplay` holds, and that with the key forgotten the tokens are the same, `KeySlot` still holds (an `example`), and `KeyReplay` is false.  So `KeySlot` is not a function of the tokens and does not imply the candidate; the candidate gives `possible` in both directions and `pos` outright, and gives nothing of `KeySlot`'s order facts or of the stack.  The two are independent; neither is spent by the other.
+
+**(c) The callers, the candidate a hypothesis.**
+
+| caller | from the candidate alone | what compiled | already landed without it |
+|---|---|---|---|
+| the `example` of `PlainSidesSkeleton.lean` (`p.simpleKey.pos.line = p.line ∧ p.simpleKey.pos.offset = p.offset` after a save) | NO: needs the fold to be the cursor | `AtLanding` + `ScanPrefix` + the preprocessing + `keyOf p.tokens = some p.currentPos` ⟹ the conclusion | yes: `preprocess_saved_key_post`, `preprocess_saved_key_offset_post`, from `simpleKeyAllowed`, `¬ inFlow` and the preprocessing alone, no scan |
+| item 1017's piece 4 (`noColon_saved`, `Tests/AdversarialInstantiation/AheadRestClose.lean` at 44ea194e on the branch `feature/ahead-rest-refused` when this was read; landed since as `ContentTransports.noColon_saved`) | NO: the same missing fact | the same term, with `possible`, `line`, `col`, `offset` | yes: it is proved there from the same two landed lemmas |
+| `KeySavedE`'s scanner half (`keyOk s' = true ∧ s'.simpleKey.pos.col = …`, `PlainSidesCorrected.lean`) | NO: `keyOk` reads the cursor's line | `KeyReplay s' → (KeySavedE i s s' ↔ the same with the fold in place of the key)`: a rewrite; neither conjunct is decided | no |
+
+The added hypothesis `keyOf p.tokens = some p.currentPos` held at all 989,795 preprocessed states with a key allowed outside flow; it is itself a statement about the tokens that the candidate does not contain (that preprocessing's save pushed a placeholder at the cursor), and proving it is the content of the two landed lemmas.  Piece 4 was read on its branch and not compiled on this tree: the compiled implication is its conclusion as read (the conjunction of the two landed lemmas' conclusions).  So: for the skeleton and for piece 4 the candidate is a detour (candidate + one more token fact against two landed lemmas with neither); for `KeySavedE` it moves the question to the tokens and leaves the line where it was, and the pair `a⏎a`/`a a` shows the line is not in the tokens.  The third counted caller, route (ii) of `key`, is planned and has no statement to compile against.
+
+**(d) The price.**  Analogues, by a `run_cmd` in `KeyReplayAudit.lean` that fails the build if a figure moves (lemmas of the module, source lines their declarations span):
+
+| module | lemmas | lines |
+|---|---|---|
+| `L4YAML.Proofs.Scanner.IndentReplay` | 64 | 785 |
+| `L4YAML.Proofs.Scanner.FlowReplay` | 72 | 611 |
+| `L4YAML.Proofs.Scanner.KeySlot` | 41 | 760 |
+| `L4YAML.Proofs.Scanner.CursorReplay` | 91 | 338 |
+
+Named analogue: `FlowReplay` (a component of the state as a fold of the tokens, one lemma per dispatcher arm, then the induction on `ScanPrefix`): 611.  The candidate costs more than it, for three reasons read off the scanner: (1) the invariant that goes through the induction is not the candidate but the pair (`simpleKey`, `simpleKeyStack`) against the fold's pair, since a flow close reads the stack; (2) `scanValuePrepare` overwrites the two placeholders IN PLACE (`setIfInBounds` at `tokenIndex` and `tokenIndex + 1`), so that arm is not an append: it needs `tokenIndex` to be the fold's own index (0 of 1,857,821 off) and a lemma that the fold of the tokens behind the slot, restarted from no key, ends on no key (the tokens there may open and close flow collections, as in `[a]: b`), which neither analogue has; (3) the preprocessed half, through `saveSimpleKey` and the stale-key removal.  Price: 700 proof lines (611, plus 90 for the in-place arm and the index).  Stop: 1050.  A proof that needs a hypothesis on the consumed input or the cursor, or an index that is not a projection of the scanner state, stops at once whatever its length.  The price is of the pair as stated; the stack's half, if wanted as a statement, is inside it.
+
+**Predictions, scored** (committed, 3295b5a5, before any instrument line).
+
+| | prediction | reading |
+|---|---|---|
+| P1 | the fold gives `possible` at every reached state, 0 failures | HELD: 0 of 4,017,537, twice |
+| P2 | the fold gives `pos` (line, col, offset), `default` where none, 0 failures | HELD: 0; 0 of 2,159,716 non-default |
+| P3 | 0 failures at the preprocessed states | HELD: 0 of 3,864,151 |
+| P4 | the four pairs: two end on different tokens; two on the same tokens with the same key; `keyOk` differs on `a⏎a`/`a a` | HELD, all four rows |
+| P5 | `KeySlot`: placeholder at `tokenIndex` in all, `tokenIndex` the fold's index in all; the exception taken with `SlotOf` false at 0 states | REFUTED on the last: 89,672 (witness `- a`).  The prediction took the exception for a corner; it is the ordinary state right after a save in block context once a token has followed.  It makes the delta larger, not smaller.  HELD on the first two |
+| P6 | (c): neither the skeleton nor piece 4 from the candidate alone; each with one more token fact; both landed without it; `KeySavedE` rewritten, `keyOk` not given | HELD |
+| P7 | `IndentReplay` 700 within 100, `FlowReplay` 560 within 100; price 420, stop 630 | HELD on the analogues (785, 611).  REFUTED on the price, by this item's own reading of the scanner: 420 priced the candidate as a smaller `FlowReplay`; the stack in the invariant and the in-place overwrite make it a larger one.  700, stop 1050 |
+| P8 | 3368 jobs within 2; 119 warning lines | HELD: 3368 (+18), 119 warning lines |
+| P9 | adversarialinstantiation 66104 / 66104 | HELD: 66104 / 66104 |
+| P10 | no pin moves; leaves paid=49 open=23; suiterunner 869 / 0 / 151; eventscore 347 / 358 | REFUTED on the first: one pin moved, `GateVocabulary.expectedGateVocab`, mentions 570 → 571.  Prediction P3 itself names the scanner's preprocessing step in a docstring, and the gate counts names in comments; the prediction did not count its own prose.  HELD on the rest: leaves paid=49 open=23, 869 / 0 / 151, 347 / 358 |
+| P11 | axioms: the standard three or fewer, no `native_decide` site | HELD |
+
+**The addition: wording (A), the saved key over the scanner state, against the cursor's line.**  Asked after the first report, with item 1017 merged on the integration branch (`noColon_saved` is landed there in `L4YAML/Proofs/Serialization/TraceOf/ContentTransports.lean`; the readings below were taken before that base was merged into this branch, and nothing below needs it).  The statements (`Tests/AdversarialInstantiation/KeyLine.lean`):
+
+```lean
+def SavedAt (p : ScannerState) : Prop :=
+  p.simpleKey.possible = true ∧ p.simpleKey.pos.line = p.line ∧ p.simpleKey.pos.col = p.col ∧
+    p.simpleKey.pos.offset = p.offset
+
+def KeptAt (p t : ScannerState) : Prop := t.simpleKey.possible = true → t.simpleKey.pos = p.simpleKey.pos
+
+def AtSave : Prop := ∀ (input : String) (s p : ScannerState) (c : Char), ScanPrefix input s →
+  scanNextToken_preprocess s = .ok (some (p, c)) → p.simpleKeyAllowed = true → p.inFlow = false → SavedAt p
+
+def Across : Prop := ∀ (input : String) (s p t : ScannerState) (c : Char), ScanPrefix input s →
+  scanNextToken_preprocess s = .ok (some (p, c)) → scanNextToken s = .ok (some t) →
+  p.simpleKeyAllowed = true → p.inFlow = false → KeptAt p t
+```
+
+`AtSave` is PROVED here, `lemma atSave : AtSave`, 3 lines, by the two landed lemmas; the scan prefix is not used, so the landed lemmas are the stronger statement and `AtSave` adds nothing to the library.  `Across` is stated and NOT proved.  What `keyOk` reads behind the step is the compiled `keyOk_of_across`: `Across`, a key still possible behind the step, and the cursor still on the preprocessed line give `(t.simpleKey.possible && t.simpleKey.pos.line == t.line) = true ∧ t.simpleKey.pos.col = p.col`.  No index but the states of the step.
+
+*The four pairs, before the rows* (`P1026L.one`, `#guard`ed as `linePairs`, run twice).  Per input: steps whose preprocessed state has a key allowed outside flow; `SavedAt` false; a key possible behind the step; `KeptAt` false; the cursor's line moved; `possible && pos.line == line` false behind the step.
+
+| input | from a save | `SavedAt` false | key behind | `KeptAt` false | line moved | `keyOk` false |
+|---|---|---|---|---|---|---|
+| `:` | 1 | 0 | 0 | 0 | 0 | 0 |
+| `::` | 1 | 0 | 1 | 0 | 0 | 0 |
+| `a⏎a` | 1 | 0 | 1 | 0 | 1 | 1 |
+| `a a` | 1 | 0 | 1 | 0 | 0 | 0 |
+| `a` | 1 | 0 | 1 | 0 | 0 | 0 |
+| `a ` | 1 | 0 | 1 | 0 | 0 | 0 |
+| `? : a` | 3 | 0 | 1 | 0 | 0 | 0 |
+| `? ::` | 2 | 0 | 1 | 0 | 0 | 0 |
+
+`a⏎a` against `a a`: both statements hold on both, the saved key is the same, and `keyOk` is false behind the first only, because the plain scalar took the cursor to the next line.  The line is the caller's fact, not the key's.
+
+*The rows, twice* (`keyreplaysweep line`, `P1026L.row`): the exact constants `SavedAt` and `KeptAt` by `decide`, no twin, over the pairs of `P930.steps` (scan prefixes by `P1020.steps_prefix`) and the last state.  Two runs, equal on every figure.
+
+| population | inputs | steps | from a save | `SavedAt` false | key behind | `KeptAt` false | line moved | `keyOk` false | no key behind | last states with a save | `SavedAt` false | other steps | `SavedAt` false | `KeptAt` false |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| new, members | 20 | 36 | 28 | 0 | 28 | 0 | 4 | 4 | 0 | 0 | 0 | 8 | 8 | 0 |
+| new, non-members | 4 | 9 | 7 | 0 | 7 | 0 | 2 | 2 | 0 | 0 | 0 | 2 | 2 | 0 |
+| directed, members | 86 | 229 | 147 | 0 | 111 | 0 | 20 | 20 | 36 | 0 | 0 | 82 | 57 | 13 |
+| directed, non-members | 13 | 29 | 26 | 0 | 26 | 0 | 1 | 1 | 0 | 7 | 0 | 3 | 3 | 0 |
+| comments, members | 35 | 76 | 65 | 0 | 54 | 0 | 4 | 4 | 11 | 0 | 0 | 11 | 11 | 0 |
+| comments, non-members | 11 | 27 | 24 | 0 | 24 | 0 | 0 | 0 | 0 | 6 | 0 | 3 | 3 | 0 |
+| words to 2, members | 4,432 | 14,000 | 8,070 | 0 | 5,012 | 0 | 0 | 0 | 3,058 | 227 | 0 | 5,930 | 3,712 | 1,512 |
+| words to 2, non-members | 8,287 | 25,421 | 13,529 | 0 | 6,243 | 0 | 0 | 0 | 7,286 | 1,873 | 0 | 11,892 | 5,308 | 325 |
+| properties, members | 4,666 | 25,940 | 16,190 | 0 | 13,012 | 0 | 0 | 0 | 3,178 | 0 | 0 | 9,750 | 7,974 | 1,084 |
+| properties, non-members | 13,954 | 53,534 | 29,652 | 0 | 20,090 | 0 | 0 | 0 | 9,562 | 3,960 | 0 | 23,882 | 13,298 | 0 |
+| flow sweep, members | 54,533 | 383,949 | 78,736 | 0 | 24,148 | 0 | 0 | 0 | 54,588 | 0 | 0 | 305,213 | 174,999 | 48,952 |
+| flow sweep, non-members | 524,661 | 2,903,585 | 832,205 | 0 | 307,259 | 0 | 0 | 0 | 524,946 | 5,043 | 0 | 2,071,380 | 1,153,468 | 43,468 |
+| sum | 610,702 | 3,406,835 | 978,679 | 0 | 376,014 | 0 | 31 | 31 | 602,665 | 11,116 | 0 | 2,428,156 | 1,358,843 | 95,354 |
+
+The 978,679 steps and the 11,116 last states where no step follows (rejected or ended scans) are the 989,795 preprocessed states with a key allowed outside flow of the first table.  The last three columns are the NON-members of the hypothesis (no key allowed, or in flow): `SavedAt` is false at 1,358,843 of them and `KeptAt` at 95,354 (witness `[&a⏎!t⏎a]`: a flow close takes back another key), so both hypotheses are used.  The empty input has no step and no preprocessed state; `}` is rejected at the seed, a key is allowed behind its preprocessing and `SavedAt` holds there (`lineEdges`).  A key is still possible behind 376,014 of the 978,679 steps; behind them the line moved at 31, all in the three small populations (witness `a:b⏎c`), and `keyOk` is false at exactly those 31.  The three large populations hold no plain scalar over a line break from a save, so these rows say little about `StaysOnLine`: 31 steps are its whole sample here, and item 1022 reads it on rows of its own.  `Across` is STATED, NOT PROVED: its 0 of 978,679 is a search for a counterexample over these populations, not a proof, and no lemma of this item concludes it.
+
+*What is landed, and the three callers, by build* (`KeyReplayAudit.lean`, section `WordingA`):
+
+| caller | from wording (A) | from the two landed lemmas alone | missing |
+|---|---|---|---|
+| (1) item 1017's `noColon_saved`: its two readings of the key, `pos.offset = p.offset` and `pos.col = p.col`, over its own hypotheses (`s.flowLevel = 0`, the preprocessing, `p.simpleKeyAllowed = true`) | compiles from `AtSave` | compiles; it is how the landed proof reads them | nothing: 0 new library lines |
+| (2a) the skeleton's `example` (`pos.line = p.line ∧ pos.offset = p.offset`) | compiles from `AtSave` only with a scan prefix ADDED, which the skeleton does not have | it is already their corollaries `preprocess_saved_key_line`, `preprocess_saved_key_offset` | nothing: 0 new library lines |
+| (2b) `KeySavedE` (item 1023) | compiles from `Across` and THREE more hypotheses | does not follow | a key still possible behind the step; `StaysOnLine` (item 1022: the cursor's line behind the step is the preprocessed one); the preprocessed column is `(skipSep (surf i s)).col` |
+| (3) the `key` side | `ColonKey`'s disjunct `s_prep.simpleKey.pos.offset = s_prep.offset` compiles from `AtSave` where the state in front of the `:` has a key allowed outside flow | the same | NO statement of a preservation ("doom") exists in item 1017's landed modules or entry to compile against; `SideKey` is the open side itself, and its hypothesis is `s'.simpleKeyAllowed = false` |
+
+`noColon_saved` itself was read on the integration branch and not compiled here; what compiled is its two readings of the key over its hypotheses.  For `KeySavedE`, the first two missing facts are one fact of the step (`t.simpleKey = p.simpleKey` behind a one-line plain scalar gives both "still possible" and `KeptAt`); the third is a fact of the surface correspondence, not of the key.
+
+*Price of (A).*  `AtSave`: 0.  `Across`, over every step from a save: one "the key is kept or cleared" fact per dispatcher arm, whose pieces are landed (`collect…Loop_preserves_simpleKey`, `scanValueClearKey`'s and `scanValuePrepare`'s "same key or none" in `ColFloor.lean`, `KeyTrans` in `DirectiveRuns.lean`, which is `KeptAt` on `tokenIndex`), and no induction on the scan: 120 proof lines against `CursorReplay` (91 lemmas, 338 lines, the per-arm analogue), stop 180.  Narrowed to a plain scalar's step, all that `KeySavedE` asks: 25, stop 40.  These two prices rest on the analogue's lines per lemma and on reading the dispatchers; no instrument measured them.
+
+**Recommendation.**  Buy no library item.  (A) serves callers (1) and (2a) at 0 new lines: they cite `preprocess_saved_key_post` and `preprocess_saved_key_offset_post` (or their two corollaries) directly, as `noColon_saved` already does.  For `KeySavedE`, item 1023 cites the same two lemmas at the save and carries, inside its own stop of 138, the one fact of the plain scalar's step (25, stop 40) beside item 1022's `StaysOnLine`; a general `Across` (120) is bought only if a second caller of the step fact appears.  (B) serves none of the three without the same extra facts and costs 700; it is shelved.  Caller (3) cannot be judged until the `key` side states what it preserves; the smallest set that serves the three as they stand today is the two landed lemmas plus the plain-step fact.
+
+**Predictions for the addition, scored** (committed, 838deb1f, before any instrument line of the addition).
+
+| | prediction | reading |
+|---|---|---|
+| Q1 | `AtSave` false at 0 of 989,795, proved by the landed lemmas in 6 lines or fewer | HELD: 0, twice; 3 lines |
+| Q2 | `Across` false at 0 steps | HELD: 0 of 978,679, twice |
+| Q3 | a key still possible behind 55% of the steps, within 15 points | REFUTED: 38% (376,014).  In the flow sweep most steps from a save are indicators, which clear the key; the guess was taken from the small populations |
+| Q4 | of those, the line moved at more than 0 and at most 5%; `keyOk` false at exactly those | HELD: 31, and the same 31; but 0 of them in the three large populations, which hold almost no plain scalar over a line break from a save, so the rows say little about `StaysOnLine` |
+| Q5 | the eight rows of the four pairs | HELD, every figure |
+| Q6 | (1) from `AtSave` and from the landed lemmas; (2) the skeleton is the landed lemmas, `KeySavedE` from `Across` and three more; (3) no statement | HELD; one thing not predicted: the skeleton does not follow from `AtSave` as worded, for want of a scan prefix |
+| Q7 | `Across` 120, stop 180; a plain scalar's step 25, stop 40 | not scored: a price, unmeasured |
+| Q8 | 3374 jobs within 4; 119 warning lines | HELD: 3371 (+3: one module, compiled and linked into the executable) |
+| Q9 | adversarialinstantiation 66108 / 66108 | HELD |
+| Q10 | no pin moves; 869 / 0 / 151; 347 / 358 | HELD |
+| Q11 | axioms: the standard three or fewer | HELD |
+| Q12 | no library item bought; two of three callers from the landed lemmas | HELD as a recommendation: (1) and (2a); (2b) needs the step fact and `StaysOnLine` |
+
+**Gates.**  `lake -d suite build`: 3368 jobs, exit 0, 119 warning lines (unmoved); 3350 on the tree this item started from.  The delta of 18 is three modules in the runner's library (`KeyReplayRows`, `KeyReplay`, `KeyReplayCollect`), the executable `keyreplaysweep` (root `KeyReplayMain`, which imports the rows module alone), and the audit as a default library of its own (`Tests.KeyReplayAudit`), so no executable links a library it did not link before.  One pin moved: `Tests/Guards/Proofs/GateVocabulary.lean`, `expectedGateVocab` mentions 570 → 571, cause: the preprocessing step named once in prediction P3 of `KeyReplayCollect.lean`'s docstring (traced to the line by the gate's `--list` on the base and on the branch).  No other pin moved; `expectedLeaves` reads paid=49 open=23.  `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules, 355 imports), `check-build-closure` (1308 files, 34 libraries), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (973 entries, 43 gaps declared: 1021 to 1025 added, reserved and unlanded), `check-serialization-proofs` (48 profiles), `check-gate-vocab` (after the stale root `Tests`, `Scripts`, `Demo` outputs were moved aside, and after the pin), `check-pack-births`, `census-dashboard --check`, `dead-census --check` green.  `collect-stats` then `check-hygiene`: 22245 theorems, 0 sorries, 0 unvalidated axioms.  `run-all-tests` exit 0; adversarialinstantiation 66104 / 66104 (+8 for `P1026`); suiterunner 869 / 0 / 151; eventscore 347 / 358.  With the addition: 3371 jobs (+3, the module `KeyLine` in the runner's library, which the executable also compiles and links; it imports the rows module alone), exit 0, 119 warning lines; no further pin moved; the same gates green again (`check-build-closure` 1309 files); adversarialinstantiation 66108 / 66108 (+4); suiterunner 869 / 0 / 151; eventscore 347 / 358.  Axioms, every lemma of the item by name, by a `run_cmd` in `KeyReplayAudit.lean` that fails the build on a ninth lemma in the item's namespaces or an axiom outside the standard three: `same_of_tokens`, `along_steps`, `saved_of_candidate`, `atSave`, `keyOk_of_across` (`propext`, `Classical.choice`, `Quot.sound`); `saved_of_replay`, `keySaved_iff` (`propext`, `Classical.choice`); `keySlot_clear` (`propext`); no `native_decide` site, inherited or new.  Collector `P1026.collect` (12 checks, each a `#guard`ed row) is chained behind `P1020.collect` at the end of both runners.
+
+**On the merged tree** (item 1021's tree merged once into this branch, then the integration branch behind it, tree-identical).  `P1026.collect` is chained behind `P1021.collect` at the end of both runners.  `declaredGaps`: 1022 to 1025, reserved and unlanded, are declared against this entry; 1017, 1018 and 1021 have landed and are no longer gaps; 1016 stays as the base has it.  The entry's date is the day it lands, behind item 1021's.  Pin: `GateVocabulary.expectedGateVocab` reads names=128 mentions=573 (the base's 572, moved there by items 1017 and 1011, plus this item's one mention in prediction P3; the gate agrees).  `lake -d suite build`: 3434 jobs, exit 0, 119 warning lines; 3413 on the base, and 21 for this item (18 and 3, as above).  `check-closure-log`: 979 entries, 37 gaps declared.  `check-build-closure`: 1335 files, 35 libraries.
+
+**NEXT — no library item from this pricing; item 1022 stands, and item 1023 cites the landed lemmas.**  Item 1021's NEXT is unchanged: item 1022, the two loop facts `StaysOnLine` and `EndNoEntry`, stop 360; then 1023, 1024, 1025.  What this item hands item 1023: `KeySavedE`'s scanner half is (i) the save at the preprocessed state, by `preprocess_saved_key_post` and `preprocess_saved_key_offset_post`, cited directly; (ii) the key unchanged behind the one-line plain scalar's step, 25 lines, stop 40, inside item 1023's own stop, stated on the four pairs first; (iii) item 1022's `StaysOnLine`; (iv) the preprocessed column against the surface column.  The fold of the tokens (700, stop 1050) and the general `Across` (120, stop 180) are recorded and not bought; either is re-opened only by a caller that needs `pos` across a flow close or an in-place overwrite, or a second caller of the step fact.  A second caller of `Across` / `KeptAt` now exists (the trace lane's `DoomPreserved`, piece 2 of the `SideKey` skeleton, the §8.2.1 check at a `:` behind a property): the proof of `Across`, as stated here and unchanged, is a separate item to be assigned, not this one.  The `key` side has no statement of what it preserves; when it has one it is read against the two landed lemmas first.  Item 1016 remains open; 1022 to 1025 are reserved and unlanded.
