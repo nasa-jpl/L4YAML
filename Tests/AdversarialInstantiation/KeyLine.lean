@@ -2,6 +2,9 @@ module
 
 public import Tests.AdversarialInstantiation.KeyReplayRows
 public meta import Tests.AdversarialInstantiation.KeyReplayRows
+import L4YAML.Proofs.Production.StreamAccum
+import L4YAML.Proofs.Scanner.ScannerCorrectness
+import L4YAML.Proofs.Scanner.PropsAdjacent
 
 /-!
 # Item 1026, addition — the saved key against the cursor's line, over the scanner state: PRICING ONLY
@@ -87,6 +90,52 @@ lemma keyOk_of_across (h : Across) {input : String} {s p t : ScannerState} {c : 
   obtain ⟨-, h1, h2, -⟩ := atSave input s p c path hpre ha hf
   rw [e, hk, h1, hl, h2]
   simp
+
+section AcrossProof
+
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.ScannerCorrectness L4YAML.Proofs.StreamAccum L4YAML.Proofs.PropsAdjacent
+
+/-- A live key behind a block-context step keeps its saved position. Item 1026's
+four pairs and its step rows exercise this exact statement. -/
+lemma across : Across := by
+  intro _ s p t c _ hp hs _ hf hk'
+  obtain ⟨q,d,hq,hk⟩ := step_kind hs
+  obtain ⟨rfl,rfl⟩ : q = p ∧ d = c := by simpa using hq.symm.trans hp
+  rcases hk with ⟨_,_,_,hd⟩ | hm | ⟨_,hflow⟩ | ⟨_,hi⟩ | ⟨_,_,hc⟩
+  · rw [scanDirective_preserves_simpleKey _ _ hd]
+  · rcases hm with ⟨_,rfl⟩ | ⟨_,he⟩
+    · rw [scanDocumentStart_clears_simpleKey] at hk'; cases hk'
+    · rw [scanDocumentEnd_clears_simpleKey _ _ he] at hk'; cases hk'
+  · have h0 : (adOf q).flowLevel = 0 := by
+      rw [adOf_flowLevel]; simpa [ScannerState.inFlow] using hf
+    rcases flow_dispatch_bracket hflow h0 with rfl | rfl
+    · unfold scanNextToken_dispatchFlowIndicators at hflow
+      replace hflow := L4YAML.Proofs.FlowAdjacency.peel_flowAdj hflow
+      simp [pure,Except.pure] at hflow
+      subst t
+      rw [scanFlowSequenceStart_simpleKey_cleared] at hk'; cases hk'
+    · unfold scanNextToken_dispatchFlowIndicators at hflow
+      replace hflow := L4YAML.Proofs.FlowAdjacency.peel_flowAdj hflow
+      simp [pure,Except.pure] at hflow
+      subst t
+      rw [scanFlowMappingStart_simpleKey_cleared] at hk'; cases hk'
+  · have h := hi.2
+    rcases dispatchBlockIndicators_indicator_of_some h with rfl | rfl | rfl
+    · rw [scanBlockEntry_preserves_simpleKey _ _ (dispatchBlock_dash_scanBlockEntry h), adOf_simpleKey]
+    · rw [scanKey_clears_simpleKey _ _ (dispatchBlock_question_scanKey h)] at hk'; cases hk'
+    · rw [scanValue_clears_simpleKey _ _ (dispatchBlock_colon_scanValue h)] at hk'; cases hk'
+  · have h := hc.2.2
+    rw [← adOf_simpleKey q]
+    by_cases ha : d = '&'
+    · subst d; rw [(dispatchContent_anchor_simpleKey h).1]
+    by_cases ht : d = '!'
+    · subst d; rw [(dispatchContent_tag_simpleKey h).1]
+    by_cases hl : d = '*'
+    · subst d; rw [(dispatchContent_alias_simpleKey h).1]
+    exact dispatchContent_key_pos h ha hl ht hk'
+
+end AcrossProof
 
 def cols : Nat := 14
 
