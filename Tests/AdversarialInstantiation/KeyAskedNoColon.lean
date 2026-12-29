@@ -20,6 +20,7 @@ By that search the candidate is REFUTED at an accepted input: `&x !t b⏎  c` pa
 namespace Tests.AdversarialInstantiation.PKeyAsked
 open L4YAML L4YAML.Scanner L4YAML.Surface Tests.AdversarialInstantiation
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.CouplingBridge
+open L4YAML.Proofs.Serialization.TraceOf.ContentTransports
 
 /-- The candidate: behind every step the `key` side asks about, one of `NoColon`'s four facts. -/
 def AskedNoColon (input : String) : Prop :=
@@ -35,7 +36,7 @@ lemma sideKey_all_of_askedNoColon (h : ∀ input, AskedNoColon input) : ∀ inpu
   fun input sc s' s_prep c B h0 hp hcs ha h1 h2 h3 =>
     .inr (colonKey_of_noColon ((bundle_of_prefix B.2.2.1).step B.1) h0 (h input sc s' s_prep c B h0 hp hcs ha h1 h2 h3))
 
-/-- The missing link: a possible saved key's `pos` is a position of the input, its line the breaks before it. -/
+/-- A possible saved key's `pos` is a position of the input, its line the breaks before it. Recorded with its rows: no caller, not owed. -/
 def KeyPosLine (input : String) : Prop :=
   ∀ s, ScanPrefix input s → s.simpleKey.possible = true →
     ∃ pre rest, s.input.toList = pre ++ rest ∧ listByteSize pre = s.simpleKey.pos.offset ∧
@@ -274,10 +275,31 @@ def SameLineUnsaved (input : String) : Prop :=
     (PropLast sc → PropOwed sc s_prep s' c) → c ≠ '&' → c ≠ '!' →
     (s'.line = s_prep.line ∨ c = '*') → s_prep.simpleKeyAllowed = false → NoColon s'
 
-/-- `noColon_saved`'s one arm left open at a content character: a `:` behind a node on its line with a key saved at it. -/
-def ColonAtNode (input : String) : Prop :=
-  ∀ s p, ScanPrefix input s → s.flowLevel = 0 → scanNextToken_preprocess s = .ok (some (p, ':')) →
-    NodeLast s → p.line = s.line → s.col ≠ 0 → p.simpleKeyAllowed = true → NoColon p
+/-- The goal `noColon_saved`'s proof leaves at a content character, as printed: a body opening with `:` across whites behind a node on its line, its key saved at it. -/
+def FreshNodeArm (input : String) : Prop :=
+  ∀ s p t, ScanPrefix input s → s.flowLevel = 0 → scanNextToken s = .ok (some t) →
+    scanNextToken_preprocess s = .ok (some (p, ':')) → ContentStep p t ':' → t.line = p.line →
+    p.simpleKeyAllowed = true → scanNextToken_checkBareDocument p = .ok () → KeyOwed ⟨input.toList, 0⟩ s p t ':' →
+    NodeLast s → p.line = s.line → s.col ≠ 0 → NoColon p
+
+/-- The candidate for `FreshNodeArm`: on a node's line, off its start, no key is saved at the next landing. -/
+def NodeLineKey (input : String) : Prop :=
+  ∀ s p c, ScanPrefix input s → s.flowLevel = 0 → scanNextToken_preprocess s = .ok (some (p, c)) →
+    NodeLast s → p.line = s.line → s.col ≠ 0 → p.simpleKeyAllowed = false
+
+lemma freshNodeArm_of_nodeLineKey {input : String} (h : NodeLineKey input) : FreshNodeArm input :=
+  fun s p _ path h0 _ hp _ _ ha _ _ hN hl hz => by rw [h s p _ path h0 hp hN hl hz] at ha; cases ha
+
+/-- `UnsavedNotOwed`'s arm behind a node: the scanner takes no content step there with no key saved. -/
+def NodeLineContent (input : String) : Prop :=
+  ∀ s p t c, ScanPrefix input s → s.flowLevel = 0 → scanNextToken s = .ok (some t) →
+    scanNextToken_preprocess s = .ok (some (p, c)) → ContentStep p t c → NodeLast s → p.simpleKeyAllowed = true
+
+/-- `UnsavedNotOwed`'s arm behind a property: a body with no key saved at it is no alias and not right behind the property. -/
+def PropLineBody (input : String) : Prop :=
+  ∀ r s p t c, PropStep input r s → s.flowLevel = 0 → scanNextToken s = .ok (some t) →
+    scanNextToken_preprocess s = .ok (some (p, c)) → ContentStep p t c → p.simpleKeyAllowed = false →
+    c ≠ '&' → c ≠ '!' → c ≠ '*' ∧ p.offset ≠ s.offset
 
 /-- The candidate for `SameLineUnsaved`: a one-line body step with no key saved at it is not asked. -/
 def UnsavedNotOwed (input : String) : Prop :=
@@ -290,6 +312,38 @@ def UnsavedNotOwed (input : String) : Prop :=
 lemma sameLineUnsaved_of_notOwed {input : String} (h : UnsavedNotOwed input) : SameLineUnsaved input :=
   fun sc s' s_prep c B h0 hp hcs ha hK hP ha' hb hl hu =>
     absurd ⟨hK, hP⟩ (h sc s' s_prep c B h0 hp hcs ha ha' hb hl hu)
+
+/-- `UnsavedNotOwed` from its two arms and landed lemmas (`stand`, `land_of_prop`): by build. -/
+lemma unsavedNotOwed_of_lines {input : String} (h1 : NodeLineContent input) (h2 : PropLineBody input) :
+    UnsavedNotOwed input := by
+  rintro sc s' s_prep c ⟨h_ok, hf0, path, -⟩ - hp hc hta n1 n2 hln ha ⟨-, hP⟩
+  have hd := (L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ hp).symm.trans hc.1
+  rcases stand path hf0 hd with ⟨hN, -⟩ | ⟨r, hS⟩ | ⟨-, hs, -⟩
+  · rw [h1 sc s_prep s' c path hf0 h_ok hp hc hN] at ha; cases ha
+  · obtain ⟨hl, -⟩ := land_of_prop hS hf0 hd hp ha
+    obtain ⟨k1, k2⟩ := h2 r sc s_prep s' c hS hf0 h_ok hp hc ha n1 n2
+    obtain ⟨pr, h, hr0, q, d, hq, hs, hdc⟩ := hS
+    have hz := L4YAML.Proofs.LineOpenGuard.dispatchContent_props_col_lt hdc
+      ((adOf_peek q).trans (L4YAML.Proofs.StreamAccum.preprocess_some_peek hq)) hs.2.2
+    rcases hP (propLast_of_prop hs.2.2 hdc) with h | h | h | h | h | h | h | h | h
+    · exact n1 h
+    · exact k1 h
+    · exact n2 h
+    · rw [L4YAML.Proofs.StreamAccum.dispatchContent_blockScalar_ska (.inl h) hc.2.2] at hta; cases hta
+    · rw [L4YAML.Proofs.StreamAccum.dispatchContent_blockScalar_ska (.inr h) hc.2.2] at hta; cases hta
+    · exact hln.elim (fun e => h e) k1
+    · omega
+    · omega
+    · exact k2 h
+  · rw [L4YAML.Proofs.StreamAccum.preprocess_simpleKeyAllowed_mono hs hp] at ha; cases ha
+
+/-- The residue from what is still NEW: `SameLineSaved` and the two arms of the unsaved class. -/
+lemma residue_of_arms {input : String} (h1 : SameLineSaved input) (h2 : NodeLineContent input)
+    (h3 : PropLineBody input) : KeyColonResidue input :=
+  residue_of_sameLine fun sc s' s_prep c B h0 hp hcs ha hK hP ha' hb hl => by
+    cases h : s_prep.simpleKeyAllowed with
+    | true => exact h1 sc s' s_prep c B h0 hp hcs ha hK hP ha' hb hl h
+    | false => exact sameLineUnsaved_of_notOwed (unsavedNotOwed_of_lines h2 h3) sc s' s_prep c B h0 hp hcs ha hK hP ha' hb hl h
 
 /-- The two classes give `SameLineNoColon`, and with the missing link the residue: by build. -/
 lemma residue_of_classes {input : String} (hk : KeyPosLine input) (h1 : SameLineSaved input)

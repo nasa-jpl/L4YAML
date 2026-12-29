@@ -114,6 +114,14 @@ def breakers2 : List String :=
       [ ":b", ":b c", "::", ":b:", ":b: c", ":b : c", ":b\n: c", "::b", ":-", ":&x", ":*a" ].map fun body =>
         pre ++ node ++ body).eraseDups
 
+/-- Inputs aimed at a one-line body step with no key saved at it: behind a node or a property on its line. -/
+def breakers3 : List String :=
+  ([ "", "- ", "? ", "a: ", "--- ", "\t", "- a\n- ", "a: b\n", "? a\n: ", "a:\n  ", "a:\n- ", "- - " ].flatMap fun pre =>
+    [ "\"a\"", "'a'", "*a", "[a]", "{a: b}", "a", "&x", "!t", "!<t>", "!", "&x !t", "!t &x", "&x !<t>", "&x \"a\"", "&x [a]" ].flatMap fun node =>
+      [ "", " ", "\t", " \t ", " # c\n", "\n", "\n  " ].flatMap fun gap =>
+        [ "b", "\"b\"", "'b'", "*b", "[b]", "{b: c}", ":b", "|", ">", "|\n  b", "b: c", "b :", "b:", "*b : c", "\"b\": c", "[b]: c" ].map fun body =>
+          pre ++ node ++ gap ++ body).eraseDups
+
 /-- One-line bodies aimed at an asked step with none of `NoColon`'s four facts. -/
 def breakers1 : List String :=
   (["", "&x ", "!t ", "&x !t ", "&x !t &y ", "&x\n", "&x !t\n", "&x # c\n"].flatMap fun run =>
@@ -145,8 +153,13 @@ def verdicts (r : String) : List String := Id.run do
       match scanNextToken_preprocess s with
       | .ok (some (p, c)) =>
         atp := decide (AtSeqProp p c)
-        if s.flowLevel == 0 && c == ':' && p.simpleKeyAllowed && p.line == s.line && s.col != 0 then
-          out := out ++ [s!"colon at node | {if (s.tokens.back?.map fun x => x.val.isNodeBody) == some true then "behind a node" else "behind no node"} | {facts p}"]
+        let nl := (s.tokens.back?.map fun x => x.val.isNodeBody || x.val == .flowSequenceEnd || x.val == .flowMappingEnd) == some true
+        if s.flowLevel == 0 && nl && p.line == s.line && s.col != 0 then
+          out := out ++ [if p.simpleKeyAllowed then "nodeline | FAILS" else "nodeline | holds"]
+        if s.flowLevel == 0 && nl && P287.contentArmB s c then
+          out := out ++ [if p.simpleKeyAllowed then s!"nodecontent | holds | {if p.line == s.line then "same" else "later"} line" else "nodecontent | FAILS"]
+        if s.flowLevel == 0 && P278.propB s && P287.contentArmB s c && !p.simpleKeyAllowed && c != '&' && c != '!' then
+          out := out ++ [if c != '*' && p.offset != s.offset then "propbody | holds" else s!"propbody | FAILS | {if c == '*' then "alias" else "adjacent"}"]
         if atp then out := out ++ [if decide (Doom t) then "est" else "EST-FAIL"]
         let dm := if atp then "at the property" else if decide (Doom s) || decide (Doom t) then "in doom" else "off doom"
         if s.flowLevel == 0 && t.flowLevel == 0 && P287.contentArmB s c && !t.simpleKeyAllowed then
@@ -162,6 +175,12 @@ def verdicts (r : String) : List String := Id.run do
             else "asked, an inherited key's `:` next"
           let mir := if P287.noPropKeyB t then "refuted" else if !levelsB t then "refuted-levels" else "open"
           out := out ++ [s!"key | {lab} | `PropKey` {mir} | {dm}"]
+          let nodeLast := (s.tokens.back?.map fun x => x.val.isNodeBody || x.val == .flowSequenceEnd || x.val == .flowMappingEnd) == some true
+          let arm := if c == '*' then "alias" else if c == '|' || c == '>' then "block" else if c == '\'' || c == '"' then "quoted" else if c == '[' || c == '{' then "flow open" else if c == ':' then "plain at `:`" else "plain"
+          if !prop && (t.line == p.line || c == '*') && !p.simpleKeyAllowed then
+            out := out ++ [s!"unsaved | behind {if nodeLast then "a node" else if P278.propB s then "a property" else "OTHER"} | {arm} | {if p.offset == s.offset then "adjacent" else if p.line != s.line then "LATER LINE" else "across whites"} | {lab} | {facts t}"]
+          if c == ':' && p.simpleKeyAllowed && p.line == s.line && s.col != 0 && nodeLast then
+            out := out ++ [s!"fresh | {lab} | {facts p} | after: {facts t}"]
           if PKeyAsked.askedB s p t c b then
             out := out ++ [s!"asked | {if prop then "prop" else "body"} | {facts t} | {P757.noColonWhy t}{if P287.keyColonB t then ", INHERITED" else ""} | {dm}"]
           if PKeyAsked.askedB s p t c b && !prop then
@@ -219,6 +238,9 @@ public def main (args : List String) : IO Unit := do
   | ["hist", pop] => for (l, n) in histK (popOf pop) do IO.println s!"hist {pop} {n} {l}"
   | ["suite", dir] => for (l, n) in histK (← suitePop dir) do IO.println s!"hist suite {n} {l}"
   | ["pairs"] => for r in pairs do IO.println s!"{repr r} {(verdicts r).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)} cls {P869.cls r}"
+  | "one" :: rs => for r in rs do
+      IO.println s!"{repr r} {((verdicts (r.replace "\\n" "\n" |>.replace "\\t" "\t")).filter fun l => (l.splitOn "keyline").length == 1 && (l.splitOn "keypos").length == 1).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)}"
+  | ["break3"] => for (l, n) in histK breakers3 do IO.println s!"hist break3 {n} {l}"
   | ["break"] => for (l, n) in histK breakers do IO.println s!"hist break {n} {l}"
   | ["break2"] => for (l, n) in histK breakers2 do IO.println s!"hist break2 {n} {l}"
   | ["break1"] => for (l, n) in histK breakers1 do IO.println s!"hist break1 {n} {l}"
