@@ -174,8 +174,10 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- (traced to that section by building the gate on the branch before and after; not to the line; not spelled here).
 -- 2026-12-28 (item 1017): mentions 570 → 571 — the preprocess step, named once in prediction N4 of
 -- `Tests/AdversarialInstantiation/AheadRestSideRows.lean` (traced to the line; not spelled here).
+-- 2026-12-29 (item 1011): names 127 → 128, mentions 571 → 572 — the successful-scan projection of the item, named once
+-- in the module docstring of `Tests/AdversarialInstantiation/KeyRestateScan.lean`, where it is stated (traced to the line).
 def expectedGateVocab : String :=
-  "names=127 mentions=571 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
+  "names=128 mentions=572 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 
