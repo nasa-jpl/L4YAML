@@ -147,6 +147,8 @@ def verdicts (r : String) : List String := Id.run do
     if decide (Doom s) then any := true
     out := out ++ [if !s.simpleKey.possible then "keyline | no key" else if s.simpleKey.pos.line ≤ s.line then "keyline | holds" else "keyline | FAILS",
       if !s.simpleKey.possible then "keypos | no key" else if keyPosB s then "keypos | holds" else "keypos | FAILS"]
+    out := out ++ [s!"nodestep | {if PKeyAsked.nodeStepB s then "holds" else "FAILS"} | {if s.flowLevel == 0 && PKeyAsked.nodeLastB s then (if !s.simpleKeyAllowed then "flag down" else if s.col == 0 then "col 0" else "rest off line") else "not asked"}",
+      s!"nodelineon | {if PKeyAsked.nodeLineOnB s then "holds" else "FAILS"}"]
     match scanNextToken s with
     | .ok (some t) =>
       let mut atp := false
@@ -253,7 +255,7 @@ public def main (args : List String) : IO Unit := do
   | ["suite", dir] => for (l, n) in histK (← suitePop dir) do IO.println s!"hist suite {n} {l}"
   | ["pairs"] => for r in pairs do IO.println s!"{repr r} {(verdicts r).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)} cls {P869.cls r}"
   | "one" :: rs => for r in rs do
-      IO.println s!"{repr r} {((verdicts (r.replace "\\n" "\n" |>.replace "\\t" "\t" |>.replace "\\x01" "\x01" |>.replace "\\ufeff" "\uFEFF")).filter fun l => (l.splitOn "keyline").length == 1 && (l.splitOn "keypos").length == 1).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)}"
+      IO.println s!"{repr r} {((verdicts (r.replace "\\n" "\n" |>.replace "\\t" "\t" |>.replace "\\x01" "\x01" |>.replace "\\r" "\r" |>.replace "\\ufeff" "\uFEFF")).filter fun l => (l.splitOn "keyline").length == 1 && (l.splitOn "keypos").length == 1).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)}"
   | ["rows", w, pop] => for r in (if pop == "break" then breakers else if pop == "break3" then breakers3 else popOf pop) do
       for l in (verdicts r).filter fun l => (l.splitOn w).length > 1 do IO.println s!"{repr r} {" | ".intercalate ((l.splitOn " | ").drop 1)}"
   | ["rowsuite", w, dir] => for r in (← suitePop dir) do

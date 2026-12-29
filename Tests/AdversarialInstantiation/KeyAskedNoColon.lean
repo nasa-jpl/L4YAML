@@ -14,7 +14,7 @@ public meta import Tests.AdversarialInstantiation.AheadRestNoColon
 `colonKey_of_noColon` assembles the side from it by build, for every input, with no scan premise.
 The rows decide `NoColon` itself; which steps are asked is read on Boolean mirrors (`keydoomsweep`): a search.
 By that search the candidate is REFUTED at an accepted input: `&x !t b⏎  c` parses and `NoColon` fails behind its asked step.
-`KeyColonResidue` is what is left: the side cut by the reason `ColonKey` holds; `asked_of_premises` ties the rows to it.
+`KeyColonResidue` is what is left: the side cut by the reason `ColonKey` holds; `asked_of_premises` ties the rows to it.`nodeStepKey` proves the per-step fact `NodeStepKey` for every input; every other link here is stated and unproved.
 -/
 
 namespace Tests.AdversarialInstantiation.PKeyAsked
@@ -291,12 +291,12 @@ def NodeLineKey (input : String) : Prop :=
 lemma freshNodeArm_of_nodeLineKey {input : String} (h : NodeLineKey input) : FreshNodeArm input :=
   fun s p _ path h0 _ hp _ _ ha _ _ hN hl hz => by rw [h s p _ path h0 hp hN hl hz] at ha; cases ha
 
-/-- `UnsavedNotOwed`'s arm behind a node: the scanner takes no content step there with no key saved. -/
+/-- `UnsavedNotOwed`'s arm behind a node: the scanner takes no content step there with no key saved. Its mirror is untied. -/
 def NodeLineContent (input : String) : Prop :=
   ∀ s p t c, ScanPrefix input s → s.flowLevel = 0 → scanNextToken s = .ok (some t) →
     scanNextToken_preprocess s = .ok (some (p, c)) → ContentStep p t c → NodeLast s → p.simpleKeyAllowed = true
 
-/-- `UnsavedNotOwed`'s arm behind a property: a body with no key saved at it is no alias and not right behind the property. -/
+/-- `UnsavedNotOwed`'s arm behind a property: a body with no key saved at it is no alias and not right behind the property. Its mirror is untied. -/
 def PropLineBody (input : String) : Prop :=
   ∀ r s p t c, PropStep input r s → s.flowLevel = 0 → scanNextToken s = .ok (some t) →
     scanNextToken_preprocess s = .ok (some (p, c)) → ContentStep p t c → p.simpleKeyAllowed = false →
@@ -497,5 +497,211 @@ lemma nodeLineContent_of_links {input : String} (a2 : PreLineFlag) (a4 : PreLine
       (L4YAML.Proofs.LineOpenGuard.head_of_peek hb (L4YAML.Proofs.StreamAccum.preprocess_some_peek hp)) hw')
     subst this
     exact a5 s p t h_ok hp hc h0 hN hl
+
+/-- The characters of `input` from byte `p`, by fuel: the list `CharsFromOffset` relates to `p`. -/
+def charsFrom (input : String) : Nat → Nat → List Char
+  | 0, _ => []
+  | f + 1, p => if p ≥ input.utf8ByteSize then [] else
+      String.Pos.Raw.get input ⟨p⟩ :: charsFrom input f (String.Pos.Raw.next input ⟨p⟩).byteIdx
+
+lemma charsFrom_spec (input : String) : ∀ f p, input.utf8ByteSize ≤ p + f →
+    CharsFromOffset input p (charsFrom input f p) := by
+  intro f
+  induction f with
+  | zero => intro p h; exact .at_end p (by omega)
+  | succ f ih =>
+    intro p h
+    unfold charsFrom
+    split
+    · exact .at_end p (by omega)
+    · refine .cons p (by omega) _ _ rfl (ih _ ?_)
+      have := Char.utf8Size_pos (String.Pos.Raw.get input ⟨p⟩)
+      simp only [String.Pos.Raw.next, String.Pos.Raw.byteIdx_add_char]
+      omega
+
+instance (c : Char) : Decidable (L4YAML.Proofs.LineOpenGuard.OffLine c) := by
+  unfold L4YAML.Proofs.LineOpenGuard.OffLine; infer_instance
+
+/-- The mirror of `LineStop OffLine` on a list. -/
+def restOffB : List Char → Bool
+  | [] => true
+  | c :: r => if c = ' ' ∨ c = '\t' then restOffB r else decide (L4YAML.Proofs.LineOpenGuard.OffLine c)
+
+lemma restOffB_iff : ∀ l, restOffB l = true ↔ L4YAML.Proofs.LineOpenGuard.LineStop L4YAML.Proofs.LineOpenGuard.OffLine l := by
+  intro l
+  induction l with
+  | nil => exact ⟨fun _ => .nil, fun _ => rfl⟩
+  | cons c r ih =>
+    unfold restOffB
+    split
+    next hw =>
+      refine ⟨fun h => .white hw (ih.1 h), fun h => ?_⟩
+      cases h with
+      | stop _ hnw _ => exact absurd hw hnw
+      | white _ t => exact ih.2 t
+    next hw =>
+      refine ⟨fun h => .stop r hw (of_decide_eq_true h), fun h => ?_⟩
+      cases h with
+      | stop _ _ hst => exact decide_eq_true hst
+      | white hw' _ => exact absurd hw' hw
+
+/-- The mirror of `NodeLast`. -/
+def nodeLastB (s : ScannerState) : Bool :=
+  match s.tokens.back? with
+  | some t => t.val.isNodeBody || (match t.val with | .flowSequenceEnd => true | .flowMappingEnd => true | _ => false)
+  | none => false
+
+lemma nodeLastB_iff (s : ScannerState) : nodeLastB s = true ↔ NodeLast s := by
+  unfold nodeLastB NodeLast
+  cases h : s.tokens.back? with
+  | none => simp
+  | some t =>
+    simp only [Option.some.injEq, exists_eq_left', Bool.or_eq_true]
+    refine or_congr Iff.rfl ?_
+    cases t.val <;> simp
+
+/-- The mirror of `NodeStepKey`'s body at a state. -/
+def nodeStepB (s : ScannerState) : Bool :=
+  !(s.flowLevel == 0 && nodeLastB s) || !s.simpleKeyAllowed || s.col == 0 ||
+    restOffB (charsFrom s.input (s.input.utf8ByteSize - s.offset) s.offset)
+
+/-- The tie, both ways: the mirror is `NodeStepKey`'s body at the state. -/
+lemma nodeStepB_iff (s : ScannerState) : nodeStepB s = true ↔ (s.flowLevel = 0 → NodeLast s →
+    s.simpleKeyAllowed = false ∨ s.col = 0 ∨
+      L4YAML.Proofs.LineOpenGuard.RestStop L4YAML.Proofs.LineOpenGuard.OffLine s) := by
+  have hr : restOffB (charsFrom s.input (s.input.utf8ByteSize - s.offset) s.offset) = true ↔
+      L4YAML.Proofs.LineOpenGuard.RestStop L4YAML.Proofs.LineOpenGuard.OffLine s := by
+    have hc := charsFrom_spec s.input (s.input.utf8ByteSize - s.offset) s.offset (by omega)
+    rw [restOffB_iff]
+    exact ⟨fun h l hl => by rw [CharsFromOffset_unique hl hc]; exact h, fun h => h _ hc⟩
+  unfold nodeStepB
+  rw [← nodeLastB_iff, ← hr]
+  cases s.simpleKeyAllowed <;> cases nodeLastB s <;> by_cases h0 : s.flowLevel = 0 <;> by_cases hz : s.col = 0 <;>
+    simp [h0, hz]
+
+/-- The mirror of `NodeLineKeyOn`'s body at a state. -/
+def nodeLineOnB (s : ScannerState) : Bool :=
+  match scanNextToken_preprocess s with
+  | .ok (some (p, c)) => !(s.flowLevel == 0 && nodeLastB s && p.line == s.line && s.col != 0 &&
+      !decide (c = ' ' ∨ c = '\t') && !decide (L4YAML.Proofs.LineOpenGuard.OffLine c)) || !p.simpleKeyAllowed
+  | _ => true
+
+/-- The tie, both ways: the mirror is `NodeLineKeyOn`'s body at the state. -/
+lemma nodeLineOnB_iff (s : ScannerState) : nodeLineOnB s = true ↔ ∀ p c, s.flowLevel = 0 →
+    scanNextToken_preprocess s = .ok (some (p, c)) → NodeLast s → p.line = s.line → s.col ≠ 0 →
+    ¬(c = ' ' ∨ c = '\t') → ¬ L4YAML.Proofs.LineOpenGuard.OffLine c → p.simpleKeyAllowed = false := by
+  unfold nodeLineOnB
+  simp only [← nodeLastB_iff]
+  cases h : scanNextToken_preprocess s with
+  | error e => simp
+  | ok o =>
+    cases o with
+    | none => simp
+    | some pc =>
+      obtain ⟨p, c⟩ := pc
+      simp only [Except.ok.injEq, Option.some.injEq, Prod.mk.injEq, and_imp]
+      constructor
+      · rintro hb p' c' h0 rfl rfl hN hl hz hw ho
+        simpa [h0, hN, hl, hz, hw, ho] using hb
+      · intro hb
+        have := hb p c
+        by_cases h0 : s.flowLevel = 0 <;> by_cases hN : nodeLastB s = true <;> by_cases hl : p.line = s.line <;>
+          by_cases hz : s.col = 0 <;> by_cases hw : (c = ' ' ∨ c = '\t') <;>
+          by_cases ho : L4YAML.Proofs.LineOpenGuard.OffLine c <;> simp_all
+
+/-! ## `NodeStepKey` for every input -/
+
+/-- `...` leaves no node's last token. -/
+lemma not_nodeLast_docEnd {s s' : ScannerState} (hd : scanDocumentEnd s = .ok s') : ¬ NodeLast s' := by
+  rintro ⟨t, ht, h⟩
+  obtain ⟨ends, de, htk, -, hde⟩ := L4YAML.Proofs.Serialization.TraceOf.DocBridge.scanDocumentEnd_tokens s s' hd
+  have : t = de := by
+    have h2 : s'.tokens.toList.getLast? = some de := by rw [htk]; simp
+    have h3 : s'.tokens.back? = s'.tokens.toList.getLast? := by
+      simp [Array.back?, List.getLast?_eq_getElem?]
+    rw [h3, h2] at ht; exact (Option.some.inj ht).symm
+  subst this
+  rw [hde] at h
+  rcases h with h | h | h <;> cases h
+
+/-- Behind a node's last token no directive is allowed: `Inv.allow` read at the last token. -/
+lemma allow_of_nodeLast {input : String} {s : ScannerState} (path : ScanPrefix input s) (h : NodeLast s) :
+    s.allowDirectives = false := by
+  obtain ⟨t, ht, hv⟩ := h
+  have ha := (L4YAML.Proofs.DirectiveReplay.inv_of_prefix path).allow
+  obtain ⟨L, hs⟩ : ∃ L, L4YAML.Proofs.DirectiveRuns.vals s = L ++ [t.val] := by
+    have h3 : s.tokens.back? = s.tokens.toList.getLast? := by
+      simp [Array.back?, List.getLast?_eq_getElem?]
+    rw [h3] at ht
+    obtain ⟨l, hl⟩ := List.getLast?_eq_some_iff.mp ht
+    exact ⟨l.map Positioned.val, by
+      simp [L4YAML.Proofs.DirectiveRuns.vals, L4YAML.Proofs.DirectiveRuns.toks, hl]⟩
+  rw [ha, hs, L4YAML.Proofs.DirectiveReplay.allowRun_snoc]
+  rcases hv with hv | hv | hv
+  · cases htv : t.val <;> simp_all [YamlToken.isNodeBody, L4YAML.Proofs.DirectiveReplay.allowStep]
+  · rw [hv]; rfl
+  · rw [hv]; rfl
+
+/-- A flow indicator that lands at depth 0 lowers the key flag: it is a `]` or a `}`. -/
+lemma flowIndicator_allowed {s s' : ScannerState} {c : Char}
+    (h : scanNextToken_dispatchFlowIndicators s c = .ok (some s')) (h0 : s'.flowLevel = 0) :
+    s'.simpleKeyAllowed = false := by
+  replace h := L4YAML.Proofs.FlowAdjacency.peel_flowAdj h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  repeat' split at h
+  all_goals first
+    | (simp at h; done)
+    | (have hs := Option.some.inj (Except.ok.inj h); subst hs
+       first
+         | rfl
+         | (rw [L4YAML.Proofs.ScannerContracts.scanFlowSequenceStart_flowLevel] at h0; omega)
+         | (rw [L4YAML.Proofs.ScannerContracts.scanFlowMappingStart_flowLevel] at h0; omega)
+         | (rename_i hne _ _ heq
+            rw [L4YAML.Proofs.ScannerCorrectness.scanFlowEntry_preserves_flowLevel _ _ heq] at h0
+            exact absurd (by simpa using h0) hne))
+
+/-- `NodeStepKey`'s body behind one step, by the step's arm. -/
+lemma nodeStepKey_step {input : String} {p sc : ScannerState} (path : ScanPrefix input sc)
+    (h_ok : scanNextToken p = .ok (some sc)) (hend : sc.inputEnd = sc.input.utf8ByteSize)
+    (h0 : sc.flowLevel = 0) (h_nl : NodeLast sc) :
+    sc.simpleKeyAllowed = false ∨ sc.col = 0 ∨ L4YAML.Proofs.LineOpenGuard.RestStop L4YAML.Proofs.LineOpenGuard.OffLine sc := by
+  obtain ⟨q, c, hq, hk⟩ := step_kind h_ok
+  rcases hk with ⟨rfl, -, -, hd⟩ | hm | ⟨-, hf⟩ | ⟨-, hi⟩ | ⟨-, -, hc⟩
+  · have ha := (L4YAML.Proofs.DirectiveRuns.scanDirective_fields q sc hd).2.2
+    rw [L4YAML.Proofs.DocStartLiveInv.scanDirective_allowDirectives_true q sc hd] at ha
+    exact absurd ha (by rw [allow_of_nodeLast path h_nl]; simp)
+  · rcases hm with ⟨-, rfl⟩ | ⟨-, hd⟩
+    · exact absurd h_nl (not_nodeLast_docStart _)
+    · exact absurd h_nl (not_nodeLast_docEnd hd)
+  · exact .inl (flowIndicator_allowed hf h0)
+  · exact absurd h_nl (TPendingNode.not_nodeLast_dispatchBlock hi.2)
+  · by_cases hpr : c = '&' ∨ c = '!'
+    · exact absurd h_nl (not_nodeLast_of_prop hc.2.2 hpr)
+    · by_cases hbs : c = '|' ∨ c = '>'
+      · exact .inr (L4YAML.Proofs.LineOpenGuard.dispatchContent_blockScalar_restOffLine hbs hend hc.2.2)
+      · exact .inl (L4YAML.Proofs.StreamAccum.dispatchContent_value_key_facts hc.2.2 (fun h => hpr (.inl h)) (fun h => hpr (.inr h))
+          (fun h => hbs (.inl h)) (fun h => hbs (.inr h))).2
+
+/-- `NodeStepKey` for every input. -/
+lemma nodeStepKey (input : String) : NodeStepKey input := by
+  intro s path h0 h_nl
+  cases path with
+  | seed =>
+    exfalso
+    obtain ⟨t, ht, hv⟩ := h_nl
+    unfold L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scanSeed at ht
+    split at ht
+    · simp only [ScannerState.consumeBOM, ScannerState.advance] at ht
+      repeat' split at ht
+      all_goals
+        simp [ScannerState.emit, ScannerState.mk'] at ht
+        subst ht
+        rcases hv with hv | hv | hv <;> cases hv
+    · simp [ScannerState.emit, ScannerState.mk'] at ht
+      subst ht
+      rcases hv with hv | hv | hv <;> cases hv
+  | step hp h =>
+    obtain ⟨sp, hc⟩ := corr_of_prefix (.step hp h)
+    exact nodeStepKey_step (.step hp h) h hc.end_eq h0 h_nl
 
 end Tests.AdversarialInstantiation.PKeyAsked
