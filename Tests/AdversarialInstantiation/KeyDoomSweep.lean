@@ -87,7 +87,7 @@ def verdicts (r : String) : List String := Id.run do
           let lab := if !owed then "not asked: `KeyOwed` refuted"
             else if P278.propB s && P281.propClearB s p t c then "not asked: `PropOwed` refuted"
             else if prop && b && P287.propRunClearB s then "not asked: `PropRunOwed` refuted"
-            else if !P287.keyColonB t then "asked, `ColonKey` by `colonKey_of_noColon`"
+            else if !P287.keyColonB t then s!"asked, `ColonKey` by `colonKey_of_noColon`: {P757.noColonWhy t}"
             else "asked, an inherited key's `:` next"
           let mir := if P287.noPropKeyB t then "refuted" else if !levelsB t then "refuted-levels" else "open"
           out := out ++ [s!"key | {lab} | `PropKey` {mir} | {dm}"]

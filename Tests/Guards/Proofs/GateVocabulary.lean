@@ -176,8 +176,10 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- `Tests/AdversarialInstantiation/AheadRestSideRows.lean` (traced to the line; not spelled here).
 -- 2026-12-29 (item 1011): names 127 → 128, mentions 571 → 572 — the successful-scan projection of the item, named once
 -- in the module docstring of `Tests/AdversarialInstantiation/KeyRestateScan.lean`, where it is stated (traced to the line).
+-- 2026-12-29 (the `key` skeleton, branch only): mentions 572 → 575 — three scanner checks named in
+-- `Tests/AdversarialInstantiation/KeyDoomSkeleton.lean` and `KeyDoomSweep.lean` (traced to the two files by the gate before and after; not to the lines).
 def expectedGateVocab : String :=
-  "names=128 mentions=572 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
+  "names=128 mentions=575 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 
