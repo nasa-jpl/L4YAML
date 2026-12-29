@@ -335,6 +335,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.StepsPrefixCollect,
     `Tests.AdversarialInstantiation.KeyReplayRows,
     `Tests.AdversarialInstantiation.KeyReplay,
+    `Tests.AdversarialInstantiation.KeyLine,
     `Tests.AdversarialInstantiation.KeyReplayCollect]
 
 -- A library of its own: the audit imports `Tests.Guards`, which no executable should link for it.

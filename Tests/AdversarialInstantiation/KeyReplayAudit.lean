@@ -1,5 +1,6 @@
 import Lean
 import Tests.AdversarialInstantiation.KeyReplay
+import Tests.AdversarialInstantiation.KeyLine
 import Tests.Guards.Proofs.PlainSidesCorrected
 
 /-! Item 1026: what the candidate is read against, by build.  (b) `KeySlot` and the delta; (c) the three consumers
@@ -71,6 +72,63 @@ example {i : String} {s s' : ScannerState} (h : KeyReplay s') :
   exact forall_congr' fun _ => forall_congr' fun _ => forall_congr' fun _ => forall_congr' fun _ =>
     imp_congr_right fun _ => imp_congr_right fun _ => imp_congr_right fun _ => keySaved_iff h _
 
+/-! ## The addition: wording (A), the saved key over the scanner state, against the three callers -/
+
+section WordingA
+open Tests.AdversarialInstantiation.P1026L
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (preprocess_saved_key_post preprocess_saved_key_offset_post
+  ColonKey)
+
+/-- (1) what item 1017's `noColon_saved` reads of the key (its `hko` and `hkc`), over its own hypotheses, from
+`AtSave` -/
+example (h : AtSave) {input : String} {s p : ScannerState} {c : Char} (path : ScanPrefix input s)
+    (h0 : s.flowLevel = 0) (hp : scanNextToken_preprocess s = .ok (some (p, c))) (ha : p.simpleKeyAllowed = true) :
+    p.simpleKey.pos.offset = p.offset ∧ p.simpleKey.pos.col = p.col :=
+  have hf : p.inFlow = false := by
+    unfold ScannerState.inFlow; rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hp, h0]; rfl
+  let h' := h input s p c path hp ha hf
+  ⟨h'.2.2.2, h'.2.2.1⟩
+
+/-- (1) the same with NO candidate and no scan: the two landed lemmas, as `noColon_saved` cites them -/
+example {s p : ScannerState} {c : Char} (h0 : s.flowLevel = 0)
+    (hp : scanNextToken_preprocess s = .ok (some (p, c))) (ha : p.simpleKeyAllowed = true) :
+    p.simpleKey.pos.offset = p.offset ∧ p.simpleKey.pos.col = p.col :=
+  have hf : p.inFlow = false := by
+    unfold ScannerState.inFlow; rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hp, h0]; rfl
+  ⟨preprocess_saved_key_offset_post ha hf hp, (preprocess_saved_key_post ha hf hp).2.2⟩
+
+/-- (2) the skeleton's `example` from `AtSave`: it needs a scan prefix the skeleton does not have; the landed
+lemmas ask for none -/
+example (h : AtSave) {input : String} {s p : ScannerState} {c : Char} (path : ScanPrefix input s)
+    (ha : s.simpleKeyAllowed = true) (hfl : p.inFlow = false) (hpre : scanNextToken_preprocess s = .ok (some (p, c))) :
+    p.simpleKey.pos.line = p.line ∧ p.simpleKey.pos.offset = p.offset :=
+  let h' := h input s p c path hpre (L4YAML.Proofs.StreamAccum.preprocess_simpleKeyAllowed_mono ha hpre) hfl
+  ⟨h'.2.1, h'.2.2.2⟩
+
+open L4YAML.Surface L4YAML.CharPredicates L4YAML.Proofs.Serialization.TraceOf L4YAML.Tests.Guards.OwedStatement
+  L4YAML.Tests.Guards.OwedStepSplit L4YAML.Tests.Guards.OwedHere L4YAML.Tests.Guards.OwedAliasRest
+  L4YAML.Tests.Guards.OwedStepFacts L4YAML.Tests.Guards.PlainSides L4YAML.Tests.Guards.NodeWalkPrice
+  L4YAML.Tests.Guards.PlainTail L4YAML.Tests.Guards.PlainSidesCorrected in
+/-- (2) `KeySavedE` from `Across` and THREE more facts: a key is still possible behind the step, `StaysOnLine`
+(item 1022), and the preprocessed column is the surface column the statement names -/
+example (h : Across) {i : String} {s s' p : ScannerState} {c : Char} (path : ScanPrefix i s)
+    (hpre : scanNextToken_preprocess s = .ok (some (p, c))) (hstep : scanNextToken s = .ok (some s'))
+    (ha : p.simpleKeyAllowed = true) (hf : p.inFlow = false) (hk : s'.simpleKey.possible = true)
+    (hl : StaysOnLine i s s') (hcol : p.col = (skipSep (surf i s)).col) : KeySavedE i s s' :=
+  fun u e r col hu he hc =>
+    let h' := keyOk_of_across h path hpre hstep ha hf hk (hl p c u e r col hpre hu he hc)
+    ⟨h'.1, h'.2.trans hcol⟩
+
+/-- (3) the `key` side: `ColonKey`, its conclusion, reads the saved key at the preprocessed state in front of the
+`:`; where that state has a key allowed outside flow, `AtSave` gives its third disjunct.  Nothing else of the side
+is reached: no statement of a preservation exists to compile against. -/
+example (h : AtSave) {input : String} {sp : L4YAML.Surface.SurfPos} {sc : ScannerState} (path : ScanPrefix input sc)
+    (ha : ∀ p, scanNextToken_preprocess sc = .ok (some (p, ':')) → p.simpleKeyAllowed = true ∧ p.inFlow = false) :
+    ColonKey sp sc :=
+  fun p _ hp _ => .inr (.inr (.inl (h input sc p ':' path hp (ha p hp).1 (ha p hp).2).2.2.2))
+
+end WordingA
+
 /-! ## (d) the analogues' lines -/
 
 def modOf (env : Environment) (n : Name) : Name :=
@@ -97,7 +155,8 @@ run_cmd Lean.Elab.Command.liftCoreM do
 def itemAxioms : CoreM (List (Name × List Name)) := do
   let ns := [``Tests.AdversarialInstantiation.P1026.same_of_tokens, ``Tests.AdversarialInstantiation.P1026.along_steps,
     ``Tests.AdversarialInstantiation.P1026.saved_of_replay, ``Tests.AdversarialInstantiation.P1026.saved_of_candidate,
-    ``Tests.AdversarialInstantiation.P1026.keySaved_iff, ``Tests.AdversarialInstantiation.P1026A.keySlot_clear]
+    ``Tests.AdversarialInstantiation.P1026.keySaved_iff, ``Tests.AdversarialInstantiation.P1026A.keySlot_clear,
+    ``Tests.AdversarialInstantiation.P1026L.atSave, ``Tests.AdversarialInstantiation.P1026L.keyOk_of_across]
   ns.mapM fun n => do return (n, (← collectAxioms n).toList.toArray.qsort (·.toString < ·.toString) |>.toList)
 
 run_cmd Lean.Elab.Command.liftCoreM do
@@ -109,7 +168,7 @@ run_cmd Lean.Elab.Command.liftCoreM do
     throwError "item 1026: a lemma is not a lemma or depends on an axiom outside the standard three"
   let here := env.constants.toList.filter fun (n, ci) => ci matches .thmInfo _ && !n.isInternalDetail &&
     ((`Tests.AdversarialInstantiation.P1026).isPrefixOf n || (`Tests.AdversarialInstantiation.P1026A).isPrefixOf n ||
-      (`Tests.AdversarialInstantiation.P1026R).isPrefixOf n)
-  unless here.length == 6 do throwError "item 1026: the item holds {here.map (·.1)}, 6 are checked"
+      (`Tests.AdversarialInstantiation.P1026R).isPrefixOf n || (`Tests.AdversarialInstantiation.P1026L).isPrefixOf n)
+  unless here.length == 8 do throwError "item 1026: the item holds {here.map (·.1)}, 8 are checked"
 
 end Tests.AdversarialInstantiation.P1026A

@@ -5,6 +5,8 @@ public meta import Tests.AdversarialInstantiation.StepsPrefixCollect
 public import Tests.AdversarialInstantiation.KeyReplay
 public import Tests.AdversarialInstantiation.KeyReplayRows
 public meta import Tests.AdversarialInstantiation.KeyReplayRows
+public import Tests.AdversarialInstantiation.KeyLine
+public meta import Tests.AdversarialInstantiation.KeyLine
 
 /-!
 # Item 1026 — the saved key as a function of the tokens: PRICING ONLY
@@ -102,6 +104,34 @@ line differs at one pair of states, and with it `possible && pos.line == line`, 
 def pairsSame : Bool := [pair "a\na" "a a", pair "a" "a "] == [[2, 0, 1, 1, 0, 0, 1], [2, 0, 0, 0, 0, 0, 1]]
 #guard pairsSame
 
+/-! the addition: wording (A), `P1026L.SavedAt` and `P1026L.KeptAt` by `decide` -/
+
+/-- item 1019's ten members: 24 steps, 19 from a save, `SavedAt` and `KeptAt` false at 0; a key still possible
+behind 18, off the cursor's line at 2; of the 5 other steps `SavedAt` is false at all 5 (the hypothesis is used) -/
+def lineMembers : Bool :=
+  (P1026L.row P1019.inputs).1 == [[10, 24, 19, 0, 18, 0, 2, 2, 1, 0, 0, 5, 5, 0], List.replicate 14 0]
+#guard lineMembers
+
+/-- four non-members: 2 steps, both from a save; 2 last states with a key allowed where no step follows -/
+def lineNonMembers : Bool :=
+  (P1026L.row ["a\nb: c", "}", "[", "\uFEFF\uFEFF"]).1 ==
+    [List.replicate 14 0, [4, 2, 2, 0, 1, 0, 1, 1, 1, 2, 0, 0, 0, 0]]
+#guard lineNonMembers
+
+/-- the empty input (no step, no preprocessed state) and `}` (rejected at the seed, a key allowed behind its
+preprocessing, `SavedAt` holds there) -/
+def lineEdges : Bool :=
+  (P1026L.row ["", "}"]).1 == [[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0]]
+#guard lineEdges
+
+/-- the four pairs, per input: steps from a save; `SavedAt` false; a key possible behind; `KeptAt` false; the line
+moved; `possible && pos.line == line` false.  `a⏎a` against `a a`: the same saved key, the line moved on the first -/
+def linePairs : Bool :=
+  (pairs.map fun (i, j) => (P1026L.one i, P1026L.one j)) ==
+    [([1, 0, 0, 0, 0, 0], [1, 0, 1, 0, 0, 0]), ([1, 0, 1, 0, 1, 1], [1, 0, 1, 0, 0, 0]),
+      ([1, 0, 1, 0, 0, 0], [1, 0, 1, 0, 0, 0]), ([3, 0, 1, 0, 0, 0], [2, 0, 1, 0, 0, 0])]
+#guard linePairs
+
 def collect : IO Tests.VerifiedSuiteResult := do
   let r ← P1020.collect
   let state ← IO.mkRef ({ category := "P1026" } : Tests.TestCollector)
@@ -113,6 +143,10 @@ def collect : IO Tests.VerifiedSuiteResult := do
   check state "P1026 C block scalars and document markers: 0 of 37 off" rowClears
   check state "P1026 P1 `:`/`::`, `? : a`/`? ::`: the tokens differ; states with the same tokens have the same key" pairsApart
   check state "P1026 P2 `a⏎a`/`a a`, `a`/`a `: the same tokens, the same key; the line differs, the key does not" pairsSame
+  check state "P1026 LM ten members: the saved key is the cursor at 19 steps from a save, kept behind 18, 0 off" lineMembers
+  check state "P1026 LN four non-members: 2 steps and 2 last states with a key allowed, 0 off" lineNonMembers
+  check state "P1026 LE the empty input and `}`: no step; the key allowed behind `}` is saved at the cursor" lineEdges
+  check state "P1026 LP the four pairs: `a⏎a` moves the line and `a a` does not; the saved key is the same" linePairs
   return { r with tests := r.tests ++ (← Tests.finish state) }
 
 end Tests.AdversarialInstantiation.P1026
