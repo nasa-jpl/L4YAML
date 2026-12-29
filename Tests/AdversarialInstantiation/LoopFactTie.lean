@@ -41,4 +41,12 @@ lemma endNoEntry_row (h : EndNoEntry i s s') : endB i s s' = true := by
 /-- the witness's shape: a false column is `¬ EndNoEntry` at that step -/
 lemma not_endNoEntry_of_row (h : endB i s s' = false) : ¬ EndNoEntry i s s' := fun hE => by
   simp [endNoEntry_row hE] at h
+/-- `EndNoEntryR` gives its column where its two hypotheses are read true: the column `EndNoEntry on the kept line`
+at a step with no structural step; a false reading there refutes `EndNoEntryR`, a true one shows nothing of its
+grammar relation -/
+lemma endNoEntryR_row (h : EndNoEntryR i s s') (hp : scanNextToken_preprocess s = .ok (some (p, c)))
+    (hs : structB p c = true) (hl : lineB p s' = true) : endB i s s' = true :=
+  endNoEntry_row (h p c hp (by unfold structB at hs; split at hs <;> simp_all) (by simpa [lineB] using hl))
+/-- the constant gives the repair, not the converse -/
+lemma endNoEntryR_of (h : EndNoEntry i s s') : EndNoEntryR i s s' := fun _ _ _ _ _ => h
 end Tests.AdversarialInstantiation.P1022T

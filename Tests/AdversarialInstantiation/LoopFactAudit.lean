@@ -31,10 +31,10 @@ run_cmd Lean.Elab.Command.liftCoreM do
   let g := `L4YAML.Tests.Guards.PlainLoopFacts
   let clean := (["colon_stops", "loop_line", "safe_noBreak", "first_mid", "char_mid", "whites_mid", "entry_mid",
     "entries_mid", "oneLine_mid", "start_ne", "node_plain", "key_mid", "start_sepStop", "loop_colon", "char_not_white",
-    "stop_head", "plain_at", "stays_on_line"].map fun x => g ++ Name.mkSimple x) ++
-    (["staysOnLine_of_row", "endNoEntry_row", "not_endNoEntry_of_row"].map
+    "stop_head", "plain_at", "stays_on_line", "no_key_of_line"].map fun x => g ++ Name.mkSimple x) ++
+    (["staysOnLine_of_row", "endNoEntry_row", "not_endNoEntry_of_row", "endNoEntryR_row", "endNoEntryR_of"].map
       fun x => `Tests.AdversarialInstantiation.P1022T ++ Name.mkSimple x) ++ [``seed_prefix]
-  let lib := ["end_no_entry"].map fun x => g ++ Name.mkSimple x
+  let lib := ["end_no_entry", "end_no_entry_r", "key_end"].map fun x => g ++ Name.mkSimple x
   let std := [``propext, ``Classical.choice, ``Quot.sound]
   let l ← (clean ++ lib).mapM fun n => do return (n, (← collectAxioms n).toList)
   logInfo m!"ITEM-AXIOMS {l.map fun (n, ax) => (n, ax.filter (!std.contains ·))}"
@@ -46,4 +46,20 @@ run_cmd Lean.Elab.Command.liftCoreM do
       ((a.toString.splitOn "L4YAML.Proofs.ScalarProduction.").length > 1 &&
         (a.toString.splitOn "._native.native_decide.").length > 1)) do
     throwError "item 1022: a lemma depends on an axiom outside the standard three and the library's ScalarProduction"
+/-! The `here × plain` leaf is `NodeWalkPrice.hereLeaf_plain_of`: four walks by the front of the state.  The bare
+and the property walk hold `flowLevel = 0` in `Front.At` and `Arm.plain.At` as the walk's own hypothesis, so both
+supply `stays_on_line` and `end_no_entry_r`; the two flow walks (`flowLevel ≠ 0`) supply neither. -/
+section Leaf
+open L4YAML L4YAML.Scanner L4YAML.Tests.Guards.OwedStepSplit L4YAML.Tests.Guards.NodeWalkPrice
+open L4YAML.Tests.Guards.PlainSidesCorrected L4YAML.Tests.Guards.PlainLoopFacts
+variable {i : String} {s s' p : ScannerState} {c : Char}
+example (path : ScanPrefix i s) (hk : Front.bare.At s) (hpre : scanNextToken_preprocess s = .ok (some (p, c)))
+    (ha : Arm.plain.At p c s') : StaysOnLine i s s' ∧ EndNoEntryR i s s' :=
+  ⟨stays_on_line path hk.1 hpre ha, end_no_entry_r path hk.1 hpre ha⟩
+example (path : ScanPrefix i s) (hk : Front.prop.At s) (hpre : scanNextToken_preprocess s = .ok (some (p, c)))
+    (ha : Arm.plain.At p c s') : StaysOnLine i s s' ∧ EndNoEntryR i s s' :=
+  ⟨stays_on_line path hk.1 hpre ha, end_no_entry_r path hk.1 hpre ha⟩
+example (hk : Front.flow.At s) : s.flowLevel ≠ 0 := hk.1
+example (hk : Front.flowKey.At s) : s.flowLevel ≠ 0 := hk.1
+end Leaf
 end Tests.AdversarialInstantiation.P1022A

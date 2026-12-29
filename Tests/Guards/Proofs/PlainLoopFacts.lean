@@ -369,4 +369,35 @@ lemma end_no_entry {i : String} {s s' p : ScannerState} {c : Char} (path : ScanP
     | nil => cases hl; exact h3 rfl (by rw [peek_eq_head_of_corr hc']; rfl)
     | cons _ _ _ hw _ => cases hl; cases hw
 
+/-- **The second fact, repaired**: `EndNoEntry` where the structural dispatcher takes no step at the preprocessed
+state and the scalar stops on its line.  `EndNoEntry` itself is false at `a⏎a`. -/
+def EndNoEntryR (i : String) (s s' : ScannerState) : Prop :=
+  ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) → scanNextToken_dispatchStructural p c = .ok none →
+    s'.line = p.line → EndNoEntry i s s'
+
+/-- `end_no_entry` is `EndNoEntryR` at a `plain` step outside flow from a scan prefix -/
+lemma end_no_entry_r {i : String} {s s' p : ScannerState} {c : Char} (path : ScanPrefix i s) (hf : s.flowLevel = 0)
+    (hpre : scanNextToken_preprocess s = .ok (some (p, c))) (hat : Arm.plain.At p c s') : EndNoEntryR i s s' :=
+  fun p' c' hpre' hstr hline => by
+    rw [hpre] at hpre'; cases hpre'; exact end_no_entry path hf hpre hstr hat hline
+
+/-- **Where `KeyStop` speaks, the line is supplied**: under `KeyStop`'s own hypotheses on the grammar's key,
+`StaysOnLine` gives the line `EndNoEntryR` asks; the structural hypothesis stays the caller's. -/
+lemma key_end {i : String} {s s' p : ScannerState} {c : Char} (path : ScanPrefix i s) (hf : s.flowLevel = 0)
+    (hpre : scanNextToken_preprocess s = .ok (some (p, c))) (hstr : scanNextToken_dispatchStructural p c = .ok none)
+    (hat : Arm.plain.At p c s') {u : SurfPos} {e : List Event} {r : List Char} {col : Nat}
+    (hk : TImplicitKey (skipSep (surf i s)) u e) (hu : u = ⟨':' :: r, col⟩) (hr : colonEnd r = true) :
+    EndNoEntry i s s' :=
+  end_no_entry_r path hf hpre hat p c hpre hstr (stays_on_line path hf hpre hat p c u e r col hpre hk hu hr)
+
+/-- where the line moved (`a⏎a`), no implicit key ends at a `:` with a blank, a break or the end behind it:
+`KeyStop` asks nothing there -/
+lemma no_key_of_line {i : String} {s s' p : ScannerState} {c : Char} (path : ScanPrefix i s) (hf : s.flowLevel = 0)
+    (hpre : scanNextToken_preprocess s = .ok (some (p, c))) (hat : Arm.plain.At p c s') (hne : s'.line ≠ p.line)
+    {u : SurfPos} {e : List Event} {r : List Char} {col : Nat} (hk : TImplicitKey (skipSep (surf i s)) u e)
+    (hu : u = ⟨':' :: r, col⟩) : colonEnd r = false := by
+  cases h : colonEnd r with
+  | false => rfl
+  | true => exact (hne (stays_on_line path hf hpre hat p c u e r col hpre hk hu h)).elim
+
 end L4YAML.Tests.Guards.PlainLoopFacts
