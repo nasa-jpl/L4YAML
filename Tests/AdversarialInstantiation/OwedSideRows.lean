@@ -86,6 +86,33 @@ def flowFactsB (i : String) (s s' : ScannerState) : Bool := decide (lastIs s (·
 def startB (i : String) (s' : ScannerState) : Bool :=
   decide (target s' ≠ (realToks s').length → (rewind i s').isSome = true)
 
+/-- item 1022, the conclusion of `PlainSidesCorrected.StaysOnLine`: the line is the preprocessed state's -/
+def lineB (p s' : ScannerState) : Bool := s'.line == p.line
+/-- item 1022, what `PlainSidesCorrected.EndNoEntry` gives without a grammar relation: the stop is behind the
+content character, with no break between -/
+def endB (i : String) (s s' : ScannerState) : Bool :=
+  let a := (at_ i s).chars; let e := (surf i s').chars
+  e.length < a.length && a.drop (a.length - e.length) == e &&
+    (a.take (a.length - e.length)).all fun c => c != '\n' && c != '\r'
+/-- item 1022's loop statement for `StaysOnLine`: where a `:` with a blank, a break or the end behind it stands in
+front of the first break, the plain walk from the preprocessed state stops on its line -/
+def loopLineB (i : String) (p : ScannerState) : Bool :=
+  let cs := (surf i p).chars; let q := adOf p
+  let w := cs.takeWhile fun c => c != '\n' && c != '\r'
+  !((List.range w.length).any fun k => w[k]! == ':' &&
+      (cs.drop (k + 1)).head?.all fun c => c == ' ' || c == '\t' || c == '\n' || c == '\r') ||
+    match collectPlainScalarLoop q "" "" ((q.inputEnd - q.offset + 1) * 2) false (max 0 (q.currentIndent + 1)).toNat q.inputEnd with
+    | .ok r => r.state.line == p.line | .error _ => true
+/-- item 1022's loop statement for `EndNoEntry`: a stop at a `:` has a blank, a break, a non-printable, the byte
+order mark or the end behind it -/
+def colonStopB (i : String) (s' : ScannerState) : Bool :=
+  let cs := (surf i s').chars
+  cs.head? != some ':' || match cs[1]? with
+    | none => true | some n => L4YAML.CharPredicates.isBlankBool n || !L4YAML.CharPredicates.isPrintableBool n || n == '\uFEFF'
+/-- item 1022's hypothesis for `EndNoEntry`: the structural dispatcher takes no step at the preprocessed state -/
+def structB (p : ScannerState) (c : Char) : Bool :=
+  match scanNextToken_dispatchStructural p c with | .ok none => true | _ => false
+
 /-- per side `(open cases : side, asked at this step, read true)`; `asked` is the side's hypotheses on the states
 (with `sel` for the arm), so every step the side speaks of is asked -/
 def sides (i : String) (s s' p : ScannerState) (c : Char) : List (String × Bool × Bool) :=
@@ -107,9 +134,13 @@ def sides (i : String) (s s' p : ScannerState) (c : Char) : List (String × Bool
   [("alias: AliasPropAllowed", prop && sel .alias p c s', p.simpleKeyAllowed),
    ("alias: AliasFlowStep", s.flowLevel != 0 && sel .alias p c s', flowFactsB i s s'),
    ("alias, doubleQuoted, singleQuoted: AliasPropFront", prop, propFrontB i s),
-   ("start, 9 arms: Field.start.Holds", true, startB i s')]
+   ("start, 9 arms: Field.start.Holds", true, startB i s'),
+   ("plain: StaysOnLine", pl, lineB p s'), ("plain: EndNoEntry", pl, endB i s s'),
+   ("plain: EndNoEntry on the kept line", pl && lineB p s', endB i s s'),
+   ("plain: the loop's line under a colon end", pl, loopLineB i p),
+   ("plain: the stop at a colon", pl, colonStopB i s'), ("plain: no structural step", pl, structB p c)]
 
-def nSides : Nat := 25
+def nSides : Nat := 31
 
 /-- per side `[asked, false]` at members' steps, the same at non-members', and the shortest member and non-member
 input with a false reading -/

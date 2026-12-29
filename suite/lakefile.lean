@@ -379,7 +379,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.KeyLine,
     `Tests.AdversarialInstantiation.KeyReplayCollect,
     `Tests.AdversarialInstantiation.MirrorTieRows,
-    `Tests.AdversarialInstantiation.MirrorTieCollect]
+    `Tests.AdversarialInstantiation.MirrorTieCollect,
+    `Tests.AdversarialInstantiation.LoopFactCollect]
 
 -- A library of its own: the audit imports `Tests.Guards`, which no executable should link for it.
 @[default_target]
@@ -406,6 +407,12 @@ lean_lib «Tests.KeyReplayAudit» where
 @[default_target]
 lean_lib «Tests.MirrorTieAudit» where
   roots := #[`Tests.AdversarialInstantiation.MirrorTieAudit]
+
+-- A library of its own: the ties and the proofs import the guards' skeletons, which no executable should link.
+@[default_target]
+lean_lib «Tests.LoopFactAudit» where
+  roots := #[`Tests.AdversarialInstantiation.LoopFactTie, `Tests.Guards.Proofs.PlainLoopFacts,
+    `Tests.AdversarialInstantiation.LoopFactAudit]
 
 -- A library of its own: it imports `ScanSweep`, whose root-level `main` keeps it out of the runner.
 @[default_target]
