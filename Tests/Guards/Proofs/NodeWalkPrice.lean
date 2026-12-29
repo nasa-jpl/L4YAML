@@ -101,7 +101,10 @@ lemma bareFront {i : String} {s : ScannerState} (path : ScanPrefix i s) (hf : s.
 
 /-- The scanner's facts of a node's step outside flow with no property in front: the content character opens a
 node (`CP`); behind, outside flow, no property, a finished node; the `?` states kept; the levels cut at the node's
-column; a key saved at the node's column where a `:` can follow it. -/
+column; a key saved at the node's column where a `:` can follow it.  Not to be proved at `.plain`: the last conjunct
+reads false there on the Bool twin, at `a:b⏎c` (item 1015; `#guard` in `PlainKeySharedCollect.lean`): the key `a` is read in
+front of the `:`, the scalar crosses the break, and no key is saved on the scanner's line.  No declaration
+instantiates `BareFacts` at `.plain` (`BareFactsInstances.lean`). -/
 def BareFacts (a : Arm) : Prop := ∀ i s s' p c, ScanPrefix i s → s.flowLevel = 0 → (propsOf s).isEmpty = true →
   Cursor i s → scanNextToken s = .ok (some s') → scanNextToken_preprocess s = .ok (some (p, c)) → a.At p c s' →
   Hd CP (skipSep (surf i s)) ∧ s'.flowLevel = 0 ∧ (propsOf s').isEmpty = true ∧ parkOf s' = .finished ∧
