@@ -391,6 +391,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.MirrorTieRows,
     `Tests.AdversarialInstantiation.MirrorTieCollect,
     `Tests.AdversarialInstantiation.LoopFactCollect,
+    `Tests.AdversarialInstantiation.PlainArmCollect,
     `Tests.AdversarialInstantiation.PlainPieceRows,
     `Tests.AdversarialInstantiation.PlainHeadRows,
     `Tests.AdversarialInstantiation.PlainPieceCollect]
@@ -426,6 +427,11 @@ lean_lib «Tests.MirrorTieAudit» where
 lean_lib «Tests.LoopFactAudit» where
   roots := #[`Tests.AdversarialInstantiation.LoopFactTie, `Tests.Guards.Proofs.PlainLoopFacts,
     `Tests.AdversarialInstantiation.LoopFactAudit]
+
+-- A library of its own: the tie and the examples import the guards' skeletons, which no executable should link.
+@[default_target]
+lean_lib «Tests.PlainArmAudit» where
+  roots := #[`Tests.AdversarialInstantiation.PlainArmAudit]
 
 -- A library of its own: the ties and the statements import the guards' skeletons, which no executable should link.
 @[default_target]

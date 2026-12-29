@@ -28,7 +28,7 @@ lemma at_of_row (hs : scanNextToken s = .ok (some s')) (hp : scanNextToken_prepr
   · rw [hx] at h1; simp [noneB] at h1
   · rw [hx] at h2; simp [noneB] at h2
   · rw [hx] at h3; simp [noneB] at h3
-  · exact ⟨h7, hc⟩
+  · exact ⟨by revert h1; unfold noneB; split <;> simp_all, h7, hc⟩
 
 section Iff
 variable (hp : scanNextToken_preprocess s = .ok (some (p, c))) (hat : Arm.plain.At p c s')
@@ -266,13 +266,14 @@ lemma arm_iff : P1023H.armB p c = true ↔ ∃ s', Arm.plain.At p c s' := by
   constructor
   · intro h
     simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-    obtain ⟨h7, h⟩ := h
+    obtain ⟨⟨h0, h7⟩, h⟩ := h
+    have h0' : scanNextToken_dispatchStructural p c = .ok none := by split at h0 <;> simp_all
     cases hd : scanNextToken_dispatchContent (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.adOf p) c with
-    | ok x => exact ⟨x, h7, hd⟩
+    | ok x => exact ⟨x, h0', h7, hd⟩
     | error e => rw [hd] at h; simp at h
-  · rintro ⟨s', h7, hd⟩
+  · rintro ⟨s', h0, h7, hd⟩
     simp only [Bool.and_eq_true, decide_eq_true_eq]
-    exact ⟨h7, by rw [hd]⟩
+    exact ⟨⟨by rw [h0], h7⟩, by rw [hd]⟩
 
 lemma follow_iff {r : List Char} : P1023H.followB r = true ↔ isMarkerFollower r := by
   cases r with

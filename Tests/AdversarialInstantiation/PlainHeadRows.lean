@@ -51,6 +51,7 @@ def MarkerFreeAt (i : String) : Prop := ∀ s p c s', ScanPrefix i s → scanNex
   Arm.plain.At p c s' → MarkerFree i s
 /-- the plain arm takes `p` at `c` to some state: tied both ways to `∃ s', Arm.plain.At p c s'` by `P1023T.arm_iff` -/
 def armB (p : ScannerState) (c : Char) : Bool :=
+  (match scanNextToken_dispatchStructural p c with | .ok none => true | _ => false) &&
   decide (c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>' ∧ c ≠ '"' ∧ c ≠ '\'') &&
   (match scanNextToken_dispatchContent (adOf p) c with | .ok _ => true | .error _ => false)
 

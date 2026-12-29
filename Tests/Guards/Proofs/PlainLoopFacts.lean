@@ -199,7 +199,7 @@ lemma plain_at {i : String} {s s' p : ScannerState} {c : Char} (path : ScanPrefi
     ∃ r0, skipSep (surf i s) = ⟨c :: r0, p.col⟩ ∧ ScannerSurfCorr (adOf p) ⟨c :: r0, p.col⟩ ∧
       (adOf p).peek? = some c ∧ (adOf p).inFlow = false ∧
       canStartPlainScalarBool c ((adOf p).peekAt? 1) false = true ∧ scanPlainScalar (adOf p) = .ok s' := by
-  obtain ⟨hc7, hc⟩ := hat
+  obtain ⟨-, hc7, hc⟩ := hat
   obtain ⟨sp, hcorr⟩ := corr_of_prefix path
   obtain ⟨q, hq, hsk⟩ := land_skip hcorr hpre
   have hpk := L4YAML.Proofs.ScannerCorrectness.preprocess_peek_eq s p _ hpre
@@ -225,7 +225,7 @@ lemma stays_on_line {i : String} {s s' p : ScannerState} {c : Char} (path : Scan
   rw [hpre] at hpre'; cases hpre'
   obtain ⟨r0, hsk, hca, -, hfl, hst, hscan⟩ := plain_at path hf hpre hat
   rw [hsk] at hk
-  obtain ⟨w, hw, hn⟩ := key_mid hk hst ⟨hat.1.1, hat.1.2.1, hat.1.2.2.1, hat.1.2.2.2.2.2.1, hat.1.2.2.2.2.2.2⟩
+  obtain ⟨w, hw, hn⟩ := key_mid hk hst ⟨hat.2.1.1, hat.2.1.2.1, hat.2.1.2.2.1, hat.2.1.2.2.2.2.2.1, hat.2.1.2.2.2.2.2.2⟩
   subst hu
   unfold scanPlainScalar at hscan
   simp only [hfl, bind, Except.bind, Bool.false_eq_true, ↓reduceIte] at hscan
@@ -342,7 +342,7 @@ lemma end_no_entry {i : String} {s s' p : ScannerState} {c : Char} (path : ScanP
   obtain ⟨g, sp', h1, h2, h3, hc'⟩ := L4YAML.Proofs.ScalarProduction.scanPlainScalar_to_blockKey_oneLine (adOf p) _
     hca hpk (by rw [hfl]; exact hst) hnd hfl (by rw [hline, adOf_line]) hscan
   have hi : s'.input = i := by
-    rw [L4YAML.Proofs.StreamAccum.dispatchContent_input hca hat.2, had.2.2,
+    rw [L4YAML.Proofs.StreamAccum.dispatchContent_input hca hat.2.2, had.2.2,
       L4YAML.Proofs.TabIndentBridge.preprocess_input hpre, input_of_prefix path]
   obtain ⟨hnw, hnc⟩ := stop_head hc' (L4YAML.Proofs.ScalarWalkColFloor.scanPlainScalar_follower hscan hfl)
     (L4YAML.Proofs.LineOpenGuard.scanPlainScalar_col_pos hfl hpk hst hnd hscan) (by

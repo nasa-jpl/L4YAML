@@ -65,6 +65,7 @@ public import Tests.AdversarialInstantiation.PlainSidesCollect
 public import Tests.AdversarialInstantiation.IndentOpenCollect
 public import Tests.AdversarialInstantiation.PlainCorrectedCollect
 public import Tests.AdversarialInstantiation.LoopFactCollect
+public import Tests.AdversarialInstantiation.PlainArmCollect
 public import Tests.AdversarialInstantiation.PlainPieceCollect
 public import Tests.VerifiedResult
 

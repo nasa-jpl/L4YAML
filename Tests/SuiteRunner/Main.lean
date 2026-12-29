@@ -52,6 +52,7 @@ public import Tests.AdversarialInstantiation.AheadRestSideCollect
 public import Tests.AdversarialInstantiation.PlainKeySharedCollect
 public import Tests.AdversarialInstantiation.PlainCorrectedCollect
 public import Tests.AdversarialInstantiation.LoopFactCollect
+public import Tests.AdversarialInstantiation.PlainArmCollect
 public import Tests.AdversarialInstantiation.PlainPieceCollect
 public import Tests.MutationSuiteTests
 public import Tests.PropertyTests

@@ -75,12 +75,11 @@ lemma colPlain_of_prefix {i : String} {s s' : ScannerState} (path : ScanPrefix i
     ColPlain i s s' := fun p c hpre hat => by
   obtain ⟨r0, hsk, -⟩ := plain_at path hf hpre hat; rw [hsk]
 
-/-- **The plain step's piece is item 1026's `Across`, at the plain step.**  The hypothesis is the constant
-`P1026L.Across` (`KeyLine.lean`), stated and not proved there: one direction, from `Across` to the twin `AcrossPlain`
-at a step of a scan prefix. -/
-lemma acrossPlain_of_across (h : Tests.AdversarialInstantiation.P1026L.Across)
-    {i : String} {s s' : ScannerState} (path : ScanPrefix i s) (hs : scanNextToken s = .ok (some s')) :
-    AcrossPlain s s' := fun p c hpre _ ha hfl hk => h i s p s' c path hpre hs ha hfl hk
+/-- **The plain step's piece is item 1026's `Across`, at the plain step**: `P1026L.across` (`KeyLine.lean`, proved)
+gives the twin `AcrossPlain` at a step of a scan prefix; nothing of it is left. -/
+lemma acrossPlain_of_across {i : String} {s s' : ScannerState} (path : ScanPrefix i s)
+    (hs : scanNextToken s = .ok (some s')) : AcrossPlain s s' :=
+  fun p c hpre _ ha hfl hk => Tests.AdversarialInstantiation.P1026L.across i s p s' c path hpre hs ha hfl hk
 
 /-- `KeySavedE` at a bare `plain` step with the key's position cited (`AcrossPlain`): `AllowedPlain` and
 `PossiblePlain` are what is left. -/
@@ -94,6 +93,14 @@ lemma keySavedE_of_across {i : String} {s s' p : ScannerState} {c : Char} (path 
   have hk := hP q d hq hqa ha hfl
   exact ⟨by rw [hk, (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.preprocess_saved_key_post ha hfl hq).1],
     hX q d hq hqa ha hfl hk⟩
+
+/-- `KeySavedE` at a bare `plain` step with `P1026L.across` spent: `AllowedPlain` and `PossiblePlain` are what is
+left (the line is `stays_on_line`'s, the column `plain_at`'s, both paid). -/
+lemma keySavedE_of_possible {i : String} {s s' p : ScannerState} {c : Char} (path : ScanPrefix i s)
+    (hs : scanNextToken s = .ok (some s')) (hf : s.flowLevel = 0)
+    (hpre : scanNextToken_preprocess s = .ok (some (p, c))) (hat : Arm.plain.At p c s')
+    (hA : AllowedPlain s s') (hP : PossiblePlain s s') : KeySavedE i s s' :=
+  keySavedE_of_across path hf hpre hat hA hP (acrossPlain_of_across path hs)
 
 /-- **What `bundle_of_prefix`'s fields give of the saved key behind a step**: `ScanBundle.cf`'s `ColFloor.key`
 (`Behind`: the saved line is before the cursor's, or the same with the column at or before) and `ScanBundle.kbc`'s

@@ -39,7 +39,7 @@ lemma plain_sepStop {c : Char} {nx : Option Char} {fl : Bool} (h : canStartPlain
 lemma plain_shared {i : String} {s s' p : ScannerState} {c : Char} (path : ScanPrefix i s) (hf : s.flowLevel = 0)
     (hpre : scanNextToken_preprocess s = .ok (some (p, c))) (hat : Arm.plain.At p c s') :
     Behind s' ∧ KeysKept i s s' ∧ LevelsCut i s s' := by
-  obtain ⟨hc7, hc⟩ := hat
+  obtain ⟨-, hc7, hc⟩ := hat
   obtain ⟨sp, hcorr⟩ := corr_of_prefix path
   obtain ⟨q, hq, hsk⟩ := land_skip hcorr hpre
   obtain ⟨r, rfl⟩ := L4YAML.Proofs.ScalarProduction.peek_some_sp hq
