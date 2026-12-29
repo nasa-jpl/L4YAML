@@ -59,6 +59,7 @@ public import Tests.AdversarialInstantiation.PropRunFullCollect
 public import Tests.AdversarialInstantiation.StartAtStreamRows
 public import Tests.AdversarialInstantiation.PlainSidesCollect
 public import Tests.AdversarialInstantiation.IndentOpenCollect
+public import Tests.AdversarialInstantiation.PlainKeySharedCollect
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket

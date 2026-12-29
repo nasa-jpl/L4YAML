@@ -49,6 +49,7 @@ public import Tests.AdversarialInstantiation.PlainSidesCollect
 public import Tests.AdversarialInstantiation.IndentOpenCollect
 public import Tests.AdversarialInstantiation.AheadRestNoColonCollect
 public import Tests.AdversarialInstantiation.AheadRestSideCollect
+public import Tests.AdversarialInstantiation.PlainKeySharedCollect
 public import Tests.MutationSuiteTests
 public import Tests.PropertyTests
 public import Tests.ProductionCoverage

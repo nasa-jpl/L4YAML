@@ -2,7 +2,7 @@ module
 
 public import Tests.AdversarialInstantiation.AheadRestSideRows
 public meta import Tests.AdversarialInstantiation.AheadRestSideRows
-public import Tests.AdversarialInstantiation.AheadRestNoColonCollect
+public import Tests.AdversarialInstantiation.PlainKeySharedCollect
 public import L4YAML.Proofs.Serialization.TraceOf.ContentTransports
 
 /-!
@@ -23,7 +23,7 @@ lemma feeds {input : String} (S : SideAheadRest input → TraceSides input) : Tr
   S (ContentTransports.sideAheadRest input)
 
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P1012S.collect
+  let r ← P1015.collect
   let state ← IO.mkRef ({ category := "P1017" } : Tests.TestCollector)
   let short := exhaust wide 2 0 1
   let deepRows := tallyOf steps nested
