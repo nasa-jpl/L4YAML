@@ -41,6 +41,13 @@ def witnessBase : List String :=
    "{a: b}: &x : c", "[a]: &x : c", "? a\n: &x : b", "? &x !t\n: b", "- - &x : b", "k: &x\n  : b", "k:\n- &x : b",
    "&x *y : b", "&x 'a' : b", "&x \"a\" : b", "&x [a] : b", "&x {a: b} : c", "&x\n: b", "&x !t\n: b", "&x\n:", "--- &x : b", "--- &x\n: b",
    "&x\t: b", "a:\n  &x\n  : b", "- &x\n  : b", "- !t\n  : b", "a: b\n&x : c", "a: b\n&x !t : c"]
+/-- Property runs of 2 and 3, each before a `:` four ways, in the nine places. -/
+def runWitnesses : List String :=
+  (["&x !t", "!t &x", "&x !t &y", "!t &x !u"].flatMap fun run =>
+    [":", " :", "\n:", "\n  :", " b:", " b :", " b\n  c:", " b\n  c"].flatMap fun k =>
+      ["", "- ", "? ", "a: ", "a:\n  ", "--- ", "---\n", "\t", "- a\n- "].flatMap fun pre =>
+        [pre ++ run ++ k ++ " d", pre ++ run.replace " " "\t" ++ k ++ " d", pre ++ run.replace " " "\n" ++ k]).eraseDups
+
 /-- Each with the four pairs' variations: the `:` doubled, a space behind, a break for a space. -/
 def witnesses : List String :=
   (witnessBase.flatMap fun r => [r, r.replace " :" " ::", r ++ " ", r.replace " : " "\n: ", "? : " ++ r]).eraseDups
@@ -114,8 +121,10 @@ def verdicts (r : String) : List String := Id.run do
             else "asked, an inherited key's `:` next"
           let mir := if P287.noPropKeyB t then "refuted" else if !levelsB t then "refuted-levels" else "open"
           out := out ++ [s!"key | {lab} | `PropKey` {mir} | {dm}"]
-          if owed && !(P278.propB s && P281.propClearB s p t c) && !(prop && b && P287.propRunClearB s) then
-            out := out ++ [s!"asked | {facts t} | {P757.noColonWhy t}{if P287.keyColonB t then ", INHERITED" else ""} | {dm}"]
+          if PKeyAsked.askedB s p t c b then
+            out := out ++ [s!"asked | {if prop then "prop" else "body"} | {facts t} | {P757.noColonWhy t}{if P287.keyColonB t then ", INHERITED" else ""} | {dm}"]
+          if P287.keyColonB t then
+            out := out ++ [s!"inherited | {if prop then "prop" else "body"} | {lab} | {facts t} | {dm}"]
       | _ => pure ()
       if decide (Doom s) then out := out ++ [if decide (Doom t) then "kept" else "PRES-FAIL"]
       let l := rws.getD i ""
@@ -155,6 +164,8 @@ public def main (args : List String) : IO Unit := do
   | ["hist", pop] => for (l, n) in histK (popOf pop) do IO.println s!"hist {pop} {n} {l}"
   | ["suite", dir] => for (l, n) in histK (← suitePop dir) do IO.println s!"hist suite {n} {l}"
   | ["pairs"] => for r in pairs do IO.println s!"{repr r} {(verdicts r).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)} cls {P869.cls r}"
+  | ["runs"] => for (l, n) in histK runWitnesses do IO.println s!"hist runs {n} {l}"
+  | ["hunt"] => for (l, n) in histK witnesses do IO.println s!"hist hunt {n} {l}"
   | ["witness"] => for r in witnesses do IO.println s!"{repr r} {((verdicts r).filter fun l => (l.splitOn "| asked").length > 1 || (l.splitOn "| key |").length > 1).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)} cls {P869.cls r}"
   | ["bad", pop] =>
     IO.println (repr (((popOf pop).filter fun r => (verdicts r).any fun l => (l.splitOn "FAIL").length > 1 || (l.splitOn "OFF DOOM").length > 1 || (l.splitOn "SCAN OK").length > 1).take 12))
