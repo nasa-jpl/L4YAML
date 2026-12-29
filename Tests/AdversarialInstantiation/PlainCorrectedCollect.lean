@@ -1,6 +1,6 @@
 module
 
-public import Tests.AdversarialInstantiation.PlainKeySharedCollect
+public import Tests.AdversarialInstantiation.AheadRestSideCollect
 public import Tests.AdversarialInstantiation.PlainCorrectedRows
 public meta import Tests.AdversarialInstantiation.PlainCorrectedRows
 
@@ -96,7 +96,7 @@ def oldInstrument : Bool :=
 #guard oldInstrument
 
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P1015.collect
+  let r ← P1017.collect
   let state ← IO.mkRef ({ category := "P1019" } : Tests.TestCollector)
   check state "P1019 S `KeySaved` as stated false at 1 node step of ten inputs, with a blank, a break or the end behind the `:` at none of 5 keys" rowSteps
   check state "P1019 K `a:b⏎c`: `KeySaved` false at the one step, the corrected statement not asked" keySavedAt
