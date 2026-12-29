@@ -415,7 +415,8 @@ landing keeps `propsEmpty` + the sibling resume — the honest reading there
 -- duplicate NAME; it meant a second anchor for one node) to the family's own
 -- `invalidBareDocument` at the second anchor, PyYAML's reading of the shape.
 #guard pins "&p\n&q b\n" == ("scan-EOF-refused L4YAML.ScanError.invalidBareDocument 1 0", "ERR L4YAML.ScanError.invalidBareDocument 1 0")
-#guard pins "&p\n*p\n" == ("scan-accepted", "ERR L4YAML.ScanError.invalidBareDocument 1 0")
+-- Item 854: the alias behind the anchor joins it, same error and position as the parser's before.
+#guard pins "&p\n*p\n" == ("scan-refused L4YAML.ScanError.invalidBareDocument 1 0", "ERR L4YAML.ScanError.invalidBareDocument 1 0")
 #guard pins "k:\n  a: &p\n- w\n" == ("scan-refused L4YAML.ScanError.invalidBareDocument 2 0", "ERR L4YAML.ScanError.invalidBareDocument 2 0")
 #guard pins "? k\n: &p\n[1]\n" == ("scan-EOF-refused L4YAML.ScanError.underIndentedFlowContent 2 0", "ERR L4YAML.ScanError.underIndentedFlowContent 2 0")
 

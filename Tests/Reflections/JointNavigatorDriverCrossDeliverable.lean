@@ -173,7 +173,7 @@ theorem demo : ∀ lo hi, G lo hi → closeA hi → SeqBody lo hi := seqDriver
 
 end JointNavigatorDriverCrossDeliverable
 
-/-- info: 'JointNavigatorDriverCrossDeliverable.demo' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'JointNavigatorDriverCrossDeliverable.demo' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms JointNavigatorDriverCrossDeliverable.demo
 

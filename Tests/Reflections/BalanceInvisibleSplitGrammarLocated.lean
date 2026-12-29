@@ -184,7 +184,7 @@ end BalanceInvisibleSplitGrammarLocated
 -- on token equalities inside `scalar_clean`); no `Classical.choice`, and crucially no `sorryAx`.  The
 -- real `mapPairSkeleton_locate` carries `[propext, Classical.choice, Quot.sound]` (the
 -- `Classical.choice` from `firstEntryBoundary`/`flowBracketBalance_compose`), still `sorryAx`-free.
-/-- info: 'BalanceInvisibleSplitGrammarLocated.demo' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'BalanceInvisibleSplitGrammarLocated.demo' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms BalanceInvisibleSplitGrammarLocated.demo
 

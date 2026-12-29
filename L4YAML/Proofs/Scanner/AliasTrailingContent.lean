@@ -50,6 +50,22 @@ lemma aliasArm_scan_ok {s s' : ScannerState}
     · exact absurd h (by simp)
     · rw [hv, Except.ok.inj h]
 
+/-- **Item 854.**  In block context an accepted alias close is the trailing-content probe
+    and no alias directly behind a property. -/
+lemma validateAliasClose_block {s : ScannerState} (h : validateAliasClose s = .ok ())
+    (hflow : s.inFlow = false) :
+    validateTrailingContent s s.inputEnd = .ok () ∧ aliasBehindPropertyPos? s = none := by
+  unfold validateAliasClose at h
+  rw [hflow] at h
+  simp only [Bool.false_eq_true, ↓reduceIte, bind, Except.bind] at h
+  cases hv : validateTrailingContent s s.inputEnd with
+  | error e => rw [hv] at h; cases h
+  | ok u =>
+    rw [hv] at h
+    cases hp : aliasBehindPropertyPos? s with
+    | none => exact ⟨rfl, rfl⟩
+    | some p => rw [hp] at h; cases h
+
 end L4YAML.Scanner
 
 end Blanket

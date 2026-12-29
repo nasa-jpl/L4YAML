@@ -48,7 +48,7 @@ def normEvents (text : String) : List String :=
     (Python's `JSONDecoder.raw_decode`), to the end of the text. -/
 def parseJsonStream (s : String) : Except String (List Json) :=
   let one : Std.Internal.Parsec.String.Parser Json := do
-    let v ← Lean.Json.Parser.anyCore
+    let v ← Lean.Json.Parser.anyCore Lean.Json.Parser.maxDepth
     Std.Internal.Parsec.String.ws
     pure v
   let stream : Std.Internal.Parsec.String.Parser (List Json) := do

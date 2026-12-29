@@ -221,7 +221,7 @@ lemma saveSimpleKeyIx_id_of_flow_ska_false_ek_none (s : ScannerStateIx input)
     (h_ek : s.explicitKeyLine = none) :
     saveSimpleKeyIx s = s := by
   unfold saveSimpleKeyIx
-  simp only [h_flow, h_ek, show (none == some s.cursor.pos.line) = false from rfl,
+  simp only [h_flow, h_ek, show (none : Option Nat).isSome = false from rfl,
              Bool.and_false, Bool.false_eq_true, ↓reduceIte, h_ska]
 
 /-! ## §3b  Entry-boundary layout (item 9r, indexed landing)
@@ -311,7 +311,7 @@ lemma saveSimpleKeyIx_simpleKey_of_saved (s : ScannerStateIx input)
     (saveSimpleKeyIx s).simpleKey.possible = true ∧
     (saveSimpleKeyIx s).simpleKey.tokenIndex = s.tokens.tokens.size := by
   unfold saveSimpleKeyIx
-  simp only [h_ek, show (none == some s.cursor.pos.line) = false from rfl,
+  simp only [h_ek, show (none : Option Nat).isSome = false from rfl,
              Bool.and_false, Bool.false_eq_true, ↓reduceIte, h_ska]
   exact ⟨trivial, rfl⟩
 

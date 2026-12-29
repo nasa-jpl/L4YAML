@@ -225,9 +225,11 @@ example {s t : ScannerState}
     -- and it is the premise a body push cannot pay, which is why the body
     -- relay below is an implication now rather than an equality.
     (hx : crossedPropsExcessPos? s.tokens = crossedPropsExcessPos? t.tokens)
-    (hlc : runLineCrossPos? s.tokens = runLineCrossPos? t.tokens) :
+    (hlc : runLineCrossPos? s.tokens = runLineCrossPos? t.tokens)
+    -- Item 924: the body's own crossing is the seventh.
+    (hbc : bodyLineCrossPos? s.tokens = bodyLineCrossPos? t.tokens) :
     danglingNodePos? s = danglingNodePos? t :=
-  danglingNodePos?_congr hflow hind hrun hagree hx hlc
+  danglingNodePos?_congr hflow hind hrun hagree hx hlc hbc
 
 example {ts : Array (Positioned YamlToken)} {st : Nat} {pred : Option Nat}
     (h : trailingNodeRun? ts = some (st, pred)) :

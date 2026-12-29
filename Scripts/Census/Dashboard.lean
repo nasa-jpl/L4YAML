@@ -446,6 +446,11 @@ def roster : List Target := [
     serves := "7.7's `trace` leaf: the fields of `TraceSides` with no payer in `sidePayers` (`framesColonGap_of_sides` closes the list)",
     moves := "pay a side for every input and name the lemma in `sidePayers`; a split that pays one part of a side leaves this where it was (items 803 to 829: `paid` 3 → 13, `open` 8 throughout), so only the last part of a side moves it; item 830 prices the 8; item 831 paid `keyStay` whole (`sideKeyStay`), 8 → 7",
     basis := "item 830" },
+  -- The step cases of `Owed`: a lemma toward the open `scans` leaves, not leaves of `IffGap`, so a component (item 894).
+  { census := "OwedLeafPaid", pin := "expectedLeaves", field := "open", goal := .zero, move := .shrinkOnly, component := true,
+    serves := "7.7's `scans` leaves: the cases of `OwedStepFree` (4 fields of `Owed` × 18 scanner arms, 72 in all) with no proof (`owedStepFree_of_open` closes the list)",
+    moves := "prove a leaf at every scan prefix and name its payment in `payment`; item 888 left 28 open, item 895 paid three `here` leaves and item 894 the pending start at a directive, 28 → 24; the 15 `here` leaves left are the walk's, of the 9 `start` leaves, the 7 behind a content arm are proved behind a property and, given the cursor behind the token, behind an indicator (`OwedStart`, item 900) and wait for the start behind a finished node or the stream's start, which is no state of the scan; `seqEnd` and `mapEnd` follow the `here` leaves",
+    basis := "items 885 / 888 / 894 / 900" },
   -- Conclusions.
   { census := "ConclusionObligationCensus", pin := "expectedLedgerTally", field := "res", goal := .zero, move := .shrinkOnly,
     serves := "`Or.inr trivial` written in the ledger lemmas' conclusions", moves := "narrow each conclusion to its residue (item 228: price the relay damage first; `res` 123 → 58 was the lane's own direction)", basis := "items 227 / 228" },
@@ -532,7 +537,21 @@ def readPins (census text : String) : Array Pin :=
 
 #guard (readPins "X" "def expectedA : String :=\n  \"k=1\"\ndef expectedL : List String := [\"a\"]\n").map (·.name) == #["expectedA"]
 
-/-- The page's first line: how far 7.7 is, off `IffGapCensus.expectedLeaves`. -/
+/-- What moved below leaf level, off the two sub-censuses: the sides of the one `trace` leaf and the
+    step cases of `Owed`.  Neither is a leaf of `parse_iff_grammar`; an absent pin drops its clause. -/
+def belowLeaves (pins : Array Pin) : String :=
+  let clause (census pin total : String) (say : (String → String) → String) : Option String :=
+    (pins.find? fun p => p.census == census && p.name == pin).map fun p =>
+      let fs := pinFields p.literal
+      let get (k : String) : String := ((fs.find? (·.1 == k)).map (·.2)).getD "?"
+      let refuted := get "refuted"
+      say get ++ s!", {get "open"} open of {get total}" ++ (if refuted == "0" || refuted == "?" then "" else s!", {refuted} refuted")
+  let parts := [
+    clause "TraceSidesCensus" "expectedSides" "sides" (fun get => s!"{get "paid"} sides of the open `trace` leaf proved"),
+    clause "OwedLeafPaid" "expectedLeaves" "leaves" (fun get => s!"{get "paid"} step cases of `Owed` proved")].filterMap id
+  if parts.isEmpty then "" else s!"; below the leaves, counting no leaf: {"; ".intercalate parts}"
+
+/-- The page's first line: how far 7.7 is, off `IffGapCensus.expectedLeaves`, then `belowLeaves`. -/
 def headline (pins : Array Pin) : Array String :=
   match pins.find? (fun p => p.census == "IffGapCensus" && p.name == "expectedLeaves") with
   | none => #[]
@@ -542,11 +561,21 @@ def headline (pins : Array Pin) : Array String :=
     let refuted := get "refuted"
     let legs := ", ".intercalate (["scans", "shape", "trace"].map fun g => s!"`{g}` {get g}")
     let stated := if refuted == "0" then "" else s!"; {refuted} refuted, so the statement is false as it stands"
-    #[s!"7.7 `parse_iff_grammar`: {get "paid"} of {get "leaves"} leaves paid, {get "open"} open{stated} ({legs})"]
+    #[s!"7.7 `parse_iff_grammar`: {get "paid"} of {get "leaves"} leaves paid, {get "open"} open{stated} ({legs}){belowLeaves pins}"]
 
 #guard headline #[{ census := "IffGapCensus", name := "expectedLeaves", literal := "leaves=5 paid=2 open=3 refuted=1 scans=1/2 shape=1/1 trace=0/1" }]
   == #["7.7 `parse_iff_grammar`: 2 of 5 leaves paid, 3 open; 1 refuted, so the statement is false as it stands (`scans` 1/2, `shape` 1/1, `trace` 0/1)"]
 #guard headline #[] == #[]
+-- Both sub-censuses present: the leaf line is a prefix, and `trace` stays 0/1 with 3 of its 4 sides proved.
+#guard headline #[{ census := "IffGapCensus", name := "expectedLeaves", literal := "leaves=5 paid=2 open=3 refuted=0 scans=1/2 shape=1/1 trace=0/1" },
+    { census := "TraceSidesCensus", name := "expectedSides", literal := "sides=4 paid=3 open=1 [a,b,c,d]" },
+    { census := "OwedLeafPaid", name := "expectedLeaves", literal := "leaves=8 paid=5 refuted=1 open=2 (twin-false=0) | indents=2/2 here=1/2" }]
+  == #["7.7 `parse_iff_grammar`: 2 of 5 leaves paid, 3 open (`scans` 1/2, `shape` 1/1, `trace` 0/1); below the leaves, counting no leaf: 3 sides of the open `trace` leaf proved, 1 open of 4; 5 step cases of `Owed` proved, 2 open of 8, 1 refuted"]
+-- One sub-census absent: its clause is dropped; neither stands without the leaf pin.
+#guard headline #[{ census := "IffGapCensus", name := "expectedLeaves", literal := "leaves=5 paid=2 open=3 refuted=0 scans=1/2 shape=1/1 trace=0/1" },
+    { census := "OwedLeafPaid", name := "expectedLeaves", literal := "leaves=8 paid=5 refuted=0 open=3" }]
+  == #["7.7 `parse_iff_grammar`: 2 of 5 leaves paid, 3 open (`scans` 1/2, `shape` 1/1, `trace` 0/1); below the leaves, counting no leaf: 5 step cases of `Owed` proved, 3 open of 8"]
+#guard headline #[{ census := "TraceSidesCensus", name := "expectedSides", literal := "sides=4 paid=3 open=1" }] == #[]
 
 /-- `(now, goal)` of a target against its pin's fields; `none` when the pin or the field is missing
     or not a count (the `--check` failure). -/

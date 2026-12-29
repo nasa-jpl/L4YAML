@@ -67,6 +67,7 @@ lemma parseSinglePairMapping_eq (ps : ParseState) (k : Nat) :
     · rfl
     · simp only [↓reduceIte]
       split <;> (split <;> first | rfl | (exfalso; simp_all))
+  dsimp only
   split
   · have e : spKey ps.advance k = .ok (emptyNode, ps.advance) := by unfold spKey; simp only [*]
     rw [e]; exact tail (emptyNode, ps.advance)

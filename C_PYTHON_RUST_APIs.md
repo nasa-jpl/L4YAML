@@ -682,20 +682,20 @@ Each tryparse mirrors the Lean `Tests/TryParse.lean` interface exactly:
 
 ```bash
 # Run with native Lean parser (default)
-.lake/build/bin/suiterunner --backend lean
+suite/.lake/build/bin/suiterunner --backend lean
 
 # Run with C API
-.lake/build/bin/suiterunner --backend c
+suite/.lake/build/bin/suiterunner --backend c
 
 # Run with Python API (requires L4YAML_LIB env var)
-.lake/build/bin/suiterunner --backend python
+suite/.lake/build/bin/suiterunner --backend python
 
 # Run with Rust API
-.lake/build/bin/suiterunner --backend rust
+suite/.lake/build/bin/suiterunner --backend rust
 
 # Generate JSON/HTML reports for any backend
-.lake/build/bin/suiterunner --json docs/ --backend c
-.lake/build/bin/suiterunner --html docs/ --backend rust
+suite/.lake/build/bin/suiterunner --json docs/ --backend c
+suite/.lake/build/bin/suiterunner --html docs/ --backend rust
 ```
 
 The `--backend` flag works with all existing modes (console stages, `--json`, `--html`). The Lean orchestrator handles all metadata parsing, skip logic, outcome classification, and reporting identically regardless of backend.
@@ -727,7 +727,7 @@ which maps it to the corresponding `ParserLimits` configuration.
 
 Usage:
 ```bash
-.lake/build/bin/suiterunner --backend rust --limits default
+suite/.lake/build/bin/suiterunner --backend rust --limits default
 ```
 
 #### Key design decisions

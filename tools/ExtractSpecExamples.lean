@@ -23,8 +23,8 @@ symbols with their actual characters, producing clean YAML files.
 ## Usage
 
 ```
-lake build extractSpecExamples
-./.lake/build/bin/extractSpecExamples
+lake -d suite build extractSpecExamples
+suite/.lake/build/bin/extractSpecExamples
 ```
 
 ## Dependencies

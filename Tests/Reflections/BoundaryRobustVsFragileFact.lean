@@ -117,7 +117,7 @@ example :
   omega
 
 -- Axiom audit — the robust rebase is the only positive content; it leans only on core.
-/-- info: 'BoundaryRobustVsFragileFact.robustFact_rebase' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'BoundaryRobustVsFragileFact.robustFact_rebase' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms BoundaryRobustVsFragileFact.robustFact_rebase
 

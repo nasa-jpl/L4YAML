@@ -57,8 +57,8 @@ lemma PlainContentInv.empty (inFlow : Bool) (s : ScannerState) :
   content_noColonSpace := noColonSpaceProp_empty
   content_noSpaceHash := noSpaceHashProp_empty
   content_noFlowIndicators := fun _ => noFlowIndicatorsProp_empty
-  spaces_whitespace := fun _ hc => by simp [String.toList] at hc
-  boundary_colon := fun h => by simp [String.toList, List.getLast?] at h
+  spaces_whitespace := fun _ hc => by simp [String.toList_empty] at hc
+  boundary_colon := fun h => by simp [String.toList_empty, List.getLast?] at h
 
 /-- Boundary invariant for the `#` case: if content ends with `' '` and
     spaces is empty, the scanner's next char is not `'#'`. This prevents
@@ -69,7 +69,7 @@ def BoundaryHash (content spaces : String) (s : ScannerState) : Prop :=
 /-- BoundaryHash holds trivially for empty content. -/
 lemma BoundaryHash.empty (_inFlow : Bool) (s : ScannerState) :
     BoundaryHash "" "" s :=
-  fun h => by simp [String.toList, List.getLast?] at h
+  fun h => by simp [String.toList_empty, List.getLast?] at h
 
 /-! ## Scanner State Lemmas -/
 
@@ -311,7 +311,7 @@ lemma PlainContentInv.of_fold
           (inv.content_noFlowIndicators hflow) noFlowIndicatorsProp_space
     · exact noFlowIndicatorsProp_append content _
           (inv.content_noFlowIndicators hflow) (noFlowIndicatorsProp_replicate_newline n)
-  spaces_whitespace := fun _ hc => by simp [String.toList] at hc
+  spaces_whitespace := fun _ hc => by simp [String.toList_empty] at hc
   boundary_colon := by
     intro hcolon
     rcases hfold with rfl | ⟨n, hn, rfl⟩
@@ -478,7 +478,7 @@ lemma collectPlainScalarLoop_preserves_contentInv
                           (noColonSpaceProp_of_whitespace spaces inv.spaces_whitespace)
                       intro ⟨hcl, hsh⟩
                       have := (inv.boundary_colon hcl).1
-                      rw [this] at hsh; simp [String.toList] at hsh
+                      rw [this] at hsh; simp [String.toList_empty] at hsh
                     · intro ⟨_, h2⟩; simp [String.toList_singleton] at h2
                     · intro ⟨_, hh⟩
                       simp [String.toList_singleton] at hh
@@ -519,7 +519,7 @@ lemma collectPlainScalarLoop_preserves_contentInv
                           (inv.content_noFlowIndicators hflow)
                           (noFlowIndicatorsProp_of_whitespace spaces inv.spaces_whitespace)
                     · intro x hx; simp [String.toList_singleton] at hx; subst hx; exact hNotFI
-                  spaces_whitespace := fun _ hc => by simp [String.toList] at hc
+                  spaces_whitespace := fun _ hc => by simp [String.toList_empty] at hc
                   boundary_colon := by
                     intro hcolon
                     simp [String.toList_append, List.getLast?_append] at hcolon

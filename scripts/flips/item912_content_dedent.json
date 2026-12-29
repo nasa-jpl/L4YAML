@@ -1,0 +1,23 @@
+{
+ "item": 912,
+ "tag": "CONTENT-DEDENT",
+ "rev": "11aafedd",
+ "file": "L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean",
+ "target": "L4YAML",
+ "log": "scratch/912-flip.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "patches": [
+  {
+   "name": "CONTRES",
+   "old": [
+    "  sc.allowDirectives = true ∨ (¬ RealLast sc ∧ ¬ CrossedProp s_prep) ∨"
+   ],
+   "new": [
+    "  sc.allowDirectives = true ∨ (¬ (∃ i, prevRealIdx? s_prep.tokens s_prep.tokens.size = some i ∧",
+    "      s_prep.tokens[i]!.val.isNodeProperty = false) ∧ ¬ CrossedProp s_prep) ∨"
+   ],
+   "count": 1
+  }
+ ]
+}

@@ -91,6 +91,13 @@ public import L4YAML.Proofs.Scanner.IndexedRoundtrip
 public import L4YAML.Proofs.Coupling.ScannerCoupling
 public import L4YAML.Proofs.Scanner.ScannerDispatch
 public import L4YAML.Proofs.Scanner.ScannerDocument
+public import L4YAML.Proofs.Scanner.IndentReplay
+public import L4YAML.Proofs.Scanner.AnchorReplay
+public import L4YAML.Proofs.Scanner.DirectiveReplay
+public import L4YAML.Proofs.Serialization.TraceOf.ContentTransports
+public import L4YAML.Proofs.Scanner.CursorReplay
+public import L4YAML.Proofs.Scanner.StepFacts
+public import L4YAML.Proofs.Scanner.KeySlot
 public import L4YAML.Proofs.Scanner.ScannerDoubleQuoted
 public import L4YAML.Proofs.Output.ScannerEmitBridge
 public import L4YAML.Proofs.Scanner.ScannerFlowCollection
@@ -111,6 +118,7 @@ public import L4YAML.Proofs.Scanner.ExplicitKeyCoupling
 public import L4YAML.Proofs.Scanner.ScannerSimpleKey
 public import L4YAML.Proofs.Scanner.ScannerWhitespace
 public import L4YAML.Proofs.Scanner.ScanStrictCoupling
+public import L4YAML.Proofs.Scanner.FlowReplay
 public import L4YAML.Proofs.Schema.SchemaComposition
 public import L4YAML.Proofs.Schema.FlowIndicator
 public import L4YAML.Proofs.Schema.SchemaDump

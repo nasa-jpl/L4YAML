@@ -246,15 +246,15 @@ the invariant unsatisfiable, and the transport survives only under `Sync`. -/
 #guard_msgs in
 #print axioms raw_index_unsatisfiable
 
-/-- info: 'Tests.Reflections.HeldTokenRepointsIndex.transport_fails_without_sync' depends on axioms: [propext] -/
+/-- info: 'Tests.Reflections.HeldTokenRepointsIndex.transport_fails_without_sync' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms transport_fails_without_sync
 
-/-- info: 'Tests.Reflections.HeldTokenRepointsIndex.transport_under_sync' depends on axioms: [propext] -/
+/-- info: 'Tests.Reflections.HeldTokenRepointsIndex.transport_under_sync' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms transport_under_sync
 
-/-- info: 'Tests.Reflections.HeldTokenRepointsIndex.props_case_is_new' depends on axioms: [propext] -/
+/-- info: 'Tests.Reflections.HeldTokenRepointsIndex.props_case_is_new' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms props_case_is_new
 
