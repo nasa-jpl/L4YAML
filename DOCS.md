@@ -75295,3 +75295,55 @@ The 978,679 steps and the 11,116 last states where no step follows (rejected or 
 **Correction (2026-12-29, made with item 1022's landing).**  `check-build-closure` on the merged tree reads 1327 files, 35 libraries, not 1335: the figure above was read on an uncommitted merge.  The figures this entry lacked, read on the committed merge `b12a8b3e`: `lake -d suite build` 3,434 jobs, exit 0, 119 warning lines; the text gates exit 0 (`check-theorem-keyword` 27 sites; `check-import-closure` 308 modules, 355 imports; `check-build-closure` 1327 files, 35 libraries; `check-closure-log` 979 entries, 37 gaps; `check-serialization-proofs` 48 profiles; `check-gate-vocab`; `check-pack-births`; `census-dashboard --check`; `dead-census --check`); `check-hygiene` 22,261 theorems, 0 sorries, 0 unvalidated axioms; `run-all-tests` exit 0; adversarialinstantiation 66,118 / 66,118; suiterunner 869 / 0 / 151; eventscore 347 / 358.  Not re-run on the merged tree: `keyreplaysweep`.
 
 **NEXT — no library item from this pricing; item 1022 stands, and item 1023 cites the landed lemmas.**  Item 1021's NEXT is unchanged: item 1022, the two loop facts `StaysOnLine` and `EndNoEntry`, stop 360; then 1023, 1024, 1025.  What this item hands item 1023: `KeySavedE`'s scanner half is (i) the save at the preprocessed state, by `preprocess_saved_key_post` and `preprocess_saved_key_offset_post`, cited directly; (ii) the key unchanged behind the one-line plain scalar's step, 25 lines, stop 40, inside item 1023's own stop, stated on the four pairs first; (iii) item 1022's `StaysOnLine`; (iv) the preprocessed column against the surface column.  The fold of the tokens (700, stop 1050) and the general `Across` (120, stop 180) are recorded and not bought; either is re-opened only by a caller that needs `pos` across a flow close or an in-place overwrite, or a second caller of the step fact.  A second caller of `Across` / `KeptAt` now exists (the trace lane's `DoomPreserved`, piece 2 of the `SideKey` skeleton, the §8.2.1 check at a `:` behind a property): the proof of `Across`, as stated here and unchanged, is a separate item to be assigned, not this one.  The `key` side has no statement of what it preserves; when it has one it is read against the two landed lemmas first.  Item 1016 remains open; 1022 to 1025 are reserved and unlanded.
+
+
+### Item 1027 (2026-12-29)
+
+**BUILT, on the test tree, and NOTHING PAID: `NodeStepKey` PROVED for every input (`PKeyAsked.nodeStepKey`, `Tests/AdversarialInstantiation/KeyAskedNoColon.lean`): behind a node's last token outside flow, at every state of a scan, the key flag is down, or the cursor is at a line's start, or the line's rest is off the line.  It is the first of the links the `key` side's residue is cut into; `TraceSidesCensus` is unmoved, the `key` side is still open, and `SameLineSaved` / `SameLineUnsaved` are unproved.**
+
+**The mandate.**  Item 1026's NEXT: "The `key` side has no statement of what it preserves; when it has one it is read against the two landed lemmas first."  This item is the statement's route and its first proved link.  The route, as recorded search on this branch (none of it a proof of the side):
+
+| step of the search | what it is | verdict |
+|---|---|---|
+| the doom skeleton (`KeyDoomSkeleton.lean`) | the side from a preserved "doomed" state | shelved: it covers none of the steps where the library's `NoColon` fails |
+| `AskedNoColon` | every asked step of `SideKey` has `NoColon` behind it | REFUTED at an accepted input, `&x !t b⏎  c` (`#guard`); 6,382 of 70,372 asked steps |
+| `ColonKey` cut by its reason | "no `:` next" and "the `:` refused" are vacuous (`colonKey_of_not_colon`, `colonKey_of_refused`); property steps are item 1017's `noColon_of_owed` | by build |
+| `KeyColonResidue` | what is left, content steps only; `sideKey_all_of_residue` assembles `SideKey` from it | candidate, unproved |
+| the 48 rows first reported as exercising it | the scanner refuses the `:` at every one | corrected: only hand-built inputs exercise the conclusion |
+| `residue_of_links`, `residue_of_sameLine` | the residue from `KeyLineBehind` (now `keyLineBehind_landed`, three lines off `ScanBundle.cf.key`) and `SameLineNoColon` | by build |
+| `KeyPosLine` | "a saved key's position is a position of the input" | recorded with its rows, no caller, not owed |
+| `SameLineSaved` / `SameLineUnsaved`, then `NodeLineKey`, `NodeLineContent`, `PropLineBody` | the same-line fact by `PropOwed` and by the arm | `NodeLineKey` REFUTED at six refused preprocess landings (`|⏎ a\x01b`: a block scalar ends at a character off the line, the key flag up); `NodeLineKeyOn` (the landing character on the line) stands and still empties `FreshNodeArm` (`freshNodeArm_of_nodeLineKeyOn`) |
+| `NodeStepKey`, `PreLineFlag`, `PreLineRearm`, `PreLineWhites`, `NodeColonCheck` | the links `NodeLineKeyOn` and `NodeLineContent` are assembled from (`nodeLineKeyOn_of_links`, `nodeLineContent_of_links`) | `NodeStepKey` proved here; the other four are stated, unproved, unbought |
+
+**Predictions** (the two conditions set before the proof, and the price).
+
+| | prediction | reading |
+|---|---|---|
+| P1 | the mirror `nodeStepB` is tied to `NodeStepKey`'s body both ways by a compiled lemma | HELD: `nodeStepB_iff` (through `charsFrom_spec`, `restOffB_iff`, `nodeLastB_iff`) |
+| P2 | the column fails at 0 states, read at EVERY state of every scan (not only behind a token), on all populations and the hand-built inputs | HELD: 0 of 1,524,238 states and 0 of 437, each read twice with identical output |
+| P3 | three arms have no landed lemma: flow close, directive, document end; the total within the stop of 200 | HELD: 96 lines, the three arms 48 of them |
+| P4 | the block scalar is the only arm that leaves the flag up behind a node | HELD by the proof: the other content arms are `dispatchContent_value_key_facts`, `]` / `}` lower the flag by `rfl`, and no other arm leaves a node's token last |
+| P5 | no library edit | HELD |
+
+**The reading.**  `nodestep` over every state of every scan of the populations (`pinned`, `pop2`, `pop3`, `p926`, `flow`, `deep`, `p901`, `p901f`, `two`, the yaml-test-suite, and the breaker families): 1,524,238 states; not asked (in flow, or no node's token last) 1,137,628; flag down 383,440; flag up at column 0: 1,029; flag up off column 0 with the line's rest off the line: 2,141; fails 0.  Over the 131 hand-built inputs (`one`: behind `]` / `}`, an alias, a quoted scalar, a block scalar ending at the end of input, at a non-printable character, at a BOM, at `\r`, the six breakers of `NodeLineKey` and their neighbours with the landing character on the line): 437 states; not asked 296, flag down 97, column 0: 17, rest off the line 27, fails 0.  `nodelineon`, the tied mirror of `NodeLineKeyOn` (`nodeLineOnB_iff`): holds at all 1,524,238 and all 437, the six breakers included.  These are searches; the proof is `nodeStepKey`.
+
+**The proof, by arm** (`nodeStepKey_step` over `step_kind`; the seed's last token is `streamStart`).
+
+| arm | how | new lines |
+|---|---|---|
+| directive | a directive step has `allowDirectives` up (`scanDirective_allowDirectives_true`, `scanDirective_fields`), and behind a node's last token it is down: `allow_of_nodeLast`, off the landed replay `DirectiveReplay.inv_of_prefix` (`Inv.allow`) | 20 |
+| `---` | landed `not_nodeLast_docStart` | 0 |
+| `...` | `not_nodeLast_docEnd`, off `scanDocumentEnd_tokens` | 12 |
+| flow indicator landing at depth 0 | `flowIndicator_allowed`: `]` and `}` lower the flag by `rfl`; `[`, `{`, `,` do not land at depth 0 | 16 |
+| block indicator | landed `TPendingNode.not_nodeLast_dispatchBlock` | 0 |
+| property | landed `not_nodeLast_of_prop` | 0 |
+| block scalar | landed `dispatchContent_blockScalar_restOffLine` | 0 |
+| other content | landed `dispatchContent_value_key_facts` | 0 |
+
+The directive arm is the one the price did not see: a reserved directive pushes no token, so the last token alone does not exclude it; the replay of `allowDirectives` on the token values does.
+
+**What is NOT bought (A2), tried by build, no proof.**  `PreLineWhites` (with `s.col ≠ 0`, which its caller has) against `preprocess_some_ssl_comments_landing` leaves two goals: the lemma's gate `¬(CommentOk s ∧ s.peek? = some '#')`, and, in its branch with a comment or a break crossed, `SSLComments a m`, `m.col = 0`, `GStar SSWhite m b`, `p.line = s.line`, `s.col ≠ 0 ⊢ False` (a crossing to column 0 moves the line).  `NodeColonCheck` against `checkAdjacentValue_refutes_stale` leaves seven: `s.needIndentCheck = false`; `LastTokenReal s.tokens` and `completesFlowValue` of the last real token (both off `NodeLast`); `inFlow = false` at the preprocessed state; the lemma's two preservation premises (line, `needIndentCheck`, last and penultimate real token; saved key, tokens, offset, flag); and that the adjacent-value check passed at a `ContentStep`.  Price of A2 from these: nine side goals of which five read as one-line citations, no landed lemma for `PreLineFlag`'s true direction on one line; 150 lines, ×1.4 = 210, stop 280, confidence low to medium.  The mirrors of `NodeLineContent` and `PropLineBody` are untied (their docstrings say so); their rows bound nothing.
+
+**Gates** (read on d81e009a).  `lake -d suite build`: 3,471 jobs, exit 0, 119 warning lines.  Text gates exit 0: `check-theorem-keyword` (27 sites), `check-import-closure` (308 modules, 355 imports), `check-build-closure` (1338 files, 37 libraries), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (982 entries, 35 gaps), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard --check`, `check-scripts-lean`, `dead-census --check`; `check-hygiene`: 22,030 theorems, 0 sorries, 0 unvalidated axioms.  `run-all-tests` exit 0; suiterunner 869 / 0 / 151; eventscore 347 / 358.  `census-dashboard --diff` against the integration branch: no directed pin moved; one population pin, `GateVocabulary.expectedGateVocab` mentions 573 → 576 (the test files' docstrings, moved by the search commits before this entry).  No library file is edited.  Axioms of `nodeStepKey`, `nodeStepKey_step`, `allow_of_nodeLast`, `not_nodeLast_docEnd`, `flowIndicator_allowed`, the four ties and the two assemblies of `NodeLineKeyOn`: `propext`, `Classical.choice`, `Quot.sound`.
+
+**NEXT — the `key` side is still open; A2 is priced and unbought.**  `NodeLineKeyOn` needs `PreLineFlag` and `PreLineWhites` beside `nodeStepKey`; `NodeLineContent` needs `PreLineRearm` and `NodeColonCheck` as well; then `PropLineBody`, the transplant of `noColon_saved` to content characters, and the assembly through `residue_of_sameLine` and `sideKey_all_of_residue` pay `SideKey`.  None of these is opened by this item.
