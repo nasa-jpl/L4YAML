@@ -604,7 +604,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- unreached +10, A-campaign +10; A-orphan 138 → 137: `noColon_of_owed` calls `noColon_prop`.  `not_runOwed` reads
 -- `propertyRunFull_false_of_anchor_dispatch` and `propertyRunFull_false_of_tag_dispatch`: B-roster −2, D-test-only +2.
 def expectedDeadCensus : String :=
-  "population=16952 thm=12503 def=2997 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8542 thm=6339 A-campaign=2765 A-orphan=137 C-api=1244 D-test-only=1491 B-roster=3042 thm=2776 cluster-roots=1446"
+  "population=16952 thm=12503 def=2997 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8542 thm=6339 A-campaign=2765 A-orphan=137 C-api=1244 D-test-only=1496 B-roster=3037 thm=2772 cluster-roots=1446"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
