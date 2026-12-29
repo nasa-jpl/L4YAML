@@ -206,6 +206,11 @@ lean_exe owedsidesweep where
 lean_exe keyreplaysweep where
   root := `Tests.AdversarialInstantiation.KeyReplayMain
 
+/-- Pricing instrument: item 1025's rows of what the mirror lists where `KeySavedE` and `KeyStop` ask for an implicit key. Proves nothing. -/
+@[default_target]
+lean_exe mirrortiesweep where
+  root := `Tests.AdversarialInstantiation.MirrorTieMain
+
 /-- Search instrument: item 1000's `StartRest` rows on the large sweeps, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe startrestsweep where
@@ -379,7 +384,9 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.KeyReplayRows,
     `Tests.AdversarialInstantiation.KeyReplay,
     `Tests.AdversarialInstantiation.KeyLine,
-    `Tests.AdversarialInstantiation.KeyReplayCollect]
+    `Tests.AdversarialInstantiation.KeyReplayCollect,
+    `Tests.AdversarialInstantiation.MirrorTieRows,
+    `Tests.AdversarialInstantiation.MirrorTieCollect]
 
 -- A library of its own: the audit imports `Tests.Guards`, which no executable should link for it.
 @[default_target]
@@ -401,6 +408,11 @@ lean_lib «Tests.OwedSideAudit» where
 @[default_target]
 lean_lib «Tests.KeyReplayAudit» where
   roots := #[`Tests.AdversarialInstantiation.KeyReplayAudit]
+
+-- A library of its own: the audit imports the guards' skeletons and `Lean`, which no executable should link.
+@[default_target]
+lean_lib «Tests.MirrorTieAudit» where
+  roots := #[`Tests.AdversarialInstantiation.MirrorTieAudit]
 
 -- A library of its own: it imports `ScanSweep`, whose root-level `main` keeps it out of the runner.
 @[default_target]
