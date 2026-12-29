@@ -13,6 +13,7 @@ public meta import Tests.AdversarialInstantiation.AheadRestNoColon
 `AskedNoColon` is `SideKey`'s text with `NoColon` behind the step for its conclusion; the library's
 `colonKey_of_noColon` assembles the side from it by build, for every input, with no scan premise.
 The rows decide `NoColon` itself; which steps are asked is read on Boolean mirrors (`keydoomsweep`): a search.
+By that search the candidate is REFUTED at an accepted input: `&x !t b⏎  c` parses and `NoColon` fails behind its asked step.
 -/
 
 namespace Tests.AdversarialInstantiation.PKeyAsked
@@ -48,5 +49,8 @@ def noColonAt (r : String) : List Bool := Id.run do
 -- The four separating pairs: the constant separates `:`/`::` and `? : a`/`? ::`, not `a⏎a`/`a a` nor `a`/`a `.
 #guard [":", "::", "a\na", "a a", "a", "a ", "? : a", "? ::"].map noColonAt ==
   [[true], [false, true], [false], [false], [false], [false], [false, true, true], [false, false, true]]
+
+-- The candidate's refuting row: an accepted input with `NoColon` false behind every step (no `:` is next there).
+#guard (L4YAML.TokenParser.parseYaml "&x !t b\n  c").isOk && noColonAt "&x !t b\n  c" == [false, false, false]
 
 end Tests.AdversarialInstantiation.PKeyAsked

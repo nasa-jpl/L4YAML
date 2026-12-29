@@ -158,4 +158,8 @@ public def main (args : List String) : IO Unit := do
   | ["witness"] => for r in witnesses do IO.println s!"{repr r} {((verdicts r).filter fun l => (l.splitOn "| asked").length > 1 || (l.splitOn "| key |").length > 1).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)} cls {P869.cls r}"
   | ["bad", pop] =>
     IO.println (repr (((popOf pop).filter fun r => (verdicts r).any fun l => (l.splitOn "FAIL").length > 1 || (l.splitOn "OFF DOOM").length > 1 || (l.splitOn "SCAN OK").length > 1).take 12))
+  | ["fails", pop] =>
+    for w in ["no `:` next", "the `:` refused", "the key saved at the `:`", "a `?` pending"] do
+      IO.println s!"{w}: {repr (((popOf pop).filter fun r => (verdicts r).any fun l =>
+        (l.splitOn "FAILS").length > 1 && (l.splitOn w).length > 1).mergeSort (fun x y => x.length ≤ y.length) |>.take 6)}"
   | _ => IO.println "keydoomsweep hist POP | suite DIR | pairs | bad POP"
