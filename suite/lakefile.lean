@@ -206,6 +206,11 @@ lean_exe owedsidesweep where
 lean_exe plainpiecesweep where
   root := `Tests.AdversarialInstantiation.PlainPieceMain
 
+/-- Standing instrument: item 1023's bare `plain` steps by content character (`Hd CP`). Proves nothing. -/
+@[default_target]
+lean_exe plainheadsweep where
+  root := `Tests.AdversarialInstantiation.PlainHeadMain
+
 /-- Search instrument: item 1000's `StartRest` rows on the large sweeps, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe startrestsweep where
@@ -342,6 +347,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.OwedSideCollect,
     `Tests.AdversarialInstantiation.LoopFactCollect,
     `Tests.AdversarialInstantiation.PlainPieceRows,
+    `Tests.AdversarialInstantiation.PlainHeadRows,
     `Tests.AdversarialInstantiation.PlainPieceCollect]
 
 -- A library of its own: the audit imports `Tests.Guards`, which no executable should link for it.

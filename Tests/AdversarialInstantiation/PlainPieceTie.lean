@@ -1,5 +1,6 @@
 import Tests.Guards.Proofs.PlainKeyPieces
 import Tests.AdversarialInstantiation.OwedSideTie
+import Tests.AdversarialInstantiation.PlainHeadRows
 /-! Item 1023, the pricing step: what each column of `P1023R.cols` says of the constant it reads.  `_iff`: at a step
 the column is the constant, both ways.  `key_sound`: every key `P1023R.keyRests` reads is a grammar derivation, so a
 key built with a false conclusion refutes the stated constant at that step (`_refuted`); no key built shows nothing
@@ -234,4 +235,27 @@ lemma flowEnd_row (h : FlowEndNoEntry i s s') (hp : scanNextToken_preprocess s =
   simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, bne_iff_ne, List.length_append, beq_self_eq_true,
     and_true]
   exact ⟨by omega, fun x hx => by simpa using hn x hx⟩
+
+/-! ## `Hd CP` and `PlainP` -/
+
+open Tests.AdversarialInstantiation.P1023H in
+/-- the row twin of `Hd PlainP`, both ways -/
+lemma hd_iff {q : SurfPos} : P1023H.hdB q = true ↔ Hd P1023H.PlainP q := by
+  obtain ⟨cs, col⟩ := q
+  cases cs with
+  | nil => exact ⟨fun h => by simp [P1023H.hdB] at h, fun ⟨_, _, _, h, _⟩ => by cases h⟩
+  | cons a r =>
+    exact ⟨fun h => ⟨a, r, col, rfl, of_decide_eq_true h⟩, fun ⟨_, _, _, h, hp⟩ => by cases h; exact decide_eq_true hp⟩
+
+/-- `CP` is `PlainP` and its four exclusions: what `Hd CP` asks beyond the replacement -/
+lemma cp_iff {ch : Char} {r : List Char} :
+    CP ch r ↔ P1023H.PlainP ch r ∧ ch ≠ '-' ∧ ch ≠ '.' ∧ ch ≠ '?' ∧ ch ≠ ':' := by
+  unfold CP P1023H.PlainP
+  exact ⟨fun ⟨a, b, c, d, e, f, g, h⟩ => ⟨⟨a, b, c, f⟩, d, e, g, h⟩, fun ⟨⟨a, b, c, f⟩, d, e, g, h⟩ => ⟨a, b, c, d, e, f, g, h⟩⟩
+
+/-- the replacement is the weaker statement -/
+lemma plainHead_of_cp {q : SurfPos} (h : Hd CP q) : Hd P1023H.PlainP q := by
+  obtain ⟨ch, r, col, he, hc⟩ := h
+  exact ⟨ch, r, col, he, (cp_iff.1 hc).1⟩
+
 end Tests.AdversarialInstantiation.P1023T

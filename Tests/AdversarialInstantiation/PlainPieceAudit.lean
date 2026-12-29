@@ -36,7 +36,7 @@ run_cmd Lean.Elab.Command.liftCoreM do
   let ns := (["at_of_row", "kept_iff", "across_iff", "possible_iff", "col_iff", "allowed_iff", "noStruct_iff",
     "flowStop_iff", "concl_iff", "not_cp_of_row", "whites", "entry_sound", "ends_sound", "first_sound", "key_sound",
     "implicitKey_of_mem", "keySavedE_refuted", "keySaved_refuted", "propKey_refuted", "propKeyE_refuted",
-    "flowStays_refuted", "flowKey_refuted", "flowEnd_row"].map fun x => t ++ Name.mkSimple x) ++
+    "flowStays_refuted", "flowKey_refuted", "flowEnd_row", "hd_iff", "cp_iff", "plainHead_of_cp"].map fun x => t ++ Name.mkSimple x) ++
     (["walk_bare_plain_of", "propKeySavedE_of", "keySavedE_of_pieces", "acrossPlain_of_across", "keySavedE_of_across", "across_of_kept", "possible_of_kept",
       "colPlain_of_prefix"].map fun x => k ++ Name.mkSimple x)
   let std := [``propext, ``Classical.choice, ``Quot.sound]
@@ -51,6 +51,9 @@ run_cmd Lean.Elab.Command.liftCoreM do
   let here := env.constants.toList.filter fun (n, ci) => ci matches .thmInfo _ && !n.isInternalDetail &&
     (t.isPrefixOf n || k.isPrefixOf n)
   unless here.length == ns.length do throwError "item 1023: the two modules hold {here.map (·.1)}, {ns.length} are checked"
+  let cpPlain := stating env [armPlain, g ++ `OwedHere.CP] []
+  logInfo m!"CP-AT-ARM-PLAIN {cpPlain}"
+  unless cpPlain.isEmpty do throwError "item 1023: a lemma states `CP` at `Arm.plain`"
   logInfo m!"PLAIN-SIDES {bySide.length} {bySide}\nARM-PLAIN-BY-FRONT {byFront}\nFLOW-MODULES {flowMods}"
   unless (bySide.length, byFront.map (·.2.length), flowMods.map fun (_, a, b, c) => (a, b.length, c)) ==
       (19, [2, 1, 1, 1], [(37, 4, 0), (40, 0, 0)]) do throwError "item 1023: the lemmas stating the plain leaf's sides moved"
