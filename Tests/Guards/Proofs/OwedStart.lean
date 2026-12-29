@@ -212,7 +212,7 @@ lemma content_step {a : Arm} (hm : a ∈ content) {s p s' : ScannerState} {c : C
       (T.val.isNodeProperty = true ∨ T.val.isNodeBody = true) ∧
       s'.flowLevel = s.flowLevel ∧ s'.flowStack = s.flowStack := by
   have hc : scanNextToken_dispatchContent (adOf p) c = .ok s' := by
-    cases a <;> first | exact ha.2 | exact absurd hm (by decide)
+    cases a <;> first | exact ha.2 | exact ha.2.2 | exact absurd hm (by decide)
   obtain ⟨N, hN, hreal⟩ := toks_preprocess hpre
   obtain ⟨tk, htk, hpush⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tokens_push_node hc
   have had : (adOf p).tokens = p.tokens ∧ (adOf p).flowLevel = p.flowLevel ∧ (adOf p).flowStack = p.flowStack := by

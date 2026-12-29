@@ -74902,11 +74902,13 @@ The four pairs, per input, steps asked and false in the first two columns: `:` 0
 
 **Gates.**  `lake -d suite build`: 3378 jobs, exit 0, 119 warning lines (3367 on the tree this item started from; the delta of 11 is the collector `LoopFactCollect` in the runner's library and the default library `Tests.LoopFactAudit`: `PlainLoopFacts`, `LoopFactTie`, `LoopFactAudit`, which no executable links).  The first full build read 121 warning lines, two from a deprecated name in the proof module; it was replaced and the build repeated.  No pin moved in any guard file: item 1021's reader now takes its own 25 columns (`n1021`) of the 31, its rows unmoved; `expectedLeaves` reads paid=49 open=23.  `Scripts/Docs/ClosureLog.lean`: the comment on the reserved numbers reads 1023 to 1025; `declaredGaps` is unchanged (38 gaps, 1016 and 1017 open).  `check-theorem-keyword` (27 sites), `check-import-closure`, `check-build-closure` (1312 files, 35 libraries), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (974 entries, items 11..1022), `check-serialization-proofs`, `check-gate-vocab` (the stale root `Tests`, `Scripts`, `Demo` outputs moved aside), `check-pack-births`, `check-scripts-lean`, `census-dashboard --check`, `dead-census --check` green.  `collect-stats` then `check-hygiene`: 22245 theorems, 0 sorries, 0 unvalidated axioms.  `run-all-tests` exit 0; adversarialinstantiation 66106 / 66106 (+6 for `P1022`); suiterunner 869 / 0 / 151; eventscore 347 / 358.  Axioms, every lemma of the item by name, by a `run_cmd` in `LoopFactAudit.lean` that fails the build: 25 lemmas (19 of `PlainLoopFacts` with `stays_on_line`, `plain_at` and `no_key_of_line`, the 5 ties, `seed_prefix`) on `propext`, `Classical.choice`, `Quot.sound` or fewer; `end_no_entry`, `end_no_entry_r` and `key_end` on those and on 13 `native_decide` axioms of `L4YAML.Proofs.ScalarProduction` only, which the same `run_cmd` bounds and the coordination accepts: `canStartPlainScalar_not_ws` (`ax_1_1`, `ax_1_2`, `ax_1_3`), `canStartPlain_implies_safe` (`ax_1_1` to `ax_1_6`), `consumeNewline_line_succ` (`ax_1_2`, `ax_1_3`), `isPlainSafe_not_newline` (`ax_1_1`, `ax_1_2`), each `_native.native_decide`; they enter through `scanPlainScalar_to_blockKey_oneLine` and `scanPlainScalar_col_pos`.  `owedsidesweep` was run once, on the instrument commit, before the proofs; it was not repeated on the last commit, and the rows module it runs did not change in between.
 
-**On the merged tree (14f6f0e0), added 2026-12-29 by item 1024's PR.**  Cause: the figures of this entry were read on `52ac2fc4`, before the integration branch was merged into item 1022's branch; items 1025 and 1026 came in with the merges.  Figures item 1022's session read on the committed head `14f6f0e0`: `lake -d suite build` 3460 jobs (3378 above), 119 warning lines (unmoved); `adversarialinstantiation` 66130 / 66130 (66106 above); `check-closure-log` 981 entries, 35 gaps (974 and 38 above); `check-build-closure` 1335 files, 37 libraries (1312 and 35 above); the `scanSeed` reading 30 modules, 29 stepping (29 and 28 above; the pin in `LoopFactAudit.lean` already reads 30 and 29); the collector is chained behind `P1025.collect` (the entry names no chaining); `check-hygiene` 22261 theorems, 0 sorries, 0 unvalidated axioms; suiterunner 869 / 0 / 151; eventscore 347 / 358; `owedsidesweep` at width 3 unchanged.
+**On the merged tree (14f6f0e0), added 2026-12-29 by item 1024's PR.**  Cause: the figures of this entry were read on `52ac2fc4`, before the integration branch was merged into item 1022's branch; items 1025 and 1026 came in with the merges.  Figures read on the committed head `14f6f0e0`: `lake -d suite build` 3460 jobs (3378 above), 119 warning lines (unmoved); `adversarialinstantiation` 66130 / 66130 (66106 above); `check-closure-log` 981 entries, 35 gaps (974 and 38 above); `check-build-closure` 1335 files, 37 libraries (1312 and 35 above); the `scanSeed` reading 30 modules, 29 stepping (29 and 28 above; the pin in `LoopFactAudit.lean` already reads 30 and 29); the collector is chained behind `P1025.collect` (the entry names no chaining); `check-hygiene` 22261 theorems, 0 sorries, 0 unvalidated axioms; suiterunner 869 / 0 / 151; eventscore 347 / 358; `owedsidesweep` at width 3 unchanged.
 
 **NEXT — item 1023, the key pieces `KeyStop`, `KeySavedE` and `ValStartR`, stop 138.**  It waits on two things: item 1026's pricing of the shared saved-key lemma, and the 405 member steps of the width-3 sweep where item 1021's `KeySavedE` column reads false (`a⏎a`) being read against the stated declaration `KeySavedE` itself and not its column.  It has `stays_on_line` as stated and cites `key_mid` for the key's line (the general `implicitKey_mid` is not bought).  Of `EndNoEntry` it has `EndNoEntryR` (`end_no_entry_r`) and `key_end`, which supplies the line wherever `KeyStop` speaks; `hstr` it must price first: `step_arms` proves it and `step_arm` drops it, so no walk holds it.  The unrestricted constant is refuted.  The two flow walks of the leaf are outside both facts.  `end_no_entry`'s `native_decide` axioms come from `L4YAML.Proofs.ScalarProduction` (`canStartPlainScalar_not_ws`, `canStartPlain_implies_safe`, `consumeNewline_line_succ`, `isPlainSafe_not_newline`) and reach the capstone through it unless those four are re-proved in the library.  Then 1024 the line fact of `RouteA`, stop 225; 1025 the pricing of tier 2's blocker.  Items 1016 and 1017 remain open.
 
 ### Item 1024 (2026-12-29)
+
+**`hstr` is SUPPLIED at the `.plain` arm: BUILT.  `Arm.At`'s `.plain` case now carries `scanNextToken_dispatchStructural p c = .ok none` as its first conjunct; `step_arm`, which dropped the fact, hands it on, and a caller of `end_no_entry_r` that holds `Arm.plain.At p c s'` gives it as `ha.1` (two compiled examples, the bare and the property walk).  Nothing else of the leaf `here × plain` is paid: `KeyStop`, `KeySavedE`, `ValStartR`, `Hd CP`, `Across` and the two flow walks are where they were, and `OwedLeafPaid.expectedLeaves` stays paid=49 open=23.**
 
 **The mandate.**  Item 1022's headline: "`hstr` NOT SUPPLIED".  Its text: "`PositionalStepAssembly.step_arms` proves `scanNextToken_dispatchStructural p c = .ok none` for every step the content dispatcher takes; `OwedStepSplit.step_arm` discards it, and `Arm.plain.At` does not carry it, so neither the leaf nor a walk has it as a hypothesis."  The ruling on item 1023's pricing (its branch is not landed and its number stays a declared gap): carry the fact as a conjunct of `Arm.At`'s `.plain` case, as an item of its own.  This departs from item 1022's NEXT, which names 1024 as the line fact of `RouteA`; the coordination gave the number to this restatement.  Capstone: `parse_iff_grammar`, through the open `OwedStepFree` leaf `here × plain`, whose `end_no_entry_r` takes the fact.  Budget: 20 changed proof and statement lines measured by item 1023's flip, stop 30.
 
@@ -74922,6 +74924,56 @@ The four pairs, per input, steps asked and false in the first two columns: `:` 0
 * P8.  `lake -d suite build`: 3467 jobs within 4 (3460 expected on the base: 3449 at item 1025's merge and 11 for item 1022; one collector in the runner's library and one audit library here); 119 warning lines.  Full builds that fail after the edit: 1 or more, since a build stops behind the first failing module.
 * P9.  `adversarialinstantiation`: the base's count plus 6, one per row.  suiterunner 869 / 0 / 151; eventscore 347 / 358.
 * P10.  Axioms: `content_elim`, `step_arm`, `flowExplicitOpen_step`, `content_step`, `plain_at`, `stays_on_line` on the standard three or fewer; `end_no_entry` on those and the 13 inherited `ScalarProduction` `native_decide` axioms item 1022 names; `plain_shared` possibly on inherited library ones, read before and after and equal.  No `native_decide` site is written.
+
+**Rows, before the edit** (commit `9b10cf6e`, `Arm.At` unchanged there; `Tests/AdversarialInstantiation/PlainArmCollect.lean`, every row a `#guard`).  A state is a pair of `P930.steps i`; `p` and `c` are `scanNextToken_preprocess` of it, evaluated.  A step is asked where item 1021's `sel .plain` holds, and the conjunct is read by item 1022's `structB`.  Item 1022's own column asks the bare steps outside flow only (`pl` in `OwedSideRows.lean`); these rows ask the steps inside flow and behind a property too, since `Arm.At` is one definition for all of them.
+
+| inputs | plain steps | conjunct false |
+|---|---|---|
+| `:` | 0 | 0 |
+| `::`, `a⏎a`, `a a`, `a`, `a␠`, `? : a`, `? ::` | 1 each | 0 |
+| `[a: b]`, `- a`, `a: b` | 2, 1, 2 | 0 |
+| `[a⏎b]`, `{a: b, c}`, `[? a: b]`, `&x a: b` | 1, 3, 2, 2 | 0 |
+| item 1022's 16 members | 26 | 0 |
+| item 1022's 9 inputs with no trace or rejected at a step | 11 | 0 |
+| the empty input, a blank, a break, `#` | 0 | 0 |
+| `--- a⏎...` | 1 | 0; false at the 2 other steps, `---` and `...`, so the column is not constant |
+
+**What the twin says of the constant** (`Tests/AdversarialInstantiation/PlainArmAudit.lean`, compiled).  `structB_iff : structB p c = true ↔ scanNextToken_dispatchStructural p c = .ok none`, both ways.  `asked_of_at : Arm.plain.At p c s' → sel .plain p c s' = true`, one way: every step the arm takes is asked; a step asked need not be the arm's.  `structB_of_at : Arm.plain.At p c s' → structB p c = true`, of the restated constant.  A step where the old arm held and the restated one fails is asked and reads false; there is none in these rows.  The rows are a search over these inputs; that no plain step loses its arm is `step_arm` itself, whose statement is unchanged and which compiles.
+
+**The edit, declaration by declaration.**  Changed lines are the added lines of `git diff --numstat` on `Tests/Guards/Proofs`.
+
+| declaration | file | what changed | lines |
+|---|---|---|---|
+| `Arm.At` | `OwedStepSplit.lean` | definition: the first conjunct of `.plain` | 2 |
+| `content_elim` | `OwedStepSplit.lean` | statement: `∀ p, adOf p = q → scanNextToken_dispatchStructural p c = .ok none → a.At p c s'`; its 8 constructions | 9 |
+| `step_arm` | `OwedStepSplit.lean` | proof: `hs` kept and handed on; statement unchanged | 2 |
+| `flowExplicitOpen_step` | `OwedFlowOpen.lean` | proof: `ha.2.2` at `.plain` | 1 |
+| `content_step` | `OwedStart.lean` | proof: one more alternative | 1 |
+| `plain_shared` | `PlainKeyShared.lean` | proof: destructuring | 1 |
+| `plain_at` | `PlainLoopFacts.lean` | proof: destructuring | 1 |
+| `stays_on_line` | `PlainLoopFacts.lean` | proof: projections | 1 |
+| `end_no_entry` | `PlainLoopFacts.lean` | proof: projection | 1 |
+
+19 lines, 9 declarations, 5 files; stop 30.  The new premise of `content_elim` is discharged at its one caller, `step_arm`, by `step_arms`; no lemma a caller outside `OwedStepSplit.lean` uses gained a hypothesis.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | 1 definition and 1 lemma restated | the same | HELD |
+| P2 | 9 declarations, 5 files, 18 lines within 2 | 9, 5, 19 | HELD |
+| P3 | `sel_of_at` and `LoopFactAudit.lean`'s examples unchanged | unchanged, compile | HELD |
+| P4 | no line of `L4YAML/` | none | HELD |
+| P5 | 0 false at the plain steps listed; false at 2 of 3 at `--- a⏎...` | the same | HELD |
+| P6 | the twin both ways, the arm one way | `structB_iff`, `asked_of_at`, `structB_of_at` | HELD |
+| P7 | 0 `expected…` pins move; paid=49 open=23 | (read on A) | (read on A) |
+| P8 | 3467 jobs within 4; 119 warning lines; 1 or more failing builds after the edit | (read on A) | (read on A) |
+| P9 | adversarialinstantiation the base's plus 6; 869 / 0 / 151; 347 / 358 | (read on A) | (read on A) |
+| P10 | 6 lemmas standard three; `end_no_entry` with the 13 inherited; `plain_shared` unmoved | (read on A) | (read on A) |
+
+**Gates.**  Restated: `Arm.At`, `content_elim`.  Proof changed: `step_arm`, `OwedHere.flowExplicitOpen_step`, `OwedStart.content_step`, `PlainKeyShared.plain_shared`, `PlainLoopFacts.plain_at`, `PlainLoopFacts.stays_on_line`, `PlainLoopFacts.end_no_entry`.  New: `structB_iff`, `asked_of_at`, `structB_of_at`, two examples, six rows; `P1024.collect` is chained behind `P1022.collect` in both runners.  `Scripts/Docs/ClosureLog.lean`: 1024's row is dropped.  Figures: commit A: (hash); jobs: (read on A); warning lines: (read on A); pins: (read on A); axioms: (read on A); text gates: (read on A); hygiene: (read on A); run-all-tests: (read on A); adversarialinstantiation: (read on A); suiterunner: (read on A); eventscore: (read on A); census dashboard: (read on A).
+
+**NEXT — item 1023, the bare walk's key pieces, unchanged by this item.**  What it no longer has to price is `hstr`: at a plain step outside flow, `end_no_entry_r` asks the walk for the line alone, and `key_end` supplies the line wherever `KeyStop` speaks.  The structural hypothesis `key_end` still takes is `hat.1` at every caller; dropping it there is that item's choice.  The flow walks hold the conjunct too, but `end_no_entry_r` asks `flowLevel = 0`, so it stays unused there.  `Across`, `Hd CP` and the flow walks keep their owners.  Items 1016 and 1023 remain open.
 
 ### Item 1025 (2026-12-29)
 
