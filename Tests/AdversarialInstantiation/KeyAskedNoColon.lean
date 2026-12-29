@@ -249,6 +249,15 @@ lemma residue_of_links {input : String} (hk : KeyLineBehind input) (hs : SameLin
   · exact multiline_of_keyLine hk B.2.2.1 B.2.1 B.1 hp hcs
       ⟨ha', fun e => hl (.inr e), hb⟩ fun e => hl (.inl e)
 
+/-- `KeyLineBehind` is LANDED: it is `ColFloor.key` of the scan's bundle; `KeyPosLine` is not needed. -/
+lemma keyLineBehind_landed (input : String) : KeyLineBehind input := fun _ path hp => by
+  have := (bundle_of_prefix path).cf.key hp
+  unfold L4YAML.Proofs.ColFloor.Behind at this; omega
+
+/-- The residue from the one NEW link `SameLineNoColon`. -/
+lemma residue_of_sameLine {input : String} (hs : SameLineNoColon input) : KeyColonResidue input :=
+  residue_of_links (keyLineBehind_landed input) hs
+
 /-- `SameLineNoColon` where the body's key was saved at it (`simpleKeyAllowed` at the preprocessed state). -/
 def SameLineSaved (input : String) : Prop :=
   ∀ sc s' s_prep c, BaseStep input sc s' → s'.flowLevel = 0 →
@@ -264,6 +273,23 @@ def SameLineUnsaved (input : String) : Prop :=
     s'.simpleKeyAllowed = false → KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c →
     (PropLast sc → PropOwed sc s_prep s' c) → c ≠ '&' → c ≠ '!' →
     (s'.line = s_prep.line ∨ c = '*') → s_prep.simpleKeyAllowed = false → NoColon s'
+
+/-- `noColon_saved`'s one arm left open at a content character: a `:` behind a node on its line with a key saved at it. -/
+def ColonAtNode (input : String) : Prop :=
+  ∀ s p, ScanPrefix input s → s.flowLevel = 0 → scanNextToken_preprocess s = .ok (some (p, ':')) →
+    NodeLast s → p.line = s.line → s.col ≠ 0 → p.simpleKeyAllowed = true → NoColon p
+
+/-- The candidate for `SameLineUnsaved`: a one-line body step with no key saved at it is not asked. -/
+def UnsavedNotOwed (input : String) : Prop :=
+  ∀ sc s' s_prep c, BaseStep input sc s' → s'.flowLevel = 0 →
+    scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
+    s'.simpleKeyAllowed = false → c ≠ '&' → c ≠ '!' → (s'.line = s_prep.line ∨ c = '*') →
+    s_prep.simpleKeyAllowed = false →
+    ¬ (KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c ∧ (PropLast sc → PropOwed sc s_prep s' c))
+
+lemma sameLineUnsaved_of_notOwed {input : String} (h : UnsavedNotOwed input) : SameLineUnsaved input :=
+  fun sc s' s_prep c B h0 hp hcs ha hK hP ha' hb hl hu =>
+    absurd ⟨hK, hP⟩ (h sc s' s_prep c B h0 hp hcs ha ha' hb hl hu)
 
 /-- The two classes give `SameLineNoColon`, and with the missing link the residue: by build. -/
 lemma residue_of_classes {input : String} (hk : KeyPosLine input) (h1 : SameLineSaved input)

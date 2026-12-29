@@ -107,6 +107,13 @@ def keyPosB (s : ScannerState) : Bool :=
     L4YAML.Proofs.CouplingBridge.listByteSize (s.input.toList.take n) == s.simpleKey.pos.offset &&
       L4YAML.Proofs.CouplingBridge.lineBreaks (s.input.toList.take n) == s.simpleKey.pos.line
 
+/-- Inputs aimed at a one-line body opened by a `:` behind a node on its line (`noColon_saved`'s fresh-node arm). -/
+def breakers2 : List String :=
+  ([ "", "- ", "? ", "a: ", "--- ", "\t", "- a\n- ", "a: b\n", "? a\n: ", "a:\n  ", "[a]", "{a: b}" ].flatMap fun pre =>
+    [ "", "\"a\" ", "'a' ", "*a ", "&x ", "&x !t ", "&x *a ", "&a a ", "[a] ", "{a: b} ", "a ", "\"a\"\t", "*a\t" ].flatMap fun node =>
+      [ ":b", ":b c", "::", ":b:", ":b: c", ":b : c", ":b\n: c", "::b", ":-", ":&x", ":*a" ].map fun body =>
+        pre ++ node ++ body).eraseDups
+
 /-- One-line bodies aimed at an asked step with none of `NoColon`'s four facts. -/
 def breakers1 : List String :=
   (["", "&x ", "!t ", "&x !t ", "&x !t &y ", "&x\n", "&x !t\n", "&x # c\n"].flatMap fun run =>
@@ -138,6 +145,8 @@ def verdicts (r : String) : List String := Id.run do
       match scanNextToken_preprocess s with
       | .ok (some (p, c)) =>
         atp := decide (AtSeqProp p c)
+        if s.flowLevel == 0 && c == ':' && p.simpleKeyAllowed && p.line == s.line && s.col != 0 then
+          out := out ++ [s!"colon at node | {if (s.tokens.back?.map fun x => x.val.isNodeBody) == some true then "behind a node" else "behind no node"} | {facts p}"]
         if atp then out := out ++ [if decide (Doom t) then "est" else "EST-FAIL"]
         let dm := if atp then "at the property" else if decide (Doom s) || decide (Doom t) then "in doom" else "off doom"
         if s.flowLevel == 0 && t.flowLevel == 0 && P287.contentArmB s c && !t.simpleKeyAllowed then
@@ -164,7 +173,7 @@ def verdicts (r : String) : List String := Id.run do
                 else if (match q.explicitKeyLine with | some l => l != q.line && q.simpleKey.pos.line == l | none => false) then "`:` `?` pending"
                 else if acc then "`:` INHERITED ACCEPTED" else "`:` inherited") ++ (if acc then ", step taken" else ", step refused")
               | _ => "no `:`"
-            out := out ++ [s!"mech | {if c == '*' then "alias" else if c == '|' || c == '>' then "block" else if c == '\'' || c == '"' then "quoted" else "plain"} | {if t.line != p.line then "multi" else "one"} line | key {if p.simpleKeyAllowed then "at body" else if !p.simpleKey.possible then "none" else if p.simpleKey.pos.line == p.line then "earlier, same line" else if p.simpleKey.pos.line < p.line then "earlier line" else "AHEAD"} | {facts t} | {nx}{if t.line == p.line then s!" | value line by {wIvl}, doc line by {wDoc}, top by {wTop} | {if (p.col : Int) ≤ p.currentIndent then "at or left of the level" else "right of the level"}" else ""}"]
+            out := out ++ [s!"mech | {if c == '*' then "alias" else if c == '|' || c == '>' then "block" else if c == '\'' || c == '"' then "quoted" else if c == ':' then "plain at `:`" else "plain"} | {if t.line != p.line then "multi" else "one"} line | key {if p.simpleKeyAllowed then "at body" else if !p.simpleKey.possible then "none" else if p.simpleKey.pos.line == p.line then "earlier, same line" else if p.simpleKey.pos.line < p.line then "earlier line" else "AHEAD"} | {facts t} | {nx}{if t.line == p.line then s!" | value line by {wIvl}, doc line by {wDoc}, top by {wTop} | {if (p.col : Int) ≤ p.currentIndent then "at or left of the level" else "right of the level"}" else ""}"]
           if P287.keyColonB t then
             out := out ++ [s!"inherited | {if prop then "prop" else "body"} | {lab} | {facts t} | {dm}"]
       | _ => pure ()
@@ -211,6 +220,7 @@ public def main (args : List String) : IO Unit := do
   | ["suite", dir] => for (l, n) in histK (← suitePop dir) do IO.println s!"hist suite {n} {l}"
   | ["pairs"] => for r in pairs do IO.println s!"{repr r} {(verdicts r).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)} cls {P869.cls r}"
   | ["break"] => for (l, n) in histK breakers do IO.println s!"hist break {n} {l}"
+  | ["break2"] => for (l, n) in histK breakers2 do IO.println s!"hist break2 {n} {l}"
   | ["break1"] => for (l, n) in histK breakers1 do IO.println s!"hist break1 {n} {l}"
   | ["apairs"] => for r in askedPairs do IO.println s!"{repr r} {((verdicts r).filter fun l => (l.splitOn "| mech |").length > 1 || (l.splitOn "| asked |").length > 1 || (l.splitOn "FAILS").length > 1 && (l.splitOn "keyline").length > 1).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)} cls {P869.cls r}"
   | ["runs"] => for (l, n) in histK runWitnesses do IO.println s!"hist runs {n} {l}"
