@@ -220,5 +220,138 @@ lemma stays_on_line {i : String} {s s' p : ScannerState} {c : Char} (path : Scan
     rw [adOf_line] at hl
     exact hl
 
+/-! ## The second fact -/
+
+/-- at a `:` the stop has no plain-safe character behind it -/
+def ColonStop (st : ScannerState) : Prop :=
+  st.peek? = some ':' → ∀ n, st.peekAt? 1 = some n → isBlankBool n = true ∨ isPrintableBool n = false ∨ n = '\uFEFF'
+
+/-- **The loop's stop at a `:`** has a blank, a break, the end or an unprintable character behind it. -/
+lemma loop_colon (fuel : Nat) : ∀ (s : ScannerState) (content spaces : String) (ci ie : Nat) (r : PlainScalarResult),
+    collectPlainScalarLoop s content spaces fuel false ci ie = .ok r → r.terminated = true → ColonStop r.state := by
+  induction fuel with
+  | zero => intro s content spaces ci ie r hok hterm; unfold collectPlainScalarLoop at hok; cases hok; simp at hterm
+  | succ fuel' ih =>
+    intro s content spaces ci ie r hok hterm
+    unfold collectPlainScalarLoop at hok
+    split at hok
+    · rename_i hpk; cases hok; intro hp; rw [hpk] at hp; cases hp
+    · rename_i c hpk
+      have hno : c ≠ ':' → ColonStop s := fun hc hp => by rw [hpk] at hp; exact (hc (Option.some.inj hp)).elim
+      split at hok
+      · rename_i x hx; cases hok
+        rw [L4YAML.Proofs.ScalarWalkColFloor.terminates?_state hx]
+        intro hp n hn
+        rw [hpk] at hp; obtain rfl := Option.some.inj hp
+        unfold collectPlainScalar_terminates? at hx
+        simp [hn] at hx
+        exact or_assoc.1 hx.1
+      · split at hok
+        · rename_i hbr
+          have hbrk : ColonStop s := hno (by rintro rfl; revert hbr; decide)
+          split at hok
+          · rename_i hflow; simp at hflow
+          · split at hok
+            · cases hok; exact hbrk
+            · rename_i content' s2 hblk
+              split at hok
+              · cases hok; exact hbrk
+              · dsimp only [] at hok
+                generalize h_loop : collectPlainScalarLoop s2 content' "" fuel' false ci ie = cont at hok
+                cases cont with
+                | ok inner =>
+                  dsimp only [] at hok
+                  split at hok
+                  · cases hok; exact hbrk
+                  · obtain rfl := Except.ok.inj hok; exact ih s2 content' "" ci ie _ h_loop hterm
+                | error e => simp at hok
+        · split at hok
+          · exact ih s.advance content _ ci ie r hok hterm
+          · split at hok
+            · rename_i hsafe; cases hok
+              exact hno (by rintro rfl; revert hsafe; decide)
+            · exact ih s.advance _ "" ci ie r hok hterm
+
+lemma char_not_white {x y z : SurfPos} (hc : SNsPlainChar .blockKey x z) (hy : SSWhite x y) : False := by
+  cases hy <;> cases hc <;> exact absurd (isNsPlainSafe_not_white ‹_›) (by decide)
+
+/-- neither a blank nor a character of a plain leaves the scan's stop -/
+lemma stop_head {st : ScannerState} {sp : SurfPos} (hc : ScannerSurfCorr st sp)
+    (hF : L4YAML.Proofs.ScalarWalkColFloor.PlainFollower st) (hcp : 0 < st.col) (hC : ColonStop st) :
+    (∀ z, ¬ SSWhite sp z) ∧ ∀ z, ¬ SNsPlainChar .blockKey sp z := by
+  have hpk := peek_eq_head_of_corr hc
+  have hp1 := peekAt_of_corr hc 1
+  obtain ⟨cs, col⟩ := sp
+  have bad : ∀ ch, cs.head? = some ch →
+      ch = ':' ∨ ch = '#' ∨ isLineBreakBool ch = true ∨ isPrintableBool ch = false ∨ ch = '\uFEFF' := by
+    intro ch hch
+    rcases hF with h | ⟨c, h, hx⟩ | ⟨h, -⟩
+    · rw [hpk] at h; simp only at h; rw [hch] at h; cases h
+    · rw [hpk] at h; simp only at h; rw [hch] at h; cases h; exact hx
+    · omega
+  constructor
+  · intro z hz
+    cases hz <;> (rcases bad _ rfl with h | h | h | h | h <;> revert h <;> decide)
+  · intro z hz
+    cases hz with
+    | safe ch _ _ hs h1 h2 =>
+      obtain ⟨a, b, c, d⟩ := hs
+      rcases bad ch rfl with h | h | h | h | h
+      · exact h1 h
+      · exact h2 h
+      · exact a ((isLineBreak_iff _).1 h)
+      · exact absurd ((isPrintable_iff _).2 c) (by simp [h])
+      · exact d h
+    | colonSafe _ next _ _ hs =>
+      obtain ⟨a, b, c, d⟩ := hs
+      rcases hC (by rw [hpk]; rfl) next (by rw [hp1]; rfl) with h | h | h
+      · rcases (isBlank_iff _).1 h with h | h
+        · exact b h
+        · exact a h
+      · exact absurd ((isPrintable_iff _).2 c) (by simp [h])
+      · exact d h
+
+/-- **SECOND FACT, where it holds**: `EndNoEntry` at a `plain` step outside flow from a scan prefix whose
+structural dispatcher took no step and whose scalar stops on the preprocessed state's line.  Without the line it is
+false (`a⏎a`: `Tests/AdversarialInstantiation/LoopFactTie.lean`, `not_endNoEntry_of_row`). -/
+lemma end_no_entry {i : String} {s s' p : ScannerState} {c : Char} (path : ScanPrefix i s) (hf : s.flowLevel = 0)
+    (hpre : scanNextToken_preprocess s = .ok (some (p, c))) (hstr : scanNextToken_dispatchStructural p c = .ok none)
+    (hat : Arm.plain.At p c s') (hline : s'.line = p.line) : EndNoEntry i s s' := by
+  obtain ⟨r0, hsk, hca, hpk, hfl, hst, hscan⟩ := plain_at path hf hpre hat
+  have had : (adOf p).col = p.col ∧ atDocumentBoundary (adOf p) = atDocumentBoundary p ∧ (adOf p).input = p.input := by
+    unfold adOf; split <;> exact ⟨rfl, rfl, rfl⟩
+  have hnd : (adOf p).col = 0 → atDocumentBoundary (adOf p) = false := fun h => by
+    rw [had.2.1]; exact L4YAML.Proofs.Serialization.TraceOf.StreamBridge.structural_none_boundary hstr (had.1 ▸ h)
+  obtain ⟨g, sp', h1, h2, h3, hc'⟩ := L4YAML.Proofs.ScalarProduction.scanPlainScalar_to_blockKey_oneLine (adOf p) _
+    hca hpk (by rw [hfl]; exact hst) hnd hfl (by rw [hline, adOf_line]) hscan
+  have hi : s'.input = i := by
+    rw [L4YAML.Proofs.StreamAccum.dispatchContent_input hca hat.2, had.2.2,
+      L4YAML.Proofs.TabIndentBridge.preprocess_input hpre, input_of_prefix path]
+  obtain ⟨hnw, hnc⟩ := stop_head hc' (L4YAML.Proofs.ScalarWalkColFloor.scanPlainScalar_follower hscan hfl)
+    (L4YAML.Proofs.LineOpenGuard.scanPlainScalar_col_pos hfl hpk hst hnd hscan) (by
+      unfold scanPlainScalar at hscan
+      simp only [hfl, bind, Except.bind, Bool.false_eq_true, ↓reduceIte] at hscan
+      split at hscan
+      · cases hscan
+      · rename_i res hloop
+        obtain rfl := Except.ok.inj hscan
+        cases ht : res.terminated with
+        | true => exact loop_colon _ _ _ _ _ _ _ hloop ht
+        | false =>
+          have := L4YAML.Proofs.ScalarWalkColFloor.collectPlainScalarLoop_fuel_le_of_not_terminated _ _ _ _ _ _ _
+            hloop ht
+          omega)
+  refine ⟨g, hsk ▸ h1, surf_of_corr hi hc' ▸ h2, fun z hz => ?_⟩
+  cases hz with
+  | mk _ _ hw hc =>
+    obtain rfl := star_det (fun _ _ _ a b => by cases a <;> cases b <;> rfl) hw (fun y hy => char_not_white hc hy)
+      h2 hnw
+    exact hnc _ hc
+  | hash _ hl =>
+    cases h2 with
+    | nil => cases hl; exact h3 rfl (by rw [peek_eq_head_of_corr hc']; rfl)
+    | cons _ _ _ hw _ => cases hl; cases hw
+
 #print axioms stays_on_line
+#print axioms end_no_entry
 end L4YAML.Tests.Guards.PlainLoopFacts
