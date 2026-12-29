@@ -201,6 +201,11 @@ lean_exe stepsprefixsweep where
 lean_exe owedsidesweep where
   root := `Tests.AdversarialInstantiation.OwedSideMain
 
+/-- Standing instrument: item 1023's rows of the pieces of the `plain` step at the steps of `P930.steps`. Proves nothing. -/
+@[default_target]
+lean_exe plainpiecesweep where
+  root := `Tests.AdversarialInstantiation.PlainPieceMain
+
 /-- Search instrument: item 1000's `StartRest` rows on the large sweeps, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe startrestsweep where
@@ -335,7 +340,9 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.StepsPrefixCollect,
     `Tests.AdversarialInstantiation.OwedSideRows,
     `Tests.AdversarialInstantiation.OwedSideCollect,
-    `Tests.AdversarialInstantiation.LoopFactCollect]
+    `Tests.AdversarialInstantiation.LoopFactCollect,
+    `Tests.AdversarialInstantiation.PlainPieceRows,
+    `Tests.AdversarialInstantiation.PlainPieceCollect]
 
 -- A library of its own: the audit imports `Tests.Guards`, which no executable should link for it.
 @[default_target]
@@ -358,6 +365,12 @@ lean_lib «Tests.OwedSideAudit» where
 lean_lib «Tests.LoopFactAudit» where
   roots := #[`Tests.AdversarialInstantiation.LoopFactTie, `Tests.Guards.Proofs.PlainLoopFacts,
     `Tests.AdversarialInstantiation.LoopFactAudit]
+
+-- A library of its own: the ties and the statements import the guards' skeletons, which no executable should link.
+@[default_target]
+lean_lib «Tests.PlainPieceAudit» where
+  roots := #[`Tests.AdversarialInstantiation.PlainPieceTie, `Tests.Guards.Proofs.PlainKeyPieces,
+    `Tests.AdversarialInstantiation.PlainPieceAudit]
 
 -- A library of its own: it imports `ScanSweep`, whose root-level `main` keeps it out of the runner.
 @[default_target]

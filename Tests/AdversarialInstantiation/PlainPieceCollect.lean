@@ -1,0 +1,87 @@
+module
+
+public import Tests.AdversarialInstantiation.PlainPieceRows
+public meta import Tests.AdversarialInstantiation.PlainPieceRows
+public import Tests.AdversarialInstantiation.LoopFactCollect
+public meta import Tests.AdversarialInstantiation.LoopFactCollect
+
+/-! Item 1023, the pricing step: the columns of `P1023R.cols` pinned on small inputs.  The predictions are in the
+item's entry of `DOCS.md`, committed before this file; `PlainPieceTie.lean` says what a column shows of its
+constant. -/
+@[expose] public section
+
+namespace Tests.AdversarialInstantiation.P1023
+open Tests.AdversarialInstantiation.P1023R (row names nCols lastRow)
+open Tests.AdversarialInstantiation.P1021 (pairs)
+open Tests.AdversarialInstantiation.P1022 (members others none_)
+
+/-- per column `[asked, false]` members, `[asked, false]` non-members -/
+def read (rows : List String) : List (List Nat) := (row rows).1
+/-- per input, per column `[asked, false]` over its steps, members and non-members together -/
+def per (rows : List String) : List (List (List Nat)) :=
+  rows.map fun i => (read [i]).map fun x => [x.getD 0 0 + x.getD 2 0, x.getD 1 0 + x.getD 3 0]
+
+/-- the flow inputs of the mandate -/
+def flows : List String := ["[a: b]", "[a\nb]", "{a: b, c}", "[a,\nb]: c", "[? a: b]"]
+/-- a plain behind a quoted scalar, behind a property, across a break inside flow, at a character `CP` excludes -/
+def extras : List String := ["\"a\" b: c", "&x a:b\nc", "&x a: b", "[a:x\nb]", "[a\nb: c]", "::", "-a", "a:b\nc"]
+/-- the columns false at some step of one input -/
+def falseAt (i : String) : List Nat :=
+  ((per [i]).getD 0 []).zipIdx.filterMap fun (x, j) => if x.getD 1 0 > 0 then some j else none
+/-- columns 0 to 13 (the step, `NoStructPlain`, `CP`, `KeptPlain`, `AcrossPlain`, `PossiblePlain`, `ColPlain`, bare
+`AllowedPlain`, `KeySavedE`'s conclusion, its two readings where false, the refuter, the control, `AllowedPlain`
+under a key) -/
+def head14 (rows : List String) : List (List Nat) := (read rows).take 14
+def z : List Nat := [0, 0, 0, 0]
+
+/-- the four pairs, 7 plain steps: the pieces false at none; `CP` false at `::` and `? ::`; `KeySavedE`'s conclusion
+false at `a⏎a`, where the line moved and the reader builds no key; 2 steps with a key built, the conclusion true -/
+def rowPairs : Bool := head14 pairs == [[7, 0, 0, 0], [7, 0, 0, 0], [7, 2, 0, 0], [7, 0, 0, 0], [7, 0, 0, 0],
+    [7, 0, 0, 0], [7, 0, 0, 0], [7, 0, 0, 0], [7, 1, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0], [2, 0, 0, 0], [2, 0, 0, 0],
+    [2, 0, 0, 0]] && (read pairs).drop 14 == List.replicate 10 z &&
+  pairs.map falseAt == [[], [2], [8], [], [], [], [], [2]]
+#guard rowPairs
+/-- sixteen members, 26 plain steps: the conclusion false at 3 members' steps and 1 non-member's, each with the line
+moved and no key built; 8 steps with a key built to a `:` that ends, 10 to any `:` where `KeySaved`'s is false at 1 -/
+def rowMembers : Bool := head14 members == [[25, 0, 1, 0], [25, 0, 1, 0], [25, 0, 1, 0], [25, 0, 1, 0], [25, 0, 1, 0],
+    [25, 0, 1, 0], [25, 0, 1, 0], [25, 0, 1, 0], [25, 3, 1, 1], [3, 0, 1, 0], [3, 0, 1, 0], [8, 0, 0, 0], [10, 1, 0, 0],
+    [8, 0, 0, 0]] && (read members).drop 14 == List.replicate 10 z
+#guard rowMembers
+/-- nine inputs with no trace, 11 plain steps -/
+def rowOthers : Bool := head14 others == [[2, 0, 9, 0], [2, 0, 9, 0], [2, 0, 9, 0], [2, 0, 9, 0], [2, 0, 9, 0],
+    [2, 0, 9, 0], [2, 0, 9, 0], [2, 0, 9, 0], [2, 1, 9, 1], [1, 0, 1, 0], [1, 0, 1, 0], [0, 0, 5, 0], [1, 0, 5, 0],
+    [0, 0, 5, 0]] && (read others).drop 14 == List.replicate 10 z
+#guard rowOthers
+/-- the empty input and three with no plain step: nothing asked -/
+def rowNone : Bool := read none_ == List.replicate nCols z
+#guard rowNone
+/-- the five flow inputs, 10 plain steps, none outside flow: `FlowStop` false at none; the line moves at `[a⏎b]`
+(columns 17, 18); `FlowKeySaved` is false at `[? a: b]` (columns 20, 21), a member, with a key built -/
+def rowFlows : Bool := (read flows).drop 16 == [[8, 0, 2, 0], [8, 1, 2, 0], [8, 1, 2, 0], [3, 0, 0, 0], [3, 1, 0, 0],
+    [3, 1, 0, 0], z, [8, 0, 2, 0]] &&
+  (read flows).take 2 == [[8, 0, 2, 0], [8, 0, 2, 0]] && flows.map falseAt == [[], [17, 18], [], [], [20, 21]]
+#guard rowFlows
+/-- eight more: a property in front (`AllowedPlain` false, column 22; `PropKey`'s conclusion false at `&x a:b⏎c`,
+column 14, and true under a `:` that ends, column 15); a break inside flow; `CP` false at `::` and `-a`; the
+control `a:b⏎c` (`KeySaved` false, `KeySavedE`'s hypothesis not met) -/
+def rowExtras : Bool := extras.map falseAt == [[], [14, 22], [22], [17, 18, 21], [17, 18], [2], [2], [8, 12]] &&
+  (read extras).getD 11 [] == [1, 0, 0, 0] && (read extras).getD 15 [] == [1, 0, 0, 0]
+#guard rowExtras
+/-- the last states: inputs, rejected at the last state, a step behind it -/
+def rowLast : Bool := [pairs, members, others, none_, flows, extras].map lastRow ==
+  [[8, 0, 0], [16, 1, 0], [9, 5, 0], [4, 0, 0], [5, 1, 0], [8, 2, 0]]
+#guard rowLast
+#guard names.length == nCols
+
+def collect : IO Tests.VerifiedSuiteResult := do
+  let r ← P1022.collect
+  let state ← IO.mkRef ({ category := "P1023" } : Tests.TestCollector)
+  check state "P1023 P the four pairs, 7 plain steps: the pieces false at 0; `KeySavedE`'s conclusion false at `a⏎a`, no key built there" rowPairs
+  check state "P1023 M sixteen members, 26 plain steps: the conclusion false at 4, the line moved and no key built at each; 8 keys built, 0 false" rowMembers
+  check state "P1023 O nine inputs with no trace, 11 plain steps: the conclusion false at 2, no key built at either" rowOthers
+  check state "P1023 N the empty input and three with no plain step: 0 asked" rowNone
+  check state "P1023 F five flow inputs, 10 plain steps: `FlowStop` false at 0; `FlowKeySaved` false at `[? a: b]` with a key built" rowFlows
+  check state "P1023 X a property in front, a break inside flow, `CP` false at `::` and `-a`, the control `a:b⏎c`" rowExtras
+  check state "P1023 L the last states: no step behind any" rowLast
+  return { r with tests := r.tests ++ (← Tests.finish state) }
+end Tests.AdversarialInstantiation.P1023
