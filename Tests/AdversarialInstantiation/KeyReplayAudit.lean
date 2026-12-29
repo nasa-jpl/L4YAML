@@ -111,12 +111,12 @@ open L4YAML.Surface L4YAML.CharPredicates L4YAML.Proofs.Serialization.TraceOf L4
   L4YAML.Tests.Guards.PlainTail L4YAML.Tests.Guards.PlainSidesCorrected in
 /-- (2) `KeySavedE` from `Across` and THREE more facts: a key is still possible behind the step, `StaysOnLine`
 (item 1022), and the preprocessed column is the surface column the statement names -/
-example (h : Across) {i : String} {s s' p : ScannerState} {c : Char} (path : ScanPrefix i s)
+example {i : String} {s s' p : ScannerState} {c : Char} (path : ScanPrefix i s)
     (hpre : scanNextToken_preprocess s = .ok (some (p, c))) (hstep : scanNextToken s = .ok (some s'))
     (ha : p.simpleKeyAllowed = true) (hf : p.inFlow = false) (hk : s'.simpleKey.possible = true)
     (hl : StaysOnLine i s s') (hcol : p.col = (skipSep (surf i s)).col) : KeySavedE i s s' :=
   fun u e r col hu he hc =>
-    let h' := keyOk_of_across h path hpre hstep ha hf hk (hl p c u e r col hpre hu he hc)
+    let h' := keyOk_of_across across path hpre hstep ha hf hk (hl p c u e r col hpre hu he hc)
     ⟨h'.1, h'.2.trans hcol⟩
 
 /-- (3) the `key` side: `ColonKey`, its conclusion, reads the saved key at the preprocessed state in front of the
@@ -156,7 +156,8 @@ def itemAxioms : CoreM (List (Name × List Name)) := do
   let ns := [``Tests.AdversarialInstantiation.P1026.same_of_tokens, ``Tests.AdversarialInstantiation.P1026.along_steps,
     ``Tests.AdversarialInstantiation.P1026.saved_of_replay, ``Tests.AdversarialInstantiation.P1026.saved_of_candidate,
     ``Tests.AdversarialInstantiation.P1026.keySaved_iff, ``Tests.AdversarialInstantiation.P1026A.keySlot_clear,
-    ``Tests.AdversarialInstantiation.P1026L.atSave, ``Tests.AdversarialInstantiation.P1026L.keyOk_of_across]
+    ``Tests.AdversarialInstantiation.P1026L.atSave, ``Tests.AdversarialInstantiation.P1026L.keyOk_of_across,
+    ``Tests.AdversarialInstantiation.P1026L.across]
   ns.mapM fun n => do return (n, (← collectAxioms n).toList.toArray.qsort (·.toString < ·.toString) |>.toList)
 
 run_cmd Lean.Elab.Command.liftCoreM do
@@ -169,6 +170,6 @@ run_cmd Lean.Elab.Command.liftCoreM do
   let here := env.constants.toList.filter fun (n, ci) => ci matches .thmInfo _ && !n.isInternalDetail &&
     ((`Tests.AdversarialInstantiation.P1026).isPrefixOf n || (`Tests.AdversarialInstantiation.P1026A).isPrefixOf n ||
       (`Tests.AdversarialInstantiation.P1026R).isPrefixOf n || (`Tests.AdversarialInstantiation.P1026L).isPrefixOf n)
-  unless here.length == 8 do throwError "item 1026: the item holds {here.map (·.1)}, 8 are checked"
+  unless here.length == 9 do throwError "item 1026: the item holds {here.map (·.1)}, 9 are checked"
 
 end Tests.AdversarialInstantiation.P1026A
