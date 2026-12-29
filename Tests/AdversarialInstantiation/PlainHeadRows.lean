@@ -83,6 +83,26 @@ def otherRow (rows : List String) : List Nat := rows.foldl (fun acc i => Id.run 
   | .ok (some _) => List.zipWith (· + ·) a [0, 0, 1, 1, (hdB (skipSep (surf i s))).toNat]
   | _ => List.zipWith (· + ·) a [0, 0, 1, 0, 0]) [0, 0, 0, 0, 0]
 
+/-- `ColFloor.Behind` (the exact constant, `ScanBundle.cf`'s `key` field) and `KeysBehindCursor`'s first conjunct
+(`ScanBundle.kbc`) at the state behind a bare plain step, against what `KeySavedE` asks.  Members then non-members:
+bare plain steps; a key possible behind; `Behind` false; the offset bound false; `Behind` true and the saved line is
+not the cursor's; `Behind` true and the saved column is not the preprocessed one's (`<` the cursor's) -/
+def behindRow (rows : List String) : List Nat := rows.foldl (fun acc i => Id.run do
+  let mut a := acc
+  let mem := !(traces i).isEmpty
+  for (s, s') in (steps i).1 do
+    if let .ok (some (p, c)) := scanNextToken_preprocess s then
+      if s.flowLevel == 0 && (propsOf s).isEmpty && plainAtB p c then
+        let k := s'.simpleKey.possible
+        let b : Bool := @decide (L4YAML.Proofs.ColFloor.Behind s'.simpleKey.pos s')
+          (by unfold L4YAML.Proofs.ColFloor.Behind; exact inferInstance)
+        let fs := [true, k, k && !b, k && !decide (s'.simpleKey.pos.offset < s'.offset),
+          k && b && s'.simpleKey.pos.line != s'.line, k && b && s'.simpleKey.pos.col != p.col &&
+            decide (s'.simpleKey.pos.col < s'.col)]
+        let v := fs.map (·.toNat)
+        a := List.zipWith (· + ·) a (if mem then v ++ List.replicate 6 0 else List.replicate 6 0 ++ v)
+  return a) (List.replicate 12 0)
+
 def clsNames : List String := ["`-`", "`:`", "`?`", "`.`", "`%`", "BOM", "other excluded", "CP admits"]
 
 /-- `plainheadsweep POP K POP K …`: one table per population, in one process -/
@@ -90,6 +110,8 @@ def main (args : List String) : IO Unit := do
   for j in List.range (args.length / 2) do
     let pop := P1015R.popOf (args.getD (2 * j + 1) "0").toNat! (args.getD (2 * j) "new")
     let rs := ((P941.parts pop 64).map fun x => Task.spawn fun _ => (row x, otherRow x)).map (·.get)
+    let bh := (((P941.parts pop 64).map fun x => Task.spawn fun _ => behindRow x).map (·.get)).foldl (List.zipWith (· + ·)) (List.replicate 12 0)
+    IO.println s!"plainheads behind {bh}"
     let r := (rs.map (·.1.1)).foldl (List.zipWith (List.zipWith (· + ·))) (List.replicate (2 * nCls) (List.replicate nCols 0))
     let w := (rs.map (·.1.2)).foldl (List.zipWith fun a b => if a == "" || (b != "" && b.length < a.length) then b else a)
       (List.replicate nCols "")

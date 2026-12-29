@@ -37,13 +37,14 @@ run_cmd Lean.Elab.Command.liftCoreM do
     "flowStop_iff", "concl_iff", "not_cp_of_row", "whites", "entry_sound", "ends_sound", "first_sound", "key_sound",
     "implicitKey_of_mem", "keySavedE_refuted", "keySaved_refuted", "propKey_refuted", "propKeyE_refuted",
     "flowStays_refuted", "flowKey_refuted", "flowEnd_row", "hd_iff", "cp_iff", "plainHead_of_cp"].map fun x => t ++ Name.mkSimple x) ++
-    (["walk_bare_plain_of", "propKeySavedE_of", "keySavedE_of_pieces", "acrossPlain_of_across", "keySavedE_of_across", "across_of_kept", "possible_of_kept",
+    (["walk_bare_plain_of", "propKeySavedE_of", "keySavedE_of_pieces", "acrossPlain_of_across", "keySavedE_of_across", "across_of_kept", "possible_of_kept", "behind_of_step",
       "colPlain_of_prefix"].map fun x => k ++ Name.mkSimple x)
   let std := [``propext, ``Classical.choice, ``Quot.sound]
   let l ← ns.mapM fun n => do return (n, (← collectAxioms n).toList)
   logInfo m!"ITEM-AXIOMS {l.map fun (n, ax) => (n, ax.filter (!std.contains ·))}"
   unless l.all (fun (n, _) => env.find? n matches some (.thmInfo _)) do throwError "item 1023: a lemma is not a lemma"
-  let libOnly := [k ++ `walk_bare_plain_of]
+  let libOnly := [k ++ `walk_bare_plain_of, k ++ `behind_of_step]
+  -- `behind_of_step` cites `bundle_of_prefix`, whose step lemmas read the library's plain scan
   -- `walk_bare_plain_of` cites `plain_shared`, which reads the library's production of the plain scan
   unless l.all (fun (n, ax) => ax.all fun a => std.contains a || (libOnly.contains n &&
       (a.toString.splitOn "L4YAML.Proofs.").length > 1 && (a.toString.splitOn "._native.native_decide.").length > 1)) do

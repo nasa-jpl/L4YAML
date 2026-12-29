@@ -95,6 +95,16 @@ lemma keySavedE_of_across {i : String} {s s' p : ScannerState} {c : Char} (path 
   exact ⟨by rw [hk, (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.preprocess_saved_key_post ha hfl hq).1],
     hX q d hq hqa ha hfl hk⟩
 
+/-- **What `bundle_of_prefix`'s fields give of the saved key behind a step**: `ScanBundle.cf`'s `ColFloor.key`
+(`Behind`: the saved line is before the cursor's, or the same with the column at or before) and `ScanBundle.kbc`'s
+first conjunct (the offset is before the cursor's).  Both are upper bounds under `possible = true`: neither gives
+`PossiblePlain` (no field concludes `possible`), `AcrossPlain` (the position saved) or `keyOk`'s line. -/
+lemma behind_of_step {i : String} {s s' : ScannerState} (path : ScanPrefix i s)
+    (hs : scanNextToken s = .ok (some s')) (hk : s'.simpleKey.possible = true) :
+    L4YAML.Proofs.ColFloor.Behind s'.simpleKey.pos s' ∧ s'.simpleKey.pos.offset < s'.offset :=
+  have b := L4YAML.Proofs.Serialization.TraceOf.StreamBridge.bundle_of_prefix (path.step hs)
+  ⟨b.cf.key hk, b.kbc.1 hk⟩
+
 /-! ## (a) The plain step inside flow: the facts, stated -/
 
 /-- inside flow a `:` ends a key in front of a blank, a break, the end or a flow indicator -/

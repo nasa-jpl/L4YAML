@@ -74960,14 +74960,14 @@ The four pairs (7 plain steps), the sixteen members (26), the nine inputs with n
 | `KeyStop`, glue | `KeyStop` from `end_no_entry_r`, `key_end` | not read (one-way twin in item 1021) | 30 | 45 |
 | `hstr` for `end_no_entry_r` | `Arm.At`'s `.plain` case carries it (flip C) | flip: 20 lines, 10 declarations, 0 pins | 20 | 30 |
 | — or — | `NoStructPlain` (exclusion lemma) | 0 false of 72,054 / 141,483 | (130) | (200) |
-| `KeySavedE`: the key's position kept | `AcrossPlain`: cites item 1026's `Across` (proof assigned as a separate item) | 0 false of 39,603 / 33,108 | cited; item 1026's estimate 25 | 40 |
-| `KeySavedE`: a key still possible | `PossiblePlain` | 0 false of 39,603 / 33,108 | 15 | 25 |
+| `KeySavedE`: the key's position kept | `AcrossPlain`: cites item 1026's `Across` (proof assigned as a separate item) | 0 false of 39,603 / 33,108 | cited; item 1026's estimate 25.  Not closed from `ScanBundle.cf` / `.kbc`: residual `s'.simpleKey.pos = p.simpleKey.pos` | 40 |
+| `KeySavedE`: a key still possible | `PossiblePlain` | 0 false of 39,603 / 33,108 | 15.  Not closed from `ScanBundle.cf` / `.kbc`: residual `s'.simpleKey.possible = true` | 25 |
 | `KeySavedE`: a key allowed | `AllowedPlain`, bare | 0 false of 39,577 / 33,094 | 80 | 120 |
 | `KeySavedE`: column, save, glue | `ColPlain`, `keySavedE_of_across` | 0 false of 72,054 / 141,483 | compiled, 0 | — |
 | `KeySavedE` at the 405 | `no_key_of_line` | searched, not passed (bound above) | paid | — |
 | `ValStartR` | `ValStartR` (grammar only) | not a step statement | 40 | 60 |
 | **bare walk** | | | **567 open + 345 paid = 912 without the `Across` piece; 592 + 345 = 937 with it** | |
-| bare, `Hd CP` | hypothesis of `cursor_plain_sidesR` | FALSE at 17,384 / 2,303 | not priced | ruling |
+| bare, `Hd CP` | hypothesis of `cursor_plain_sidesR` | FALSE at 17,384 / 2,303 | 185, ×1.4 = 259 (second pricing, below; ESTIMATED) | 280 |
 | property walk, key | `PropKeySavedE` | 0 false of 3,025 / 23,309 built | 45 | 68 |
 | flow walks, stop | `FlowStop` | 0 false of 15,644 / 58,646 | 30 | 45 |
 | flow walks, line | `FlowStaysOnLine` | 0 false of 6,393 / 36,143 built | 110 | 165 |
@@ -75005,7 +75005,75 @@ The four pairs (7 plain steps), the sixteen members (26), the nine inputs with n
 * H6.  Price, by flip: `CP` with the four exclusions dropped breaks between 5 and 9 lemmas of `OwedHereBlock.lean` and `OwedHereAlias.lean` (the landing lemmas: `entry_key`, `mapTail_land`, `suffixes_land`, `colonVal_clash` and the indicator clash), 0 outside them, 0 pins.  Remainder 120 lines, stop 180, against `OwedHereBlock`'s landing lemmas; ×1.4 = 168.
 * H7.  Battery: 3399 jobs within 3, 119 warning lines; `adversarialinstantiation` 66,115 within 3; 869 / 0 / 151; 347 / 358; no pin.
 
-**NEXT — a ruling, before any proof.**  Four questions this pricing leaves, in the order they cost: (1) `Hd CP` on the bare walk — `cursor_plain_sidesR` does not cover the 17,384 members' bare plain steps at `-`, `?` or `:`; restate the skeleton or add a walk for them; (2) `hstr` — carry it in `Arm.At`'s `.plain` case (20 lines, `step_arm`'s statement unchanged, its body 2 lines; `content_elim` restated) or prove `NoStructPlain` (130, stop 200); (3) `FlowKeySaved` is false at `[? a:]`: state the key fact of the flow walks by front; (4) whether the three walks without a skeleton are item 1023's or their own items.  Then the bare walk's key pieces: `PossiblePlain` (15, stop 25), `AllowedPlain` (80, stop 120), `KeyStop`'s glue (30, stop 45), `ValStartR` (40, stop 60); stop 250 for the four.  `Across` is item 1026's, proved in its own item; this lane cites it through `acrossPlain_of_across`.
+**The ruling's decisions, recorded.**  (2) `hstr` is carried in `Arm.At`'s `.plain` case (20 lines measured by flip, stop 30).  It is its own item and PR behind item 1022 (item 1024), not this item's: neither `Arm.At` nor `step_arm` is edited here.  (3) `FlowKeySaved` stays REFUTED at `[? a:]`; no hypothesis is added and it is not restated here: it is restated only inside the flow walks' own item, after a reading by build of what the scanner holds behind `?` in flow.  (4) Item 1023 is the BARE walk only; `.prop`, `.flow` and `.flowKey` are each a skeleton-and-price item of their own before any proof.  (5) `Across` is item 1026's constant and is not proved here; since the base merge `acrossPlain_of_across` takes `P1026L.Across` (`KeyLine.lean`) itself, not its unfolded body.
+
+**The price line: at least 1,212, three lines unpriced** (never 714).  MEASURED rows, two: the flips of (b) (`step_arm`'s conjunct, 17 lines; `Arm.At`'s `.plain` case, 20 lines).  PAID and counted off the landed proof: item 1022's 345.  Every other row of the table is ESTIMATED against its named analogue.  With the `Hd CP` row below (185, ESTIMATED; its flip counts sites, not lines): at least 1,397, two lines unpriced (`FlowKeySaved`, the cursor sides of the three other walks).
+
+**`Hd CP`, the readings** (`PlainHeadRows.lean`, `lake -d suite exe plainheadsweep new 0 comments 0 directed 0 prop 0 w 3`; figures read on SLOT_HEAD).  A bare plain step is a step of `P930.steps` with `flowLevel = 0`, no property, and `plainAtB` (the twin of `Arm.plain.At`, tied one way by `at_of_row`).
+
+*Histogram, by content character* (width 3; the character is the head of `skipSep (surf i s)` at every step, column 1 false at 0; `FlowP` holds and `PropP` fails at every step, columns 2 and 3: the conjunct of `CP` that fails is the character exclusion and no other):
+
+| head | members | non-members |
+|---|---|---|
+| `-` | SLOT_M_DASH | SLOT_N_DASH |
+| `:` | SLOT_M_COLON | SLOT_N_COLON |
+| `.` | SLOT_M_DOT | SLOT_N_DOT |
+| `?` | 0 | 0 |
+| `%`, byte order mark, any other | 0 | 0 |
+| **`CP` false** | **SLOT_M_SUM** | **SLOT_N_SUM** |
+| `CP` holds | SLOT_M_CP | SLOT_N_CP |
+
+The width-3 alphabet has no step at `?`; the directed population `new` has one (`?a`), with 2 at `-` and 1 at `:`, and the pins read `?a`, `-a`, `::`, `.a`, `---a`, `...a`.  At `%` and the byte order mark there is no bare plain step in any population (`%a`, `- %a`: none).
+
+*What the bare walk supplies in place of `Hd CP`: nothing.*  `hereLeaf_plain_of` takes `WalkM .bare .plain` as a hypothesis; `Arm.plain.At p c s'` excludes `& * ! | > " '`, none of `- . ? :`.  `PlainPieceAudit.lean` reads the compiled environment: SLOT_CPARM lemmas state `CP` with `Arm.plain` (pinned); `not_cp_of_row` (compiled) shows `Hd CP` false at a row `cpB` rejects.
+
+*Route.*  The cursor twin `P868B.cursorB` (a search over the grammar's mirror, not tied to `Cursor`) holds in front of all SLOT_M_SUM members' steps and of none of the SLOT_N_SUM non-members', so the members' steps are in `WalkM .bare .plain`'s domain and the non-members' ask nothing.  `cursor_plain_sidesR` is the only compiled lemma that concludes that walk (`ARM-PLAIN-BY-FRONT`, `.bare`: `hereLeaf_plain_of` and `walk_bare_plain_of`), and at these steps it cannot be applied: no other route is compiled.  Its three park classes all occur there (`finished` SLOT_PF; `value` / `blockEntry` / `key` SLOT_PV; the rest SLOT_PO), and by `P1009B.side`: a flow node and its comments SLOT_S0, first key SLOT_S1, a stop in front SLOT_S2, none of the three 0.
+
+*Needed by the conclusion, or an artefact of the skeleton: searched, no false conclusion found.*  The skeleton's conclusion (`Cursor i s'`, by the twin) is false behind 0 of the SLOT_M_SUM steps and no step takes side 3.  This is a search over width 3 and the directed populations on an untied twin, not "not needed".  What the hypothesis is used for, by flip (below): 21 sites project one of `CP`'s exclusions to refute a grammar alternative at the head — a sequence entry or `- ` (9 sites, `-`), an empty key or a value `:` (5, `:`), an explicit key (2, `?`), a document suffix (2, `.`), a directive (2, `%`, which stays).
+
+*Replacement.*  `PlainHead i s := Hd PlainP (skipSep (surf i s))`, `PlainP ch r := FlowP ch r ∧ ¬ PropP ch r ∧ ch ≠ '\uFEFF' ∧ ch ≠ '%'`: `CP` less its four exclusions (`cp_iff`, compiled, both directions; `plainHead_of_cp`, `Hd CP → Hd PlainP`).  Read on the EXACT constant through the twin `hdB`, tied both ways by `hd_iff`.  It is a hypothesis for the step to supply, not a characterisation of the plain step, and it is NOT proved here.
+
+| population | bare plain steps | `PlainHead` false | bare steps not plain: `PlainHead` true of |
+|---|---|---|---|
+| four pairs `:`/`::`, `a⏎a`/`a a`, `a`/`a `, `? : a`/`? ::` | 7 (2 at `:`) | 0 | 0 of 6 |
+| sixteen members | 26 | 0 | 1 of 14 |
+| nine inputs with no trace (5 rejected) | 11 | 0 | 3 of 7 |
+| the empty input, ` `, `⏎`, `#` | 0 | nothing asked | 0 of 0 |
+| width 3, members | SLOT_M_ALL | 0 | |
+| width 3, non-members | SLOT_N_ALL | 0 | SLOT_OTHER_TRUE of SLOT_OTHER (both) |
+| last states (width 3: 292,560, of them SLOT_LAST_CHAR with a character in front) | no step behind | nothing asked | true at SLOT_LAST_TRUE |
+
+`PlainHead` alone does not carry what the `.` sites need: a document suffix is refuted there by "no document marker at the left margin", which `FlowP` does not say.  Column 15 (`---` or `...` at column 0 with a blank or the end behind) is true at 0 bare plain steps of every population; it is a second statement the restated landing lemmas would take, a twin (`markB`), tied to nothing.  Reported, not added.
+
+*Price.*  By flip on the pre-merge tree (the five files are byte-identical on SLOT_HEAD; reverted, md5 equal on both sides), `CP` cut to `PlainP`: 21 sites in 13 lemmas of 4 files — `OwedHereBlock.lean` (`entry_key` 4, `node_land`, `indented_land`, `optAny_land` 2, `park_land` 2, `ind_clash` 2, `suffixes_land`, `rest_land` 2), `OwedHereAlias.lean` (`star_cp`, `colonVal_clash`, `node_col`, `indented_col`), `OwedAliasStep.content_allowed`, `BlockBareWalk.node_opens` — and one example of `LeadingChar.lean` that states `¬ CP` at these characters.  Five rounds, NOT at a fixpoint: each sorried site moves an axiom pin behind it (`OwedLeafOrder`, `QuoteSitesPrice` seen), so modules behind those were not compiled and the count is a floor.  The flip counts sites; the lines are an ESTIMATE: 135 for the 13 lemmas at the rate of the named analogue `OwedHereInd.lean` (the same landing family restated at an indicator head `Hd (IndP …)`: 8 lemmas, 83 proof lines), 50 for supplying `PlainHead` and the marker fact at a bare `Arm.plain` step (analogue `QuoteReadingAt.q_cp` with `landing`).  **185, stop 280; ×1.4 = 259** (item 1022's loop facts were priced 240 and paid 345).  Bare walk: 567 + 185 = 752 open, 1,097 with the 345 paid (777 and 1,122 with `Across` at item 1026's 25).
+
+**Predictions H1 to H7, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| H1 | heads `-` `:` `?` `.` only; `-` the largest, 7,000 to 10,000; only the exclusion fails | `-` SLOT_M_DASH, `.` SLOT_M_DOT, `:` SLOT_M_COLON, `?` 0; `FlowP` false 0, `PropP` true 0 | REFUTED on the sizes: `-` and `.` tie below 7,000 and width 3 has no `?` step; HELD on the classes and the conjunct |
+| H2 | nothing supplied; 0 lemmas with `CP` at `Arm.plain` | SLOT_CPARM | HELD |
+| H3 | twin true in front of all members' steps; three park classes; sides 0, 1, 2 | so | HELD |
+| H4 | twin behind false at 0; side 3 at 0; non-members' twin in front false at more than half | 0; 0; false at ALL SLOT_N_SUM | HELD (stronger at non-members) |
+| H5 | `PlainHead` false at 0 everywhere; true at steps that are not plain | 0; true at SLOT_OTHER_TRUE of SLOT_OTHER | HELD; not predicted: the `.` sites need the marker fact beside it |
+| H6 | 5 to 9 lemmas of two files, 0 outside; 120, stop 180 | 13 lemmas of 4 files, 21 sites, a floor; 185, stop 280 | REFUTED: `content_allowed` and `node_opens` use the exclusions too, and the flip does not reach a fixpoint under `sorry` |
+| H7 | 3399 jobs within 3, 119 warnings; 66,115 within 3; 869 / 0 / 151; 347 / 358; no pin | SLOT_BATTERY | SLOT_H7 |
+
+**Gates, second pricing** (base merged once: `fix-a-grammar-completeness` at a9517009, items 1022, 1025 and 1026 on it; `P1023.collect` chained behind `P1022.collect` in both runners; `declaredGaps` is the base's less this item's row, 1024 kept for the `hstr` item).  Item 1022's six plain columns of `OwedSideRows.lean` were read as pinned (`LoopFactCollect.lean`); none reads the head character, so nothing here re-measures them.  SLOT_GATES
+
+**The saved-key facts against `bundle_of_prefix`'s fields, by build** (coordination ruling: try to close each from the landed bundle before pricing it).  The statements, as landed: `ColFloor.Behind (p : YamlPos) (s : ScannerState) : Prop := p.line < s.line ∨ (p.line = s.line ∧ p.col ≤ s.col)`; `ColFloor.key : s.simpleKey.possible = true → Behind s.simpleKey.pos s`; `ScanBundle.cf : ColFloor.ColFloor s`; `ScanBundle.kbc : ScannerCorrectness.KeysBehindCursor s`, whose first conjunct is `s.simpleKey.possible = true → s.simpleKey.pos.offset < s.offset`.  Every one is an upper bound on the saved position under `possible = true`.  Three compiled attempts at the state behind the step (`bundle_of_prefix (path.step hs)`; `cf.key`, `kbc.1`, `scf`, `lkt.1`, `saved.1` and the two landed save lemmas in the context; `omega` then `simp_all`), not kept in the tree because each ends in `sorry`; the goals are Lean's:
+
+| fact | from the fields | residual goal |
+|---|---|---|
+| `AcrossPlain` | not closed | `s'.simpleKey.pos = p.simpleKey.pos` (the whole conclusion) |
+| `PossiblePlain` | not closed: no field concludes `possible` | `s'.simpleKey.possible = true` (the whole conclusion) |
+| `KeySavedE`'s conclusion, given a possible key and the line `s'.line = p.line` | not closed | `s'.simpleKey.pos.line = s'.line ∧ s'.simpleKey.pos.col = p.col` |
+| the two bounds themselves | closed: `behind_of_step`, 2 lines (measured), from `cf.key` and `kbc.1` | — |
+| `KeySavedE` from the pieces | closed: `keySavedE_of_across`, 9 lines (measured, landed lemmas and item 1022's two) | `AllowedPlain`, `PossiblePlain`, `AcrossPlain` |
+
+`Behind` is WEAKER than what the leaf needs: it gives the saved line at or before the cursor's, `keyOk` needs it equal.  Evaluated witness, on the exact constant: `a⏎a`, behind the first plain step a key is possible, `Behind` holds and the saved line is not the cursor's (`P1023 B`, pinned).  Width 3, bare plain steps, members / non-members: a key possible behind SLOT_B_POSS; `Behind` false SLOT_B_FALSE; the offset bound false SLOT_B_OFF; `Behind` true with the saved line not the cursor's SLOT_B_LINE (the 405 and the 27 of (c)); `Behind` true with the saved column not the preprocessed one's SLOT_B_COL.  For the column `Behind` gives `≤ s'.col`, not `= p.col`; no reachable row separates them, the weakness is the statement's.  No premise is added and no twin of `Behind`, `ColFloor` or `KeysBehindCursor` is stated.  **The estimates stand**: `AcrossPlain` cited from item 1026 (25, stop 40), `PossiblePlain` 15, stop 25; the leaf's lower bound is unchanged by the bundle, **at least 1,212, three lines unpriced** (with the `Hd CP` row: at least 1,397, two unpriced).
+
+**NEXT — a ruling, before any proof.**  The `Hd CP` row has a number: restate the landing family at `Hd PlainP` (21 sites in 13 lemmas, a floor; 185, stop 280, ×1.4 = 259), with the document-marker fact reported beside it and not added.  The bare walk is then 752 open (777 with `Across` at item 1026's 25): `Hd CP` 185, `PossiblePlain` 15 (stop 25), `AllowedPlain` 80 (stop 120), `KeyStop`'s glue 30 (stop 45), `ValStartR` 40 (stop 60), and item 1019's `Pick`, `RouteA`, `BlankDone`.  `hstr` is its own item (`Arm.At`'s `.plain` case, 20, stop 30); `.prop`, `.flow`, `.flowKey` are each a skeleton-and-price item; `FlowKeySaved` is restated only in the flow walks' item; `Across` is item 1026's.  Nothing is proved until the ruling.
 
 ### Item 1025 (2026-12-29)
 

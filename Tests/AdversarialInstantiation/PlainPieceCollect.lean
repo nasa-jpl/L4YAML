@@ -3,6 +3,8 @@ module
 public import Tests.AdversarialInstantiation.PlainPieceRows
 public meta import Tests.AdversarialInstantiation.PlainPieceRows
 public import Tests.AdversarialInstantiation.LoopFactCollect
+public import Tests.AdversarialInstantiation.PlainHeadRows
+public meta import Tests.AdversarialInstantiation.PlainHeadRows
 public meta import Tests.AdversarialInstantiation.LoopFactCollect
 
 /-! Item 1023, the pricing step: the columns of `P1023R.cols` pinned on small inputs.  The predictions are in the
@@ -73,6 +75,44 @@ def rowLast : Bool := [pairs, members, others, none_, flows, extras].map lastRow
 #guard rowLast
 #guard names.length == nCols
 
+/-! ## `Hd CP`: the bare plain steps by content character (`PlainHeadRows.lean`) -/
+
+/-- the classes with a step, as `(class + 8 if a non-member's, columns)`, and `P1023H.otherRow` -/
+def heads (rows : List String) : List (Nat × List Nat) × List Nat :=
+  (((P1023H.row rows).1.zipIdx.filter fun (r, _) => r.getD 0 0 > 0).map fun (r, k) => (k, r), P1023H.otherRow rows)
+/-- a plain at each character `CP` excludes and a blank, a marker or a `%` in its place -/
+def headInputs : List String := ["-a", "::", "?a", ".a", "-a: b", "- -a", "? ::", "---a", "...a", ". .", "-\ta",
+  "...", "---", "%a", "- %a", "-"]
+/-- the four pairs: `CP` fails at the 2 steps at `:` (`::`, `? ::`), both on the cursor twin and a first key;
+`PlainHead` false at 0 of 7; of 6 bare steps that are not plain `PlainHead` holds at 0 -/
+def rowHeadPairs : Bool := heads pairs == ([(1, [2, 0, 0, 0, 0, 2, 0, 1, 1, 0, 2, 0, 0, 0, 0, 0]),
+  (7, [5, 0, 0, 0, 0, 5, 0, 1, 4, 5, 0, 0, 0, 0, 0, 0])], [6, 0, 8, 0, 0])
+#guard rowHeadPairs
+/-- sixteen members, nine inputs with no trace, four with no plain step: `PlainHead` false at 0 of 26 and 11 -/
+def rowHeadSmall : Bool := [members, others, none_].map heads ==
+  [([(7, [25, 0, 0, 0, 0, 25, 1, 11, 13, 17, 7, 1, 0, 0, 0, 0]), (15, [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])],
+     [14, 1, 16, 1, 0]),
+   ([(7, [2, 0, 0, 0, 0, 2, 0, 0, 2, 2, 0, 0, 0, 0, 0, 0]), (15, [9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0])],
+     [7, 3, 9, 5, 2]),
+   ([], [0, 0, 4, 0, 0])]
+#guard rowHeadSmall
+/-- a plain at `-`, `:`, `?`, `.`: one step each, of a member, on the cursor twin, `PlainHead` true, at no document
+marker; a blank behind the indicator, a marker, a `%`: no plain step -/
+def rowHeadChars : Bool := headInputs.map (fun i => ((heads [i]).1.map fun (k, r) => (k, r.take 6 ++ r.drop 15))) ==
+  [[(0, [1, 0, 0, 0, 0, 1, 0])], [(1, [1, 0, 0, 0, 0, 1, 0])], [(2, [1, 0, 0, 0, 0, 1, 0])], [(3, [1, 0, 0, 0, 0, 1, 0])],
+   [(0, [1, 0, 0, 0, 0, 1, 0]), (7, [1, 0, 0, 0, 0, 1, 0])], [(0, [1, 0, 0, 0, 0, 1, 0])], [(1, [1, 0, 0, 0, 0, 1, 0])],
+   [(0, [1, 0, 0, 0, 0, 1, 0])], [(3, [1, 0, 0, 0, 0, 1, 0])], [(3, [1, 0, 0, 0, 0, 1, 0])], [(7, [1, 0, 0, 0, 0, 1, 0])],
+   [], [], [], [], []]
+#guard rowHeadChars
+#guard P1023H.names.length == P1023H.nCols
+/-- `ColFloor.Behind` and the offset bound behind the bare plain steps: false at none; `Behind` holds with the saved
+line not the cursor's at `a⏎a` (1 of the pairs' 7, 3 and 1 of the members' 25 and 1, 1 and 1 of the others' 2 and 9), and
+with the saved column not the preprocessed one's nowhere on these; a key is possible behind every one of the steps -/
+def rowBehind : Bool := [pairs, members, others, none_, ["a\na"], ["a: b"]].map P1023H.behindRow ==
+  [[7, 7, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], [25, 25, 0, 0, 3, 0, 1, 1, 0, 0, 1, 0], [2, 2, 0, 0, 1, 0, 9, 9, 0, 0, 1, 0],
+   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]]
+#guard rowBehind
+
 def collect : IO Tests.VerifiedSuiteResult := do
   let r ← P1022.collect
   let state ← IO.mkRef ({ category := "P1023" } : Tests.TestCollector)
@@ -83,5 +123,9 @@ def collect : IO Tests.VerifiedSuiteResult := do
   check state "P1023 F five flow inputs, 10 plain steps: `FlowStop` false at 0; `FlowKeySaved` false at `[? a: b]` with a key built" rowFlows
   check state "P1023 X a property in front, a break inside flow, `CP` false at `::` and `-a`, the control `a:b⏎c`" rowExtras
   check state "P1023 L the last states: no step behind any" rowLast
+  check state "P1023 HP the four pairs: `CP` fails at 2 plain steps (`::`, `? ::`), `PlainHead` at 0 of 7" rowHeadPairs
+  check state "P1023 HS sixteen members, nine inputs with no trace: `PlainHead` false at 0 of 26 and 11 plain steps" rowHeadSmall
+  check state "P1023 HC a plain at `-` `:` `?` `.`: on the cursor twin, `PlainHead` true, no marker; none at a blank, a marker, `%`" rowHeadChars
+  check state "P1023 B `ColFloor.Behind` behind the bare plain steps: false at 0; true with the saved line not the cursor's at `a⏎a`" rowBehind
   return { r with tests := r.tests ++ (← Tests.finish state) }
 end Tests.AdversarialInstantiation.P1023
