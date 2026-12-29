@@ -196,6 +196,11 @@ lean_exe plaincorrectedsweep where
 lean_exe stepsprefixsweep where
   root := `Tests.AdversarialInstantiation.StepsPrefixMain
 
+/-- Standing instrument: item 1021's rows of the state-only sides of the open `Owed` cases at the steps of `P930.steps`. Proves nothing. -/
+@[default_target]
+lean_exe owedsidesweep where
+  root := `Tests.AdversarialInstantiation.OwedSideMain
+
 /-- Search instrument: item 1000's `StartRest` rows on the large sweeps, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe startrestsweep where
@@ -362,7 +367,9 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.PlainCorrectedCollect,
     `Tests.AdversarialInstantiation.StepsPrefix,
     `Tests.AdversarialInstantiation.StepsPrefixRows,
-    `Tests.AdversarialInstantiation.StepsPrefixCollect]
+    `Tests.AdversarialInstantiation.StepsPrefixCollect,
+    `Tests.AdversarialInstantiation.OwedSideRows,
+    `Tests.AdversarialInstantiation.OwedSideCollect]
 
 -- A library of its own: the audit imports `Tests.Guards`, which no executable should link for it.
 @[default_target]
@@ -374,6 +381,11 @@ lean_lib «Tests.PlainCorrectedAudit» where
 @[default_target]
 lean_lib «Tests.StepsPrefixAudit» where
   roots := #[`Tests.AdversarialInstantiation.StepsPrefixAudit]
+
+-- A library of its own: the ties import the guards' skeletons and the audit `Lean`, which no executable should link.
+@[default_target]
+lean_lib «Tests.OwedSideAudit» where
+  roots := #[`Tests.AdversarialInstantiation.OwedSideTie, `Tests.AdversarialInstantiation.OwedSideAudit]
 
 -- A library of its own: it imports `ScanSweep`, whose root-level `main` keeps it out of the runner.
 @[default_target]
