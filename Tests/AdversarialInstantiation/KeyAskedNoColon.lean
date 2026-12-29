@@ -282,7 +282,8 @@ def FreshNodeArm (input : String) : Prop :=
     p.simpleKeyAllowed = true → scanNextToken_checkBareDocument p = .ok () → KeyOwed ⟨input.toList, 0⟩ s p t ':' →
     NodeLast s → p.line = s.line → s.col ≠ 0 → NoColon p
 
-/-- The candidate for `FreshNodeArm`: on a node's line, off its start, no key is saved at the next landing. -/
+/-- The first candidate for `FreshNodeArm`, REFUTED on the mirror at a refused step (`|⏎ a\\x01b`: a block scalar ends at a
+character off the line, the key flag up); `NodeLineKeyOn` is the candidate that stands. -/
 def NodeLineKey (input : String) : Prop :=
   ∀ s p c, ScanPrefix input s → s.flowLevel = 0 → scanNextToken_preprocess s = .ok (some (p, c)) →
     NodeLast s → p.line = s.line → s.col ≠ 0 → p.simpleKeyAllowed = false
@@ -428,5 +429,73 @@ lemma asked_of_premises {input : String} {s p t : ScannerState} {c : Char} {b : 
   · refine Bool.eq_false_iff.mpr fun h => ?_
     simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h
     exact P287.propRunClear_sound hp h.2 (hR h.1.1 (P287.propStepClear_of_flag fp h.1.2 h0))
+
+/-- The per-step fact: behind a node's last token outside flow the key flag is down, or the cursor is at a line's start, or the line's rest is off the line (a block scalar's end). -/
+def NodeStepKey (input : String) : Prop := ∀ s, ScanPrefix input s → s.flowLevel = 0 → NodeLast s →
+  s.simpleKeyAllowed = false ∨ s.col = 0 ∨ L4YAML.Proofs.LineOpenGuard.RestStop L4YAML.Proofs.LineOpenGuard.OffLine s
+
+/-- A preprocess that stays on its line keeps the key flag. -/
+def PreLineFlag : Prop := ∀ (s p : ScannerState) (c : Char), scanNextToken_preprocess s = .ok (some (p, c)) →
+  s.flowLevel = 0 → p.line = s.line → p.simpleKeyAllowed = s.simpleKeyAllowed
+
+/-- A preprocess that leaves its line raises the key flag. -/
+def PreLineRearm : Prop := ∀ (s p : ScannerState) (c : Char), scanNextToken_preprocess s = .ok (some (p, c)) →
+  s.flowLevel = 0 → p.line ≠ s.line → p.simpleKeyAllowed = true
+
+/-- A `:` that reaches content on a node's line passed the adjacent-value check: a key is saved at it. -/
+def NodeColonCheck : Prop := ∀ (s p t : ScannerState), scanNextToken s = .ok (some t) →
+  scanNextToken_preprocess s = .ok (some (p, ':')) → ContentStep p t ':' → s.flowLevel = 0 → NodeLast s →
+  p.line = s.line → p.simpleKeyAllowed = true
+
+/-- A preprocess that stays on its line crosses white space only. -/
+def PreLineWhites : Prop := ∀ (s p : ScannerState) (a b : SurfPos) (c : Char),
+  scanNextToken_preprocess s = .ok (some (p, c)) → ScannerSurfCorr s a → ScannerSurfCorr p b → p.line = s.line →
+  GStar SSWhite a b
+
+/-- `NodeLineKey` at a landing character that is on the line and no white: all `FreshNodeArm` asks (`:`). -/
+def NodeLineKeyOn (input : String) : Prop :=
+  ∀ s p c, ScanPrefix input s → s.flowLevel = 0 → scanNextToken_preprocess s = .ok (some (p, c)) →
+    NodeLast s → p.line = s.line → s.col ≠ 0 → ¬(c = ' ' ∨ c = '\t') → ¬ L4YAML.Proofs.LineOpenGuard.OffLine c →
+    p.simpleKeyAllowed = false
+
+lemma freshNodeArm_of_nodeLineKeyOn {input : String} (h : NodeLineKeyOn input) : FreshNodeArm input :=
+  fun s p _ path h0 _ hp _ _ ha _ _ hN hl hz => by
+    rw [h s p _ path h0 hp hN hl hz (by decide) (by unfold L4YAML.Proofs.LineOpenGuard.OffLine; decide)] at ha
+    cases ha
+
+/-- `NodeLineKeyOn` from the per-step fact and two links: assembly, no link proved. -/
+lemma nodeLineKeyOn_of_links {input : String} (a1 : NodeStepKey input) (a2 : PreLineFlag) (a6 : PreLineWhites) :
+    NodeLineKeyOn input := by
+  intro s p c path h0 hp hN hl hz hw ho
+  rcases a1 s path h0 hN with h | h | h
+  · rw [a2 s p c hp h0 hl]; exact h
+  · exact absurd h hz
+  · exfalso
+    obtain ⟨a, ha⟩ := corr_of_prefix path
+    obtain ⟨b, hb⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr s a ha p c hp
+    exact ho ((h _ ha.chars_from).across_whites (a6 s p a b c hp ha hb hl)
+      (L4YAML.Proofs.LineOpenGuard.head_of_peek hb (L4YAML.Proofs.StreamAccum.preprocess_some_peek hp)) hw)
+
+/-- `NodeLineContent` from four links and landed lemmas (`stand`, `nodeRest_of_prefix`): assembly, no link proved. -/
+lemma nodeLineContent_of_links {input : String} (a2 : PreLineFlag) (a4 : PreLineRearm) (a5 : NodeColonCheck)
+    (a6 : PreLineWhites) : NodeLineContent input := by
+  intro s p t c path h0 h_ok hp hc hN
+  by_cases hl : p.line = s.line
+  case neg => exact a4 s p c hp h0 hl
+  have hd := (L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ hp).symm.trans hc.1
+  by_cases hz : s.col = 0
+  · rw [a2 s p c hp h0 hl]
+    rcases stand path h0 hd with ⟨-, h⟩ | ⟨r, pr, h, -, q, d, hq, hs, hdc⟩ | ⟨-, h, -⟩
+    · exact h hz
+    · exact absurd hN (not_nodeLast_of_prop hs.2.2 hdc)
+    · exact h
+  · obtain ⟨a, ha⟩ := corr_of_prefix path
+    obtain ⟨b, hb⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr s a ha p c hp
+    obtain ⟨hw', h'⟩ := L4YAML.Proofs.LineOpenGuard.dispatchContent_ok_charFacts hc.2.2
+    have := h' (((nodeRest_of_prefix path h0 hN ha).resolve_left (by rw [ha.col_eq]; exact hz)).across_whites
+      (a6 s p a b c hp ha hb hl)
+      (L4YAML.Proofs.LineOpenGuard.head_of_peek hb (L4YAML.Proofs.StreamAccum.preprocess_some_peek hp)) hw')
+    subst this
+    exact a5 s p t h_ok hp hc h0 hN hl
 
 end Tests.AdversarialInstantiation.PKeyAsked

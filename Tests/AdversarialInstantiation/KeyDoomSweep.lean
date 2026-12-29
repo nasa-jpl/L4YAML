@@ -158,6 +158,14 @@ def verdicts (r : String) : List String := Id.run do
           out := out ++ [if p.simpleKeyAllowed then "nodeline | FAILS" else "nodeline | holds"]
         if s.flowLevel == 0 && nl && P287.contentArmB s c then
           out := out ++ [if p.simpleKeyAllowed then s!"nodecontent | holds | {if p.line == s.line then "same" else "later"} line" else "nodecontent | FAILS"]
+        if s.flowLevel == 0 && nl && P287.contentArmB s c && p.line == s.line then
+          out := out ++ [s!"nodesame | s.col {if s.col == 0 then "0" else "POSITIVE"} | last {repr (s.tokens.back?.map (·.val))} | c {repr c} | s.ska {s.simpleKeyAllowed}"]
+        let nlt := (t.tokens.back?.map fun x => x.val.isNodeBody || x.val == .flowSequenceEnd || x.val == .flowMappingEnd) == some true
+        if t.flowLevel == 0 && nlt && t.tokens.size != s.tokens.size then
+          let arm := if c == '*' then "alias" else if c == '|' || c == '>' then "block scalar" else if c == '\'' || c == '"' then "quoted" else if c == ']' || c == '}' then "flow close" else if P287.contentArmB s c then "plain" else s!"OTHER {repr c}"
+          out := out ++ [s!"stepnode | {arm} | {if !t.simpleKeyAllowed then "ska false" else if t.col == 0 then "ska true at col 0" else "FAILS: ska true off col 0"}"]
+        if s.flowLevel == 0 && p.line == s.line && p.simpleKeyAllowed != s.simpleKeyAllowed then
+          out := out ++ ["preline | FAILS"]
         if s.flowLevel == 0 && P278.propB s && P287.contentArmB s c && !p.simpleKeyAllowed && c != '&' && c != '!' then
           out := out ++ [if c != '*' && p.offset != s.offset then "propbody | holds" else s!"propbody | FAILS | {if c == '*' then "alias" else "adjacent"}"]
         if atp then out := out ++ [if decide (Doom t) then "est" else "EST-FAIL"]
@@ -216,6 +224,12 @@ def verdicts (r : String) : List String := Id.run do
       fuel := 0
     | .error _ =>
       if decide (Doom s) then out := out ++ ["step: " ++ refuser s]
+      match scanNextToken_preprocess s with
+      | .ok (some (p, _)) =>
+        if s.flowLevel == 0 && p.line == s.line && s.col != 0 &&
+            (s.tokens.back?.map fun x => x.val.isNodeBody || x.val == .flowSequenceEnd || x.val == .flowMappingEnd) == some true then
+          out := out ++ [if p.simpleKeyAllowed then "nodeline at a refused step | FAILS" else "nodeline at a refused step | holds"]
+      | _ => pure ()
       fuel := 0
   let k := P869.cls r
   return (out ++ [if any then (if k == 2 then "input doomed" else "INPUT DOOMED, SCAN OK") else "input clear"]).map (s!"cls {k} | " ++ ·)
@@ -239,7 +253,11 @@ public def main (args : List String) : IO Unit := do
   | ["suite", dir] => for (l, n) in histK (← suitePop dir) do IO.println s!"hist suite {n} {l}"
   | ["pairs"] => for r in pairs do IO.println s!"{repr r} {(verdicts r).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)} cls {P869.cls r}"
   | "one" :: rs => for r in rs do
-      IO.println s!"{repr r} {((verdicts (r.replace "\\n" "\n" |>.replace "\\t" "\t")).filter fun l => (l.splitOn "keyline").length == 1 && (l.splitOn "keypos").length == 1).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)}"
+      IO.println s!"{repr r} {((verdicts (r.replace "\\n" "\n" |>.replace "\\t" "\t" |>.replace "\\x01" "\x01" |>.replace "\\ufeff" "\uFEFF")).filter fun l => (l.splitOn "keyline").length == 1 && (l.splitOn "keypos").length == 1).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)}"
+  | ["rows", w, pop] => for r in popOf pop do
+      for l in (verdicts r).filter fun l => (l.splitOn w).length > 1 do IO.println s!"{repr r} {" | ".intercalate ((l.splitOn " | ").drop 1)}"
+  | ["rowsuite", w, dir] => for r in (← suitePop dir) do
+      for l in (verdicts r).filter fun l => (l.splitOn w).length > 1 do IO.println s!"{repr r} {" | ".intercalate ((l.splitOn " | ").drop 1)}"
   | ["break3"] => for (l, n) in histK breakers3 do IO.println s!"hist break3 {n} {l}"
   | ["break"] => for (l, n) in histK breakers do IO.println s!"hist break {n} {l}"
   | ["break2"] => for (l, n) in histK breakers2 do IO.println s!"hist break2 {n} {l}"
