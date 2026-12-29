@@ -74324,7 +74324,7 @@ Not covered, 33 modules, none of whose definitions reaches `P930.steps`; each bu
 
 ### Item 1021 (2026-12-29)
 
-**BUILT (entry in progress): the tier-1 standing instrument.  Predictions only so far; no instrument line exists at this commit.**
+**BUILT: the tier-1 standing instrument — 25 side columns of the open `Owed` cases read at every step of `P930.steps`, each tied to the constant its skeleton states; 35 readings over the 23 open cases; no stated side false at a member's step on 311,349 inputs; 345 lines, about 4 minutes a run.**
 
 **The mandate.**  Item 1020's NEXT: "item 1021, the tier-1 standing instrument, stop 375.  The open `Owed` cases' sides on the exact constants or through one-direction compiled ties, its run time stated, and per open case which sides it evaluates and which it cannot; where its states come from `P930.steps` it cites `steps_prefix`, and where they come from one of the 33 modules above it says so."
 
@@ -74340,3 +74340,77 @@ Not covered, 33 modules, none of whose definitions reaches `P930.steps`; each bu
 * P8.  No guard pin moves but the closure censuses a new module moves; `expectedLeaves` stays paid=49 open=23.
 * P9.  Axioms of every new lemma: `propext`, `Classical.choice`, `Quot.sound` or fewer; no `native_decide` site.
 * P10.  suiterunner and eventscore unmoved.
+
+**What was built.**  Five files under `Tests/AdversarialInstantiation/`, 328 lines, and 17 lines of wiring (`suite/lakefile.lean`, the two runners): 345 lines of non-DOCS text, under the stop of 375.  `OwedSideRows.lean` (`P1021R`) holds 25 side columns on 17 Boolean readings; each reading is `decide` of the side's own text on the state's projections (`parkOf`, `propsOf`, `levelsOf`, `topWidth`, `explicitKey`, `explicitOpen`, `flowExplicitOpen`, `keyOk`, `simpleKey.pos`, `surf`, `rewind`), or of the conjuncts of it that name no grammar relation.  No index is introduced (Rule 8).  `OwedSideTie.lean` (`P1021T`) holds 20 lemmas that tie each column to the constant the skeleton states.  `OwedSideCollect.lean` (`P1021.collect`) pins four rows; `OwedSideAudit.lean` sorts the 33 modules and checks the axioms; `OwedSideMain.lean` is the root of `owedsidesweep`.  Nothing under `L4YAML/` is touched, no landed statement is changed, and no side fact is proved.
+
+**The states.**  Every state the instrument reads is a pair of `P930.steps i`.  `P1021T.reached` is the compiled citation: `x ∈ (P930.steps i).1 → ScanPrefix i x.1 ∧ scanNextToken x.1 = .ok (some x.2)`, by `(P1020.steps_prefix i).1 x hx`.  The preprocessed state `p` and the character `c` are `scanNextToken_preprocess` of the first component, evaluated, not twinned.  The arm of a step is not read through `armOf` (no lemma ties it to `Arm.At`): a content arm's column is asked where the character is the arm's and `scanNextToken_dispatchContent (adOf p) c` returns the step's state, the equality read through `P1019R.show_`.  `sel_of_at` gives the direction that matters: every step `a.At p c s'` of a content arm is asked.  The converse is not tied, so a column can be asked at a step that is not the arm's.
+
+**What a reading shows.**  Three kinds of tie, named per side in the table below.
+
+* `=` (`_iff`): the column is the constant, or its conclusion, at that step, both ways.  A false reading at a step where the side's remaining hypotheses hold refutes the side; a 0-failure reading is the side on the population read, no more.
+* `⊂` (`_row`): the constant gives the column, which is part of it.  A false column refutes the constant at that step; a true one says nothing of the conjuncts left out.
+* `⊃` (`_of_row`, `_of_rows`): the column gives the side.  For `SurfBar`, `StopBar`, `IndentBar` and `AliasPropFront` the lemma is "the column true at every scan prefix it asks gives the side", so a false column at a reached state refutes the side and a 0-failure reading is that hypothesis on the population only.  For `KeySavedE` and the quoted `PropKey` the column is the conclusion without the grammar hypothesis (`TImplicitKey`, `KeyCol`'s premises): a true column gives the side at that step, a false one shows nothing, because the instrument cannot tell whether a key is read there.
+
+The sides' `Cursor i s` and membership hypotheses are not read.  The table splits steps by `Tests.TraceEnum.traces` (members, non-members), which no lemma ties to `TraceOf`; that split is a label on the rows, not a reading of a side.
+
+**Per open case: sides read and not read.**  23 open cases on this commit (`expectedLeaves`, `Tests/Guards/Proofs/OwedStepSplit.lean`; the file `OwedLeafPaid.lean` is not on this base).  "Tier 2" means: the side names a grammar relation, which is not decidable and has only a search twin in `Tests.TraceEnum` with no soundness or completeness lemma (item 1025).
+
+| Open case | Sides read (tie) | Sides not read, and what blocks each |
+|---|---|---|
+| `here × plain` | `BareFront` (`=` `front_iff`), `Behind` (`=` `behind_iff`), `LevelsCut` (`=` `cut_iff`), `KeysKept` (`=` `kept_iff`), `KeySavedE` (`⊃` `savedE_of_row`, item 1019's tie) | `Pick`, `RouteA`, `BlankDone`, `ValStartR`, `KeyStop`: tier 2.  The walks behind a property and in flow state no side of their own |
+| `here × blockScalar` | `SurfBar` (`⊃` `surfBar_of_rows`), `StopBar` (`⊃` `stopBar_of_rows`), `IndentBar true`, `IndentBar false` (`⊃` `indentBar_of_rows`) | `SepsBar`, `FinishedBar`, `BareCut`, `PropBar`, `PropCut`: tier 2 (`Hd`, `BlockHead`, `Tails`, `Rest`, `BarAt`) |
+| `here × doubleQuoted`, `here × singleQuoted` | `BareFacts` (`⊂` `bareFacts_row`: `Behind` and the level cut), `PropFacts` (`⊂` `quotedBehind_row`, the same conjuncts of `QuotedPropPrice.Behind`), `PropKey` (`⊃` `quotedSaved_of_row`), `AliasPropFront` (`⊃` `propFront_of_rows`) | `BareRead`, `PropRead`, the flow walk and `QuoteReadingAt`'s `BlockBare`, `BlockProp`, `FlowWalk`: tier 2.  Of `BareFacts`, the `∀ w` over `explicitOpen` and the key conjunct are not read: not decidable as stated |
+| `here × anchor`, `here × tag` | `PropFacts` (`⊂` `propBehind_row`: 8 of the 10 fields of `PropBehind`), `PropStar` (`=` `star_iff`, the conclusion), `PropHead` (`=` `head_iff`, the conclusion) | `PropExtent`, `HeadPeel`, `TailPeel`, `FlowPeel`: tier 2.  Of `PropBehind`, `explicit` (a `∀ w`) and `saved` (a grammar relation) are not read |
+| `here × alias` | `AliasPropAllowed` (the conclusion `p.simpleKeyAllowed` itself, no twin), `AliasPropFront` (`⊃` `propFront_of_rows`), `AliasFlowStep` (`⊂` `flowFacts_row`: 7 of the 10 conjuncts of `FlowFacts`) | `AliasPropRead`, `AliasFlowRead`: tier 2.  `AliasFlowExplicit` and the `∀ w`, `flowStart` and `SCNsAliasNode` conjuncts of `FlowFacts`: not decidable as stated, or tier 2 |
+| `here × seqStart`, `seqEnd`, `mapStart`, `mapEnd`, `blockEntry`, `key`, `value` | none | The case's conclusion is `Cursor i s'` and no skeleton on this commit states a side of it on the states alone: tier 2 |
+| `start ×` the 9 arms `seqEnd`, `mapEnd`, `anchor`, `alias`, `tag`, `blockScalar`, `doubleQuoted`, `singleQuoted`, `plain` | `Field.start.Holds` (`⊂` `start_row`: a pending node's `rewind` is found), read at every step, not only the arm's | `Cursor` at the rewound state, `StartBehindNode`: tier 2 |
+
+35 readings over the 23 cases: 5, 4, 4 and 4, 3 and 3, 3, none for seven, 1 for each of nine.
+
+**The readings.**  `lake -d suite exe owedsidesweep new 0 comments 0 directed 0 prop 0 prop 1 w 3`, read three times, the three tables identical.  Per side `[asked, false]` at members' steps, then at non-members'.  A side not listed under a population was asked at no step of it.
+
+| Population | Inputs | Sides asked | False at a member's step | False at a non-member's step |
+|---|---|---|---|---|
+| `new 0` | 24 | 7 | `KeySavedE` column 4 of 25 (`a:b⏎c`) | `KeySavedE` column 2 of 7 |
+| `comments 0` | 46 | 15 | `KeySavedE` column 4 of 42 | none |
+| `directed 0` | 99 | 15 | `KeySavedE` column 19 of 81 (`a⏎b`) | `KeySavedE` column 1 of 20 |
+| `prop 0` and `prop 1` (the same table) | 18620 | 15 | none | none |
+| `w 3` | 292560 | 25 | `KeySavedE` column 405 of 39577 (`a⏎a`) | `KeySavedE` column 27 of 33094; `PropStar` 317 of 53801 (anchor, `&x *x`) and 317 of 4504 (tag, `!t *x`) |
+
+On `w 3`, members then non-members: the four exact `plain` sides `[39577, 0, 33094, 0]`; `SurfBar` and `StopBar` `[4715, 0, 3351, 0]`; `IndentBar true` `[130095, 0, 329564, 0]`, `IndentBar false` `[18809, 0, 51595, 0]`; double-quoted `BareFacts` `[1124, 0, 757, 0]`, `PropFacts` and `PropKey` `[256, 0, 38, 0]`; single-quoted `[1237, 0, 771, 0]` and `[276, 0, 38, 0]`; anchor `PropFacts` and `PropHead` `[19327, 0, 62616, 0]`, `PropStar` `[17538, 0, 53801, 317]`; tag `[5024, 0, 13319, 0]` and `[3235, 0, 4504, 317]`; `AliasPropAllowed` `[0, 0, 1, 0]`; `AliasFlowStep` `[184, 0, 876, 0]`; `AliasPropFront` `[18833, 0, 51728, 0]`; `Field.start.Holds` `[237415, 0, 689393, 0]`.
+
+**No false side.**  No side read `=` or `⊂` is false at a member's step on any population, and none of the `⊃ … _of_rows` columns is false at any step.  The two things that read false are not findings against a stated side.  The `KeySavedE` column is the conclusion without `TImplicitKey`; it is false where the plain scalar is not a key (`a⏎a`), which the tie says shows nothing.  `PropStar`'s conclusion is false at 317 steps of non-members (`&x *x`, an alias behind a property); `PropStar` is stated for members.  `AliasPropAllowed` is asked at no member's step on any population: an alias behind a property outside flow is not a member, so that column is vacuous here.
+
+**The eight pair inputs.**  `:`, `::`, `a⏎a`, `a a`, `a`, `a␠`, `? : a`, `? ::` are `P1021.pairs`, part of the fixed input set.  By build (`rowPairs`, a `#guard` and a suite row): their steps in `P930.steps` number 1, 2, 1, 1, 1, 1, 3, 3, all read; the plain sides are asked at 7 of the 13 steps, `IndentBar true` at 11, `Field.start.Holds` at 13; no side false but the `KeySavedE` column at 1.
+
+**Run time, and where it stands.**  Two clean runs of the six populations in one process: 243.19 s and 241.72 s wall clock, 566 MB; a third run beside a build took 258.22 s.  About 240 s of each is the executable's start (the first table prints 0.005 s before the second; `w 3`, 292560 inputs, takes 14 s).  So one process reads all populations: run per population, as first written, it cost 230 s each.  The start cost is the import chain's and is not this item's to change.  `owedsidesweep` is a default target of `suite/lakefile.lean`, so `lake -d suite build` compiles it; nothing runs it but the command above.  `run-all-tests` does not run the sweep: it runs `adversarialinstantiation` and `suiterunner`, which run `P1021.collect`, the four pinned rows (the pairs, item 1019's ten members, nineteen inputs on the content arms, `&a *b`).  The rows are also `#guard`s, so the build itself reads them.
+
+**The 33 modules, by state source (by build).**  `OwedSideAudit.lean`'s `run_cmd` reads the compiled environment: for each of the 33 modules item 1020 lists, which of the three sources a definition of it reaches through the test tree without passing `P930.steps` or another of the three.  Pinned: `(33, [3, 30, 1], [3, 29, 0, 0, 0, 1, 0, 0], 0)`.
+
+| State source | Modules | Which |
+|---|---|---|
+| `ScannerState.mk'` only | 3 | `FoldStep`, `KeyAtSavedRows`, `Tests.Guards.Proofs.OwedStart` |
+| `scanSeed` only | 29 | `AboveLeftPrice`, `AboveLeftRows`, `AheadRestClasses`, `CloseKeyLineRows`, `ContentAliasPrice`, `ContentDedent`, `ContentLeftBuild`, `ContentLeftPrice`, `ContentPropExcess`, `ContentRest`, `ContentRestClassesPrice`, `ContentRestClassesRows`, `ContentRestPrice`, `ContentRightPrice`, `ContentStayProp`, `ContentTransportsPrice`, `ContentTransportsRows`, `KeySlot`, `KeySlotStep`, `PerSiteRows`, `PropAcrossLine`, `SavedOnLineRows`, `TraceSidePrice`, `Tests.Guards.Proofs.OwedSeedPrice`, `OwedStatement`, `PerSitePrice`, `QuoteSitesPrice`, `Tests.TraceEnum.PerSite`, `Tests.TraceEnum.ScanSweep` |
+| `scanSeed` and `stepN` | 1 | `Tests.Guards.Proofs.OwedStepSplit` (where `stepN` is defined) |
+| `stepN` only, or any other combination | 0 | |
+
+Of the one `stepN` module, `stepN_seed_prefix` covers 0: `OwedStepSplit` defines `stepN` at an arbitrary state, and no definition of the 33 applies it to `scanSeed` only.  The instrument replaces the state source of none of the 33: it adds a reader of `P930.steps` and edits no existing module.  The 29 `scanSeed` modules walk their own scan from the seed; a tie of the kind of `steps_prefix` for each walker is what would cover them, and is not this item's.
+
+**Predictions, scored.**
+
+| | Predicted | Read | |
+|---|---|---|---|
+| P1 | 340 lines, within 30, under 375 | 345 | HELD |
+| P2 | 7 minutes, within 3; two runs within 20 % | 243.19 s and 241.72 s | HELD, for a reason not predicted: the cost is the start, not the sweep |
+| P3 | 3368 jobs within 4; 119 warning lines | 3367 jobs (3350 and 17); 119 | HELD |
+| P4 | 6 rows | 4 | REFUTED: one row per input set was enough, and the pair inputs added one |
+| P5 | 35 readings within 5; 14 twins within 3 | 35 readings; 17 Boolean readings in 25 columns | HELD |
+| P6 | 10 `stepN`, 9 `scanSeed`, 14 `mk'`; 8 covered | 1, 29 (30 reach it), 3; 0 covered | REFUTED: the modules that price a scan start it from `scanSeed` and walk it themselves; `stepN` is used outside its own module only by modules `P930.steps` already covers |
+| P7 | no exact side false at a member's step; twins 0 failures on members | no `=`, `⊂` or `_of_rows` column false at a member's step; the `KeySavedE` column not true at 405 | HELD for the sides; the second clause REFUTED as worded: a `⊃` column without its hypothesis is false where the hypothesis fails, and that shows nothing |
+| P8 | no guard pin moves but closure censuses | none moved | HELD |
+| P9 | the standard three or fewer; no `native_decide` | 19 lemmas on `propext`, `Classical.choice`, `Quot.sound`; `behind_iff` on `propext`, `Classical.choice` | HELD |
+| P10 | suiterunner and eventscore unmoved | 869 / 0 / 151 and 347 / 358 | HELD |
+
+**Gates.**  `lake -d suite build`: 3367 jobs, exit 0, 119 warning lines (unmoved; 138 occurrences of `warning:` in the log); 3350 on the tree this item started from.  The delta of 17 is two modules in the runner's library (`OwedSideRows`, `OwedSideCollect`), the executable `owedsidesweep` (root `OwedSideMain`, which imports the rows module alone), and the ties and the audit as a default library of their own (`Tests.OwedSideAudit`: `OwedSideTie`, `OwedSideAudit`), so no executable links a library it did not link before.  No pin moved in any guard file; this item adds only its own `#guard`s and the audit's pin; `expectedLeaves` reads paid=49 open=23.  `Scripts/Docs/ClosureLog.lean`: the comment on the reserved numbers reads 1022 to 1025; `declaredGaps` is unchanged (38 gaps, 1016 and 1017 open).  `check-theorem-keyword` (27 sites), `check-import-closure`, `check-build-closure` (1308 files, 34 libraries), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (973 entries, items 11..1021), `check-serialization-proofs`, `check-gate-vocab` (the stale root `Tests`, `Scripts`, `Demo` outputs moved aside), `check-pack-births`, `census-dashboard --check`, `dead-census --check` green.  `collect-stats` then `check-hygiene`: 22245 theorems, 0 sorries, 0 unvalidated axioms.  `run-all-tests` exit 0; adversarialinstantiation 66100 / 66100 (+4 for `P1021`); suiterunner 869 / 0 / 151; eventscore 347 / 358.  Axioms, every lemma of `P1021T` by name, by a `run_cmd` in `OwedSideAudit.lean` that fails the build on a lemma of the tie module it does not name or an axiom outside the standard three: 20 lemmas, each within `propext`, `Classical.choice`, `Quot.sound`; no `native_decide` site, inherited or new.  The battery ran on the tree of this entry before the entry's last wording; after the commit of the entry only `check-closure-log` was run again.
+
+**NEXT — item 1022, the two loop facts `StaysOnLine` and `EndNoEntry`, stop 360.**  Stated on the exact constants, and before they are priced: every new statement passes this instrument where it can read it (`lake -d suite exe owedsidesweep new 0 comments 0 directed 0 prop 0 w 3`, about 4 minutes), with its column and its tie added beside the 25, and the entry says which of its sides the instrument reads and which it cannot.  A rule for all lanes from here on: any new statement that mentions the consumed input or the saved key's line is instantiated on the pairs `:` / `::`, `a⏎a` / `a a`, `a` / `a␠`, `? : a` / `? ::` before pricing (they are `P1021.pairs`).  The reason, from a search on another branch and not a proof: tokens are a function of the consumed prefix plus one character, not of the prefix, and `line` is not a function of tokens plus offset.  Then, each its own item: 1023 the key pieces `KeyStop`, `KeySavedE` and `ValStartR`, stop 138; 1024 the line fact of `RouteA`, stated with `SForbiddenFree`, stop 225; 1025 the pricing of tier 2's blocker, the `Tests.TraceEnum`-to-grammar tie.  Items 1016 and 1017 remain open.
