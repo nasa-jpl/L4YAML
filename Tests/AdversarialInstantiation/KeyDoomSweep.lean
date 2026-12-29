@@ -22,7 +22,43 @@ def pairs : List String :=
    "- a\n&x [? b : c]", "- a\n&x {b: c}: d", "- a\n&x *y", "- a\n&x 'b\n c'", "- a\n&x 'b\n c': d", "- a\n&x b\n : c", "- a\n&x \"b\" : c",
    "- - a\n  &x b", "k:\n  - a\n  &x b\nc: d", "k:\n- a\n&x b: c", "- [\n&x a]", "[\n- a\n&x b]", "- a\n&x ]", "- a\n&x - b"]
 
-/-- One input's verdicts: per step the stated pieces decided, and item 1004's `refuted-levels` rows off doom. -/
+def ctor (e : ScanError) : String := (((toString (repr e)).splitOn " ").getD 0 "").replace "L4YAML.ScanError." ""
+
+/-- The check that refuses the step from a doomed state `s`, read by evaluating each of the scanner's checks in `scanNextToken`'s order. -/
+def refuser (s : ScannerState) : String :=
+  match scanNextToken_preprocess s with
+  | .error e => "preprocess (" ++ ctor e ++ ")"
+  | .ok none => "-"
+  | .ok (some (p, c)) =>
+    let i := (List.range s.tokens.size).find? (doomAt s ·)
+    let atProp := match i with | some i => s.tokens[i]!.pos.offset == p.simpleKey.pos.offset | none => false
+    let e := match scanNextToken s with | .error e => ctor e | _ => "ok"
+    let land := if p.line != s.line then "later line" else "same line"
+    let pop := if p.indents.size < s.indents.size then ", level popped" else ""
+    (match scanNextToken_checkDanglingNode s p with
+     | .error _ => "`danglingNodePos?`"
+     | .ok _ =>
+      match scanNextToken_checkFlowValueIndent s p with
+      | .error _ => "`checkFlowValueIndent`"
+      | .ok _ =>
+        match scanNextToken_dispatchStructural p c with
+        | .error _ => "structural dispatch"
+        | .ok (some _) => "structural dispatch accepts"
+        | .ok none =>
+          match scanNextToken_checkBareDocument p with
+          | .error _ => "`checkBareDocument`"
+          | .ok _ =>
+            if p.inFlow then s!"in flow `{c}`"
+            else if c == '-' then (match scanBlockEntryValidate p with | .error _ => "`scanBlockEntryValidate`" | .ok _ => "`-` other")
+            else if c == '?' then (if atSequenceIndent p then "`?` `atSequenceIndent`" else "`?` other")
+            else if c == ':' then
+              (if p.simpleKey.possible && (match p.indents.back? with | some top => top.isSequence && (p.simpleKey.pos.col : Int) == top.column | none => false)
+                then s!"`:` §8.2.1 saved key at the sequence's column, key {if atProp then "is" else "IS NOT"} the property's"
+               else if atSequenceIndent p then "`:` keyless `atSequenceIndent`" else "`:` other")
+            else s!"content `{if c == '&' || c == '!' then "prop" else if c == '*' then "alias" else if c == '[' || c == '{' then "flow open" else if c == ']' || c == '}' then "flow close" else "body"}`")
+      ++ s!" | {land}{pop} | {e}"
+
+/-- One input's verdicts: the stated pieces decided per step, the refuser of a doomed state, and the mirror rows of `SideKey` and of item 1004 by doom. -/
 def verdicts (r : String) : List String := Id.run do
   let mut s := scanSeed r
   let mut out : List String := []
@@ -30,27 +66,48 @@ def verdicts (r : String) : List String := Id.run do
   let rws := P1004.rows r
   let mut i := 0
   let mut any := false
+  let mut b := false
   while fuel > 0 do
     fuel := fuel - 1
     if decide (Doom s) then any := true
     match scanNextToken s with
     | .ok (some t) =>
+      let mut atp := false
       match scanNextToken_preprocess s with
       | .ok (some (p, c)) =>
-        if decide (AtSeqProp p c) then out := out ++ [if decide (Doom t) then "est" else "EST-FAIL"]
+        atp := decide (AtSeqProp p c)
+        if atp then out := out ++ [if decide (Doom t) then "est" else "EST-FAIL"]
+        let dm := if atp then "at the property" else if decide (Doom s) || decide (Doom t) then "in doom" else "off doom"
+        if s.flowLevel == 0 && t.flowLevel == 0 && P287.contentArmB s c && !t.simpleKeyAllowed then
+          let prop := c == '&' || c == '!'
+          let owed := !(P278.clearB s p t c || P285.compactClearB s p t c ||
+            (c != '&' && c != '*' && c != '!' && c != '|' && c != '>' && p.simpleKeyAllowed &&
+              (t.line != p.line || p.implicitValueLine == some p.line ||
+                (match p.indents.back? with | some top => top.isSequence && top.column == (p.col : Int) | none => false))))
+          let lab := if !owed then "not asked: `KeyOwed` refuted"
+            else if P278.propB s && P281.propClearB s p t c then "not asked: `PropOwed` refuted"
+            else if prop && b && P287.propRunClearB s then "not asked: `PropRunOwed` refuted"
+            else if !P287.keyColonB t then "asked, `ColonKey` by `colonKey_of_noColon`"
+            else "asked, an inherited key's `:` next"
+          let mir := if P287.noPropKeyB t then "refuted" else if !levelsB t then "refuted-levels" else "open"
+          out := out ++ [s!"key | {lab} | `PropKey` {mir} | {dm}"]
       | _ => pure ()
       if decide (Doom s) then out := out ++ [if decide (Doom t) then "kept" else "PRES-FAIL"]
-      if ((rws.getD i "").splitOn "refuted-levels").length > 1 then
-        out := out ++ [if decide (Doom t) then "refuted-levels in doom" else "refuted-levels OFF DOOM"]
+      let l := rws.getD i ""
+      if l != "other" && l != "flow" && l != "" then
+        let f := l.splitOn " | "
+        out := out ++ [s!"1004 | {f.getD 0 ""} | {f.getD 4 ""} | next {f.getD 6 ""} | {if atp then "at the property" else if decide (Doom t) then "in doom" else "off doom"}"]
+      b := P287.nextFlag s b t
       i := i + 1
       s := t
     | .ok none =>
       if decide (Doom s) then
-        out := out ++ [match scanLoop s 1 with | .ok _ => "END-FAIL" | .error e => "end: " ++ (((toString (repr e)).splitOn " ").getD 0 "").replace "L4YAML.ScanError." ""]
+        out := out ++ [match scanLoop s 1 with
+          | .ok _ => "END-FAIL"
+          | .error e => s!"end: {match scanLoop_checkDanglingNode s with | .error _ => "`scanLoop_checkDanglingNode`" | .ok _ => "OTHER"} | {ctor e}"]
       fuel := 0
-    | .error e =>
-      if decide (Doom s) then
-        out := out ++ ["step: " ++ (((toString (repr e)).splitOn " ").getD 0 "").replace "L4YAML.ScanError." ""]
+    | .error _ =>
+      if decide (Doom s) then out := out ++ ["step: " ++ refuser s]
       fuel := 0
   let k := P869.cls r
   return (out ++ [if any then (if k == 2 then "input doomed" else "INPUT DOOMED, SCAN OK") else "input clear"]).map (s!"cls {k} | " ++ ·)
@@ -72,7 +129,7 @@ public def main (args : List String) : IO Unit := do
   match args with
   | ["hist", pop] => for (l, n) in histK (popOf pop) do IO.println s!"hist {pop} {n} {l}"
   | ["suite", dir] => for (l, n) in histK (← suitePop dir) do IO.println s!"hist suite {n} {l}"
-  | ["pairs"] => for r in pairs do IO.println s!"{repr r} {(verdicts r).map fun l => (l.splitOn " | ").getD 1 ""} cls {P869.cls r}"
+  | ["pairs"] => for r in pairs do IO.println s!"{repr r} {(verdicts r).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)} cls {P869.cls r}"
   | ["bad", pop] =>
     IO.println (repr (((popOf pop).filter fun r => (verdicts r).any fun l => (l.splitOn "FAIL").length > 1 || (l.splitOn "OFF DOOM").length > 1 || (l.splitOn "SCAN OK").length > 1).take 12))
   | _ => IO.println "keydoomsweep hist POP | suite DIR | pairs | bad POP"
