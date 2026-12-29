@@ -35,6 +35,96 @@ lemma sideKey_all_of_askedNoColon (h : ∀ input, AskedNoColon input) : ∀ inpu
   fun input sc s' s_prep c B h0 hp hcs ha h1 h2 h3 =>
     .inr (colonKey_of_noColon ((bundle_of_prefix B.2.2.1).step B.1) h0 (h input sc s' s_prep c B h0 hp hcs ha h1 h2 h3))
 
+/-- The one NEW link of the mechanism: the saved key's slot is not below the preprocessed cursor's line. -/
+def KeyLineBehind (input : String) : Prop :=
+  ∀ s p c, ScanPrefix input s → scanNextToken_preprocess s = .ok (some (p, c)) →
+    p.simpleKey.pos.line ≤ p.line
+
+/-- **The mechanism, by build**: a body over a line break keys no accepted `:` behind it, from `KeyLineBehind` and landed lemmas only. -/
+lemma multiline_of_keyLine {input : String} (h : KeyLineBehind input) {sc s' s_prep : ScannerState} {c : Char}
+    (path : ScanPrefix input sc) (h0 : sc.flowLevel = 0) (h_ok : scanNextToken sc = .ok (some s'))
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (h_c : ContentStep s_prep s' c)
+    (hc : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!') (h_line : s'.line ≠ s_prep.line) :
+    ∀ q s'', scanNextToken_preprocess s' = .ok (some (q, ':')) → IndicatorStep q s'' ':' →
+      q.simpleKey.pos.offset = q.offset ∨ q.simpleKey.possible = false ∨
+        ∃ l, q.explicitKeyLine = some l ∧ l ≠ q.line ∧ q.simpleKey.pos.line = l := by
+  intro q s'' hq hi
+  obtain ⟨sp, h_corr⟩ := corr_of_prefix path
+  obtain ⟨sp_prep, hcp⟩ :=
+    L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr sc sp h_corr s_prep c h_pre
+  obtain ⟨sp', hc'⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_corr sc sp h_corr s' h_ok
+  obtain ⟨sp_q, hcq⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr s' sp' hc' q ':' hq
+  have h_fl : s_prep.flowLevel = 0 := by
+    rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ h_pre]; exact h0
+  obtain ⟨-, h_not_doc, h_dispatch⟩ := h_c
+  generalize h_ad : (if s_prep.allowDirectives then
+    { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep) = s_ad
+      at h_not_doc h_dispatch
+  have h3 : s_ad.flowLevel = 0 ∧ s_ad.simpleKey = s_prep.simpleKey ∧ s_ad.offset = s_prep.offset ∧
+      s_ad.peek? = s_prep.peek? := by
+    rw [← h_ad]; split <;> exact ⟨h_fl, rfl, rfl, rfl⟩
+  obtain ⟨h_fla, h_ska, h_offa, h_pka⟩ := h3
+  have h_fl' : s'.flowLevel = 0 := by
+    rw [L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ h_dispatch]; exact h_fla
+  have h_nfq : q.inFlow = false := by
+    unfold ScannerState.inFlow
+    rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hq, h_fl']; rfl
+  rcases L4YAML.Proofs.StreamAccum.preprocess_some_savedKey_shape hq with hs | hs
+  · exact .inl (by rw [hs.2]; rfl)
+  by_cases hposs : q.simpleKey.possible = false
+  · exact .inr (.inl hposs)
+  replace hposs : q.simpleKey.possible = true := by simpa using hposs
+  by_cases h_beh : q.simpleKey.pos.offset = q.offset
+  · exact .inl h_beh
+  by_cases h_ek : ∃ l, q.explicitKeyLine = some l ∧ l ≠ q.line ∧ q.simpleKey.pos.line = l
+  · exact .inr (.inr h_ek)
+  exfalso
+  have h_kk : KeyKept q := fun l hl =>
+    Classical.byContradiction fun hn => h_ek ⟨l, hl, fun h => hn (.inl h),
+      Classical.byContradiction fun h => hn (.inr ⟨h_beh, h⟩)⟩
+  have h_cl := colon_key_line hi h_nfq hposs h_kk
+  have h_p' : s'.simpleKey.possible = true := by rw [← hs]; exact hposs
+  have h_pos : q.simpleKey.pos = s_prep.simpleKey.pos := by
+    rw [hs, dispatchContent_key_pos h_dispatch hc.1 hc.2.1 hc.2.2 h_p', h_ska]
+  have h_in' : s'.input = sc.input := scanNextToken_input h_corr h_ok
+  have h_inp : s_prep.input = sc.input := L4YAML.Proofs.TabIndentBridge.preprocess_input h_pre
+  have h_gt : s_prep.offset < s'.offset := by
+    have := L4YAML.Proofs.ScannerCorrectness.dispatchContent_offset_gt s_ad s' c
+      (L4YAML.Proofs.ScalarWalkColFloor.peek_some_lt
+        (by rw [h_pka]; exact L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre))
+      (by rw [h_pka]; exact L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre)
+      (by by_cases h : s_ad.col = 0
+          · simp [h_not_doc h]
+          · simp [h]) h_dispatch
+    omega
+  have h_le1 : s_prep.line ≤ s'.line := line_le_of_corr hcp hc' (by rw [h_in', h_inp]) (Nat.le_of_lt h_gt)
+  have h_le2 : s'.line ≤ q.line := line_le_of_corr hc' hcq
+    (L4YAML.Proofs.TabIndentBridge.preprocess_input hq)
+    (L4YAML.Proofs.ScannerCorrectness.preprocess_offset_ge _ _ _ hq)
+  have h_kl : s_prep.simpleKey.pos.line ≤ s_prep.line := h sc s_prep c path h_pre
+  rw [h_pos] at h_cl
+  omega
+
+/-- The mirror's "the `:` refused" tied to the constant: no `IndicatorStep` takes that `:`. -/
+lemma not_indicator_of_refused {t : ScannerState}
+    (h : (match scanNextToken_dispatchBlockIndicators (P146.ad (P205.prepS t)) ':' with
+      | .ok (some _) => true | _ => false) = false) :
+    ∀ p s'', scanNextToken_preprocess t = .ok (some (p, ':')) → ¬ IndicatorStep p s'' ':' := by
+  intro p s'' hp hi
+  obtain rfl := P205.prepS_eq hp
+  unfold P146.ad at h
+  rw [hi.2] at h
+  cases h
+
+/-- `KeyColonResidue` narrowed to its `?`-pending disjunct: a candidate to test, not the route. -/
+def KeyColonPending (input : String) : Prop :=
+  ∀ sc s' s_prep c, BaseStep input sc s' → s'.flowLevel = 0 →
+    scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
+    s'.simpleKeyAllowed = false → KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c →
+    (PropLast sc → PropOwed sc s_prep s' c) → c ≠ '&' → c ≠ '!' → ¬ NoColon s' →
+    ∀ q s'', scanNextToken_preprocess s' = .ok (some (q, ':')) → IndicatorStep q s'' ':' →
+      ∃ l, q.explicitKeyLine = some l ∧ l ≠ q.line ∧ q.simpleKey.pos.line = l
+
 /-- `NoColon` behind each accepted step of a scan, the constant by `decide`. -/
 def noColonAt (r : String) : List Bool := Id.run do
   let mut s := scanSeed r
@@ -75,6 +165,23 @@ def KeyColonResidue (input : String) : Prop :=
     ∀ q s'', scanNextToken_preprocess s' = .ok (some (q, ':')) → IndicatorStep q s'' ':' →
       q.simpleKey.pos.offset = q.offset ∨ q.simpleKey.possible = false ∨
         ∃ l, q.explicitKeyLine = some l ∧ l ≠ q.line ∧ q.simpleKey.pos.line = l
+
+/-- The other NEW link: an asked body step that stays on its line leaves `NoColon`. -/
+def SameLineNoColon (input : String) : Prop :=
+  ∀ sc s' s_prep c, BaseStep input sc s' → s'.flowLevel = 0 →
+    scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
+    s'.simpleKeyAllowed = false → KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c →
+    (PropLast sc → PropOwed sc s_prep s' c) → c ≠ '&' → c ≠ '!' →
+    (s'.line = s_prep.line ∨ c = '*') → NoColon s'
+
+/-- **The chain, by build**: the two NEW links give `KeyColonResidue`. -/
+lemma residue_of_links {input : String} (hk : KeyLineBehind input) (hs : SameLineNoColon input) :
+    KeyColonResidue input := by
+  intro sc s' s_prep c B h0 hp hcs ha h1 h2 ha' hb hn
+  by_cases hl : s'.line = s_prep.line ∨ c = '*'
+  · exact absurd (hs sc s' s_prep c B h0 hp hcs ha h1 h2 ha' hb hl) hn
+  · exact multiline_of_keyLine hk B.2.2.1 B.2.1 B.1 hp hcs
+      ⟨ha', fun e => hl (.inr e), hb⟩ fun e => hl (.inl e)
 
 /-- **The assembly**: the residue, the library's `colonKey_of_noColon`, and at a property's step its `noColon_of_owed`. -/
 lemma sideKey_all_of_residue (h : ∀ input, KeyColonResidue input) : ∀ input, SideKey input :=

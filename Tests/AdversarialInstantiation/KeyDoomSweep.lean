@@ -88,6 +88,19 @@ def refuser (s : ScannerState) : String :=
             else s!"content `{if c == '&' || c == '!' then "prop" else if c == '*' then "alias" else if c == '[' || c == '{' then "flow open" else if c == ']' || c == '}' then "flow close" else "body"}`")
       ++ s!" | {land}{pop} | {e}"
 
+/-- Inputs built to break `KeyColonResidue`: a body behind a property run in every place, the `:` four ways, comments, nested `?`. -/
+def breakers : List String :=
+  (["&x !t ", "!t &x ", "&x !t &y ", "&x\n  !t ", "&x !t\n  ", "&x !t # c\n  ", "&x !t\t"].flatMap fun run =>
+    ["b", "b\n  c", "b\n\n  c", "'b'", "'b\n  c'", "\"b\n  c\"", "b\n\tc", "b # c\n  c", "*a", "|\n  b\n", "b\n c\n  d"].flatMap fun body =>
+      [":", " :", " : d", "\n:", "\n: d", "\n  :", "\n  : d", "\n    : d", " # c\n: d", ""].flatMap fun k =>
+        ["", "- ", "- - ", "? ", "? ? ", "?\n  ", "? a\n: ", "?\n- ", "a: ", "a:\n  ", "a:\n  - ", "--- ", "---\n", "\t", "- a\n- ", "a: b\n", "? # c\n  "].map fun pre =>
+          pre ++ run ++ body ++ k).eraseDups
+
+/-- The four separating pairs behind a `?` and a property run, so that a step is asked. -/
+def askedPairs : List String :=
+  [":", "::", "a\na", "a a", "a", "a ", "? : a", "? ::"].flatMap fun r =>
+    ["? &x !t b\n  " ++ r, "? &x !t " ++ r, "? &x !t b\n  c" ++ r, "&x !t b\n  " ++ r, "- &x !t b\n  " ++ r]
+
 /-- One input's verdicts: the stated pieces decided per step, the refuser of a doomed state, and the mirror rows of `SideKey` and of item 1004 by doom. -/
 def verdicts (r : String) : List String := Id.run do
   let mut s := scanSeed r
@@ -105,6 +118,7 @@ def verdicts (r : String) : List String := Id.run do
       let mut atp := false
       match scanNextToken_preprocess s with
       | .ok (some (p, c)) =>
+        out := out ++ [if p.simpleKey.pos.line ≤ p.line then "keyline | holds" else "keyline | FAILS"]
         atp := decide (AtSeqProp p c)
         if atp then out := out ++ [if decide (Doom t) then "est" else "EST-FAIL"]
         let dm := if atp then "at the property" else if decide (Doom s) || decide (Doom t) then "in doom" else "off doom"
@@ -123,6 +137,16 @@ def verdicts (r : String) : List String := Id.run do
           out := out ++ [s!"key | {lab} | `PropKey` {mir} | {dm}"]
           if PKeyAsked.askedB s p t c b then
             out := out ++ [s!"asked | {if prop then "prop" else "body"} | {facts t} | {P757.noColonWhy t}{if P287.keyColonB t then ", INHERITED" else ""} | {dm}"]
+          if PKeyAsked.askedB s p t c b && !prop then
+            let nx := match scanNextToken_preprocess t with
+              | .ok (some (q, ':')) =>
+                let acc := match scanNextToken_dispatchBlockIndicators (P146.ad q) ':' with | .ok (some _) => !q.directivesPresent | _ => false
+                (if q.simpleKey.pos.offset == q.offset then "`:` key at cursor"
+                else if !q.simpleKey.possible then "`:` no key"
+                else if (match q.explicitKeyLine with | some l => l != q.line && q.simpleKey.pos.line == l | none => false) then "`:` `?` pending"
+                else if acc then "`:` INHERITED ACCEPTED" else "`:` inherited") ++ (if acc then ", step taken" else ", step refused")
+              | _ => "no `:`"
+            out := out ++ [s!"mech | {if c == '*' then "alias" else if c == '|' || c == '>' then "block" else if c == '\'' || c == '"' then "quoted" else "plain"} | {if t.line != p.line then "multi" else "one"} line | key {if p.simpleKeyAllowed then "at body" else if !p.simpleKey.possible then "none" else if p.simpleKey.pos.line == p.line then "earlier, same line" else if p.simpleKey.pos.line < p.line then "earlier line" else "AHEAD"} | {facts t} | {nx}"]
           if P287.keyColonB t then
             out := out ++ [s!"inherited | {if prop then "prop" else "body"} | {lab} | {facts t} | {dm}"]
       | _ => pure ()
@@ -164,6 +188,8 @@ public def main (args : List String) : IO Unit := do
   | ["hist", pop] => for (l, n) in histK (popOf pop) do IO.println s!"hist {pop} {n} {l}"
   | ["suite", dir] => for (l, n) in histK (← suitePop dir) do IO.println s!"hist suite {n} {l}"
   | ["pairs"] => for r in pairs do IO.println s!"{repr r} {(verdicts r).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)} cls {P869.cls r}"
+  | ["break"] => for (l, n) in histK breakers do IO.println s!"hist break {n} {l}"
+  | ["apairs"] => for r in askedPairs do IO.println s!"{repr r} {((verdicts r).filter fun l => (l.splitOn "| mech |").length > 1 || (l.splitOn "| asked |").length > 1 || (l.splitOn "FAILS").length > 1 && (l.splitOn "keyline").length > 1).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)} cls {P869.cls r}"
   | ["runs"] => for (l, n) in histK runWitnesses do IO.println s!"hist runs {n} {l}"
   | ["hunt"] => for (l, n) in histK witnesses do IO.println s!"hist hunt {n} {l}"
   | ["witness"] => for r in witnesses do IO.println s!"{repr r} {((verdicts r).filter fun l => (l.splitOn "| asked").length > 1 || (l.splitOn "| key |").length > 1).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)} cls {P869.cls r}"
