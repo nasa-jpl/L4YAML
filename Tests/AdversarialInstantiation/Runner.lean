@@ -25,6 +25,7 @@ public import Tests.AdversarialInstantiation.AheadRestCheck
 public import Tests.AdversarialInstantiation.AheadRestClasses
 public import Tests.AdversarialInstantiation.AheadRestNoColon
 public import Tests.AdversarialInstantiation.AheadRestNoColonCollect
+public import Tests.AdversarialInstantiation.AheadRestSideCollect
 public import Tests.AdversarialInstantiation.AheadRestRefused
 public import Tests.AdversarialInstantiation.AheadRestWitness
 public import Tests.AdversarialInstantiation.SingleQuotedBareRows
@@ -65,6 +66,6 @@ public import Tests.VerifiedResult
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P1015.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P1017.collect >>= reportSuite
 
 end Blanket
