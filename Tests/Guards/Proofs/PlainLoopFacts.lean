@@ -123,7 +123,7 @@ lemma oneLine_mid {k : YamlContext} {a b : SurfPos} (h : SNsPlainOneLine k a b) 
 /-- no plain scalar starts at `[` or `{` -/
 lemma start_ne {ch : Char} {nx : Option Char} (h : canStartPlainScalarBool ch nx false = true) :
     ch ≠ '[' ∧ ch ≠ '{' := by
-  constructor <;> rintro rfl <;> unfold canStartPlainScalarBool at h <;> rw [if_neg (by decide)] at h <;>
+  constructor <;> rintro rfl <;> unfold canStartPlainScalarBool at h <;> rw [ite_eq_right (by decide)] at h <;>
     revert h <;> decide
 
 /-- a flow node at a character the plain arm dispatches is a one-line plain -/
@@ -369,6 +369,4 @@ lemma end_no_entry {i : String} {s s' p : ScannerState} {c : Char} (path : ScanP
     | nil => cases hl; exact h3 rfl (by rw [peek_eq_head_of_corr hc']; rfl)
     | cons _ _ _ hw _ => cases hl; cases hw
 
-#print axioms stays_on_line
-#print axioms end_no_entry
 end L4YAML.Tests.Guards.PlainLoopFacts

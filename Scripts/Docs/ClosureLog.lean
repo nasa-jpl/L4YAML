@@ -89,7 +89,7 @@ def declaredGaps : List (Nat × String) :=
    (1011, "item-1013-2026-12-27"),
    (1012, "item-1013-2026-12-27"),
    -- 1016 is held on item 1019's report; 1017 and 1018 are taken by other lanes; each drops its row when it lands.
-   -- 1022 to 1025 are reserved for the lane of items 1020 and 1021 (loop facts, key pieces, line fact, tier-2
+   -- 1023 to 1025 are reserved for the lane of items 1020 to 1022 (key pieces, line fact, tier-2
    -- blocker pricing); they are not gaps until an item past them lands.
    (1016, "item-1019-2026-12-28"),
    (1017, "item-1019-2026-12-28"),
