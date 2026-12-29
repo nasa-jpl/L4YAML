@@ -73688,6 +73688,91 @@ Built for this entry, on the base at item 990 (`750c57f0`) with this change, Lea
 
 **NEXT — unchanged from item 990: price `UnsavedOnLine`, the one hypothesis left under `closeKeyRest`, rows first.**  For the `trace` leaf: three sides besides `closeKeyRest` are open and unpriced at the `Prop` (`indicatorRest`, `key`, `aheadRest`); `IffGapCensus` `trace` stays 0/1 until all four are paid.
 
+### Item 1004 (2026-12-27)
+
+**Behind a property run, the fold produces `PropKey` at 102,951 of 132,680 member steps of accepted inputs and is silent at 29,729, in five classes; the first silent witness is `a: &x⏎: c`.  PRICED, rows only, tests only: no flip, no library edit, no proof, no side paid, `TraceSidesCensus.expectedSides` stays 21 of 25; `PropKey` at the silent steps read as TRUE off the statement (frames conjunct vacuous with no `:` on the property's line), NOT built — a producer gap, not a refutation.**
+
+**The mandate.**  Not the log's `NEXT`.  The ruling on item 1002 (which has no entry on this base): rows only, at accepted steps behind a property run (a state with `PropLast`, a key possible), count where `PropKey` holds against where only the `ColonKey` side of `PropColonKey` can hold; split by front (stream start, block entry, value, key), one and two properties, same line and across a line; include item 957's and item 961's populations and input 1 of item 994; read twice; count the non-member steps.  If `PropKey` held at every member step the next item would price the restatement of `K`; if it failed anywhere, the first witness.
+
+**What a row reads, and what it does not.**  `PropKey` is a grammar existential and no decider of it exists.  A row (`Tests/AdversarialInstantiation/PropKeyRows.lean`, `P1004.rows`) reads two Boolean things at the state a step leaves.  (1) The mirror of `PropKey`'s decidable necessary conjuncts: `P287.noPropKeyB`, and the levels conjunct of `TKeyFrames0` / `TKeyStay0` (`P1004.levelsB`, sound by `not_propKey_of_levels`).  A `refuted` row would be a `Prop`-level `¬ PropKey`.  (2) Whether the fold's own producers reach `PropKey` at the step: `first` (`propAhead_of_prop` with `KeyOwed` refuted), `run` (`propKey_of_propKey` behind a state that has one, `PropRunOwed` refuted), else `silent` with the first disjunct of the producer's residue that the deciders read.  Column (2) says the producer is silent.  It does not say `PropKey` is false, and this entry scores nothing REFUTED on it.
+
+A member is a step of an accepted input that leaves, at flow depth 0, a property's token last and a key possible.  The front is the token in front of the key's own run (its properties at or behind the saved key): `start`, `entry` (`-` or `?`), `value` (`:`), `key` (a content token), and a fifth class the four did not cover, `prop` (another node's property, as behind `&y` in input 1 of item 994).
+
+**Predictions.**  Written before any instrument or build (commit `test(row 12): item 1004 — predictions`).  V1 the pinned sets have members behind every one of the four fronts, between 150 and 400 member steps.  V2 no member step of an accepted input is refuted on the mirror, in any population; so no first witness.  V3 steps with a property last and no key possible at depth 0 exist at accepted inputs (> 0).  V4 in input 1 of item 994 the two states behind `&x` and `!t` of line 2 are members, not refuted, and their front is a property.  V5 at no member step is the next step a `:`, except behind a run that is itself the key.  V6 the reading outside the build and the `#guard` in the build agree.
+
+**The rows, accepted inputs.**  `lake -d suite exe propkeysweep hist POP`, read twice, the two outputs byte-identical (120 lines each).  Nine populations, 178,267 inputs, 70,264 accepted.
+
+| population | inputs | accepted | member steps | produced | silent | in flow | other steps |
+|---|---|---|---|---|---|---|---|
+| pinned (957's `shapes`, `opens`, `named`; 961's two; 994's input 1) | 111 | 72 | 92 | 58 | 34 | 65 | 276 |
+| `P918.pop2` | 10,752 | 3,307 | 6,474 | 4,956 | 1,518 | 1,044 | 18,471 |
+| `P928.flowPop` | 17,640 | 1,725 | 0 | 0 | 0 | 9,620 | 2,745 |
+| `P948.deep` | 2,772 | 666 | 1,035 | 279 | 756 | 0 | 5,646 |
+| `P957.two` | 40,704 | 23,196 | 55,892 | 42,127 | 13,765 | 15,008 | 137,226 |
+| `P926.pop` | 39,480 | 13,760 | 32,480 | 25,435 | 7,045 | 3,240 | 88,520 |
+| `P901.pop 5` | 23,405 | 12,540 | 14,466 | 14,436 | 30 | 0 | 56,639 |
+| `P901.popF 5` | 23,405 | 6,401 | 7,173 | 7,153 | 20 | 353 | 28,362 |
+| `P918.pop 3` | 19,998 | 8,597 | 15,068 | 8,507 | 6,561 | 0 | 21,491 |
+| total | 178,267 | 70,264 | 132,680 | 102,951 | 29,729 | 29,330 | 359,376 |
+
+By front and by the number of properties in the key's own run:
+
+| front | properties | member steps | `first` | `run` | silent |
+|---|---|---|---|---|---|
+| start | 1 | 18,081 | 17,534 | 0 | 547 |
+| start | 2 | 1,585 | 0 | 1,038 | 547 |
+| entry | 1 | 30,306 | 30,291 | 0 | 15 |
+| entry | 2 | 6,782 | 0 | 6,782 | 0 |
+| value | 1 | 26,871 | 5,395 | 0 | 21,476 |
+| value | 2 | 7,231 | 0 | 2,001 | 5,230 |
+| key | 1 | 1,953 | 1,953 | 0 | 0 |
+| key | 2 | 656 | 0 | 656 | 0 |
+| prop | 1 | 37,350 | 37,301 | 0 | 49 |
+| prop | 2 | 1,865 | 0 | 0 | 1,865 |
+
+Three columns of the mandate are empty in every population.  Mirror: 0 rows `refuted` and 0 `refuted-levels`, so no `Prop`-level `¬ PropKey` at any member step.  Lines: 0 rows `across`; a key's own run never stands on two lines in these populations, because a property behind a line break is read as a new run with the earlier property as its front (the `prop` rows).  Key not possible: 0 rows `nokey`; no accepted step leaves a property last at depth 0 without a key possible.  The next step is a `:` at 4,197 member steps (3,143 produced, 1,054 silent).
+
+**The five silent classes.**
+
+| class | steps | silent producer disjunct | first witness |
+|---|---|---|---|
+| value front, 1 or 2 properties | 26,706 (21,476 + 5,230) | `KeyOwed`: an implicit value's line | `a: &x⏎: c` |
+| a second property behind another node's property | 1,865 | `PropRunOwed`: `PropFull` | `a: &x⏎  !t⏎&y !u b: c` |
+| start front | 1,094 (547 + 547) | `KeyOwed`: on the park's line behind `---` (1 property); on the park's line behind a property (2) | `--- &x !t⏎` |
+| prop front, 1 property | 49 | `KeyOwed`: a tab in the landing's run | `a: &x⏎  ⇥!` |
+| entry front, 1 property | 15 | `KeyOwed`: a tab in the landing's run | `a: &x !t⏎  -⇥!` |
+
+The second class is exactly item 957's `aheadRest` stops (1,170 in `P926.pop`, 688 in `P957.two`, 7 in the pinned set) and it holds input 1 of item 994 at its state 7 and input 1 of item 961, both `prop × 2`.
+
+**The restriction that is produced everywhere.**  `front = key` (2,609 steps) and `front = entry` with two properties (6,782) have no silent row.  The restriction does not reach input 1 of item 961 or input 1 of item 994, whose states are `prop × 2`.
+
+**`PropKey` at the silent steps.**  Read off the statement at `a: &x⏎: c`, not built: `PropKey` is `TKeyFrames0 true ∨ TKeyStay0 true`, and its frames conjunct is vacuous with no `:` on the property's line; the mirror does not disagree (`open` at all 29,729 silent steps).  So the silent rows are a producer gap.  No constructed `PropKey` witness is built here; §7 asks for one, and it is the next item's first build.
+
+**The rows, refused inputs.**  `propkeysweep histr POP`, the same rows on the 108,003 refused inputs of the nine populations, read twice, byte-identical (139 lines each).  A scan of a refused input has accepted steps up to its refusal; 174,453 of them leave a property last at depth 0 with a key possible: 136,425 produced, 38,028 silent.  Of the silent, 33,823 are `open` on the mirror, in the accepted inputs' classes (value 28,785; start 1,129; `prop × 2` behind `PropFull` 3,640; a tab in the landing's run 99; and 170 of `prop × 1` behind a later line), and 4,205 are `refuted-levels`, a `Prop`-level `¬ PropKey` by `not_propKey_of_levels`: 1,585 + 1,539 behind a later line (`PropRunOwed`), 394 at a sequence level's column, 687 on the park's line behind a property.  So `PropKey` is false at steps of refused scans, and at none of an accepted input.  0 rows `nokey`, 0 `across`; 74,513 steps in flow, 350,170 other.
+
+
+**Pins.**  `PropKeyRows.lean` pins the pinned population's histogram (`expectedPinned`, 16 rows) and the rows of input 1 of item 994 and of `a: &x⏎: c` by `#guard`; the eight large populations are executable readings, read twice, not compile-time facts.  No pin of `Tests/Guards` moves.
+
+**Files.**  New: `Tests/AdversarialInstantiation/PropKeyRows.lean` (a root of `Tests.AdversarialInstantiation`, imported by `Runner.lean`), `PropKeySweep.lean` (root of the `lean_exe` `propkeysweep` in `suite/lakefile.lean`).  No library file.  The collector chain is untouched: the item adds guards, no runtime check.
+
+**Predictions, scored.**
+
+| V | said | result |
+|---|---|---|
+| V1 | pinned sets: all four fronts, 150–400 member steps | REFUTED on the count: 92 member steps; the four fronts and a fifth (`prop`) all occur |
+| V2 | no member step refuted on the mirror | HELD: 0 of 132,680.  It says nothing about the producer, which is where the reading is |
+| V3 | property last, no key possible, at accepted steps: > 0 | REFUTED: 0 rows |
+| V4 | 994's input 1: the states behind `&x`, `!t` of line 2 are members, not refuted, front a property | HELD: `prop × 1` produced (`first`), `prop × 2` silent (`PropRunOwed`: `PropFull`) |
+| V5 | the next step is a `:` only behind a run that is itself the key | REFUTED: 4,197 member steps, among them `a: &x⏎: c`, where the run is the value's |
+| V6 | the two readings agree with the `#guard` | HELD: the exe's `pinned` rows are `expectedPinned` |
+
+**Gates.**  The branch holds the base at `c87cde64` (item 1008), merged once.  `lake -d suite build` exits 0, 3,204 jobs, 119 lines beginning `warning`, the base's count, none in a file of this item.  `check-build-closure` exit 0 (1,259 tracked files, every root reached), `check-import-closure`, `check-closure-log` (this item's gap row dropped), `check-theorem-keyword`, `check-gate-vocab`, `check-scripts-lean`, `check-reflection-index` exit 0.  `census-dashboard -- --diff`: 0 directed, 0 population.  Not run: `suiterunner`, `eventscore`, `run-all-tests`; the item adds no runtime check and edits no library file.  Axioms: the one lemma, `P1004.not_propKey_of_levels`, depends on `propext`, `Classical.choice`, `Quot.sound` only.
+
+**Correction (2026-12-29).**  The entry lands with item 1011's, behind items 1007 to 1019, not on `c87cde64`.  Both instruments were read again, twice, on the tree with the base merged at `f5fd187b`: every count above reads the same (the totals, the table by front, the five silent classes, the 4,205 `refuted-levels` of the refused inputs).  One number moved: the two outputs are 119 and 138 lines, not 120 and 139; the cause was not established.  On the base merged at `947d38d8` they were not read again: the executable `propkeysweep` is unchanged by sha256 and it reads no file at run time.  The gates of the tree that lands are in item 1011's entry.
+
+
+**NEXT —** after the narrowing of `PropFull` to the key's own run lands (it covers the 1,865 `prop × 2` steps): price ONE restatement of `K` over the four classes still silent (value 26,706, start 1,094, entry × 1 15, prop × 1 49) by flip, rows first, stop 150, no caller premise that reaches a side or a leaf; its first build is one constructed `PropKey` witness at `a: &x⏎: c` (§7).  `closeKeyRest` is not shown blocked and is not paid.
+
 ### Item 1007 (2026-12-27)
 
 **`StartAtStream a` is PROVED for every content arm, VACUOUS AT ALIAS: `startAtStream {a : Arm} (hm : a ∈ OwedStart.content) : StartAtStream a` (`Tests/Guards/Proofs/StartRestSplit.lean`), a lemma; `alias_not_at_stream` proves the alias arm takes no step from the stream's start alone, so the non-vacuous arms proved there are 6 of 7.  No leaf is paid: `StartRest a` wants `StartBehindNode a` as well, which is not proved, and `OwedStepSplit.expectedLeaves` stays `paid=49 … start=9/18`.  Tests only; nothing under `L4YAML/` is edited.  This entry also records item 1000, which had no entry: its rows, its sweep exe and the skeleton `startRest_of_split` land with this item.**
@@ -73974,6 +74059,68 @@ No stop of another side appears or disappears (`indicatorRest` (704, 0) and `col
 **Not checked.**  That `PropRunFull` is the weakest shape the key's run needs.  The narrowed mirror on populations other than the five read.  Nothing here is a proof that the side holds at its residue.
 
 **NEXT — item 1003's residue: `aheadRest` where the key's `:` is refused or has no possible key.**  After this narrowing the side is asked at (0, 495) on `P926.pop` and (0, 576) on `two` with "the `:` refused" behind the next step, e.g. `a: &x !t b: c` and `- &x⏎  !t⏎&y !u b: c`, spread over `KeyOwed`'s disjuncts.  Rows first: class those by the `KeyOwed` disjunct that asks, and price the refusal proof per class against `sideAheadValue` and `sideAheadSeq` (about 190 lines each) before any proof; ruling A applies if the classes split.
+
+### Item 1011 (2026-12-27)
+
+**The `key` side's obligation at the steps where `PropKey` is refuted, PRICED by two routes, no proof, no library edit, no side paid: (i) the scanner refusing at the property's step changes no accepted input (0 of 178,673, twice) but displaces four error constructors on 3,701 refused inputs and moves 100 suite sites; (ii) a carried doom invariant moves no pin and prices at 290–440 lines.  RULED: route (ii).  `TraceSidesCensus.expectedSides` stays 21 of 25.  Tests, one flip spec and this entry only; the readings ran into 2026-12-28.**
+
+**The mandate.**  Not the log's `NEXT`.  Item 1004's consequence (the `K` restatement must exclude the `refuted-levels` steps of refused scans), then three rulings in order: price the side stated on a successful scan (form C); then, C needing an invariant at `key`, price by instrument "(i) earlier refusal at the property's step: a flip … every input the changed scanner refuses must already be refused today" and "(ii) the doom invariant: statement written, rows (members/non-members) twice, preservation cases counted by step kind, a line estimate with analogues per case"; then the full break set of (i) to a fixpoint, the suite under the flip twice, and the `K` rows under the flip.
+
+**What a row reads.**  Every row of this entry is a search on Boolean mirrors, not a proof, and none has a build-checked tie to the stated constants.  `refuted` / `refuted-levels` / `open` are item 1004's mirror of `PropKey`'s decidable necessary conjuncts (`P287.noPropKeyB`, `P1004.levelsB`); only `refuted-levels` is sound against the stated `PropKey` (`P1004.not_propKey_of_levels`).  `early` is `P1011.earlyB`, the mirror of the flip's `propertyAtSequenceColumn`, which is not a library declaration.  `doom` is `P1011.doomB`, a walk of the token array; there is no stated doom constant in the library to tie it to.  The classes are `P869.cls`: 0 accepted, 1 scan ok and parser-refused, 2 scanner-refused.
+
+**Predictions.**  Three commits, each before its instruments.  W1–W6 (forms A and B, `test(row 12): item 1011 — predictions, before any instrument or build`): W2 a statement on members excludes all 4,205 `refuted-levels` steps; W4 the fold has no membership where `K` is produced.  X1–X6 (the two prices): X1 the mirror `E` of (i) holds at 0 steps of accepted and of scan-ok/parser-refused inputs; X2 every `refuted-levels` step has `E` at or before its step; X3 the earlier refusal raises `invalidBareDocument` and displaces `trailingContent`, pinned by at least one test; X4 the flip's library break set is more than 10 declarations; X5 the invariant has at least 6 preservation cases and prices over 150 lines; X6 no accepted-language user observes a change.
+
+**The successful-scan form (C).**  By build in the test tree, `P1011.scanLoop_of_prefix` and `step_ok_of_scan`: from `scan input = .ok tokens` and a `ScanPrefix input s`, no step of the prefix errors.  It is a projection of the scan, no index (Rule 8), and the hypothesis is in hand where `IffGap.trace` asks `ScanTraceGap`.  At `key` it does not close in a few lemmas: the refusal comes an unbounded number of accepted steps behind the refuted step (`histd`'s `left` column reads 0, 1 and 3 on the populations; a constructed input reaches 15), so C needs a fact carried from the property's step to the refusal.  That fact is route (ii).
+
+**Route (i), the earlier refusal.**  `scripts/flips/item1011_early_refusal.json` (8 anchors): `propertyAtSequenceColumn` (a property at block level at the column of the sequence level on top of the stack) added to the anchor and tag refusals of `Scanner.lean` and `IndexedDispatch.lean`, and four projections of `StreamAccum.lean` repaired one level deeper.  `scanrefusal` reads the scanner off a file of the ten populations' inputs and imports no proof, so it builds under the flip.
+
+| reading, each twice, byte-identical | base | under the flip |
+|---|---|---|
+| accepted / scan ok, parser-refused / scanner-refused, of 178,673 | 70,575 / 7 / 108,091 | 70,575 / 7 / 108,091 |
+| inputs whose class changes | | 0 |
+| inputs whose error constructor changes | | 3,701, all to `invalidNodeProperties` |
+| `histm` rows `refuted-levels` | cls 2 only (e.g. `pop2` 315, `pop3` 53, suite 1) | 0 on every class and population |
+| `suiterunner` | 869 / 0 / 151 | 869 / 0 / 151 |
+| `eventscore` | 347/358 | 347/358 |
+
+The displaced constructors: `trailingContent` 2,001, `invalidBareDocument` 1,514, `emptyAnchorName` 182, `flowEndOutsideFlow` 4.
+
+The break set, by build to a fixpoint (17 suite builds).  Library: 983 jobs, the four `StreamAccum` projections (`propertyRunHasAnchor_false_of_dispatch`, `propertyRunFull_false_of_anchor_dispatch`, `propertyRunHasTag_false_of_dispatch`, `propertyRunFull_false_of_tag_dispatch`), 0 sorried, 0 restated, 0 deleted.  Suite: 100 sites in 28 files, 7 `example … := by native_decide` of `Tests/AdversarialInstantiation.lean` and 93 `#guard` pins; three guard lines name a displaced constructor (`invalidBareDocument` 3 times, `trailingContent` twice), the other 97 pin tallies over the steps of refused scans.  The fixpoint disabled each site; no new value was read, and each is a decision (i) would owe.
+
+Not shown under (i): that the grammar refuses the 3,701 inputs.  No decision procedure for non-membership exists; the rows say the scanner refuses them before and after.  `Blueprint/10-limitations.md` has no row there and needs none, the accepted class being unmoved.  `K` for every input under (i) is not refuted by any row and is not proved; its proof was not priced.
+
+**Route (ii), the doom invariant.**  Candidate, on the scanner state alone: walking the token array with the stack of open block collections and the flow depth, a property at depth 0 stands at the column of the sequence on top.  Three pieces: the property's step establishes it; every later accepted step preserves it; no scan that succeeds ends in it.  `histdoom`, twice, byte-identical, the suite and nine populations: every input with an `early` step ends doomed (`last`), 0 doomed inputs without an `early` step, 0 `early` inputs that lose doom, 0 accepted or scan-ok inputs doomed (e.g. `p926` 2,475, `two` 474, `pop2` 315, suite 1, `flow` 0).
+
+| piece | lines, estimated | analogues |
+|---|---|---|
+| established at the property's step | about 30 | `armed_of_step` |
+| preserved by a step, by step kind, the saved key's insertion included | 60–90 | `KeyLive.step`, `nodeArmed_of_step` |
+| no successful scan ends doomed, over the four refusals | 200–320 | `slotGate_of_prefix`, `park_kind_of_prefix` |
+
+290–440 lines in all, over one item's stop of 150: two or three items.  No scanner edit, no pin moved.
+
+**The ruling.**  Route (ii).  Route (i) leaves the `key` proof unpriced, costs 100 suite decisions, displaces four error constructors on 3,701 refused inputs and edits the scanner under another lane's open proofs.  The flip's spec stays as the record of (i).
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| W2 | a statement on members excludes the `refuted-levels` steps | HELD on the rows: `refuted-levels` at cls 2 only |
+| W4 | no membership in hand where `K` is produced | HELD; a successful scan is in hand at the leaf instead (form C) |
+| X1 | `E` at 0 steps of accepted and scan-ok inputs | HELD: `histe` reads `early` at cls 2 only; 0 class changes under the flip |
+| X2 | every `refuted-levels` step has `E` at or before it | HELD: 0 rows `UNCOVERED` |
+| X3 | raises `invalidBareDocument`, displaces `trailingContent` | REFUTED: the flip raises `invalidNodeProperties` and displaces four constructors; it had been read off one witness.  Guards pin two of the four |
+| X4 | library break set over 10 declarations | REFUTED: 4, one projection each.  The cost is in the suite, 100 sites |
+| X5 | at least 6 preservation cases, over 150 lines | HELD on the estimate, 290–440; the cases are not counted by build |
+| X6 | no accepted-language user observes a change | HELD on 178,673 inputs and both runners; a user reading the error of a refused input does |
+
+W1, W3, W5 and W6 are not scored here: their readings were not re-read on this tree.
+
+**Files.**  New: `Tests/AdversarialInstantiation/KeyRestateRows.lean` (a root of `Tests.AdversarialInstantiation`), `KeyRestateScan.lean`, `KeyRestateSweep.lean` and `ScanRefusal.lean` (roots of the default targets `keyrestatesweep` and `scanrefusal`), `scripts/flips/item1011_early_refusal.json`.  The branch also carries item 1004's entry and its `PropKeyRows.lean` / `PropKeySweep.lean`, which the rows above read and which had not landed.  No library file.
+
+**Gates.**  The rows of this entry and of item 1004's (`propkeysweep hist` / `histr`, `keyrestatesweep histm` / `histe` / `histdoom` with the suite, `scanrefusal`) were read twice on the tree with the base merged at `f5fd187b`, the pairs byte-identical and equal to the readings on `27a4f1d0`.  On the base merged at `947d38d8` (items 1019 and 1020) they were not read again: executables and inputs unchanged by hash — the three executables have the same sha256 before and after the merge, `git diff --stat f5fd187b 947d38d8` is empty on `L4YAML/`, on the instruments' sources and on `yaml-test-suite`, the only tracked path one of them reads at run time; `scanrefusal`'s input is a file the sweep wrote, not tracked, the same file in every reading.  The readings under the flip, the fixpoint and the two runners under it were taken on `08922286` and not repeated: the flip is a branch artifact and the library is restored (md5 both sides).  `lake -d suite build` exits 0, 3,396 jobs, 119 lines beginning `warning`.  One pin moved: `GateVocabulary.expectedGateVocab` names 127 → 128, mentions 571 → 572, the successful-scan projection named once in the docstring of `KeyRestateScan.lean`; `census-dashboard -- --diff`: 0 directed, 2 population (that pin).  `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (the rows of 1004 and 1011 dropped from `declaredGaps`), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `check-build-closure` (1,316 tracked files), `dead-census -- --check` exit 0.  `run-all-tests`, `adversarialinstantiation`, `suiterunner` and `eventscore` are not quoted here: the item adds guards and no runtime check, and their readings on the head that lands are in the pull request.  Axioms: `P1011.scanLoop_of_prefix`, `P1011.step_ok_of_scan` and `P1004.not_propKey_of_levels` depend on `propext`, `Classical.choice`, `Quot.sound` only.
+
+**NEXT — the first item of route (ii), a skeleton only.**  `SideKey` assembled by build from stated pieces, each a `Prop` constant: doom established at the property's step, preserved by a step, and refused by every successful scan.  Rows twice on those same constants (a `#guard` or a term that mentions each; where only a mirror is computable, a compiled tie, or the row is called a search), each piece priced against a named analogue with its stop set before any proof.  What a piece needs of the saved key (`simpleKey.possible`, `simpleKey.pos`) is a hypothesis that names that reading, not a private proof of it; a statement that mentions the consumed input or the saved key's line is instantiated first on `:` / `::`, `a⏎a` / `a a`, `a` / `a `, `? : a` / `? ::`.  No library edit; then a ruling.
 
 ### Item 1012 (2026-12-27)
 
