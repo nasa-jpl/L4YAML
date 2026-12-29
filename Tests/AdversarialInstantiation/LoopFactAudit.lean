@@ -11,7 +11,7 @@ open Tests.AdversarialInstantiation.P1020A Tests.AdversarialInstantiation.P1021A
 /-- the seed is a scan prefix, by the constructor; it says nothing of a state stepped from it -/
 lemma seed_prefix (i : String) : ScanPrefix i (scanSeed i) := .seed
 
-/-- the 29 `scanSeed`-only modules: how many reach `scanNextToken` through the test tree without passing `P930.steps`
+/-- the `scanSeed`-only modules (29 at the item, 30 on the base it landed on): how many reach `scanNextToken` through the test tree without passing `P930.steps`
 or `stepN`, and which do not -/
 def seedSteps : CoreM (Nat × Nat × List String) := do
   let env ← getEnv
@@ -24,7 +24,7 @@ def seedSteps : CoreM (Nat × Nat × List String) := do
 run_cmd Lean.Elab.Command.liftCoreM do
   let t ← seedSteps
   logInfo m!"SEED-STEPS {t}"
-  unless t == (29, 28, ["Tests.Guards.Proofs.OwedSeedPrice"]) do throwError "item 1022: the seed modules' stepping moved"
+  unless t == (30, 29, ["Tests.Guards.Proofs.OwedSeedPrice"]) do throwError "item 1022: the seed modules' stepping moved"
 
 run_cmd Lean.Elab.Command.liftCoreM do
   let env ← getEnv

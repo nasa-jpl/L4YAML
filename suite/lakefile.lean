@@ -211,6 +211,16 @@ lean_exe plainpiecesweep where
 lean_exe plainheadsweep where
   root := `Tests.AdversarialInstantiation.PlainHeadMain
 
+/-- Search instrument: item 1026's rows of the reached states against the saved key as a fold of the tokens, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe keyreplaysweep where
+  root := `Tests.AdversarialInstantiation.KeyReplayMain
+
+/-- Pricing instrument: item 1025's rows of what the mirror lists where `KeySavedE` and `KeyStop` ask for an implicit key. Proves nothing. -/
+@[default_target]
+lean_exe mirrortiesweep where
+  root := `Tests.AdversarialInstantiation.MirrorTieMain
+
 /-- Search instrument: item 1000's `StartRest` rows on the large sweeps, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe startrestsweep where
@@ -240,6 +250,26 @@ lean_exe tracesidesweep where
 @[default_target]
 lean_exe aheadrestsweep where
   root := `Tests.AdversarialInstantiation.AheadRestClassSweep
+
+/-- Search instrument: item 1004's rows of the steps behind a property run on the large populations, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe propkeysweep where
+  root := `Tests.AdversarialInstantiation.PropKeySweep
+
+/-- Search instrument: item 1011's rows of the refused inputs by refusal on the large populations, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe keyrestatesweep where
+  root := `Tests.AdversarialInstantiation.KeyRestateSweep
+
+/-- Search instrument: item 1011's reading of a scanner's refusals off a file of inputs; imports no proof, so it builds under a flip of the scanner. Proves nothing. -/
+@[default_target]
+lean_exe scanrefusal where
+  root := `Tests.AdversarialInstantiation.ScanRefusal
+
+/-- Search instrument: item 1012's asked rows of `aheadRest` by the disjunct of `KeyOwed` on the large populations, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe aheadrestrefused where
+  root := `Tests.AdversarialInstantiation.AheadRestRefusedSweep
 
 /-- Search instrument: `SavedOnLine`'s rows on the large populations, read by hand. Proves nothing. -/
 @[default_target]
@@ -288,6 +318,10 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.CloseKeyLineRows,
     `Tests.AdversarialInstantiation.SavedOnLineRows,
     `Tests.AdversarialInstantiation.KeyAtSavedRows,
+    `Tests.AdversarialInstantiation.PropKeyRows,
+    `Tests.AdversarialInstantiation.KeyRestateRows,
+    `Tests.AdversarialInstantiation.AheadRestRefused,
+    `Tests.AdversarialInstantiation.KeyRestateScan,
     `Tests.AdversarialInstantiation.AliasRest,
     `Tests.AdversarialInstantiation.PerSiteRows,
     `Tests.AdversarialInstantiation.FlowWalkPrice,
@@ -305,6 +339,11 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.HereDirectiveRows,
     `Tests.AdversarialInstantiation.AheadRestCheck,
     `Tests.AdversarialInstantiation.AheadRestClasses,
+    `Tests.AdversarialInstantiation.AheadRestNoColon,
+    `Tests.AdversarialInstantiation.AheadRestNoColonCollect,
+    `Tests.AdversarialInstantiation.AheadRestRefused,
+    `Tests.AdversarialInstantiation.AheadRestSideCollect,
+    `Tests.AdversarialInstantiation.AheadRestSideRows,
     `Tests.AdversarialInstantiation.PropWalkRows,
     `Tests.AdversarialInstantiation.SingleQuotedBareRows,
     `Tests.AdversarialInstantiation.HeadPeelBareRows,
@@ -345,6 +384,12 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.StepsPrefixCollect,
     `Tests.AdversarialInstantiation.OwedSideRows,
     `Tests.AdversarialInstantiation.OwedSideCollect,
+    `Tests.AdversarialInstantiation.KeyReplayRows,
+    `Tests.AdversarialInstantiation.KeyReplay,
+    `Tests.AdversarialInstantiation.KeyLine,
+    `Tests.AdversarialInstantiation.KeyReplayCollect,
+    `Tests.AdversarialInstantiation.MirrorTieRows,
+    `Tests.AdversarialInstantiation.MirrorTieCollect,
     `Tests.AdversarialInstantiation.LoopFactCollect,
     `Tests.AdversarialInstantiation.PlainPieceRows,
     `Tests.AdversarialInstantiation.PlainHeadRows,
@@ -365,6 +410,16 @@ lean_lib «Tests.StepsPrefixAudit» where
 @[default_target]
 lean_lib «Tests.OwedSideAudit» where
   roots := #[`Tests.AdversarialInstantiation.OwedSideTie, `Tests.AdversarialInstantiation.OwedSideAudit]
+
+-- A library of its own: the audit imports `Tests.Guards` and `Lean`, which no executable should link for it.
+@[default_target]
+lean_lib «Tests.KeyReplayAudit» where
+  roots := #[`Tests.AdversarialInstantiation.KeyReplayAudit]
+
+-- A library of its own: the audit imports the guards' skeletons and `Lean`, which no executable should link.
+@[default_target]
+lean_lib «Tests.MirrorTieAudit» where
+  roots := #[`Tests.AdversarialInstantiation.MirrorTieAudit]
 
 -- A library of its own: the ties and the proofs import the guards' skeletons, which no executable should link.
 @[default_target]

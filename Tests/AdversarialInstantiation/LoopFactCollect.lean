@@ -2,6 +2,7 @@ module
 
 public import Tests.AdversarialInstantiation.OwedSideCollect
 public meta import Tests.AdversarialInstantiation.OwedSideCollect
+public import Tests.AdversarialInstantiation.MirrorTieCollect
 
 /-! Item 1022: the six columns of the two loop facts `StaysOnLine` and `EndNoEntry` behind item 1021's 25, pinned on
 small inputs before either fact is proved.  The predictions are in the item's entry of `DOCS.md`, committed before
@@ -50,7 +51,7 @@ def rowNone : Bool := per none_ == [ok 0, ok 0, ok 0, ok 0] && read none_ == Lis
 #guard names.length == 31 && (names.drop n1021).length == 6
 
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P1021.collect
+  let r ← P1025.collect
   let state ← IO.mkRef ({ category := "P1022" } : Tests.TestCollector)
   check state "P1022 P the four pairs, 7 plain steps: both constants' columns false at `a⏎a` only; on the kept line `EndNoEntry`'s false at 0 of 6" rowPairs
   check state "P1022 M sixteen members, 26 plain steps: `EndNoEntry`'s column false at 3 members' steps, 0 of 22 on the kept line" rowMembers

@@ -1,6 +1,7 @@
 import Tests.Guards.Proofs.PlainLoopFacts
 import Tests.Guards.Proofs.QuotedPropPrice
 import Tests.AdversarialInstantiation.PlainPieceRows
+import Tests.AdversarialInstantiation.KeyLine
 /-! Item 1023, the pricing step.  Which walks of `hereLeaf_plain_of` item 1019's skeleton gives, by build; the
 pieces of `KeySavedE` assembled from named hypotheses; the facts of the plain step inside flow, stated.  A skeleton:
 no piece is proved here, nothing is paid. -/
@@ -74,13 +75,10 @@ lemma colPlain_of_prefix {i : String} {s s' : ScannerState} (path : ScanPrefix i
     ColPlain i s s' := fun p c hpre hat => by
   obtain ⟨r0, hsk, -⟩ := plain_at path hf hpre hat; rw [hsk]
 
-/-- **The plain step's piece is item 1026's `Across`, at the plain step.**  The hypothesis `h` is the body of
-`P1026L.Across` (`KeyLine.lean`, item 1026's branch; its conclusion `KeptAt p t` unfolded), which is not on this
-tree: one direction, from `Across` to the twin `AcrossPlain` at a step of a scan prefix. -/
-lemma acrossPlain_of_across
-    (h : ∀ (input : String) (s p t : ScannerState) (c : Char), ScanPrefix input s →
-      scanNextToken_preprocess s = .ok (some (p, c)) → scanNextToken s = .ok (some t) →
-      p.simpleKeyAllowed = true → p.inFlow = false → t.simpleKey.possible = true → t.simpleKey.pos = p.simpleKey.pos)
+/-- **The plain step's piece is item 1026's `Across`, at the plain step.**  The hypothesis is the constant
+`P1026L.Across` (`KeyLine.lean`), stated and not proved there: one direction, from `Across` to the twin `AcrossPlain`
+at a step of a scan prefix. -/
+lemma acrossPlain_of_across (h : Tests.AdversarialInstantiation.P1026L.Across)
     {i : String} {s s' : ScannerState} (path : ScanPrefix i s) (hs : scanNextToken s = .ok (some s')) :
     AcrossPlain s s' := fun p c hpre _ ha hfl hk => h i s p s' c path hpre hs ha hfl hk
 
