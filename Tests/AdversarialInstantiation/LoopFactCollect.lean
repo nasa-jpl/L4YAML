@@ -2,6 +2,7 @@ module
 
 public import Tests.AdversarialInstantiation.OwedSideCollect
 public meta import Tests.AdversarialInstantiation.OwedSideCollect
+public import Tests.AdversarialInstantiation.MirrorTieCollect
 
 /-! Item 1022: the six columns of the two loop facts `StaysOnLine` and `EndNoEntry` behind item 1021's 25, pinned on
 small inputs before either fact is proved.  The predictions are in the item's entry of `DOCS.md`, committed before
