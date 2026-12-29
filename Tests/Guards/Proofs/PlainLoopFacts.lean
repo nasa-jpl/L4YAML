@@ -176,6 +176,23 @@ lemma key_mid {ch : Char} {r0 : List Char} {col : Nat} {u : SurfPos} {e : List E
 
 /-! ## The step -/
 
+/-- no separation starts at a character a plain may start at (`PlainKeyShared.plain_sepStop`, without the
+library's `native_decide`) -/
+lemma start_sepStop {c : Char} {nx : Option Char} {fl : Bool} (h : canStartPlainScalarBool c nx fl = true)
+    (r : List Char) (col : Nat) : SepStop ⟨c :: r, col⟩ := by
+  have hwb : isWhiteSpaceBool c = false ∧ isLineBreakBool c = false := by
+    have h' := h
+    unfold canStartPlainScalarBool at h'
+    split at h'
+    · rename_i hc; rcases hc with rfl | rfl | rfl <;> exact ⟨by decide, by decide⟩
+    · simp only [Bool.and_eq_true, Bool.not_eq_true'] at h'; exact ⟨h'.1.1.1.2, h'.1.1.2⟩
+  refine ⟨by simpa [isWhiteSpaceBool, isSpaceBool, isTabBool] using hwb.1,
+    by rintro (rfl | rfl) <;> exact absurd hwb.2 (by decide), ?_⟩
+  rintro rfl
+  unfold canStartPlainScalarBool at h
+  rw [ite_eq_right (by decide)] at h
+  revert h; decide
+
 /-- a `plain` step outside flow is the plain scan at the content character, which the surface reads there -/
 lemma plain_at {i : String} {s s' p : ScannerState} {c : Char} (path : ScanPrefix i s) (hf : s.flowLevel = 0)
     (hpre : scanNextToken_preprocess s = .ok (some (p, c))) (hat : Arm.plain.At p c s') :
@@ -193,7 +210,7 @@ lemma plain_at {i : String} {s s' p : ScannerState} {c : Char} (path : ScanPrefi
   have hst := plain_start hc7 hc
   rw [hfl] at hst
   refine ⟨r, ?_, L4YAML.Proofs.StreamAccum.corr_of_allowDirectives_update hq, by rw [adOf_peek, hpk], hfl, hst, ?_⟩
-  · rw [surf_of_corr (input_of_prefix path) hcorr, hsk, skipSep_stop (plain_sepStop hst _ _)]
+  · rw [surf_of_corr (input_of_prefix path) hcorr, hsk, skipSep_stop (start_sepStop hst _ _)]
   · obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := hc7
     unfold scanNextToken_dispatchContent at hc
     simp only [beq_iff_eq, Bool.or_eq_true, h1, h2, h3, h4, h5, h6, h7, or_self, ↓reduceIte] at hc
