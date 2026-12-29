@@ -1,7 +1,7 @@
 module
 
-public import Tests.AdversarialInstantiation.StepsPrefixCollect
-public meta import Tests.AdversarialInstantiation.StepsPrefixCollect
+public import Tests.AdversarialInstantiation.OwedSideCollect
+public meta import Tests.AdversarialInstantiation.OwedSideCollect
 public import Tests.AdversarialInstantiation.KeyReplay
 public import Tests.AdversarialInstantiation.KeyReplayRows
 public meta import Tests.AdversarialInstantiation.KeyReplayRows
@@ -133,7 +133,7 @@ def linePairs : Bool :=
 #guard linePairs
 
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P1020.collect
+  let r ← P1021.collect
   let state ← IO.mkRef ({ category := "P1026" } : Tests.TestCollector)
   check state "P1026 M ten members: `KeyReplay` at 34 reached and 24 preprocessed states, 0 off" rowMembers
   check state "P1026 N four non-members: 0 of 6 reached and 0 of 5 preprocessed states off" rowNonMembers
