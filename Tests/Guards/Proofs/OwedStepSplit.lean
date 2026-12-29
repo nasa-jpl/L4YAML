@@ -104,7 +104,8 @@ def Arm.At (a : Arm) (p : ScannerState) (c : Char) (s' : ScannerState) : Prop :=
   | .blockScalar => (c = '|' ∨ c = '>') ∧ scanNextToken_dispatchContent (adOf p) c = .ok s'
   | .doubleQuoted => c = '"' ∧ scanNextToken_dispatchContent (adOf p) c = .ok s'
   | .singleQuoted => c = '\'' ∧ scanNextToken_dispatchContent (adOf p) c = .ok s'
-  | .plain => (c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>' ∧ c ≠ '"' ∧ c ≠ '\'') ∧
+  | .plain => scanNextToken_dispatchStructural p c = .ok none ∧
+      (c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>' ∧ c ≠ '"' ∧ c ≠ '\'') ∧
       scanNextToken_dispatchContent (adOf p) c = .ok s'
 
 /-- **A leaf**: one field of `Owed` behind one arm of a member's step. -/
@@ -133,29 +134,29 @@ lemma flow_elim {q s' : ScannerState} {c : Char}
 lemma content_elim {q s' : ScannerState} {c : Char}
     (h : scanNextToken_dispatchContent q c = .ok s') :
     ∃ a, a ∈ [Arm.anchor, .alias, .tag, .blockScalar, .doubleQuoted, .singleQuoted, .plain] ∧
-      ∀ p, adOf p = q → a.At p c s' := by
+      ∀ p, adOf p = q → scanNextToken_dispatchStructural p c = .ok none → a.At p c s' := by
   by_cases h1 : c = '&'
-  · exact ⟨.anchor, by simp, fun p e => ⟨h1, e ▸ h⟩⟩
+  · exact ⟨.anchor, by simp, fun p e _ => ⟨h1, e ▸ h⟩⟩
   by_cases h2 : c = '*'
-  · exact ⟨.alias, by simp, fun p e => ⟨h2, e ▸ h⟩⟩
+  · exact ⟨.alias, by simp, fun p e _ => ⟨h2, e ▸ h⟩⟩
   by_cases h3 : c = '!'
-  · exact ⟨.tag, by simp, fun p e => ⟨h3, e ▸ h⟩⟩
+  · exact ⟨.tag, by simp, fun p e _ => ⟨h3, e ▸ h⟩⟩
   by_cases h4 : c = '|'
-  · exact ⟨.blockScalar, by simp, fun p e => ⟨.inl h4, e ▸ h⟩⟩
+  · exact ⟨.blockScalar, by simp, fun p e _ => ⟨.inl h4, e ▸ h⟩⟩
   by_cases h5 : c = '>'
-  · exact ⟨.blockScalar, by simp, fun p e => ⟨.inr h5, e ▸ h⟩⟩
+  · exact ⟨.blockScalar, by simp, fun p e _ => ⟨.inr h5, e ▸ h⟩⟩
   by_cases h6 : c = '"'
-  · exact ⟨.doubleQuoted, by simp, fun p e => ⟨h6, e ▸ h⟩⟩
+  · exact ⟨.doubleQuoted, by simp, fun p e _ => ⟨h6, e ▸ h⟩⟩
   by_cases h7 : c = '\''
-  · exact ⟨.singleQuoted, by simp, fun p e => ⟨h7, e ▸ h⟩⟩
-  exact ⟨.plain, by simp, fun p e => ⟨⟨h1, h2, h3, h4, h5, h6, h7⟩, e ▸ h⟩⟩
+  · exact ⟨.singleQuoted, by simp, fun p e _ => ⟨h7, e ▸ h⟩⟩
+  exact ⟨.plain, by simp, fun p e hs => ⟨hs, ⟨h1, h2, h3, h4, h5, h6, h7⟩, e ▸ h⟩⟩
 
 /-- **Every step that returns a state takes one of the 18 arms.** -/
 lemma step_arm {s s' : ScannerState} (h : scanNextToken s = .ok (some s')) :
     ∃ p c a, scanNextToken_preprocess s = .ok (some (p, c)) ∧ Arm.At a p c s' := by
   obtain ⟨p, c, hpre, harm⟩ := step_arms h
   refine ⟨p, c, ?_⟩
-  rcases harm with hs | hf | hb | ⟨-, hc⟩
+  rcases harm with hs | hf | hb | ⟨hs, hc⟩
   · rcases structural_elim hs with h1 | h1 | h1
     · exact ⟨.docStart, hpre, h1⟩
     · exact ⟨.docEnd, hpre, h1⟩
@@ -171,7 +172,7 @@ lemma step_arm {s s' : ScannerState} (h : scanNextToken s = .ok (some s')) :
     · exact ⟨.key, hpre, h1⟩
     · exact ⟨.value, hpre, h1⟩
   · obtain ⟨a, -, ha⟩ := content_elim hc
-    exact ⟨a, hpre, ha p rfl⟩
+    exact ⟨a, hpre, ha p rfl hs⟩
 
 /-- **The split.**  The 72 leaves give the premise-free step. -/
 lemma owedStepFree_of_leaves (L : ∀ f a, Leaf f a) : OwedStepFree := fun i s s' m path hO h => by

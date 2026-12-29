@@ -191,6 +191,6 @@ lemma flowExplicitOpen_step {i : String} {s p s' : ScannerState} {c : Char} {a :
   | blockScalar => exact content ha.2
   | doubleQuoted => exact content ha.2
   | singleQuoted => exact content ha.2
-  | plain => exact content ha.2
+  | plain => exact content ha.2.2
 
 end L4YAML.Tests.Guards.OwedHere
