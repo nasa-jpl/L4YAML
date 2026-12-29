@@ -1,6 +1,6 @@
 module
-public import Tests.AdversarialInstantiation.AheadRestNoColon
-public meta import Tests.AdversarialInstantiation.AheadRestNoColon
+public import Tests.AdversarialInstantiation.AheadRestSideRows
+public meta import Tests.AdversarialInstantiation.AheadRestSideRows
 open Tests.AdversarialInstantiation
 
 /-! Item 1012's rows on the populations too large for the build: `lake -d suite exe aheadrestrefused refused p926`.
@@ -28,6 +28,16 @@ def modeOf : String → Option (List String → List P1012.Cell)
 
 public def main (args : List String) : IO UInt32 := do
   match args with
+  | "exhaust" :: k :: m :: sets =>
+    for s in sets do
+      let [al, n] := s.splitOn ":" | return 1
+      let ps := if al == "wide" then P1017.wide else if al == "deep" then P1017.deep else P1017.props
+      for (l, c, w) in P1017.exhaust ps n.toNat! k.toNat! m.toNat! do IO.println s!"{s} | {c} | {l} | {repr w}"
+      (← IO.getStdout).flush
+    return 0
+  | ["nested"] =>
+    for (l, c, w) in P1017.tallyOf P1017.steps P1017.nested do IO.println s!"nested | {c} | {l} | {repr w}"
+    return 0
   | [mode, pop] =>
     match modeOf mode, popOf pop with
     | some f, rs@(_ :: _) =>
@@ -38,5 +48,5 @@ public def main (args : List String) : IO UInt32 := do
       return 0
     | _, _ => pure ()
   | _ => pure ()
-  IO.println "aheadrestrefused (outcomes|sides|refused|refusedfull|full|uncleared|alone|cls|left|inputs|askedcls|four|cases) POP; POP: p926 two pinned probe probeline directed; POP-undeclared"
+  IO.println "aheadrestrefused (outcomes|sides|refused|refusedfull|full|uncleared|alone|cls|left|inputs|askedcls|four|cases) POP; POP: p926 two pinned probe probeline directed; POP-undeclared\naheadrestrefused exhaust SHARD SHARDS (wide|deep|props):LENGTH ...\naheadrestrefused nested"
   return 1

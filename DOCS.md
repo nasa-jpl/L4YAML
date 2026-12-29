@@ -73902,6 +73902,8 @@ The skeleton file MEASURES 232 lines against a 150-line stop, 82 over.  By rulin
 
 **Gates.**  The sweeps are on the tree with the base merged at `54388400` (item 966); every gate below is on the tree with the base merged at `6356adf9` (item 1013).  `lake -d suite build`: exit 0, 3270 jobs, 119 lines beginning `warning`, none in this item's files.  **No pin moved**: `census-dashboard -- --diff origin/fix-a-grammar-completeness` lists 0 directed and 0 population moves, and `expectedLeaves` reads paid=49.  The one pin added is the output of `BareReadInstances.lean`.  Exit 0: `collect-stats`, `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules), `check-build-closure` (1279 tracked files, 0 unbuilt), `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `check-hygiene` (22244 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests`.  Adversarial collector: 66077/66077, four rows of `P1009` among them.  `suiterunner`: 869 passed, 0 failed, 151 skipped.  `eventscore`: 347/358.  Axioms of every declaration of the seven new modules that hold any: at most `propext`, `Classical.choice`, `Quot.sound`; no `native_decide` site, no `sorryAx`.  Collector: `P1009.collect` (`PlainSidesCollect.lean`) calls `P1013.collect`, the head of both runner files on the base, and both now end in `P1009.collect`.  `declaredGaps`: the row for 972 now names this entry, and the row item 1013 added for 1009 is dropped; 1010 to 1012 stay.
 
+**Correction, 2026-12-28 (item 1015).**  Two rows of (c) did not settle the skeleton's statements; this is read off `P1009C.sideRow`.  `ValStart`: column 15 reads the use site only, the position right behind an implicit key's `:` with the one `k = q.col + 1`, not the skeleton's text, which asks of every position and every `k`; that text is false at `b`, at column 0.  `KeySaved`: column 9 is the skeleton's text, but the input sets hold no step where a key reading ends at a `:` with none of a blank, a break or the end behind it and the scalar crosses a line break; it is false at `a:b⏎c`.  Item 1015 re-read `directed`, `comments`, `w 2` and `prop` (0 false in column 9's test) and did not re-read `w 3`; that the sweeps reported above ran on exactly the sets of `P1009B.popOf`, and that `w 3` holds no such step, is inferred, not re-run.  The 389-line price is a floor: it prices `ValStart` and `KeySaved` as stated, and neither can be proved as stated.
+
 **NEXT — items 1015 and 1016, in either order; each proves its pieces as stated here or stops at the first false one.**  Item 1015, the key sides and the shared pieces: `KeyStop` (16), `ValStart` (40), `KeySaved` (36), and `LevelsCut`, `KeysKept`, `Behind` (65), 157 lines, stop 235.  Item 1016, the node side: `Pick` (120), `RouteA` (69), `BlankDone` (43), 232 lines, stop 350.  Item 1016 widens `Pick`'s rows before any proof: a population whose non-members are not empty, and both readings at the 11,945 steps that have two.  Each piece stops at its price plus 50%.  `here × plain` is paid in item 1016 only if all the pieces close with no hypothesis and no restatement; otherwise `expectedLeaves` stays where it is.
 
 ### Item 1010 (2026-12-27)
@@ -74166,6 +74168,158 @@ The draft's plan held; three repairs made it compile.  `allow_ind` is by `DocSta
 **Note (2026-12-28, added by item 1018).**  The rows of this entry evaluated the Bool twins `openRow` and `preRow` of `Tests/AdversarialInstantiation/IndentOpenRows.lean`, which share `indProp` with the statements, not the stated constants `IndOpen` and `PreInd`, and the reached states come from `P930.steps` with no term tying them to `ScanPrefix`; both statements are proved, so the proofs carry them.
 
 **NEXT — item 1018: restructure and payment only.**  Move the three landed lemmas, text unchanged, into one new module downstream of `IndentBarFalse`, together with the `expectedLeaves` pin: `leaf_of_paid` (one arm added, `here_blockScalar`), `owedStepFree_of_open`, and `owedAlong_of_open` of `OwedLeafOrder.lean`.  Then `payment .here .blockScalar` is paid and `expectedLeaves` moves 49 → 50, and two other pins move with it: the open `here` arms of `PerSitePrice` 14 → 13 and `QuoteSitesPrice`'s `OwedStepFree: type[3]`.  No proof line is owed.
+
+### Item 1015 (2026-12-28)
+
+**The key sides and the shared pieces of the bare `plain` step: shared three PROVED; `ValStart`, `KeySaved` REFUTED as stated; `KeyStop` not attempted; nothing paid.  `Behind`, `KeysKept` and `LevelsCut` are proved as item 1009 stated them, in 54 lines against a stop of 98 (`Tests/Guards/Proofs/PlainKeyShared.lean`).  `ValStart` is false at `b` and `KeySaved` at `a:b⏎c`, each on its Bool twin and kept as a `#guard`; neither gets a proof line or a restatement.  `KeyStop`, restated, is false at no row; the fact it needs is proved nowhere.  BUILT, tests only: this item moves `OwedLeafPaid.expectedLeaves` by nothing (paid 50 on the base, item 1018's payment), no library line, no relation text, no statement changed.**  Capstone 7.7 (`parse_iff_grammar`), through `here × plain`, which stays open.
+
+**The mandate.**  Item 1009's NEXT: "Item 1015, the key sides and the shared pieces: `KeyStop` (16), `ValStart` (40), `KeySaved` (36), and `LevelsCut`, `KeysKept`, `Behind` (65), 157 lines, stop 235. […] Each piece stops at its price plus 50%."  The ruling on it: predictions committed first; rows of each statement as it is to be proved, members and non-members, read twice; a statement false on a row is stopped with its first witness and the narrowest correction, and gets no proof line; no hypothesis added and no restatement beyond the accepted `KeyStop`; stops 24, 60, 54 and 98 lines.  Number 1014 is held by another lane.
+
+**Predictions.**  Written in `Tests/AdversarialInstantiation/PlainKeySharedCollect.lean` and committed in `9e898d92`, before any instrument or proof line.  P1 `ValStart` is false as stated, at column 0, and no sweep reads it false behind a `:`.  P2 `KeySaved` is false as stated at `a:b⏎c`.  P3 `KeyStop`, restated, is false at no row and does not close in 24 lines.  P4 the shared three hold at every row and close in 60 to 80 lines.  P5 no population has a bare `plain` step from a state on the cursor twin at a non-member.  P6 more than 0 bare `plain` steps start with `-`, `?` or `:`, where `cursor_plain_sides`' `Hd CP` is not this item's to prove.  P7 no pin moves, `expectedLeaves` stays 49, the suite build keeps 119 warning lines.
+
+**Rule 8.**  The new lemmas quantify over the input `i`, the scanner states `s`, `s'` and the preprocessed state `p` with its content character `c`.  No index of a fourth kind, no scan-history index.
+
+**Rows before the proof (Rule 2).**  `Tests/AdversarialInstantiation/PlainKeySharedRows.lean`, run by `lake -d suite exe plainkeysweep (steps|val) POP K`, over five input sets: this item's 24 inputs (`new`), and item 1009's `directed` (99), `comments` (46), `w 2` (12,719) and `prop` (18,620).  Every table was read twice on the head with the base merged at `08922286`, the two readings byte-identical.  The step rows are the bare `plain` steps outside flow, by side on the cursor twin (`P1009B.side`), and off the twin.
+
+| steps | member, node | member, first key | member, next key | non-member, on the twin | non-member, off the twin |
+|---|---|---|---|---|---|
+| steps | 3,779 | 1,458 | 12 | 0 | 4,331 |
+| an implicit key at the content character ends at a `:` | 6 | 1,458 | 12 | 0 | 3,028 |
+| one with a blank, a break or the end behind it (`KeyStop` asked) | 0 | 1,458 | 12 | 0 | 3,027 |
+| `KeyStop` false | 0 | 0 | 0 | 0 | 0 |
+| `KeySaved` false | 4 | 0 | 0 | 0 | 1 |
+| `KeySaved` false where `KeyStop` is asked | 0 | 0 | 0 | 0 | 0 |
+| `LevelsCut` false | 0 | 0 | 0 | 0 | 0 |
+| `KeysKept` false | 0 | 0 | 0 | 0 | 0 |
+| `Behind` false | 0 | 0 | 0 | 0 | 0 |
+
+Empty and vacuous populations.  No member step is off the twin and no step is on the side `other`.  The non-member side on the twin is empty in every set, as item 1009 found; the population where it is not empty is the steps off the twin, 4,331 of them, where each statement is read as well (none asks for `Cursor`).  `KeyStop` and `KeySaved` are vacuous on the node side except at the 6 node steps of `new` where a key reading ends at a `:`; `KeyStop` is asked at none of those.  The 5 false `KeySaved` rows are all in `new`, each at a scalar that spans a line break (first witness `a:b⏎c`).
+
+`ValStart` asks of every position and every `k`, so its rows are the pairs of a position of an input and a `k` up to the input's length, with `Val k` read by the grammar's mirror.
+
+| `ValStart` | member, column 0 | member, column > 0 | non-member, column 0 | non-member, column > 0 |
+|---|---|---|---|---|
+| pairs | 448,375 | 1,700,705 | 1,303,659 | 5,033,920 |
+| `Val k` reads | 448,375 | 687,001 | 1,303,659 | 1,886,355 |
+| `ValStart` false | 260,378 | 0 | 632,953 | 0 |
+| false with a `:` in front of the position | 0 | 0 | 0 | 0 |
+
+**The two false statements.**  `ValStart`, first witness `b`: at `⟨['b'], 0⟩` the start of the line is a separation, `Val k` reads the node `b`, and `b` is none of a blank, a break or the end.  Narrowest correction: ask it right of column 0, `∀ k r col y e, Val k ⟨r, col + 1⟩ y e → colonEnd r = true`; the position behind a `:` is never at column 0, and right of column 0 the rows read 0 false in 2,573,356 readings.  `KeySaved`, first witness `a:b⏎c`: the grammar reads the implicit key `a` in front of the first `:`, the scanner's scalar is `a:b c`, and no key is saved on the scanner's line.  It is a node-side step, and `cursor_plain_sides` asks `KeySaved` of it too.  Narrowest correction: `KeyStop`'s condition, `colonEnd r = true` behind `u = ⟨':' :: r, col⟩`; with it the rows read 0 false at 4,497 steps.  Neither correction is made here: both are restatements, which this item may not make.  `NodeWalkPrice.BareFacts .plain` holds `KeySaved`'s text as its last conjunct and is false at `a:b⏎c` with it.  The collector pins both witnesses (`keySavedFalse`, `valStartFalse`).  A sweep is a measurement, not a proof: neither refutation is a kernel-checked derivation.
+
+**Same constant (protocol addition).**  The rule adopted with this item, that a row evaluates the constant the proof states and shows it by build, is NOT satisfied by these rows: no `#guard` or term of `PlainKeySharedRows.lean` or `PlainKeySharedCollect.lean` mentions `PlainSides.KeyStop`, `ValStart`, `KeySaved`, `LevelsCut`, `KeysKept` or `Behind`.  All six are read on a twin.  For the shared three the twin is the constant's body copied out on the same projections (`levelsOf`, `cutLevels`, `explicitOpen`, `propsOf`, `parkOf`), and `plain_shared` now proves the constants themselves.  For `KeyStop`, `KeySaved` and `ValStart` the twin goes through the grammar's mirror (`tImplicitKey`, `gopt sSepInLine`, `tBlockNode`), which is proved against no `Prop`: the two refutations stand on the mirror, and the `#guard`s that hold them pin the twin's reading, not `¬ ValStart` or `¬ KeySaved`.
+
+**`BareFacts .plain`, corrected where it lives.**  Its last conjunct is `KeySaved`'s text, so it reads false at `a:b⏎c` as well.  The docstring of `NodeWalkPrice.BareFacts` now says it is not to be proved at `.plain` and names the witness, and the note at `PlainSides.key_pieces_of_bare` says the same.  By build, no landed declaration instantiates it there: `Tests/Guards/Proofs/BareFactsInstances.lean` reads the environment as `BareReadInstances.lean` does for `BareRead` and pins, by `#guard_msgs`, 2 declarations at each quoted arm (the control) and none at `.alias` or `.plain`, neither `BareFacts` applied at the arm nor a declaration that takes `BareFacts a` applied there.  Limits: an `example` leaves no declaration and is not counted, and the closure is the modules that file imports.
+
+**The reading, by piece.**  Lines are those of the piece's lemmas, statements included.
+
+| piece | stop | lines | result |
+|---|---|---|---|
+| `Behind`, `KeysKept`, `LevelsCut` | 98 | 54 (`plain_start` 11, `plain_sepStop` 10, `plain_shared` 33) | proved, statements unchanged |
+| `ValStart` | 60 | 0 | STOPPED: false at `b` |
+| `KeySaved` | 54 | 0 | STOPPED: false at `a:b⏎c` |
+| `KeyStop` | 24 | 0 | STOPPED: not attempted past the survey |
+
+`plain_shared` proves the three at a `plain` step outside flow from `ScanPrefix i s`, `s.flowLevel = 0`, the preprocessing and `Arm.plain.At p c s'`, which `BareFacts` supplies: `Behind` and `KeysKept` on `bareFacts_singleQuoted`'s pattern (`content_added`, `park_finished`, `explicitOpen_append`), `LevelsCut` by `levels_content_of_prefix`.  `KeysKept` is proved at every width, which is more than the statement asks.  `KeyStop` needs two facts no lemma supplies: that the scanner's scalar stays on its line when an implicit key read at the content character ends at a `:` with a blank, a break or the end behind it (`dispatchContent_plainScalar_key_prod` gives the scanner's one-line reading only under `s'.line = s.line`), and that no plain step leaves the scanner's stop (`UniqueBlock.pstep_keyFollow` gives it at the grammar's stop, and `star_det` needs it at both).  Each is an induction along `collectPlainScalarLoop`, not 24 lines; item 1016's `RouteA` needs the second as well.
+
+**Predictions, scored.**
+
+| | predicted | result |
+|---|---|---|
+| P1 | `ValStart` false at column 0; 0 false behind a `:` | HELD: false at `b`; 0 false right of column 0 |
+| P2 | `KeySaved` false at `a:b⏎c` | HELD: 5 steps, each at a scalar spanning a break |
+| P3 | `KeyStop` false at no row, not closed in 24 lines | HELD on the rows (0 false of 4,497 asked); the proof was not attempted, so "does not close" is a survey, not a build |
+| P4 | shared three: 0 false, 60 to 80 lines | REFUTED on the lines: 54; 0 false |
+| P5 | non-members on the twin empty | HELD: 0 in five sets; 4,331 off the twin |
+| P6 | more than 0 steps start with `-`, `?` or `:` | HELD: 470 (`-a`, `:{`); read off the content character, not off `Hd CP` |
+| P7 | no pin moves, leaves 49, 119 warning lines | HELD as to this item, REFUTED in the number: 0 directed and 0 population pins against the base, 119; the pin reads paid 50, not 49, because item 1018 landed first, paid `here × blockScalar` and moved the pin to `OwedLeafPaid.lean`.  No leaf is paid here |
+
+**Gates.**  All readings are on the branch with the base merged at `27a4f1d0`; the row sweeps were read twice again on it and are byte-identical to those on `942e243f` (the base was merged five times while this was built, at `1c25f8ca`, `dceb2006`, `942e243f`, `08922286` and `27a4f1d0`; `P1015.collect` was re-chained each time).  `lake -d suite build` exits 0, 3329 jobs, 119 lines beginning `warning`, none in a file of this item; no pin moved and no guard file is edited (`census-dashboard -- --diff`: 0 directed, 0 population; `dead-census -- --check` agrees).  `OwedLeafPaid.expectedLeaves` reads paid 50, open 22, as on the base: item 1018 moved the pin there out of `OwedStepSplit.lean` and paid one leaf; this item pays none and `plain` stays 2/4.  `lake -d suite exe collect-stats` exits 0 and `check-hygiene -- docs/reports/stats.json` reads 22250 theorems, 0 sorries, 0 unvalidated axioms.  Exit 0: `check-theorem-keyword` (27 sites), `check-import-closure` (308 library modules, 5 default targets), `check-build-closure` (1286 tracked files, 0 unbuilt, 31 libraries, every root reached), `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard`, `check-scripts-lean`, `run-all-tests` and `lake -d suite exe adversarialinstantiation` (66087/66087, the three `P1015` rows among them).  `suiterunner`: 869 passed, 0 failed, 151 skipped.  `eventscore`: 347/358.  Axioms (`#print axioms` in `PlainKeyShared.lean`): `plain_start` depends on `propext`, `Classical.choice`, `Quot.sound`; `plain_sepStop` and `plain_shared` also inherit the library's `native_decide` call sites (plain-scalar lemmas of `ScalarProduction`, `ScannerPlainContent`, `ScannerPlainScalar` and `ScannerProofs`); no proof here calls `native_decide`, and there is no `sorryAx`.  New modules: `Tests.Guards.Proofs.PlainKeyShared` (imported by `Tests/Guards.lean`), `Tests.AdversarialInstantiation.PlainKeySharedRows` and `PlainKeySharedCollect` (roots of the library in `suite/lakefile.lean`, imported by both runner files), `PlainKeySharedMain` (root of the default target `plainkeysweep`).  Collector: `P1015.collect` calls `P1012S.collect`, the head of both runner files on the base, and both now end in `P1015.collect`.  `declaredGaps` loses its row for 1015, which item 1018 had declared; 1011, 1016 and 1017 stay.
+
+**NEXT — item 1019, pricing only: the two corrected statements and `KeyStop`'s missing facts.**  Five parts.  The cause of item 1009's 0-readings, by build: `ValStart`'s column read the use site and `KeySaved`'s sets held no key in front of a scalar that crosses a break.  The skeleton re-assembled by build from the two corrected statements, `ValStart` at `⟨r, col + 1⟩` and `KeySaved` under `colonEnd r = true`.  Rows of the corrected statements, on the constants themselves.  The two facts `KeyStop` lacks, stated and priced: the scanner's scalar stays on its line where such a key is read, and no plain step leaves the scanner's stop.  A revised table for item 1016, whose `RouteA` shares the second.  No proof line in item 1019; `here × plain` stays open and `OwedLeafPaid.expectedLeaves` stays at paid 50.
+
+### Item 1017 (2026-12-28)
+
+**`aheadRest` is PAID: `sideAheadRest : ∀ input, SideAheadRest input` is a library lemma and feeds the field; `TraceSidesCensus` 25 sides / 22 paid / 3 open (from 21 / 4), and `A-orphan` is back at 137.  The statement is unchanged, with no hypothesis, no caller premise and no `native_decide` written.  The price is REFUTED: 150 proof lines predicted, 380 spent, landed in one item under a stop raised to 390 by ruling.  The `trace` leaf is not claimed: `indicatorRest`, `key` and `closeKeyRest` are open.**
+
+(The number was reserved before item 1018 landed, so the entry stands before it.)
+
+**The mandate.**  Item 1012's NEXT: "`NoColon` behind the first property off the premises of `SideAheadRest` (the key saved at the property), the second property by `noColon_prop`, then `sideAheadRest` into `TraceSides`' field, 21 → 22 of 25.  Predictions first, each part under its own stop; the statement of `SideAheadRest` stays as it is."  One departure: "each part under its own stop" does not hold.  The proof reached the stop of 150 and was halted and reported before any library edit; the ruling is one item, one PR, the stop at 390, the price recorded as refuted.
+
+**Predictions.**  Two sets, in `Tests/AdversarialInstantiation/AheadRestSideRows.lean`.  M1–M4 were committed before any build or reading on 04d8e184: M1 the search repeats on the library's `NoColon`; M2 the draft builds over the library's lemmas; M3 the statement as the library has it, the axioms of `sideAheadSeq`; M4 nothing moves from the test tree.  N1–N5 are the landing's, committed once `ContentTransports` had built with the proof in it and before any guard was built over it: N1 at most 390 proof lines, no new module; N2 25 / 22 / 3; N3 the dead census +10 declarations and `A-orphan` 138 → 137; N4 the preprocess step's holder pins by at most ten, no other directed pin; N5 the axioms, `suiterunner` and `eventscore` unmoved.
+
+**Rule 8.**  `PropStep input r s` reads the scan prefix, the step from `r` and the character it dispatched; it is a property of two scanner states, not an index.  No carrier gains one.
+
+**The rows** (`lake -d suite exe aheadrestrefused MODE …`; a search, not a proof).  Read twice on 04d8e184, byte-identical.  Every string of up to five pieces of a 16-piece alphabet and longer ones over two smaller alphabets, each before `&x b: c` and `&x !t b: c`; and the nested levels.
+
+| Set | Asked steps | of them with the key saved at the property | without `NoColon` |
+|---|---|---|---|
+| exhaustive | 324,170 | 173,070 | 0 |
+| nested levels | 616 | 309 | 0 |
+
+**Which constant the rows evaluate.**  `NoColon` is `StreamBridge.NoColon`, the constant the proof states, by `decide`.  Which steps are asked (`P1012.owedSides`, `runOwed`, the clear run) is read on Boolean mirrors, with no build-checked link as a whole; `Depth0`, `TFrames0` and `PropColonKey` are not read, and `OpenFinished` is read by its necessary half.  The rows are a search for a counterexample; the side rests on the proof alone.
+
+**The library edit** (`L4YAML/Proofs/Serialization/TraceOf/ContentTransports.lean`, section `AheadRest`; one new import, `StepFacts`, no new module).
+
+| Declaration | Lines | What it says |
+|---|---|---|
+| `line_of_whites` | 11 | white space keeps the line |
+| `tabLoop_of_whites` | 10 | white space with a tab in it is the scanner's own finding |
+| `PropStep` | 3 | the property a state stands behind: the step that pushed it |
+| `stand` | 56 | what a state of a scan stands behind outside flow: a node, a property's step, a block indicator, `---`, or a state no content follows on its line |
+| `land_of_prop` | 14 | a landing behind a property that saves no key keeps its line and the tokens |
+| `not_runOwed` | 73 | behind a property, a second one on its line is not on `PropRunOwed` |
+| `noColon_saved` | 123 | a key saved at a property on `KeyOwed` has `NoColon` |
+| `bare_of_prop` | 16 | a property's step passed the bare-document check |
+| `noColon_of_owed` | 62 | every property's step the side asks leaves `NoColon`, by induction on the scan |
+| `sideAheadRest` | 12 | the side, off `aheadFree_of_noColon` |
+| total | 380 | |
+
+The property the side asks about is the step into `s'`, by `stand`, and the state before it is the side's own `sc`, by `pred_unique`; so the side's premises are read at that step.  A second property on the line hands them back to the first one's step (`PropStepClear.first`, `.more`), where the induction applies, and `noColon_prop` carries the fact forward: it now has its library caller.
+
+**The price, REFUTED: 150 predicted, 380 spent.**  The estimate was 95–140 lines by analogue, in three pieces.
+
+| Piece | Estimate | Spent | What the estimate missed |
+|---|---|---|---|
+| the key saved at the first property | 60–90 | 144 (`noColon_saved`, the two white-space lemmas) | the disjuncts of `KeyOwed` no row reaches: the search finds them empty, and the proof must still refute each one from a scanner check |
+| the second property, by the first | 25–35 | 224 (`PropStep`, `stand`, `land_of_prop`, `not_runOwed`, `bare_of_prop`, `noColon_of_owed`) | that a landing with no key saved stands behind a property at all: it needs the list of everything a state can stand behind, and that no second property is on `PropRunOwed`.  Both were read as facts of the rows and never named as lemmas |
+| the assembly | 10–15 | 12 | nothing |
+
+A population the search finds empty costs a proof line per disjunct: a price by analogue counts the disjuncts of the statement, not those the rows show.
+
+**The payment.**  `Tests/Guards/Proofs/TraceSidesCensus.lean` gains `aheadRest_all : SideAll SideAheadRest := fun input _ _ _ => ContentTransports.sideAheadRest input` and its row of `sidePayers`; the build checks its type against the field's.  `P1017.feeds` (`AheadRestSideCollect.lean`) feeds `TraceSides`' field from the lemma at every input, and `sides_of_walk` of `Tests/AdversarialInstantiation.lean` takes it where it argued from the walk.
+
+**Axioms** (`#print axioms` in a scratch file).  `sideAheadRest`: `propext`, `Classical.choice`, `Quot.sound` and the 20 existing library `native_decide` sites of `sideAheadSeq` that item 1012 lists; the two sets are equal.  No site is new.
+
+**Predictions, scored.**
+
+| | Predicted | Read | |
+|---|---|---|---|
+| M1 | the search repeats on the constant | as predicted, twice | HELD |
+| M2 | the draft builds with names changed only | 380 lines (383 counted three comment lines) | HELD |
+| M3 | the statement and the axioms | as predicted | HELD |
+| M4 | nothing moves from the test tree | as predicted, while the draft stood there | HELD |
+| N1 | at most 390 lines, no new module | 380 | HELD |
+| N2 | 25 / 22 / 3 | 25 / 22 / 3 | HELD |
+| N3 | +10 declarations, `A-orphan` 137 | +10 (thm +9, def +1), A-campaign +10, `A-orphan` 137 | HELD |
+| N4 | holder pins by at most ten; no other directed pin | the holder pins by five; `B-roster` moves too, 3044 → 3042 | REFUTED on the last clause: `not_runOwed` reads two library lemmas nothing reached, and they leave the roster (toward its goal) |
+| N5 | axioms, `suiterunner`, `eventscore` unmoved | as predicted: 869 / 0 / 151, 347/358 | HELD |
+
+**Gates.**  Directed pins, all three toward their goal: `TraceSidesCensus` open 4 → 3; `DeadDeclarationCensus` `A-orphan` 138 → 137 (`noColon_of_owed` calls `noColon_prop`) and `B-roster` 3044 → 3042 with `D-test-only` 1489 → 1491 and the two names off `DeadDeclarationRoster.lean` (`propertyRunFull_false_of_anchor_dispatch`, `propertyRunFull_false_of_tag_dispatch`, read by `not_runOwed`).
+
+| Population pin | Move | Cause |
+|---|---|---|
+| `DeadDeclarationCensus` population, unreached, A-campaign | 16942 → 16952, 8532 → 8542, 2755 → 2765 | the ten added declarations |
+| `DispatchPrice` `stepHolders` and `decls`; `ParkGapWidth` `holders` | 2743 → 2748, 471 → 476; 471 → 476 | `land_of_prop`, `not_runOwed`, `noColon_saved`, `bare_of_prop`, `noColon_of_owed` hold the preprocess step |
+| `ProducerDerivation` `corrHyp` | 826 → 828 | `line_of_whites`, `tabLoop_of_whites` hold a cursor tie and conclude no stream |
+| `ExplicitRoutePrice` `payerReach` | 20 of 21 → 21 of 22 | the new payer, which reaches the frame |
+| `ExplicitRoutePrice` uses | `FrameLevel` 381 → 382, `levelsOf` 148 → 149, `frameOf` 39 → 40, `FrameLevel.mk` 43 → 44 | `noColon_saved` reads the top frame |
+| `GateVocabulary` mentions | 570 → 571 | the preprocess step, named in prediction N4 |
+
+The base is merged at 27a4f1d0 (item 1018) and again at 22dbb090 (item 1015, landed while the PR stood open); the readings are on the second, and no pin moved between the two.  The collector `P1017.collect` (3 checks) is chained on `P1015.collect`, at the head of both `Tests/AdversarialInstantiation/Runner.lean` and `Tests/SuiteRunner/Main.lean`; 1017 leaves `declaredGaps`, 1011 and 1016 stay.  `lake -d suite build`: exit 0, 3335 jobs, 119 warnings, none in a file of this item, no `sorry`.  `suiterunner` 869 passed / 0 failed / 151 skipped, unmoved; `run-all-tests` exit 0, `adversarialinstantiation` 66090/66090 (from 66087, the collector's 3); `eventscore` 347/358, unmoved; `check-hygiene` 22261 theorems, 0 sorries, 0 unvalidated axioms.  `dead-census -- --check`, `census-dashboard -- --check` and the text gates green.
+
+**Not checked.**  The two other places the rows are silent: the mirrors' agreement with `KeyOwed`, `PropStepClear` and `PropRunOwed` as a whole, and inputs longer than the search's.  Neither bears on the proof.
+
+**NEXT — unchanged from item 990: price `UnsavedOnLine`, the one hypothesis left under `closeKeyRest`, rows first.**  Three sides are open: `closeKeyRest`, `key` (item 1011 prices it) and `indicatorRest`, unpriced at the `Prop`.  A price here names, per disjunct of the statement and not per class of the rows, the lemma that refutes it.  `IffGapCensus` `trace` stays 0/1 until all three are paid.
 
 ### Item 1018 (2026-12-28)
 
