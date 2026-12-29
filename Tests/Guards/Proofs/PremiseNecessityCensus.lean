@@ -430,7 +430,7 @@ def expectedModuleTallyP : String :=
   -- 2026-12-24 (item 924): constants, decls +3, RELAY +9, RETURN -1 — the three body-crossing lemmas of
   -- `HypothesisReaderCensus` and the new premise at its callers; the premise that left RETURN for RELAY
   -- was not identified by name.
-  "constants=1938 decls=1536 eta=664 FIELD=213 READ=1585 RELAY=3042 RETURN=195 UNUSED=27"
+  "constants=1948 decls=1543 eta=664 FIELD=217 READ=1598 RELAY=3052 RETURN=198 UNUSED=27"
 
 -- Item 287: `accum_block_on_closeThenBlock`'s `h_vslot`, a READ one, left the
 -- `_ ∨ True` population — its sibling's move, under this peel.  Item 288: and

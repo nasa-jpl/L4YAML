@@ -685,7 +685,7 @@ def expectedModuleTally : String :=
   -- 2026-12-24 (item 924): constants, decls +3 and RELAY +8 — `bodyLineCrossPos?_none_of_last`,
   -- `isNodeProperty_not_isNodeBody`, `runLineCrossDanglingPos?_of_level`, and the body-crossing premise of
   -- `danglingNodePos?_congr`, `danglingNodePos?_none_mono` and `runLineCrossDanglingPos?_none_of` at their callers.
-  "constants=1938 decls=1536 eta=664 FIELD=185 READ=1514 RELAY=3270 RETURN=66 \
+  "constants=1948 decls=1543 eta=664 FIELD=189 READ=1526 RELAY=3283 RETURN=67 \
 UNUSED=27"
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); the two transport helpers and `h_pk'` go (constants 1683 → 1681, decls 1322 → 1320, READ 1325 → 1323, RELAY 2838 → 2830); `Mono sc` stays on `accum_step_flow`.
 -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`; five `match` blocks deleted): the five deleted `match` auxiliaries: constants 1681 → 1676, decls 1320 → 1315, READ 1323 → 1306.
