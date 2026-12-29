@@ -101,6 +101,20 @@ def askedPairs : List String :=
   [":", "::", "a\na", "a a", "a", "a ", "? : a", "? ::"].flatMap fun r =>
     ["? &x !t b\n  " ++ r, "? &x !t " ++ r, "? &x !t b\n  c" ++ r, "&x !t b\n  " ++ r, "- &x !t b\n  " ++ r]
 
+/-- `KeyPosLine`'s conclusion at a state, decided: some prefix of the input has the key's offset for its bytes and the key's line for its breaks. -/
+def keyPosB (s : ScannerState) : Bool :=
+  !s.simpleKey.possible || (List.range (s.input.toList.length + 1)).any fun n =>
+    L4YAML.Proofs.CouplingBridge.listByteSize (s.input.toList.take n) == s.simpleKey.pos.offset &&
+      L4YAML.Proofs.CouplingBridge.lineBreaks (s.input.toList.take n) == s.simpleKey.pos.line
+
+/-- One-line bodies aimed at an asked step with none of `NoColon`'s four facts. -/
+def breakers1 : List String :=
+  (["", "&x ", "!t ", "&x !t ", "&x !t &y ", "&x\n", "&x !t\n", "&x # c\n"].flatMap fun run =>
+    ["b", "'b'", "\"b\"", "*a", "b c", "[b]", "{b: c}"].flatMap fun body =>
+      [":", " :", " : d", ": d", "", " # c\n: d"].flatMap fun k =>
+        ["", "- ", "- - ", "? ", "a: ", "a:\n  ", "a:\n- ", "--- ", "---\n", "--- # c\n", "\t", " \t", "# c\n", "- a\n- ", "a: b\n", "&a a: b\n", "? a\n: ", "a:\n\t", "-\t", "?\t"].map fun pre =>
+          pre ++ run ++ body ++ k).eraseDups
+
 /-- One input's verdicts: the stated pieces decided per step, the refuser of a doomed state, and the mirror rows of `SideKey` and of item 1004 by doom. -/
 def verdicts (r : String) : List String := Id.run do
   let mut s := scanSeed r
@@ -110,15 +124,19 @@ def verdicts (r : String) : List String := Id.run do
   let mut i := 0
   let mut any := false
   let mut b := false
+  let mut wIvl := "seed"
+  let mut wDoc := "seed"
+  let mut wTop := "seed"
   while fuel > 0 do
     fuel := fuel - 1
     if decide (Doom s) then any := true
+    out := out ++ [if !s.simpleKey.possible then "keyline | no key" else if s.simpleKey.pos.line ≤ s.line then "keyline | holds" else "keyline | FAILS",
+      if !s.simpleKey.possible then "keypos | no key" else if keyPosB s then "keypos | holds" else "keypos | FAILS"]
     match scanNextToken s with
     | .ok (some t) =>
       let mut atp := false
       match scanNextToken_preprocess s with
       | .ok (some (p, c)) =>
-        out := out ++ [if p.simpleKey.pos.line ≤ p.line then "keyline | holds" else "keyline | FAILS"]
         atp := decide (AtSeqProp p c)
         if atp then out := out ++ [if decide (Doom t) then "est" else "EST-FAIL"]
         let dm := if atp then "at the property" else if decide (Doom s) || decide (Doom t) then "in doom" else "off doom"
@@ -146,7 +164,7 @@ def verdicts (r : String) : List String := Id.run do
                 else if (match q.explicitKeyLine with | some l => l != q.line && q.simpleKey.pos.line == l | none => false) then "`:` `?` pending"
                 else if acc then "`:` INHERITED ACCEPTED" else "`:` inherited") ++ (if acc then ", step taken" else ", step refused")
               | _ => "no `:`"
-            out := out ++ [s!"mech | {if c == '*' then "alias" else if c == '|' || c == '>' then "block" else if c == '\'' || c == '"' then "quoted" else "plain"} | {if t.line != p.line then "multi" else "one"} line | key {if p.simpleKeyAllowed then "at body" else if !p.simpleKey.possible then "none" else if p.simpleKey.pos.line == p.line then "earlier, same line" else if p.simpleKey.pos.line < p.line then "earlier line" else "AHEAD"} | {facts t} | {nx}"]
+            out := out ++ [s!"mech | {if c == '*' then "alias" else if c == '|' || c == '>' then "block" else if c == '\'' || c == '"' then "quoted" else "plain"} | {if t.line != p.line then "multi" else "one"} line | key {if p.simpleKeyAllowed then "at body" else if !p.simpleKey.possible then "none" else if p.simpleKey.pos.line == p.line then "earlier, same line" else if p.simpleKey.pos.line < p.line then "earlier line" else "AHEAD"} | {facts t} | {nx}{if t.line == p.line then s!" | value line by {wIvl}, doc line by {wDoc}, top by {wTop} | {if (p.col : Int) ≤ p.currentIndent then "at or left of the level" else "right of the level"}" else ""}"]
           if P287.keyColonB t then
             out := out ++ [s!"inherited | {if prop then "prop" else "body"} | {lab} | {facts t} | {dm}"]
       | _ => pure ()
@@ -156,6 +174,10 @@ def verdicts (r : String) : List String := Id.run do
         let f := l.splitOn " | "
         out := out ++ [s!"1004 | {f.getD 0 ""} | {f.getD 4 ""} | next {f.getD 6 ""} | {if atp then "at the property" else if decide (Doom t) then "in doom" else "off doom"}"]
       b := P287.nextFlag s b t
+      let ch := match scanNextToken_preprocess s with | .ok (some (_, c)) => s!"a `{c}` step" | _ => "a step"
+      if t.implicitValueLine != s.implicitValueLine then wIvl := ch
+      if t.docStartLine != s.docStartLine then wDoc := ch
+      if t.indents.size != s.indents.size || t.indents.back?.map (fun e => (e.column, e.isSequence)) != s.indents.back?.map (fun e => (e.column, e.isSequence)) then wTop := ch
       i := i + 1
       s := t
     | .ok none =>
@@ -189,6 +211,7 @@ public def main (args : List String) : IO Unit := do
   | ["suite", dir] => for (l, n) in histK (← suitePop dir) do IO.println s!"hist suite {n} {l}"
   | ["pairs"] => for r in pairs do IO.println s!"{repr r} {(verdicts r).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)} cls {P869.cls r}"
   | ["break"] => for (l, n) in histK breakers do IO.println s!"hist break {n} {l}"
+  | ["break1"] => for (l, n) in histK breakers1 do IO.println s!"hist break1 {n} {l}"
   | ["apairs"] => for r in askedPairs do IO.println s!"{repr r} {((verdicts r).filter fun l => (l.splitOn "| mech |").length > 1 || (l.splitOn "| asked |").length > 1 || (l.splitOn "FAILS").length > 1 && (l.splitOn "keyline").length > 1).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)} cls {P869.cls r}"
   | ["runs"] => for (l, n) in histK runWitnesses do IO.println s!"hist runs {n} {l}"
   | ["hunt"] => for (l, n) in histK witnesses do IO.println s!"hist hunt {n} {l}"

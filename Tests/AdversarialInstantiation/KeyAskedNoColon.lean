@@ -19,7 +19,7 @@ By that search the candidate is REFUTED at an accepted input: `&x !t b⏎  c` pa
 
 namespace Tests.AdversarialInstantiation.PKeyAsked
 open L4YAML L4YAML.Scanner L4YAML.Surface Tests.AdversarialInstantiation
-open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.CouplingBridge
 
 /-- The candidate: behind every step the `key` side asks about, one of `NoColon`'s four facts. -/
 def AskedNoColon (input : String) : Prop :=
@@ -35,10 +35,68 @@ lemma sideKey_all_of_askedNoColon (h : ∀ input, AskedNoColon input) : ∀ inpu
   fun input sc s' s_prep c B h0 hp hcs ha h1 h2 h3 =>
     .inr (colonKey_of_noColon ((bundle_of_prefix B.2.2.1).step B.1) h0 (h input sc s' s_prep c B h0 hp hcs ha h1 h2 h3))
 
-/-- The one NEW link of the mechanism: the saved key's slot is not below the preprocessed cursor's line. -/
+/-- The missing link: a possible saved key's `pos` is a position of the input, its line the breaks before it. -/
+def KeyPosLine (input : String) : Prop :=
+  ∀ s, ScanPrefix input s → s.simpleKey.possible = true →
+    ∃ pre rest, s.input.toList = pre ++ rest ∧ listByteSize pre = s.simpleKey.pos.offset ∧
+      s.simpleKey.pos.line = lineBreaks pre
+
+/-- A possible saved key is on no later line than the cursor, behind every step of a scan. -/
 def KeyLineBehind (input : String) : Prop :=
-  ∀ s p c, ScanPrefix input s → scanNextToken_preprocess s = .ok (some (p, c)) →
-    p.simpleKey.pos.line ≤ p.line
+  ∀ s, ScanPrefix input s → s.simpleKey.possible = true → s.simpleKey.pos.line ≤ s.line
+
+/-- The trial: `KeyLineBehind` from the missing link and the landed `KeysBehindCursor`. -/
+lemma keyLineBehind_of_posLine {input : String} (h : KeyPosLine input) : KeyLineBehind input := by
+  intro s path hp
+  obtain ⟨pre, rest, e, z, hl⟩ := h s path hp
+  obtain ⟨sp, hc⟩ := corr_of_prefix path
+  obtain ⟨p₂, e₂, z₂⟩ := hc.input_prefix
+  have hlt := (bundle_of_prefix path).kbc.1 hp
+  have h₂ := (hc.line_col p₂ e₂).2.2.2.1
+  rw [e] at e₂
+  rcases List.append_eq_append_iff.mp e₂ with ⟨t, rfl, -⟩ | ⟨t, rfl, -⟩
+  · rw [hl, h₂]; exact lineBreaks_le_append pre t
+  · rw [listByteSize_append] at z; omega
+
+/-- A body's dispatch that leaves a possible key found one: `dispatchContent_key_pos`'s twin. -/
+lemma dispatchContent_key_possible {s s' : ScannerState} {c : Char}
+    (hok : scanNextToken_dispatchContent s c = .ok s')
+    (h1 : c ≠ '&') (h2 : c ≠ '*') (h3 : c ≠ '!') (hp : s'.simpleKey.possible = true) :
+    s.simpleKey.possible = true := by
+  by_cases hbs : c = '|' ∨ c = '>'
+  · rw [L4YAML.Proofs.StreamAccum.dispatchContent_blockScalar_simpleKey_false hbs hok] at hp; cases hp
+  unfold scanNextToken_dispatchContent at hok
+  simp only [bind, Except.bind, pure, Except.pure] at hok
+  split at hok
+  · rename_i heq; exact absurd (by simpa using heq) h1
+  split at hok
+  · rename_i heq; exact absurd (by simpa using heq) h2
+  split at hok
+  · rename_i heq; exact absurd (by simpa using heq) h3
+  split at hok
+  · rename_i heq
+    exact absurd (by simpa using heq) hbs
+  split at hok
+  · split at hok
+    · cases hok
+    · rename_i s₁ h_s
+      have hk := L4YAML.Proofs.ScannerCorrectness.scanDoubleQuoted_preserves_simpleKey _ _ h_s
+      have h := Except.ok.inj hok; subst h
+      split at hp
+      · rw [← hk]; exact hp
+      · rw [← hk]; exact hp
+  split at hok
+  · split at hok
+    · cases hok
+    · rename_i s₁ h_s
+      have hk := L4YAML.Proofs.ScannerCorrectness.scanSingleQuoted_preserves_simpleKey _ _ h_s
+      have h := Except.ok.inj hok; subst h
+      split at hp
+      · rw [← hk]; exact hp
+      · rw [← hk]; exact hp
+  split at hok
+  · rw [← L4YAML.Proofs.ScannerCorrectness.scanPlainScalar_preserves_simpleKey _ _ hok]; exact hp
+  · cases hok
 
 /-- **The mechanism, by build**: a body over a line break keys no accepted `:` behind it, from `KeyLineBehind` and landed lemmas only. -/
 lemma multiline_of_keyLine {input : String} (h : KeyLineBehind input) {sc s' s_prep : ScannerState} {c : Char}
@@ -101,7 +159,15 @@ lemma multiline_of_keyLine {input : String} (h : KeyLineBehind input) {sc s' s_p
   have h_le2 : s'.line ≤ q.line := line_le_of_corr hc' hcq
     (L4YAML.Proofs.TabIndentBridge.preprocess_input hq)
     (L4YAML.Proofs.ScannerCorrectness.preprocess_offset_ge _ _ _ hq)
-  have h_kl : s_prep.simpleKey.pos.line ≤ s_prep.line := h sc s_prep c path h_pre
+  have h_kl : s_prep.simpleKey.pos.line ≤ s_prep.line := by
+    rcases L4YAML.Proofs.StreamAccum.preprocess_some_savedKey_shape h_pre with hf | hf
+    · rw [hf.2]; exact Nat.le_refl _
+    · have hpp : sc.simpleKey.possible = true := by
+        rw [← hf, ← h_ska]; exact dispatchContent_key_possible h_dispatch hc.1 hc.2.1 hc.2.2 h_p'
+      have := line_le_of_corr h_corr hcp h_inp
+        (L4YAML.Proofs.ScannerCorrectness.preprocess_offset_ge _ _ _ h_pre)
+      have := h sc path hpp
+      rw [hf]; omega
   rw [h_pos] at h_cl
   omega
 
@@ -182,6 +248,30 @@ lemma residue_of_links {input : String} (hk : KeyLineBehind input) (hs : SameLin
   · exact absurd (hs sc s' s_prep c B h0 hp hcs ha h1 h2 ha' hb hl) hn
   · exact multiline_of_keyLine hk B.2.2.1 B.2.1 B.1 hp hcs
       ⟨ha', fun e => hl (.inr e), hb⟩ fun e => hl (.inl e)
+
+/-- `SameLineNoColon` where the body's key was saved at it (`simpleKeyAllowed` at the preprocessed state). -/
+def SameLineSaved (input : String) : Prop :=
+  ∀ sc s' s_prep c, BaseStep input sc s' → s'.flowLevel = 0 →
+    scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
+    s'.simpleKeyAllowed = false → KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c →
+    (PropLast sc → PropOwed sc s_prep s' c) → c ≠ '&' → c ≠ '!' →
+    (s'.line = s_prep.line ∨ c = '*') → s_prep.simpleKeyAllowed = true → NoColon s'
+
+/-- `SameLineNoColon` where no key was saved at the body: no sampled step is asked here. -/
+def SameLineUnsaved (input : String) : Prop :=
+  ∀ sc s' s_prep c, BaseStep input sc s' → s'.flowLevel = 0 →
+    scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
+    s'.simpleKeyAllowed = false → KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c →
+    (PropLast sc → PropOwed sc s_prep s' c) → c ≠ '&' → c ≠ '!' →
+    (s'.line = s_prep.line ∨ c = '*') → s_prep.simpleKeyAllowed = false → NoColon s'
+
+/-- The two classes give `SameLineNoColon`, and with the missing link the residue: by build. -/
+lemma residue_of_classes {input : String} (hk : KeyPosLine input) (h1 : SameLineSaved input)
+    (h2 : SameLineUnsaved input) : KeyColonResidue input :=
+  residue_of_links (keyLineBehind_of_posLine hk) fun sc s' s_prep c B h0 hp hcs ha hK hP ha' hb hl => by
+    cases h : s_prep.simpleKeyAllowed with
+    | true => exact h1 sc s' s_prep c B h0 hp hcs ha hK hP ha' hb hl h
+    | false => exact h2 sc s' s_prep c B h0 hp hcs ha hK hP ha' hb hl h
 
 /-- **The assembly**: the residue, the library's `colonKey_of_noColon`, and at a property's step its `noColon_of_owed`. -/
 lemma sideKey_all_of_residue (h : ∀ input, KeyColonResidue input) : ∀ input, SideKey input :=
