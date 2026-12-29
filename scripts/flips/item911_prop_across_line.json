@@ -1,0 +1,65 @@
+{
+ "item": 911,
+ "tag": "PROP-ACROSS-LINE",
+ "rev": "faec2eeb",
+ "file": "L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean",
+ "target": "L4YAML",
+ "log": "scratch/911-flip.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "patches": [
+  {
+   "name": "KEYRES",
+   "old": [
+    "  KeyWhiteRun sc s_prep ∨",
+    "    ((s_prep.peek? = some '&' ∨ s_prep.peek? = some '!') ∧ PropLast sc)"
+   ],
+   "new": [
+    "  KeyWhiteRun sc s_prep"
+   ],
+   "count": 1
+  },
+  {
+   "name": "KEYARM",
+   "old": [
+    "    by_cases h_pr : c = '&' ∨ c = '!'",
+    "    · exact .inr (.inr ⟨by",
+    "        rw [preprocess_some_peek h_pre]; rcases h_pr with rfl | rfl <;> simp, h_pl⟩)",
+    "    exact opn h_floor h_next"
+   ],
+   "new": [
+    "    exact opn h_floor h_next"
+   ],
+   "count": 1
+  },
+  {
+   "name": "CONTRES",
+   "old": [
+    "  sc.allowDirectives = true ∨ (¬ RealLast sc ∧ ¬ CrossedProp s_prep) ∨",
+    "    ((c = '&' ∨ c = '!') ∧ ¬ RealLast sc) ∨",
+    "    (s_prep.indents.any"
+   ],
+   "new": [
+    "  sc.allowDirectives = true ∨ (¬ RealLast sc ∧ ¬ CrossedProp s_prep) ∨",
+    "    (s_prep.indents.any"
+   ],
+   "count": 1
+  },
+  {
+   "name": "CONTARM",
+   "old": [
+    "  by_cases h_pr : (c = '&' ∨ c = '!') ∧ ¬ RealLast sc",
+    "  · exact .inr (.inr (.inr (.inl h_pr)))",
+    "  by_cases h_op : (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) = false",
+    "  · exact .inr (.inr (.inr (.inr h_op)))"
+   ],
+   "new": [
+    "  by_cases h_pr : (c = '&' ∨ c = '!') ∧ ¬ RealLast sc",
+    "  · sorry",
+    "  by_cases h_op : (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) = false",
+    "  · exact .inr (.inr (.inr h_op))"
+   ],
+   "count": 1
+  }
+ ]
+}

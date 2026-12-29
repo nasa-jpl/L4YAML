@@ -410,7 +410,7 @@ partial def walkP (w : IO.Ref W) (cd : PCand) (cx : PCx) (e : Expr) : MetaM Unit
       if let some (arity, k) := transparent n then
         if k < args.size then
           return ← walkP w cd cx (mkAppN args[k]! (args.extract arity args.size)).headBeta
-      if n == ``letFun && args.size ≥ 4 then
+      if n == `letFun && args.size ≥ 4 then
         match args[3]! with
         | .lam bn bt bb _ =>
           let lab ← letLabel cx.st bn args[2]!

@@ -294,7 +294,8 @@ it may only shrink. -/
 -- 2026-12-10 (item 608): or 139 → 140, on the owner's word (2026-12-10) — the cover conjunct of `pendingProps.h_closeFEV` is the park's own
 -- `∨ True` shape (its source `pendingBlock.h_closeFV` holds no more); PendingNode scalar 66 → 67 is its `lo`. ghost unmoved (74).
 -- item 823: carriers 71 → 75 — `KeyAt`, `KeyLive`, `ColonLine`, `KpSound`, each ghost=0 (surface positions and projections of the scanner state).
-def expectedSummary : String := "carriers=75 snapshot=9 ghost=74 or=140"
+-- item 853: or 140 → 141, `NextIsSep` scalar 3 → 6 — `NextIsSep` gains the value `:` behind a verbatim tag as a second disjunct (the next character and the flow flag, projections of the scanner state); ghost unmoved (74).
+def expectedSummary : String := "carriers=75 snapshot=9 ghost=74 or=141"
 
 -- 2026-10-24 (B3 [66] col-0 threading): carriers 61 → 62 — `SSLCommentsFrom` (the separator-less comment product).
 -- 2026-10-25 (#99 landed): the `FlowLead`/`leadFree`/`closeFree` tally rows go with the deleted carrier and
@@ -344,7 +345,7 @@ def expectedTally : List String :=
    "KpSound: surface=1 state=1 prop=1 scalar=12 snapshot=0 ghost=0 or=0",
    "MapFrame: surface=40 state=0 prop=38 scalar=7 snapshot=0 ghost=1 or=0",
    "MarkerNodeRoute: surface=4 state=0 prop=1 scalar=1 snapshot=0 ghost=0 or=0",
-   "NextIsSep: surface=0 state=1 prop=0 scalar=3 snapshot=0 ghost=0 or=0",
+   "NextIsSep: surface=0 state=1 prop=0 scalar=6 snapshot=0 ghost=0 or=1",
    "NotQuestionPark: surface=0 state=1 prop=1 scalar=3 snapshot=0 ghost=0 or=0",
    "OfferPred: surface=0 state=0 prop=0 scalar=4 snapshot=0 ghost=0 or=0",
    "OpenSeqEntry: surface=0 state=1 prop=0 scalar=0 snapshot=0 ghost=0 or=1",
@@ -544,6 +545,7 @@ def expectedDisjuncts : List String :=
    "KeyArm.colonPropsQuestion[15].h_run ∨ ¬m ≤ PreprocessIndentStable.minContentIndentOf sc",
    "KeyArm.colonPropsQuestion[16].h_sep ∨ ¬m ≤ PreprocessIndentStable.minContentIndentOf sc",
    "KeyArm.colonPropsQuestion[16].h_sep ∨ sp_prep = sp_scan",
+   "NextIsSep.body ∨ ch = ':' ∧ (match s.peekAt? 1 with | none => true | some n => CharPredicates.isBlankBool n || s.inFlow && (n == ',' || n == ']' || n == '}')) = true",
    "OpenSeqEntry.body ∨ sameIndentSequenceOpen s.tokens ↑s.col = true",
    "ParkChoice.body ∨ ParkSlot sc0 s d",
    "ParkSlot.mk[5].slotRun ∨ ∃ j, prevRealIdx? sc0.tokens (propsRunStart sc0.tokens sc0.tokens.size) = some j ∧ sc0.tokens[j]!.val.offersNodeSlot = true",

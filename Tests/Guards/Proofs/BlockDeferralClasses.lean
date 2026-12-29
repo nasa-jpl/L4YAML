@@ -942,7 +942,8 @@ frame whose key slot is already filled on the `?` line takes no landed mapping
 (the `?` there is read as plain-scalar continuation, not an indicator). -/
 
 #guard pins "?\n?\n: w\n" == ("scan-accepted", "+STR +DOC +MAP =VAL : =VAL :w -MAP -DOC -STR")
-#guard pins "?\n  : a\n: w\n" == ("scan-refused L4YAML.ScanError.misindentedExplicitValue 1 2 0", "ERR L4YAML.ScanError.misindentedExplicitValue 1 2 0")
+-- item 826: the `:` behind the empty `?` opens a mapping on the empty key
+#guard pins "?\n  : a\n: w\n" == ("scan-accepted", "+STR +DOC +MAP +MAP =VAL : =VAL :a -MAP =VAL :w -MAP -DOC -STR")
 #guard pins "? k\n  ? a\n: w\n" == ("scan-accepted", "+STR +DOC +MAP =VAL :k ? a =VAL :w -MAP -DOC -STR")
 
 /-! **And the SITE instrument again, on the field this item pays.**  Delete
@@ -1847,7 +1848,8 @@ makes the membership branch a deferral of nothing, and the column past the
 deepest frame is refused by §8.2.2's own check: -/
 
 #guard pins "?\n  ?\n    ?\n      ?\n   : w\n" == ("scan-refused L4YAML.ScanError.trailingContent 4 3", "ERR L4YAML.ScanError.trailingContent 4 3")
-#guard pins "?\n  ?\n    ?\n      ?\n        : w\n" == ("scan-refused L4YAML.ScanError.misindentedExplicitValue 4 8 6", "ERR L4YAML.ScanError.misindentedExplicitValue 4 8 6")
+-- item 826: accepted, a fifth mapping on the empty key
+#guard pins "?\n  ?\n    ?\n      ?\n        : w\n" == ("scan-accepted", "+STR +DOC +MAP +MAP +MAP +MAP +MAP =VAL : =VAL :w -MAP =VAL : -MAP =VAL : -MAP =VAL : -MAP =VAL : -MAP -DOC -STR")
 
 /-! …and the two-level base case, where the two-way union was already complete —
 the park's own frame and the single ancestor are the whole chain, which is why
@@ -4721,9 +4723,10 @@ frame's own column that §6 reads the register of are REFUSED at that `:` — §
 and the accepted family are not one set, and the escape's domain is the
 accepted one: -/
 
-#guard pins "?\n- : v\n: w\n" == ("scan-refused L4YAML.ScanError.misindentedExplicitValue 1 2 0", "ERR L4YAML.ScanError.misindentedExplicitValue 1 2 0")
-#guard pins "?\n- :\n: w\n" == ("scan-refused L4YAML.ScanError.misindentedExplicitValue 1 2 0", "ERR L4YAML.ScanError.misindentedExplicitValue 1 2 0")
-#guard pins "?\n- : v\n- b\n: w\n" == ("scan-refused L4YAML.ScanError.misindentedExplicitValue 1 2 0", "ERR L4YAML.ScanError.misindentedExplicitValue 1 2 0")
+-- item 826: the three are accepted, the `:` behind the `-` on the empty key
+#guard pins "?\n- : v\n: w\n" == ("scan-accepted", "+STR +DOC +MAP +SEQ +MAP =VAL : =VAL :v -MAP -SEQ =VAL :w -MAP -DOC -STR")
+#guard pins "?\n- :\n: w\n" == ("scan-accepted", "+STR +DOC +MAP +SEQ +MAP =VAL : =VAL : -MAP -SEQ =VAL :w -MAP -DOC -STR")
+#guard pins "?\n- : v\n- b\n: w\n" == ("scan-accepted", "+STR +DOC +MAP +SEQ +MAP =VAL : =VAL :v -MAP =VAL :b -SEQ =VAL :w -MAP -DOC -STR")
 #guard pins "?\n- ? x\n: w\n" == ("scan-accepted", "+STR +DOC +MAP +SEQ +MAP =VAL :x =VAL : -MAP -SEQ =VAL :w -MAP -DOC -STR")
 -- Item 335: the outer `?` survives the inner one's entry — the `:` at column 0
 -- reads the OUTER key's register off the pending-key stack (was `none`).

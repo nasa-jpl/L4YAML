@@ -498,8 +498,110 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- A-campaign +1.
 -- 2026-12-21 (item 837): `PropDup`, `stayProp_of_dup` (StreamBridge): population +2 (thm +1, def +1), unreached +2,
 -- A-campaign +2.  `crossed_push_prop_same` moved from `PropsAdjacent` to `StreamAccum`, counted as before.
+-- 2026-12-21 (item 838): `keyOnly_of_frames0` (StreamBridge): population +1 (thm +1), unreached +1, A-campaign +1.
+-- 2026-12-21 (item 839): `keyProps_of_props`, `propLanding_sides`, `propKey_of_propKey`, `PropRunOwed` (StreamBridge);
+-- `PropStepClear` a def no more, an inductive with two constructors: population +6 (thm +3, def +1 −1, the
+-- inductive and its constructors +3), unreached +6, A-campaign +6.
+-- 2026-12-21 (item 848): `PropValueStep`, `SideAheadValue`, `preprocess_line_ge`, `sideAheadValue` (StreamBridge)
+-- and its payer; `SideAhead` renamed `SideAheadRest`: population +5 (thm +3, def +2), unreached +5, A-campaign +5.
+-- 2026-12-21 (item 849): `PropSeqStep`, `SideAheadSeq`, `skipToContentLoop_allowed_of_line_eq`, `preprocess_of_line_eq`,
+-- `preprocess_saved_key_post`, `sideAheadSeq` (StreamBridge) and its payer: population +7 (thm +5, def +2),
+-- unreached +7, A-campaign +7.
+-- 2026-12-21 (item 850): `SeqLevelOpen`, `SideCloseKeySeq`, `KeyOpenPathOn.mono`, `KeyOpenPathOn.split`,
+-- `open_step_indents`, `flow_step_indents`, `sideCloseKeySeq` (StreamBridge) and its payer: population +8
+-- (thm +6, def +2), unreached +8, A-campaign +8.
+-- 2026-12-21 (item 854): `aliasBehindPropertyPos?`, `aliasBehindPropertyErrIx` and `validateAliasClose_block`,
+-- all reached: population +3 (thm +1, def +2).
+-- 2026-12-22 (item 857): `underRun_col`, `OpenUnderRun.col`, `PropUnderRun.col` (StreamBridge), read by the
+-- walk's deciders only: population +3 (thm +3), unreached +3, A-campaign +3.
+-- 2026-12-22 (item 853): population +5: thm +3 (four lemmas for the `:` behind a verbatim tag, less
+-- `NextIsSep.not_content`), def +2 (`verbatimKeyColonOk` and its indexed twin); all reached.
+-- 2026-12-22 (item 864): `SideOpenReal`, `lastReal_of_toList`, `flow_dispatch_lastReal`, `lastReal_of_step`,
+-- `lastReal_of_prefix`, `armed_of_step`, `base_of_prefix`, `armed_of_prefix`, `underRun_crossed`,
+-- `slotStand_of_underRun`, `sideOpenReal` (StreamBridge) and its payer: population +12 (thm +11, def +1),
+-- unreached +12, A-campaign +12.
+-- 2026-12-22 (item 866): `nonprop_top_of_not_propLast`, `level_of_nodeLast_step`, `NodeLast.not_propLast`,
+-- `PropLast.top`, `offerPred_dispatchBlock`, `park_kind_of_prefix`, `slotGate_of_prefix`, `sideOpenRest`
+-- (StreamBridge): population +8 (thm +8), unreached +8, A-campaign +8.
+-- 2026-12-23 (item 877): the new module `Proofs/Scanner/FlowReplay.lean` (`flowReplay_of_prefix` and its
+-- walk); its one consumer is `owed_flow` in `Tests/Guards/Proofs/OwedStatement.lean`: population +73
+-- (thm +59, def +12), unreached +73, D-test-only +73.
+-- 2026-12-23 (item 878, re-pinned after it): the new module `Proofs/Scanner/IndentReplay.lean`, 85 declarations,
+-- all unreached: population +85 (thm +60, def +23), unreached +85 (thm +60).  Its consumer is `owed_indent` in
+-- `Tests/Guards/Proofs/OwedStatement.lean` (added with this re-pin), which reaches 81: D-test-only +81.  Four
+-- enter the roster, on the owner's word: B-roster +4 (thm +4), cluster-roots +3.  `indentReplay_seed` and
+-- `indentReplay_step` are the requested seed and step forms; the fold goes through `RepInv_seed` and
+-- `RepInv_scanNextToken`; they leave when a consumer takes one step or they are deleted.
+-- `pendingKeys_size_of_prefix` and its helper `scanBundle_of_prefix` await a `Prop` consumer along `ScanPrefix`.
+-- Item 879 did not take them: its fold reads the equality through `ScanBundle.sound.slots.1`.  They leave when a
+-- consumer states a fact along `ScanPrefix` outside the fold, or they are deleted.
+-- Item 879 (the pending frame, `explicit_colon_step`, the pending marks of `PendingKeySound.lean`): population +72
+-- (thm +61, def +8), unreached +72 (thm +61): A-campaign +52, D-test-only +20.  The roster does not grow: five
+-- lemmas the census listed as entering it were unused and are deleted.
+-- Item 890: population +4, thm +4, all reached (`gnot_white_of_skipWhitespace`, `collectTagPrefixLoop_stop`,
+-- `gnot_uri_of_collectTagPrefixLoop`, `collectTagHandleDirectiveLoop_inputEnd`, read by `scanTagDirective_prod`).
+-- 2026-12-23 (item 892): the new module `Proofs/Scanner/AnchorReplay.lean` (`anchorReplay_of_prefix`, its walk,
+-- and the link `alias_guard_iff_trace`); its one consumer is `P892.alias_guard` in
+-- `Tests/AdversarialInstantiation.lean`, which reaches all of it: population +125 (thm +117, def +8), unreached
+-- +125, D-test-only +126.  The one more is `closeStaleExplicitKey_definedAnchors` (`CloseStaleExplicitKey`), which
+-- the walk now uses: it leaves the roster, B-roster -1 (thm -1), cluster-roots -1.  No name enters.
+-- 2026-12-23 (item 891): the new module `Proofs/Scanner/DirectiveReplay.lean` (`seenReplay_of_prefix`,
+-- `allowReplay_of_prefix`, `dpReplay_of_prefix` and their walk), 90 declarations, all unreached by a capstone:
+-- population +90 (thm +75, def +13), unreached +90 (thm +75).  Its consumer is `directive_flags_of_prefix` in
+-- `Tests/Guards/Proofs/DirectiveReplayAxioms.lean`, which reaches all 90: D-test-only +90.  The roster stands.
+-- Item 895 (test tree only): `docEnd_boundary` reaches `scanDocumentEnd_result_dp`, `forbidden_of_boundary` reaches
+-- `isBlank_iff` and with it `isBlank_def` and `isWhiteSpace_iff`: B-roster -4 (thm -4), D-test-only +4, A-orphan -1,
+-- cluster-roots -2.
+-- 2026-12-23 (item 897): the new module `Proofs/Scanner/CursorReplay.lean` (`cursor_of_prefix`, `CursorInv` and its
+-- walk): population +102 (thm +90, def +12), unreached +102 (thm +90).  Its consumer is `cursorOf_of_prefix` in
+-- `Tests/Guards/Proofs/CursorReplayAgreement.lean`, which reaches the 90 lemmas and the 4 definitions: D-test-only +94.
+-- The other 8 are the module's local tactic and term syntaxes (`cur`, `cur_fwd`, `cur_at`, `cur_fn`, `cur_loop`,
+-- `cur_split`, `cur_ok`, `CI(_)`), which no constant can reference: B-roster +8, cluster-roots +8.
+-- Item 896: the five lemmas of the stamp (`scanValue_stamps`, `colon_step_stream`, `slots_ne_of_right`,
+-- `slots_ne_of_not_pendAt`, `IndicatorStep.stamp`): population +5 (thm +5), unreached +5, A-campaign +4,
+-- D-test-only +1 (which of the five was not read off the listing).  The roster stands.
+-- Item 905: `Acceptance.peek_of_corr` is reached from the test tree (`PrologReading.seed_fresh`): D-test-only +1, roster 3063 → 3062.
+-- Item 906: `StepFacts.lean`, 66 declarations (thm +49, def +17), every one reached from the test tree (the `P906`
+-- rows and `OwedStepFacts`): population +66, unreached +66, D-test-only +67, B-roster -1
+-- (`IndentReplay.scanBundle_of_prefix`, now applied by `atIndent_of_prefix` and `levels_content_of_prefix`).
+-- Item 911: `runLineCrossPos?_push_prop_crossed` and `stayProp_of_crossed` (StreamBridge), called by the fold:
+-- population +2 (thm +2), unreached +2, A-campaign +2.
+-- Item 912: `RealPrev` (StreamBridge), read by `ContentStayResidue`: population +1 (def +1), unreached +1, A-campaign +1.
+-- Item 917: `dangling_of_push_onProp` (StreamBridge), called by `contentOwed_of_frames0`: population +1 (thm +1),
+-- unreached +1, A-campaign +1.
+-- Item 919: `Proofs/Scanner/KeySlot.lean`, 33 declarations (thm +24, def +9), every one reached from the test tree
+-- (the `P915`/`P919` rows and `P919.keySlot_of_prefix`): population +33, unreached +33, D-test-only +35, B-roster -2
+-- (`skipToEndOfLine_preserves_simpleKeyAllowed` and its loop lemma, now applied by `Kept.preprocess`).
+-- Item 923: `Tests/Guards/Proofs/DoubleQuotedWalk.lean` (test tree, no library declaration added) applies
+-- `fuel_of_corr`, `flowLinePrefix_length`, `SIndent_length_le`, `collectHexDigitsLoop_accepts` and
+-- `parseHexEscape_accepts` of `Acceptance/Quoted.lean`; with what those apply, 14 declarations (thm) leave the
+-- roster for the test tree's reach: D-test-only +14, B-roster -14.
+-- Item 921: the 17 lemmas added to `Proofs/Scanner/KeySlot.lean` (the block-indicator arm, the `:` against the top
+-- level), every one reached from the test tree (`cursor_alias_block_of_prefix` applies the walk, the walk the rest):
+-- population +17 (thm), unreached +17, D-test-only +17; the roster does not move.
+-- Item 924: `bodyLineCrossPos?`, `bodyLineCrossPosIx?` (def +2) and the three body-crossing lemmas of `StreamAccum`
+-- (thm +3): population +5; unreached +1 (thm +1), D-test-only +1 — which declaration was not read off the roster.
+-- Item 928: `prevProp_of_lineCrossLoop`, `prevProp_of_runLineCross`, `bodyLineCrossPos?_push_body_crossed` and
+-- `runLineCrossDanglingPos?_push_body_crossed` (StreamBridge), called by the fold's two producers: population +4
+-- (thm +4), unreached +4, A-campaign +4.  `CrossedProp` is renamed `PropAbove`: def +0.
+-- Item 929: `PropExcess` (def +1) and `stayProp_of_full` (thm +1), called by the fold: population +2, unreached +2, A-campaign +2.
+-- Item 937: the five lemmas of `Proofs/Serialization/TraceOf/ContentTransports.lean`: population +5 (thm +5), unreached +5,
+-- A-campaign +5, A-orphan +2: the two transports have no caller until `SideContentRest` is proved (their only use is `P937`'s skeleton).
+-- Item 947: six lemmas added to `Proofs/Serialization/TraceOf/ContentTransports.lean`: population +6 (thm +6), unreached +6,
+-- A-campaign +6, A-orphan 139 → 144, AWAY from the goal and temporary: `propDup_of_last`, `propOpen_down_of_stayProp`,
+-- `not_underRun_of_right`, `right_of_directives`, `level_of_left` have no caller until item 949 proves `SideContentRest`.
+-- Item 950: the strict-right twins `scanAnchorOrAlias_col_lt`, `scanTag_col_lt`, `dispatchContent_props_col_lt` in
+-- `Proofs/Scanner/LineOpenGuard.lean`, `scanTag_col_pos` deleted: population +2 (thm +2); all reached, no directed count moves.
+-- Item 951: `propPark_of_prefix`, `preprocess_col_ge_of_line_eq`, `prevLast_of_preprocess`, `propAbove_of_left` and
+-- `sideContentRest` (ContentTransports), the last called by `TraceSidesCensus.contentRest_all`: population +5 (thm +5),
+-- unreached +5, A-campaign +5, A-orphan 144 → 137: items 937's two and 947's five lemmas have their caller.
+-- Item 1010: `PropRunFull`, `KeyPropsShape` (defs) and `propRunFull_of_prop` (lemma) in `StreamBridge`: population +3
+-- (thm +1, def +2), unreached +3 (thm +1), A-campaign +3: the narrowed key shape feeds the open `trace` leaf, no capstone yet.
+-- Item 1012: `NoColon` (def), `colonKey_of_noColon`, `noColon_content`, `prop_step`, `aheadFree_of_noColon`, `noColon_prop`
+-- (StreamBridge): population +6 (thm +5, def +1), unreached +6, A-campaign +6; A-orphan 137 → 138, AWAY from the goal and
+-- temporary: `noColon_prop` has no library caller until item 1017 proves `SideAheadRest`.
 def expectedDeadCensus : String :=
-  "population=16237 thm=11894 def=2897 roots=capstone:28+export:37+blueprint:224(unresolved=5) unreached=7781 thm=5696 A-campaign=2606 A-orphan=138 C-api=1253 D-test-only=862 B-roster=3060 thm=2800 cluster-roots=1441"
+  "population=16942 thm=12494 def=2996 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8532 thm=6330 A-campaign=2755 A-orphan=138 C-api=1244 D-test-only=1489 B-roster=3044 thm=2778 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

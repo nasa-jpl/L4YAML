@@ -25,7 +25,7 @@ spec corpus and the token parser correctly builds ASTs from those tokens.
 ## Usage
 
 ```
-lake build scannerspecexamples && ./.lake/build/bin/scannerspecexamples
+lake -d suite build scannerspecexamples && suite/.lake/build/bin/scannerspecexamples
 ```
 -/
 

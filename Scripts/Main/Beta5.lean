@@ -127,7 +127,9 @@ def restoreAll (ref : IO.Ref (Array Touched)) (flagged : Bool := false) : IO Boo
 def readText (p : System.FilePath) : IO String := IO.FS.readFile p
 
 def lakeBuild (root : System.FilePath) (target : Array String) : IO (UInt32 × String) := do
-  let r ← IO.Process.output { cmd := "lake", args := #["build"] ++ target, cwd := some root }
+  -- the whole build is the nested package `suite/`; a named (library) target builds at the root
+  let pkg := if target.isEmpty then #["-d", "suite"] else #[]
+  let r ← IO.Process.output { cmd := "lake", args := pkg ++ #["build"] ++ target, cwd := some root }
   return (r.exitCode, r.stdout ++ r.stderr)
 
 def keepLog (logDir : Option String) (name log : String) : IO Unit := do

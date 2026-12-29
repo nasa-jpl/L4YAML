@@ -160,7 +160,7 @@ partial def peelCasts (e : Expr) : Expr :=
       | some (arity, k) =>
         if k < args.size then peelCasts (mkAppN args[k]! (args.extract arity args.size)).headBeta else e
       | none =>
-        if n == ``letFun && args.size ≥ 4 then
+        if n == `letFun && args.size ≥ 4 then
           peelCasts (mkAppN (mkApp args[3]! args[2]!) (args.extract 4 args.size)).headBeta
         else e
     | .lam .. => peelCasts e.headBeta
@@ -238,7 +238,7 @@ partial def handedTo (hc : FVarId) (e : Expr) (depth : Nat) : MetaM (Array Strin
       if let some (arity, k) := transparent n then
         if k < args.size then
           return ← handedTo hc (mkAppN args[k]! (args.extract arity args.size)).headBeta depth
-      if n == ``letFun && args.size ≥ 4 then
+      if n == `letFun && args.size ≥ 4 then
         return ← handedTo hc (mkAppN (mkApp args[3]! args[2]!) (args.extract 4 args.size)).headBeta depth
       if depth < 8 && !(isCtorName env n) then
         if let some ci@(.thmInfo _) := env.find? n then

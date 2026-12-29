@@ -861,6 +861,7 @@ lemma foldQuotedNewlinesLoop_stop (s : ScannerState) (cnt fuel : Nat)
     intro ch h; rw [hnone] at h; cases h
   | succ fuel' ih =>
     rw [foldQuotedNewlinesLoop]
+    dsimp only
     split
     · rename_i c hpk
       split
@@ -924,6 +925,7 @@ lemma foldQuotedNewlinesLoop_inputEnd (s : ScannerState) (cnt fuel : Nat) :
   | zero => rfl
   | succ fuel' ih =>
     rw [foldQuotedNewlinesLoop]
+    dsimp only
     split
     · split
       · split
@@ -938,6 +940,7 @@ lemma skipBlankLinesLoop_inputEnd (s : ScannerState) (cnt fuel ie : Nat) :
   | zero => rfl
   | succ fuel' ih =>
     rw [skipBlankLinesLoop]
+    dsimp only
     split
     · split
       · -- item 100: the gate's arm keeps the state

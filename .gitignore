@@ -3,6 +3,7 @@
 ## Lake
 doc/.lake/*
 .lake/*
+suite/.lake/*
 .cache/*
 ## temporary files
 tmp/

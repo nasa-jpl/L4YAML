@@ -1,0 +1,34 @@
+{
+ "item": 927,
+ "tag": "RIGHT-ALIAS",
+ "rev": "HEAD",
+ "file": "L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean",
+ "target": "L4YAML",
+ "log": "scratch/927-alias-flip.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "patches": [
+  {
+   "name": "OWED-ALIAS",
+   "old": [
+    "      ¬ (PropOpen s_prep ∧ sc.allowDirectives = false)) ∨"
+   ],
+   "new": [
+    "      ¬ (PropOpen s_prep ∧ sc.allowDirectives = false) ∧",
+    "      ¬ (PropLast s_prep ∧ c = '*' ∧ sc.allowDirectives = false)) ∨"
+   ],
+   "count": 1
+  },
+  {
+   "name": "PARK-PREMISE",
+   "old": [
+    "      danglingNodePos? s' ≠ none ∧ FinishedLast s') :"
+   ],
+   "new": [
+    "      (danglingNodePos? s' ≠ none ∨ (c = '*' ∧ ∀ sp_a, ScannerSurfCorr s' sp_a →",
+    "        ∀ sp_mid, ¬ SSLComments sp_a sp_mid)) ∧ FinishedLast s') :"
+   ],
+   "count": 1
+  }
+ ]
+}

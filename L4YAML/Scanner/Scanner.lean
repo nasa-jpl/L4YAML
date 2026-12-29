@@ -355,13 +355,26 @@ def propertyFollowerOk (s : ScannerState) : Bool :=
   | some ch =>
     isWhiteSpaceBool ch || isLineBreakBool ch || ch == ',' || ch == ']' || ch == '}'
 
+/-- §6.9.1 [98], §7.4 [154]: a verbatim tag ends at its `>`, so a `:` right behind it is the value
+    indicator of an empty key carrying that tag — when a blank, the end, or (in flow) an entry
+    boundary follows the `:`. -/
+def verbatimKeyColonOk (s : ScannerState) : Bool :=
+  (match (s.tokens.back?.map (·.val) : Option YamlToken) with
+   | some (.tag handle _) => handle == ""
+   | _ => false) &&
+  s.peek? == some ':' &&
+  (match s.peekAt? 1 with
+   | none => true
+   | some ch => isWhiteSpaceBool ch || isLineBreakBool ch ||
+       (s.inFlow && (ch == ',' || ch == ']' || ch == '}')))
+
 /-- `propertyFollowerOk` read off the state a property scan produced.  A failed
     scan reports its own error, so the test is vacuous there — which is what
     keeps item 9e's error precedence unchanged when the two guards share an
     `if`. -/
 def propertyScanFollowerOk (r : Except ScanError ScannerState) : Bool :=
   match r with
-  | .ok s' => propertyFollowerOk s'
+  | .ok s' => propertyFollowerOk s' || verbatimKeyColonOk s'
   | .error _ => true
 
 /-- §5.6 [39]: the tag a property scan just emitted has no malformed `%` escape
@@ -747,11 +760,27 @@ so `k: foo [a]` is the one scalar `foo [a]`); a block scalar runs to the end of
 its lines; and `&a`/`!t` are `c-ns-properties` [96], which are *supposed* to be
 followed by content on the same line (`&a [b]` is one anchored node). -/
 
+/-- Item 854 (§7.1 [104]): the position of the alias just scanned when it stands directly
+    behind a node property and no `:` follows it on its line (`&a⏎*a`, not `&a⏎*a : v`). -/
+@[yaml_spec "7.1" 104 "c-ns-alias-node"]
+def aliasBehindPropertyPos? (s : ScannerState) : Option YamlPos :=
+  match (lastRealTokenIdx? s.tokens).bind (lastRealTokenBefore? s.tokens),
+      lastRealToken? s.tokens with
+  | some p, some a =>
+    if p.val.isNodeProperty &&
+        (skipTrailingSpaces s (s.inputEnd - s.offset + 1)).peek? != some ':' then some a.pos
+    else none
+  | _, _ => none
+
 /-- §7.1 [104] (item 9h): validate what follows an alias node.  A no-op inside a
     flow collection — see the section note above. -/
 @[yaml_spec "7.1" 104 "c-ns-alias-node"]
 def validateAliasClose (s : ScannerState) : Except ScanError Unit :=
-  if s.inFlow then .ok () else validateTrailingContent s s.inputEnd
+  if s.inFlow then .ok () else do
+    validateTrailingContent s s.inputEnd
+    match aliasBehindPropertyPos? s with
+    | some p => throw (.invalidBareDocument p.line p.col)
+    | none => pure ()
 
 /-- Content token dispatch: anchors, tags, scalars, and error.
 

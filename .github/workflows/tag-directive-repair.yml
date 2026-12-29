@@ -58,17 +58,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake build 2>&1 | tee tag-repair-build.log
+          lake -d suite build 2>&1 | tee tag-repair-build.log
+          lake build 2>&1 | tee tag-repair-root-build.log
           JOBS=$(grep -oE '\([0-9]+ jobs\)' tag-repair-build.log | tail -1 | grep -oE '[0-9]+')
           echo "BUILD_JOBS_TOTAL=$JOBS" >> "$GITHUB_ENV"
           echo "BUILD_JOBS_PASSED=$JOBS" >> "$GITHUB_ENV"
-          lake build tests demo limittests 2>&1 | tee tag-repair-extra-build.log
+          lake -d suite build tests demo limittests 2>&1 | tee tag-repair-extra-build.log
       - name: Check serialization and TAG axiom profiles
         shell: bash
         run: |
           set -euo pipefail
           for proof in TagDirectiveSoundness TagDirectiveSoundnessIx TagDirectiveConsumer; do
-            lake env lean "Tests/Guards/Proofs/$proof.lean"
+            lake -d suite env lean "Tests/Guards/Proofs/$proof.lean"
           done 2>&1 | tee tag-repair-axioms.log
           lake run check-serialization-proofs -- --keep tag-repair-serialization 2>&1 | tee tag-repair-serialization.log
           cat tag-repair-serialization/qualification.log tag-repair-axioms.log > tag-repair-combined-axioms.log
@@ -100,7 +101,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake exe adversarialinstantiation 2>&1 | tee tag-repair-adversarial.log
+          lake -d suite exe adversarialinstantiation 2>&1 | tee tag-repair-adversarial.log
       - name: Run all executable suites and measure the event axis
         shell: bash
         run: |
@@ -108,7 +109,7 @@ jobs:
           lake run run-all-tests -- docs/reports 2>&1 | tee tag-repair-suites.log
           # eventscore's exit code does not assert a conformance threshold;
           # retain its measured pass/diff/reject and error-ok/miss counts.
-          lake exe eventscore --suite yaml-test-suite 2>&1 | tee tag-repair-events.log
+          lake -d suite exe eventscore --suite yaml-test-suite 2>&1 | tee tag-repair-events.log
       - name: Check proof, documentation and census gates
         shell: bash
         run: |
@@ -142,7 +143,7 @@ jobs:
         run: |
           set -euo pipefail
           lake run test-reports -- docs/reports 2>&1 | tee tag-repair-reports.log
-          lake exe collect-stats --emit-lean 2>&1 | tee tag-repair-stats.log
+          lake -d suite exe collect-stats --emit-lean 2>&1 | tee tag-repair-stats.log
           lake run check-hygiene -- docs/reports/stats.json 2>&1 | tee tag-repair-hygiene.log
       - name: Build and render documentation on pinned dependencies
         shell: bash

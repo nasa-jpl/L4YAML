@@ -1006,7 +1006,7 @@ lemma scanValueClearKey_keyrun {s : ScannerState}
     split
     · rename_i h1
       simp only [Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq] at h1
-      exact Or.inr ⟨rfl, h1.1.2⟩
+      exact Or.inr ⟨rfl, h1.1.1.2⟩
     · split
       · rename_i h2
         exfalso

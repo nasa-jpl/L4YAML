@@ -7,6 +7,7 @@ module
 public import Tests.TraceEnum
 public import L4YAML
 public import L4YAML.Proofs.Serialization.TraceOf.UniqueBlock
+public import Tests.Guards.Proofs.ParseStops
 
 /-!
 # `lake exe traceenum`
@@ -30,6 +31,18 @@ public import L4YAML.Proofs.Serialization.TraceOf.UniqueBlock
   grammar's check holds, how many are members with every trace well formed, and how many of those
   fail the check (a `shape` candidate).  `--shape-at INPUT…` reports the same of each input;
   `--shape-words N WORD…` sweeps every concatenation of at most `N` of the words instead.
+* `traceenum --shape-36 N WORD…` — the word sweep, read at the document boundary (item 846): of the
+  scanned arrays `parseStream` refuses with `invalidBareDocument`, by the class (predecessor, refused
+  token) with comments skipped: how many, how many have a trace, how many have a property directly in
+  front of an alias (`aliasBehindProp`); and, of every scanned array with that adjacency, how many
+  there are, how many the parser accepts and how many have a trace (a repair's cost in members).
+* `traceenum --stops N WORD…` — the word sweep, read at the parser's stops (item 856): of the scanned
+  arrays, the parser's verdict against the mirror's (`Tests/Guards/Proofs/ParseStops.lean`), how many
+  fail each array fact (`K`, `A`, `A'`, `E`, `N`, `Q`), and, per site, the kinds of the token a node or a
+  loop stopped in front of; every array the parser refuses with a constructor other than 39 is printed
+  with its traces.  `--stop-arrays N` reads the same on every array of at most `N` tokens of 18 kinds
+  between `.streamStart` and `.streamEnd`: the refusals by constructor, the witness of each 36, and what
+  the facts leave of 27, 30 and 36.
 * `traceenum --sweep N ALPHABET` — every string of length ≤ `N` over `ALPHABET`, classified
   against `parseYaml`:
   * `ILL`    — accepted, and some trace is ill-formed (a `verdict` candidate);
@@ -41,6 +54,86 @@ public import L4YAML.Proofs.Serialization.TraceOf.UniqueBlock
 
 open Tests.TraceEnum L4YAML L4YAML.Surface
 open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
+
+open L4YAML.Tests.Guards.ParseStops in
+/-- `--stops`: one input and every extension by at most `n` words. -/
+partial def stopsWords (n : Nat) (ws : Array String) (cur : String) (m : Std.HashMap String Nat) :
+    IO (Std.HashMap String Nat) := do
+  let bump (m : Std.HashMap String Nat) (k : String) := m.insert k (m.getD k 0 + 1)
+  let mut m := bump m "inputs"
+  match L4YAML.Scanner.scanFiltered cur with
+  | .error e => m := bump m s!"scan refused e{e.ctorIdx}"
+  | .ok pts =>
+    m := bump m "scanned"
+    let ts := pts.map (·.val)
+    let (v, log) := run ts
+    let r := match TokenParser.parseStream pts with | .ok _ => "ok" | .error e => s!"e{e.ctorIdx}"
+    m := bump m s!"verdict real={r} mirror={vname v}"
+    if r != "ok" && r != "e39" then
+      let tr := traces cur
+      IO.println s!"REFUSED[{r}] {repr cur} traces={tr.length} wf={tr.all wf} {ts.toList.map (kindName ∘ some)}"
+    if offK ts then m := bump m "off K"
+    if offA ts then m := bump m "off A"
+    if offA' ts then m := bump m "off A'"
+    if offE ts then m := bump m "off E"
+    if offN ts then m := bump m "off N"
+    if offQ ts then m := bump m s!"off Q, real={r}"
+    for ev in log do m := bump m s!"site {ev.site} -> {kindName ts[ev.at_]?}"
+    for x in offSites ts do m := bump m s!"off B at {x}, real={r}"
+    if offB ts then m := bump m s!"off B, real={r}"
+  if n > 0 then
+    for w in ws do m ← stopsWords (n - 1) ws (cur ++ w) m
+  return m
+
+open L4YAML.Tests.Guards.ParseStops in
+/-- `--stop-arrays`: one array and every extension to at most `n` tokens. -/
+partial def stopArrays (n : Nat) (cur : Array YamlToken) (m : Std.HashMap String Nat) :
+    Std.HashMap String Nat := Id.run do
+  let kinds : Array YamlToken := #[.scalar "s" .plain, .alias "a", .anchor "a", .tag "!" "t",
+    .blockSequenceStart, .blockMappingStart, .blockEnd, .blockEntry, .key, .value, .flowSequenceStart,
+    .flowSequenceEnd, .flowMappingStart, .flowMappingEnd, .flowEntry, .documentStart, .documentEnd,
+    .versionDirective 1 2]
+  let bump (m : Std.HashMap String Nat) (k : String) := m.insert k (m.getD k 0 + 1)
+  let ts := (#[YamlToken.streamStart] ++ cur).push .streamEnd
+  let (v, _) := run ts
+  let r := real ts
+  let mut m := bump m "arrays"
+  m := bump m s!"verdict real={r} mirror={vname v}"
+  let flat := !offK ts && !offA ts && !offA' ts && !offE ts
+  let cls := if !flat then "off-flat" else if offN ts then "flat, off-N" else if offQ ts then "flat+N, off-Q" else "flat+N+Q"
+  match v with
+  | .e36 j =>
+    m := bump m s!"36 witness={witness ts j}"
+    m := bump m s!"{cls}: 36 at {kindName ts[j]?} behind {kindName ts[j-1]?}, real={r}"
+  | .e27 j => m := bump m s!"{cls}: 27 at {kindName ts[j]?} behind {kindName ts[j-1]?}, real={r}"
+  | .e30 j => m := bump m s!"{cls}: 30 at {kindName ts[j]?} behind {kindName ts[j-1]?}, real={r}"
+  | .ok => m := bump m s!"{cls}: ok, real={r}"
+  m := bump m s!"B={!offB ts}: real={r}"
+  if !offB ts && !(flat && !offN ts && !offQ ts) then m := bump m s!"B holds, {cls}"
+  if cur.size < n then
+    for k in kinds do m := stopArrays n (cur.push k) m
+  return m
+
+/-- A token's constructor, as the classes of `--shape-36` name it. -/
+def kindOf (t : YamlToken) : String := ((toString (repr t)).splitOn " ").headD ""
+
+/-- An alias directly behind an anchor or a tag (the caller drops the comments). -/
+def aliasBehindProp : List YamlToken → Bool
+  | a :: b :: rest =>
+    ((a matches .anchor _ | .tag ..) && (b matches .alias _)) || aliasBehindProp (b :: rest)
+  | _ => false
+
+/-- The class of a refusal at `(line, col)`: the first token there that `validNextToken` refuses behind
+a document with no `...`, and the token in front of it. -/
+def refusedClass (real : List (Positioned YamlToken)) (line col : Nat) : String :=
+  let rec go (prev : String) : List (Positioned YamlToken) → String
+    | [] => s!"({prev}, ?)"
+    | t :: rest =>
+      if t.pos.line == line && t.pos.col == col &&
+          !(TokenParser.StreamState.afterDocument.validNextToken t.val) then
+        s!"({prev}, {kindOf t.val})"
+      else go (kindOf t.val) rest
+  go "-" real
 
 def unescape (a : String) : String :=
   a.replace "\\n" "\n" |>.replace "\\t" "\t" |>.replace "\\r" "\r"
@@ -325,6 +418,51 @@ public def main (args : List String) : IO UInt32 := do
             else if g && b < limit then IO.println s!"CHECK[{tag}] {repr input}"
             else if !g && a - b < limit then IO.println s!"RAISED[{tag}] {repr input}"
     IO.println s!"swept {total} inputs, {scanned} scanned: {counts}"
+    return 0
+  | "--shape-36" :: n :: words =>
+    let ws := words.map unescape
+    let rec cat36 : Nat → List String
+      | 0 => [""]
+      | k + 1 => (cat36 k).flatMap fun s => ws.map (· ++ s)
+    let limit := 3
+    -- per class: (raised, with a trace, with the adjacency)
+    let mut classes : List (String × Nat × Nat × Nat) := []
+    -- of the arrays with the adjacency: (all, accepted, with a trace)
+    let mut adj : Nat × Nat × Nat := (0, 0, 0)
+    let mut total := 0
+    let mut scanned := 0
+    let mut raised := 0
+    for k in List.range (n.toNat! + 1) do
+      for input in cat36 k do
+        total := total + 1
+        if let .ok toks := L4YAML.Scanner.scanFiltered input then
+          scanned := scanned + 1
+          let real := toks.toList.filter fun t => !(t.val matches .comment _)
+          let ab := aliasBehindProp (real.map (·.val))
+          let r := TokenParser.parseStream toks
+          let is36 := match r with | .error (.invalidBareDocument ..) => true | _ => false
+          if ab || is36 then
+            let m := !(traces input).isEmpty
+            if ab then
+              adj := (adj.1 + 1, adj.2.1 + (r matches .ok _).toNat, adj.2.2 + m.toNat)
+              if m && adj.2.2 ≤ limit then IO.println s!"ADJ-MEMBER {repr input}"
+            if let .error (.invalidBareDocument line col) := r then
+              raised := raised + 1
+              let cls := refusedClass real line col
+              let (a, b, c) := (classes.lookup cls).getD (0, 0, 0)
+              classes := (cls, a + 1, b + m.toNat, c + ab.toNat) :: classes.filter (·.1 != cls)
+              if m && b < limit then IO.println s!"MEMBER[{cls}] {repr input}"
+              else if a < limit then IO.println s!"RAISED[{cls}] {repr input}"
+    IO.println s!"swept {total} inputs, {scanned} scanned, {raised} refused with 36: classes {classes}; adjacency (all, accepted, with a trace) {adj}"
+    return 0
+  | "--stops" :: n :: words =>
+    let ws := (words.map unescape).toArray
+    let m ← stopsWords n.toNat! ws "" {}
+    for (k, v) in m.toArray.qsort (fun a b => a.1 < b.1) do IO.println s!"{k}: {v}"
+    return 0
+  | ["--stop-arrays", n] =>
+    let m := stopArrays n.toNat! #[] {}
+    for (k, v) in m.toArray.qsort (fun a b => a.1 < b.1) do IO.println s!"{k}: {v}"
     return 0
   | "--shape-at" :: inputs =>
     for a in inputs do

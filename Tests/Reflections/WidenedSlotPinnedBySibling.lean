@@ -217,7 +217,7 @@ looked at. -/
 #guard_msgs in
 #print axioms gap_is_alive
 
-/-- info: 'Tests.Reflections.WidenedSlotPinnedBySibling.rescoping_is_sound' depends on axioms: [propext] -/
+/-- info: 'Tests.Reflections.WidenedSlotPinnedBySibling.rescoping_is_sound' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms rescoping_is_sound
 

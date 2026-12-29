@@ -1,0 +1,115 @@
+{
+ "item": 886,
+ "tag": "ENTRYLAST-EXPLICIT",
+ "rev": "cea2e64f",
+ "file": "L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean",
+ "target": "L4YAML",
+ "log": "scratch/886-flip-entry-last.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "patches": [
+  {
+   "name": "ENTRYLAST",
+   "old": [
+    "  ∃ t, sc.tokens.back? = some t ∧ (t.val = .blockEntry ∨ t.val = .key)"
+   ],
+   "new": [
+    "  ∃ t, sc.tokens.back? = some t ∧ (t.val = .blockEntry ∨ t.val = .key ∨",
+    "    (t.val = .value ∧ sc.implicitValueLine ≠ some sc.line))"
+   ],
+   "count": 1
+  },
+  {
+   "name": "DOCSTART",
+   "old": [
+    "  rw [hds] at h",
+    "  rcases h with h | h <;> cases h"
+   ],
+   "new": [
+    "  rw [hds] at h",
+    "  rcases h with h | h | ⟨h, -⟩ <;> cases h"
+   ],
+   "count": 1
+  },
+  {
+   "name": "CONTENT",
+   "old": [
+    "  rcases h with h | h <;> (simp only at h; subst h; rcases ht' with h' | h' <;> cases h')"
+   ],
+   "new": [
+    "  rcases h with h | h | ⟨h, -⟩ <;> (simp only at h; subst h; rcases ht' with h' | h' <;> cases h')"
+   ],
+   "count": 1
+  },
+  {
+   "name": "SCANVALUE",
+   "old": [
+    "lemma not_entryLast_scanValue {s s' : ScannerState} (h : scanValue s = .ok s') : ¬ EntryLast s' := by",
+    "  rintro ⟨t, ht, hv⟩",
+    "  rw [scanValue_tokens s s' h] at ht",
+    "  simp only [ScannerState.emit, Array.back?_push] at ht",
+    "  obtain rfl := Option.some.inj ht",
+    "  rcases hv with hv | hv <;> cases hv"
+   ],
+   "new": [
+    "lemma not_entryLast_scanValue {s s' : ScannerState} (h : scanValue s = .ok s')",
+    "    (h_ivl : s'.implicitValueLine = some s'.line) : ¬ EntryLast s' := by",
+    "  rintro ⟨t, ht, hv⟩",
+    "  rw [scanValue_tokens s s' h] at ht",
+    "  simp only [ScannerState.emit, Array.back?_push] at ht",
+    "  obtain rfl := Option.some.inj ht",
+    "  rcases hv with hv | hv | ⟨-, hv⟩",
+    "  · cases hv",
+    "  · cases hv",
+    "  · exact hv h_ivl"
+   ],
+   "count": 1
+  },
+  {
+   "name": "COLONSTEP-PREM",
+   "old": [
+    "    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentAt s' (n + 1)) (h_next : L4YAML.Proofs.StreamAccum.NextIsSep s') :",
+    "    ∃ sp', GLit ':' sp_ind sp' ∧ ScannerSurfCorr s' sp' ∧"
+   ],
+   "new": [
+    "    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentAt s' (n + 1)) (h_next : L4YAML.Proofs.StreamAccum.NextIsSep s')",
+    "    (h_ivl : s'.implicitValueLine = some s'.line) :",
+    "    ∃ sp', GLit ':' sp_ind sp' ∧ ScannerSurfCorr s' sp' ∧"
+   ],
+   "count": 1
+  },
+  {
+   "name": "COLONSTEP-USE",
+   "old": [
+    "(not_entryLast_scanValue hk) (not_nodeLast_scanValue hk)"
+   ],
+   "new": [
+    "(not_entryLast_scanValue hk h_ivl) (not_nodeLast_scanValue hk)"
+   ],
+   "count": 1
+  },
+  {
+   "name": "ROUTE-FIELD",
+   "old": [
+    "  | colon (n : Nat)",
+    "      (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentAt s' (n + 1))"
+   ],
+   "new": [
+    "  | colon (n : Nat)",
+    "      (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentAt s' (n + 1))",
+    "      (h_ivl : s'.implicitValueLine = some s'.line)"
+   ],
+   "count": 1
+  },
+  {
+   "name": "ROUTE-USE",
+   "old": [
+    "  | colon n hf h => exact colon_step (n := n) hS hcorr hpeek h_dispatch h_nd h_slots h hf h_next"
+   ],
+   "new": [
+    "  | colon n hf hi h => exact colon_step (n := n) hS hcorr hpeek h_dispatch h_nd h_slots h hf h_next hi"
+   ],
+   "count": 1
+  }
+ ]
+}

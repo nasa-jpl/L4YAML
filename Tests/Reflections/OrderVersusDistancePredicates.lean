@@ -264,19 +264,28 @@ theorem guards_differ_exactly_on_abutment (l : List Scanned) :
 
 /-! ## §5  Axiom profile -/
 
-/-- info: 'Tests.Reflections.OrderVersusDistancePredicates.no_lookback_sees_abutment' depends on axioms: [propext] -/
+-- 2026-12-23, Lean v4.37.0: `Classical.choice` joins all four and the proofs did not change — core
+-- `WellFounded.fix` stands on it from this release, and `Nat.hasNotBit`, the constructor test of every
+-- generated sparse `match`, inherits it through `Nat.land`.
+
+/-- info: 'Tests.Reflections.OrderVersusDistancePredicates.no_lookback_sees_abutment' depends on axioms: [propext,
+ Classical.choice] -/
 #guard_msgs in
 #print axioms no_lookback_sees_abutment
 
-/-- info: 'Tests.Reflections.OrderVersusDistancePredicates.twoPropsInARow_is_an_order_rule' depends on axioms: [propext] -/
+/-- info: 'Tests.Reflections.OrderVersusDistancePredicates.twoPropsInARow_is_an_order_rule' depends on axioms: [propext,
+ Classical.choice] -/
 #guard_msgs in
 #print axioms twoPropsInARow_is_an_order_rule
 
-/-- info: 'Tests.Reflections.OrderVersusDistancePredicates.gap_is_the_class_difference' does not depend on any axioms -/
+/-- info: 'Tests.Reflections.OrderVersusDistancePredicates.gap_is_the_class_difference' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms gap_is_the_class_difference
 
-/-- info: 'Tests.Reflections.OrderVersusDistancePredicates.guards_differ_exactly_on_abutment' depends on axioms: [propext] -/
+/-- info: 'Tests.Reflections.OrderVersusDistancePredicates.guards_differ_exactly_on_abutment' depends on axioms: [propext,
+ Classical.choice] -/
 #guard_msgs in
 #print axioms guards_differ_exactly_on_abutment
 

@@ -1,0 +1,73 @@
+{
+ "item": 922,
+ "tag": "BODY-FIRST",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/922-flip.log",
+ "msgWidth": 100,
+ "rounds": 12,
+ "files": [
+  {
+   "file": "L4YAML/Scanner/TokenQueries.lean",
+   "patches": [
+    {
+     "name": "PLAIN",
+     "old": [
+      "    else if t.isNodeBody then",
+      "      match propsBlockLineCrossLoop tokens i with",
+      "      | some q => some q",
+      "      | none =>",
+      "        match prevRealIdx? tokens i with",
+      "        | some p =>",
+      "          if tokens[p]!.val.isNodeProperty && tokens[p]!.pos.line < tokens[i]!.pos.line then",
+      "            some tokens[i]!.pos",
+      "          else none",
+      "        | none => none"
+     ],
+     "new": [
+      "    else if t.isNodeBody then",
+      "      match prevRealIdx? tokens i with",
+      "      | some p =>",
+      "        if tokens[p]!.val.isNodeProperty && tokens[p]!.pos.line < tokens[i]!.pos.line then",
+      "          some tokens[i]!.pos",
+      "        else propsBlockLineCrossLoop tokens i",
+      "      | none => propsBlockLineCrossLoop tokens i"
+     ],
+     "count": 1
+    }
+   ]
+  },
+  {
+   "file": "L4YAML/Scanner/IndexedDispatch.lean",
+   "patches": [
+    {
+     "name": "IX",
+     "old": [
+      "    else if t.isNodeBody then",
+      "      match propsBlockLineCrossLoopIx ts i with",
+      "      | some q => some q",
+      "      | none =>",
+      "        match prevRealIdxIx? ts i with",
+      "        | some p =>",
+      "          if ts.tokens[p]!.token.isNodeProperty &&",
+      "              ts.tokens[p]!.start.line < ts.tokens[i]!.start.line then",
+      "            some ts.tokens[i]!.start",
+      "          else none",
+      "        | none => none"
+     ],
+     "new": [
+      "    else if t.isNodeBody then",
+      "      match prevRealIdxIx? ts i with",
+      "      | some p =>",
+      "        if ts.tokens[p]!.token.isNodeProperty &&",
+      "            ts.tokens[p]!.start.line < ts.tokens[i]!.start.line then",
+      "          some ts.tokens[i]!.start",
+      "        else propsBlockLineCrossLoopIx ts i",
+      "      | none => propsBlockLineCrossLoopIx ts i"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}

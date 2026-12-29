@@ -59,7 +59,7 @@ Known error examples:
 ## Usage
 
 ```
-lake build specexamples && ./.lake/build/bin/specexamples
+lake -d suite build specexamples && suite/.lake/build/bin/specexamples
 ```
 -/
 

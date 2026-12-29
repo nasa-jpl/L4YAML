@@ -126,7 +126,7 @@ end MapProducersCollapse
 -- `mapGrammarFacts_window_of_root` (the profile inherited through R515's `mapGrammarFacts_of_mapRoot`);
 -- crucially NO `sorryAx`, because the carrier is an ASSUMED hypothesis here — taint tracks the
 -- dependency, not the axis ([[ref-mirror-inherits-dependency-axioms]] R518).
-/-- info: 'MapProducersCollapse.demo' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapProducersCollapse.demo' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms MapProducersCollapse.demo
 
