@@ -356,7 +356,7 @@ lean_lib «Tests.OwedSideAudit» where
 -- A library of its own: the ties and the proofs import the guards' skeletons, which no executable should link.
 @[default_target]
 lean_lib «Tests.LoopFactAudit» where
-  roots := #[`Tests.AdversarialInstantiation.LoopFactTie]
+  roots := #[`Tests.AdversarialInstantiation.LoopFactTie, `Tests.Guards.Proofs.PlainLoopFacts]
 
 -- A library of its own: it imports `ScanSweep`, whose root-level `main` keeps it out of the runner.
 @[default_target]
