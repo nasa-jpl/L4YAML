@@ -25,6 +25,7 @@ public import Tests.AdversarialInstantiation.AheadRestCheck
 public import Tests.AdversarialInstantiation.AheadRestClasses
 public import Tests.AdversarialInstantiation.AheadRestNoColon
 public import Tests.AdversarialInstantiation.AheadRestNoColonCollect
+public import Tests.AdversarialInstantiation.AheadRestSideCollect
 public import Tests.AdversarialInstantiation.AheadRestRefused
 public import Tests.AdversarialInstantiation.AheadRestWitness
 public import Tests.AdversarialInstantiation.SingleQuotedBareRows
@@ -58,12 +59,13 @@ public import Tests.AdversarialInstantiation.PropRunFullCollect
 public import Tests.AdversarialInstantiation.StartAtStreamRows
 public import Tests.AdversarialInstantiation.PlainSidesCollect
 public import Tests.AdversarialInstantiation.IndentOpenCollect
+public import Tests.AdversarialInstantiation.PlainKeySharedCollect
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P1012S.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P1017.collect >>= reportSuite
 
 end Blanket

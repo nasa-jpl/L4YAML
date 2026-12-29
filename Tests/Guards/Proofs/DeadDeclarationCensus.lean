@@ -600,8 +600,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Item 1012: `NoColon` (def), `colonKey_of_noColon`, `noColon_content`, `prop_step`, `aheadFree_of_noColon`, `noColon_prop`
 -- (StreamBridge): population +6 (thm +5, def +1), unreached +6, A-campaign +6; A-orphan 137 → 138, AWAY from the goal and
 -- temporary: `noColon_prop` has no library caller until item 1017 proves `SideAheadRest`.
+-- Item 1017: `PropStep` (def) and nine lemmas up to `sideAheadRest` (ContentTransports): population +10 (thm +9, def +1),
+-- unreached +10, A-campaign +10; A-orphan 138 → 137: `noColon_of_owed` calls `noColon_prop`.  `not_runOwed` reads
+-- `propertyRunFull_false_of_anchor_dispatch` and `propertyRunFull_false_of_tag_dispatch`: B-roster −2, D-test-only +2.
 def expectedDeadCensus : String :=
-  "population=17022 thm=12541 def=3023 roots=capstone:28+export:37+blueprint:224(unresolved=5) unreached=8541 thm=6331 A-campaign=2755 A-orphan=138 C-api=1253 D-test-only=1489 B-roster=3044 thm=2778 cluster-roots=1448"
+  "population=17032 thm=12550 def=3024 roots=capstone:28+export:37+blueprint:224(unresolved=5) unreached=8551 thm=6340 A-campaign=2765 A-orphan=137 C-api=1253 D-test-only=1491 B-roster=3042 thm=2776 cluster-roots=1446"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
