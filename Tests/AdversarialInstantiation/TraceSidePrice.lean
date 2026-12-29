@@ -32,8 +32,11 @@ def isStop (l : String) : Bool := (l.splitOn "STOP").length > 1
 /-- Every step one of the five sides asks about, read by the side's text as it stands today: the
 walk of `P757.openSideArmsP` with `key`'s third premise (item 903) and each side's premises read
 before its conclusion.  `asked`: the side's premises hold; `STOP`: asked and no disjunct of the
-conclusion's decider holds. -/
-def arms (r : String) : List String := Id.run do
+conclusion's decider holds.
+Item 1003: `rc` is the decider of `¬ PropRunOwed` the walk reads (the default is today's), `ann` a suffix
+of each `aheadRest` row. -/
+def arms (r : String) (rc : ScannerState → Bool := P287.propRunClearB)
+    (ann : ScannerState → Bool → String := fun _ _ => "") : List String := Id.run do
   let mut s := StreamBridge.scanSeed r
   let mut b := false
   let mut v := false
@@ -60,7 +63,7 @@ def arms (r : String) : List String := Id.run do
               out := out ++ [
                 if !owed then "key | not asked: `KeyOwed` refuted"
                 else if P278.propB s && P281.propClearB s p t c then "key | not asked: `PropOwed` refuted"
-                else if prop && b && P287.propRunClearB s then "key | not asked: `PropRunOwed` refuted behind a clear run"
+                else if prop && b && rc s then "key | not asked: `PropRunOwed` refuted behind a clear run"
                 else if !P287.keyColonB t then s!"key | asked, no inherited key's `:`: {P757.noColonWhy t}"
                 else if prop then "key | STOP at a property"
                 else if P278.propB s then "key | STOP behind a property"
@@ -83,9 +86,9 @@ def arms (r : String) : List String := Id.run do
             (p.implicitValueLine == some p.line ||
               (match p.indents.back? with | some e => e.isSequence && e.column == (p.col : Int) | none => false))
           if !pv && P278.propB t then
-            out := out ++ [
+            out := out ++ [(
               if P287.propStepClearB s then "aheadRest | not asked: the property's `KeyOwed` refuted"
-              else if b && P287.propRunClearB s then "aheadRest | not asked: the run's `PropRunOwed` refuted"
+              else if b && rc s then "aheadRest | not asked: the run's `PropRunOwed` refuted"
               else match scanNextToken_preprocess t, scanNextToken t with
               | .ok (some (q, d)), .ok (some u) =>
                 if !P287.contentArmB t d then "aheadRest | asked, the next step is no content's"
@@ -93,7 +96,7 @@ def arms (r : String) : List String := Id.run do
                 else if !P281.propClearB t q u d then "aheadRest | asked, `PropOwed` at the next step"
                 else if !P287.keyColonB u then s!"aheadRest | asked, no inherited key's `:` behind the next step: {P757.noColonWhy u}"
                 else "aheadRest | STOP"
-              | _, _ => "aheadRest | asked, no next step"]
+              | _, _ => "aheadRest | asked, no next step") ++ ann s b]
         if s.flowLevel == 0 && t.flowLevel != 0 then
           v := (p.simpleKeyAllowed && p.implicitValueLine == some p.line) || (p.simpleKeyAllowed &&
             (match p.indents.back? with | some e => e.isSequence && e.column == (p.col : Int) | none => false))
@@ -103,7 +106,7 @@ def arms (r : String) : List String := Id.run do
             else if !P287.keyColonB t then s!"closeKeyRest | asked, no inherited key's `:`: {P757.noColonWhy t}"
             else "closeKeyRest | STOP"]
       | _ => pure ()
-      b := P287.nextFlag s b t
+      b := if s.flowLevel == 0 && !decide (1 ≤ t.flowLevel) then P287.propStepClearB s || (b && rc s) else P287.nextFlag s b t
       s := t
     | _ => fuel := 0
   return out

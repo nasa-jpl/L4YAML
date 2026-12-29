@@ -22,11 +22,18 @@ public import Tests.AdversarialInstantiation.LeadingCharRows
 public import Tests.AdversarialInstantiation.HereDirectiveRows
 public import Tests.AdversarialInstantiation.PropWalkRows
 public import Tests.AdversarialInstantiation.AheadRestCheck
+public import Tests.AdversarialInstantiation.AheadRestClasses
+public import Tests.AdversarialInstantiation.AheadRestNoColon
+public import Tests.AdversarialInstantiation.AheadRestNoColonCollect
+public import Tests.AdversarialInstantiation.AheadRestRefused
 public import Tests.AdversarialInstantiation.AheadRestWitness
 public import Tests.AdversarialInstantiation.IndicatorRestWitness
 public import Tests.AdversarialInstantiation.SingleQuotedBareRows
 public import Tests.AdversarialInstantiation.HeadPeelBareRows
 public import Tests.AdversarialInstantiation.TailPeelRows
+public import Tests.AdversarialInstantiation.PropFactsRows
+public import Tests.AdversarialInstantiation.QuotedPropRows
+public import Tests.AdversarialInstantiation.CompactBehindProp
 public import Tests.AdversarialInstantiation.ContentTransportsPrice
 public import Tests.AdversarialInstantiation.ContentTransportsRows
 public import Tests.AdversarialInstantiation.ContentRestClassesPrice
@@ -44,13 +51,20 @@ public import Tests.AdversarialInstantiation.TokenSurfSample
 public import Tests.AdversarialInstantiation.SpKeyRows
 public import Tests.AdversarialInstantiation.OnePropertyKey
 public import Tests.AdversarialInstantiation.SuffixKeyRows
+public import Tests.AdversarialInstantiation.ContentAllowedRows
 public import Tests.AdversarialInstantiation.KeyAtSavedRows
+public import Tests.AdversarialInstantiation.ScalarBareCollect
+public import Tests.AdversarialInstantiation.ScalarPropCollect
+public import Tests.AdversarialInstantiation.PropRunFullCollect
+public import Tests.AdversarialInstantiation.StartAtStreamRows
+public import Tests.AdversarialInstantiation.PlainSidesCollect
+public import Tests.AdversarialInstantiation.IndentOpenCollect
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P991.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P1012S.collect >>= reportSuite
 
 end Blanket

@@ -166,6 +166,26 @@ lean_exe nodewalksweep where
 lean_exe plainwalksweep where
   root := `Tests.AdversarialInstantiation.PlainWalkSweep
 
+/-- Search instrument: item 972's rows on the two holes of `cursor_node_stop_tail`, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe plainroutesweep where
+  root := `Tests.AdversarialInstantiation.PlainRouteSweep
+
+/-- Search instrument: item 1009's classes of the bare `plain` steps no flow-node reading completes, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe plainreadingsweep where
+  root := `Tests.AdversarialInstantiation.PlainReadingMain
+
+/-- Search instrument: item 1009's rows by side of the bare plain step's named hypotheses (`sides`) and of the comments read from the scanner's stop (`blank`), read by hand. Proves nothing. -/
+@[default_target]
+lean_exe plainsidesweep where
+  root := `Tests.AdversarialInstantiation.PlainSidesMain
+
+/-- Search instrument: item 1000's `StartRest` rows on the large sweeps, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe startrestsweep where
+  root := `Tests.AdversarialInstantiation.StartRestSweep
+
 /-- Search instrument: item 954's property rows on the large sweeps, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe propwalksweep where
@@ -176,15 +196,45 @@ lean_exe propwalksweep where
 lean_exe tailpeelsweep where
   root := `Tests.AdversarialInstantiation.TailPeelSweep
 
+/-- Search instrument: item 977's rows of the text as it stood against the cursor twin, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe compactsweep where
+  root := `Tests.AdversarialInstantiation.CompactBehindPropSweep
+
 /-- Search instrument: item 957's rows of the five open `trace` sides on the large populations, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe tracesidesweep where
   root := `Tests.AdversarialInstantiation.TraceSideSweep
 
+/-- Search instrument: item 1003's classes of the `aheadRest` stops of item 957's walk on the large populations, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe aheadrestsweep where
+  root := `Tests.AdversarialInstantiation.AheadRestClassSweep
+
+/-- Search instrument: item 1012's asked rows of `aheadRest` by the disjunct of `KeyOwed` on the large populations, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe aheadrestrefused where
+  root := `Tests.AdversarialInstantiation.AheadRestRefusedSweep
+
 /-- Search instrument: `SavedOnLine`'s rows on the large populations, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe savedonlinesweep where
   root := `Tests.AdversarialInstantiation.SavedOnLineSweep
+
+/-- Search instrument: item 1008's rows of `SepsBar` at an arbitrary position, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe scalarbaresweep where
+  root := `Tests.AdversarialInstantiation.ScalarBareMain
+
+/-- Search instrument: the rows of `PropBar`, `PropCut` and `IndentBar false` by park, property and membership, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe scalarpropsweep where
+  root := `Tests.AdversarialInstantiation.ScalarPropMain
+
+/-- Search instrument: the rows of `IndOpen` and `PreInd` on member and non-member inputs, with and without a step, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe indentopensweep where
+  root := `Tests.AdversarialInstantiation.IndentOpenMain
 
 lean_lib «Tests.AdversarialInstantiation» where
   roots := #[`Tests.AdversarialInstantiation, `Tests.AdversarialInstantiation.FoldStep,
@@ -220,6 +270,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.OwedSeedPrice,
     `Tests.AdversarialInstantiation.OwedSeedProof,
     `Tests.AdversarialInstantiation.OwedLeafCensus,
+    `Tests.AdversarialInstantiation.StartRestRows,
+    `Tests.AdversarialInstantiation.StartAtStreamRows,
     `Tests.AdversarialInstantiation.OwedRestatement,
     `Tests.AdversarialInstantiation.NodeWalkRows,
     `Tests.AdversarialInstantiation.DoubleQuotedBareRows,
@@ -227,9 +279,14 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.LeadingCharRows,
     `Tests.AdversarialInstantiation.HereDirectiveRows,
     `Tests.AdversarialInstantiation.AheadRestCheck,
+    `Tests.AdversarialInstantiation.AheadRestClasses,
+    `Tests.AdversarialInstantiation.AheadRestNoColon,
+    `Tests.AdversarialInstantiation.AheadRestNoColonCollect,
+    `Tests.AdversarialInstantiation.AheadRestRefused,
     `Tests.AdversarialInstantiation.PropWalkRows,
     `Tests.AdversarialInstantiation.SingleQuotedBareRows,
     `Tests.AdversarialInstantiation.HeadPeelBareRows,
+    `Tests.AdversarialInstantiation.PropFactsRows,
     `Tests.AdversarialInstantiation.AheadRestWitness,
     `Tests.AdversarialInstantiation.IndicatorRestWitness,
     `Tests.AdversarialInstantiation.PlainWalkRows,
@@ -240,7 +297,29 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.TokenSurfSample,
     `Tests.AdversarialInstantiation.SpKeyRows,
     `Tests.AdversarialInstantiation.OnePropertyKey,
-    `Tests.AdversarialInstantiation.SuffixKeyRows]
+    `Tests.AdversarialInstantiation.SuffixKeyRows,
+    `Tests.AdversarialInstantiation.ContentAllowedRows,
+    `Tests.AdversarialInstantiation.QuotedPropRows,
+    `Tests.AdversarialInstantiation.HereBlockRows,
+    `Tests.AdversarialInstantiation.ScalarReadRows,
+    `Tests.AdversarialInstantiation.ScalarSkeletonRows,
+    `Tests.AdversarialInstantiation.ScalarBareRows,
+    `Tests.AdversarialInstantiation.ScalarBareCollect,
+    `Tests.AdversarialInstantiation.CompactBehindProp,
+    `Tests.AdversarialInstantiation.PlainReadingClasses,
+    `Tests.AdversarialInstantiation.PlainBlankRows,
+    `Tests.AdversarialInstantiation.PlainSideRows,
+    `Tests.AdversarialInstantiation.PlainSidesCollect,
+    `Tests.AdversarialInstantiation.ScalarPropRows,
+    `Tests.AdversarialInstantiation.ScalarPropCollect,
+    `Tests.AdversarialInstantiation.PropRunFullCollect,
+    `Tests.AdversarialInstantiation.IndentOpenRows,
+    `Tests.AdversarialInstantiation.IndentOpenCollect]
+
+-- A library of its own: it imports `ScanSweep`, whose root-level `main` keeps it out of the runner.
+@[default_target]
+lean_lib «Tests.CompactCopies» where
+  roots := #[`Tests.AdversarialInstantiation.CompactCopies]
 
 @[default_target]
 lean_exe adversarialinstantiation where

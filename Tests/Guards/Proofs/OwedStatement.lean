@@ -228,6 +228,14 @@ def Node (i : String) (s : ScannerState) : TRel :=
   | .key => TBlockIndented w .blockOut
   | .finished | .other => Nope
 
+/-- The park's production behind a property: no compact collection, those stand directly behind the indicator. -/
+def PropNode (i : String) (s : ScannerState) : TRel :=
+  let w := topWidth s
+  match parkOf s with
+  | .blockEntry => TAlt (TBlockNode (w + 1) .blockIn) (Lift SSLComments)
+  | .value | .key => Val w
+  | _ => Node i s
+
 /-- The head outside flow. -/
 def BlockHead (i : String) (s : ScannerState) : TRel :=
   let w := topWidth s
@@ -248,7 +256,7 @@ def BlockHead (i : String) (s : ScannerState) : TRel :=
       (TBlockSeqEntries (nSeq + m) a₁ b e ∨ TBlockMapEntries (n₀ + m) a₁ b e)
     let next := ((surf i s).chars.dropWhile fun c => c == ' ' || c == '\t').head?
     Guard (next ≠ some '*')
-      (TAlt (Done blank) (TAlt content (TAlt coll (TAlt (Node i s)
+      (TAlt (Done blank) (TAlt content (TAlt coll (TAlt (PropNode i s)
         -- last: the `:` and value of an empty implicit key, at the saved key's column
         (TAlt (Guard (keyOk s = true) (PropKey k)) key)))))
 

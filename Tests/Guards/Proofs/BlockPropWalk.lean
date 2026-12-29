@@ -138,7 +138,7 @@ lemma tail_opens {i : String} {s : ScannerState} {n : Nat} {ls : List FrameLevel
 /-- **The park's production read at a quote behind a property** (`park_opens` without its column premises): it reads
 nothing, or a flow node opens there at the open levels' indentation or deeper, or as a key. -/
 lemma parkProp_opens {i : String} {s : ScannerState} {a b : SurfPos} {e : List Event}
-    (hp : (propsOf s).isEmpty = false) (h : Node i s a b e) (hq : Hd Q (skipSep a))
+    (hp : (propsOf s).isEmpty = false) (h : PropNode i s a b e) (hq : Hd Q (skipSep a))
     (hd : parkOf s = .streamStart ∨ parkOf s = .documentStart ∨ parkOf s = .documentEnd → levelsOf s = [])
     (hdir : parkOf s ≠ .directive) : (skipSep b = skipSep a ∧ e = []) ∨ Opens (floor s) (skipSep a) := by
   have hcp := hq.mono fun _ _ => q_cp
@@ -151,7 +151,13 @@ lemma parkProp_opens {i : String} {s : ScannerState} {a b : SurfPos} {e : List E
   have doc : parkOf s = .streamStart ∨ parkOf s = .documentStart ∨ parkOf s = .documentEnd →
       (SSLComments a b ∧ e = []) ∨ Land a b e → (skipSep b = skipSep a ∧ e = []) ∨ Opens (floor s) (skipSep a) :=
     fun hk h => fromC (n := 0) (by simp [floor, hd hk]) (h.imp_right fun hl => land_opens hl hq)
-  cases hpk : parkOf s <;> simp only [Node, hpk] at h
+  have val : TAlt (TBlockNode (topWidth s + 1) .blockOut) (Lift SSLComments) a b e ∨
+      TAlt (TBlockNode (topWidth s + 1) .blockIn) (Lift SSLComments) a b e →
+      (skipSep b = skipSep a ∧ e = []) ∨ Opens (floor s) (skipSep a) := by
+    rintro (h | h) <;> cases h with
+      | left _ _ _ h => exact fromC hw (blockNode_opens h hq)
+      | right _ _ _ h => exact .inl ⟨(sslComments_skip h.1).symm, h.2⟩
+  cases hpk : parkOf s <;> simp only [PropNode, Node, hpk] at h
   case streamStart => simp only [hp, Bool.false_eq_true, ↓reduceIte] at h; exact doc (.inl hpk) (bare_land h hcp)
   case documentStart =>
     rcases body_cases h with hb | hc
@@ -160,14 +166,9 @@ lemma parkProp_opens {i : String} {s : ScannerState} {a b : SurfPos} {e : List E
   case documentEnd =>
     simp only [hp, Bool.false_eq_true, ↓reduceIte] at h; exact doc (.inr (.inr hpk)) (bare_land h hcp)
   case directive => exact (hdir hpk).elim
-  case value =>
-    split at h
-    · exact fromC hw (blockIndented_opens h hq)
-    · cases h with
-      | left _ _ _ h => exact fromC hw (blockNode_opens h hq)
-      | right _ _ _ h => exact .inl ⟨(sslComments_skip h.1).symm, h.2⟩
-  case blockEntry => exact fromC hw (blockIndented_opens h hq)
-  case key => exact fromC hw (blockIndented_opens h hq)
+  case value => exact val (.inl h)
+  case blockEntry => exact val (.inr h)
+  case key => exact val (.inl h)
   case finished => exact h.elim
   case other => exact h.elim
 
