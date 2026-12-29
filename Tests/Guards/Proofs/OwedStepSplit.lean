@@ -19,9 +19,9 @@ public import L4YAML.Proofs.Scanner.IndentReplay
 
 `OwedStepFree` is item 868's `OwedStep` less its `SideContentRest` premise.  It is split by `Owed`'s
 four fields against the 18 arms of `scanNextToken` that return a state: `Leaf f a` is one field at one
-arm.  A leaf is a `Prop`, stated and not proved; `owedStepFree_of_open` proves the step from the leaves
-`payment` leaves open, so the count of leaves and of paid leaves is read off this build
-(`expectedLeaves`).  No `sorry`: an open leaf is a hypothesis of the split, never a declaration.
+arm.  A leaf is a `Prop`, stated and not proved; `owedStepFree_of_open` (in `OwedLeafPaid.lean`, with `leaf_of_paid`
+and the pin `expectedLeaves`) proves the step from the leaves `payment` leaves open, so the count of leaves and of
+paid leaves is read off that build.  No `sorry`: an open leaf is a hypothesis of the split, never a declaration.
 
 Item 888 restated `Owed` at the two places it was refuted; `cursor_fails_behind_wrong_key` shows the
 restated cursor still false at a non-member's state.
@@ -309,16 +309,20 @@ inductive Payment where
   | comma
   /-- `cursor_directive`: where a directive may stand the park reads a directive document at the `%` (item 952). -/
   | directiveLine
+  /-- `here_blockScalar`: `ScalarRead` with no hypothesis left (items 1014, 1018). -/
+  | scalarRead
   | «open»
 deriving DecidableEq, Repr
 
-/-- The payment of each leaf.  `leaf_of_paid` holds it to the build. -/
+/-- The payment of each leaf.  `leaf_of_paid` (in `OwedLeafPaid.lean`, downstream) holds it to the build; no count
+of it is pinned here. -/
 def payment : Field → Arm → Payment
   | .indents, _ => .indentReplay
   | .flow, _ => .flowReplay
   | .here, .docStart | .here, .docEnd => .marker
   | .here, .flowEntry => .comma
   | .here, .directive => .directiveLine
+  | .here, .blockScalar => .scalarRead
   | .here, _ => .open
   | .start, .directive => .directive
   | .start, a => if a.last.isSome then .notPending else .open
@@ -328,37 +332,6 @@ pending node's start is the state in front of its opener, and no field of `Owed`
 it.  They are to come from the `here` leaves by induction on `ScanPrefix`.  Read, not proved. -/
 def fromHere : List (Field × Arm) := [(.start, .seqEnd), (.start, .mapEnd)]
 #guard fromHere.all fun (f, a) => payment f a == .open
-
-/-- **Every leaf marked paid is proved.** -/
-lemma leaf_of_paid (f : Field) (a : Arm) (hp : payment f a ≠ .open) : Leaf f a := by
-  intro i s s' p c m path hO h hpre ha
-  have path' : ScanPrefix i s' := .step path h
-  cases f with
-  | indents => exact owed_indent path'
-  | flow => exact owed_flow path'
-  | here =>
-    cases a <;> first
-      | exact absurd rfl hp
-      | exact OwedHere.cursor_marker m path h hpre ha.1 (.inl ha.2)
-      | (obtain ⟨hat, hnf⟩ := OwedHere.docEnd_boundary h hpre ha
-         exact OwedHere.cursor_marker m path h hpre hnf (.inr ⟨hat, ha⟩))
-      | exact OwedHere.cursor_flowEntry path hO h hpre ha
-      | exact OwedHere.cursor_directive m path hO.here h hpre ha
-  | start =>
-    cases hl : a.last with
-    | none =>
-      by_cases hd : a = .directive
-      · subst hd; exact start_directive i s s' p c m path hO h hpre ha
-      · exact absurd (by cases a <;> first | rfl | exact absurd rfl hd | cases hl) hp
-    | some v =>
-      obtain ⟨l, hv⟩ := arm_last ha hl
-      refine fun hpend => absurd hpend (not_pending_of_last hv ?_ ?_ ?_) <;>
-        cases a <;> simp only [Arm.last, Option.some.injEq, reduceCtorEq] at hl <;> subst hl <;> rfl
-
-/-- **The split over the open leaves only.** -/
-lemma owedStepFree_of_open (L : ∀ f a, payment f a = .open → Leaf f a) : OwedStepFree :=
-  owedStepFree_of_leaves fun f a =>
-    if h : payment f a = .open then L f a h else leaf_of_paid f a h
 
 /-! ## The arm a step takes, decided (the sweeps' twin of `Arm.At`; not proved against it) -/
 
@@ -514,17 +487,5 @@ def leafCount : String :=
   s!"leaves={total} paid={paid} refuted={ref} open={total - paid - ref} (twin-false={twinFalse.length}) | " ++
     " ".intercalate (Field.all.map fun f => s!"{short (repr f)}={paidAt f}/{Arm.all.length}") ++ " | " ++
     " ".intercalate (Arm.all.map fun a => s!"{short (repr a)}={paidBy a}/{Field.all.length}")
-
-/-- The count: `leaf_of_paid` proves every leaf `payment` marks paid, and `owedStepFree_of_open` takes
-the rest as hypotheses, so a leaf moves from open to paid here only with its proof.  The premise-free
-step is neither proved nor refuted: no unpaid leaf is refuted by a lemma, and the twin reads none false on its rows.
-Item 895 moved `here` 0 → 3: the cursor behind `---` and `...` is `cursor_marker`, behind `,` `cursor_flowEntry`.
-Item 952 moved it 3 → 4: the cursor behind a directive is `cursor_directive`. -/
-def expectedLeaves : String :=
-  "leaves=72 paid=49 refuted=0 open=23 (twin-false=0) | indents=18/18 flow=18/18 here=4/18 start=9/18 | docStart=4/4 docEnd=4/4 " ++
-  "directive=4/4 seqStart=3/4 seqEnd=2/4 mapStart=3/4 mapEnd=2/4 flowEntry=4/4 blockEntry=3/4 key=3/4 " ++
-  "value=3/4 anchor=2/4 alias=2/4 tag=2/4 blockScalar=2/4 doubleQuoted=2/4 singleQuoted=2/4 plain=2/4"
-
-#guard leafCount == expectedLeaves
 
 end L4YAML.Tests.Guards.OwedStepSplit
