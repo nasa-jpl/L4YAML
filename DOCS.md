@@ -74382,6 +74382,90 @@ Empty and vacuous populations.  No member step is off the twin and no step is on
 
 **NEXT — item 1019, pricing only: the two corrected statements and `KeyStop`'s missing facts.**  Five parts.  The cause of item 1009's 0-readings, by build: `ValStart`'s column read the use site and `KeySaved`'s sets held no key in front of a scalar that crosses a break.  The skeleton re-assembled by build from the two corrected statements, `ValStart` at `⟨r, col + 1⟩` and `KeySaved` under `colonEnd r = true`.  Rows of the corrected statements, on the constants themselves.  The two facts `KeyStop` lacks, stated and priced: the scanner's scalar stays on its line where such a key is read, and no plain step leaves the scanner's stop.  A revised table for item 1016, whose `RouteA` shares the second.  No proof line in item 1019; `here × plain` stays open and `OwedLeafPaid.expectedLeaves` stays at paid 50.
 
+### Item 1017 (2026-12-28)
+
+**`aheadRest` is PAID: `sideAheadRest : ∀ input, SideAheadRest input` is a library lemma and feeds the field; `TraceSidesCensus` 25 sides / 22 paid / 3 open (from 21 / 4), and `A-orphan` is back at 137.  The statement is unchanged, with no hypothesis, no caller premise and no `native_decide` written.  The price is REFUTED: 150 proof lines predicted, 380 spent, landed in one item under a stop raised to 390 by ruling.  The `trace` leaf is not claimed: `indicatorRest`, `key` and `closeKeyRest` are open.**
+
+(The number was reserved before item 1018 landed, so the entry stands before it.)
+
+**The mandate.**  Item 1012's NEXT: "`NoColon` behind the first property off the premises of `SideAheadRest` (the key saved at the property), the second property by `noColon_prop`, then `sideAheadRest` into `TraceSides`' field, 21 → 22 of 25.  Predictions first, each part under its own stop; the statement of `SideAheadRest` stays as it is."  One departure: "each part under its own stop" does not hold.  The proof reached the stop of 150 and was halted and reported before any library edit; the ruling is one item, one PR, the stop at 390, the price recorded as refuted.
+
+**Predictions.**  Two sets, in `Tests/AdversarialInstantiation/AheadRestSideRows.lean`.  M1–M4 were committed before any build or reading on 04d8e184: M1 the search repeats on the library's `NoColon`; M2 the draft builds over the library's lemmas; M3 the statement as the library has it, the axioms of `sideAheadSeq`; M4 nothing moves from the test tree.  N1–N5 are the landing's, committed once `ContentTransports` had built with the proof in it and before any guard was built over it: N1 at most 390 proof lines, no new module; N2 25 / 22 / 3; N3 the dead census +10 declarations and `A-orphan` 138 → 137; N4 the preprocess step's holder pins by at most ten, no other directed pin; N5 the axioms, `suiterunner` and `eventscore` unmoved.
+
+**Rule 8.**  `PropStep input r s` reads the scan prefix, the step from `r` and the character it dispatched; it is a property of two scanner states, not an index.  No carrier gains one.
+
+**The rows** (`lake -d suite exe aheadrestrefused MODE …`; a search, not a proof).  Read twice on 04d8e184, byte-identical.  Every string of up to five pieces of a 16-piece alphabet and longer ones over two smaller alphabets, each before `&x b: c` and `&x !t b: c`; and the nested levels.
+
+| Set | Asked steps | of them with the key saved at the property | without `NoColon` |
+|---|---|---|---|
+| exhaustive | 324,170 | 173,070 | 0 |
+| nested levels | 616 | 309 | 0 |
+
+**Which constant the rows evaluate.**  `NoColon` is `StreamBridge.NoColon`, the constant the proof states, by `decide`.  Which steps are asked (`P1012.owedSides`, `runOwed`, the clear run) is read on Boolean mirrors, with no build-checked link as a whole; `Depth0`, `TFrames0` and `PropColonKey` are not read, and `OpenFinished` is read by its necessary half.  The rows are a search for a counterexample; the side rests on the proof alone.
+
+**The library edit** (`L4YAML/Proofs/Serialization/TraceOf/ContentTransports.lean`, section `AheadRest`; one new import, `StepFacts`, no new module).
+
+| Declaration | Lines | What it says |
+|---|---|---|
+| `line_of_whites` | 11 | white space keeps the line |
+| `tabLoop_of_whites` | 10 | white space with a tab in it is the scanner's own finding |
+| `PropStep` | 3 | the property a state stands behind: the step that pushed it |
+| `stand` | 56 | what a state of a scan stands behind outside flow: a node, a property's step, a block indicator, `---`, or a state no content follows on its line |
+| `land_of_prop` | 14 | a landing behind a property that saves no key keeps its line and the tokens |
+| `not_runOwed` | 73 | behind a property, a second one on its line is not on `PropRunOwed` |
+| `noColon_saved` | 123 | a key saved at a property on `KeyOwed` has `NoColon` |
+| `bare_of_prop` | 16 | a property's step passed the bare-document check |
+| `noColon_of_owed` | 62 | every property's step the side asks leaves `NoColon`, by induction on the scan |
+| `sideAheadRest` | 12 | the side, off `aheadFree_of_noColon` |
+| total | 380 | |
+
+The property the side asks about is the step into `s'`, by `stand`, and the state before it is the side's own `sc`, by `pred_unique`; so the side's premises are read at that step.  A second property on the line hands them back to the first one's step (`PropStepClear.first`, `.more`), where the induction applies, and `noColon_prop` carries the fact forward: it now has its library caller.
+
+**The price, REFUTED: 150 predicted, 380 spent.**  The estimate was 95–140 lines by analogue, in three pieces.
+
+| Piece | Estimate | Spent | What the estimate missed |
+|---|---|---|---|
+| the key saved at the first property | 60–90 | 144 (`noColon_saved`, the two white-space lemmas) | the disjuncts of `KeyOwed` no row reaches: the search finds them empty, and the proof must still refute each one from a scanner check |
+| the second property, by the first | 25–35 | 224 (`PropStep`, `stand`, `land_of_prop`, `not_runOwed`, `bare_of_prop`, `noColon_of_owed`) | that a landing with no key saved stands behind a property at all: it needs the list of everything a state can stand behind, and that no second property is on `PropRunOwed`.  Both were read as facts of the rows and never named as lemmas |
+| the assembly | 10–15 | 12 | nothing |
+
+A population the search finds empty costs a proof line per disjunct: a price by analogue counts the disjuncts of the statement, not those the rows show.
+
+**The payment.**  `Tests/Guards/Proofs/TraceSidesCensus.lean` gains `aheadRest_all : SideAll SideAheadRest := fun input _ _ _ => ContentTransports.sideAheadRest input` and its row of `sidePayers`; the build checks its type against the field's.  `P1017.feeds` (`AheadRestSideCollect.lean`) feeds `TraceSides`' field from the lemma at every input, and `sides_of_walk` of `Tests/AdversarialInstantiation.lean` takes it where it argued from the walk.
+
+**Axioms** (`#print axioms` in a scratch file).  `sideAheadRest`: `propext`, `Classical.choice`, `Quot.sound` and the 20 existing library `native_decide` sites of `sideAheadSeq` that item 1012 lists; the two sets are equal.  No site is new.
+
+**Predictions, scored.**
+
+| | Predicted | Read | |
+|---|---|---|---|
+| M1 | the search repeats on the constant | as predicted, twice | HELD |
+| M2 | the draft builds with names changed only | 380 lines (383 counted three comment lines) | HELD |
+| M3 | the statement and the axioms | as predicted | HELD |
+| M4 | nothing moves from the test tree | as predicted, while the draft stood there | HELD |
+| N1 | at most 390 lines, no new module | 380 | HELD |
+| N2 | 25 / 22 / 3 | 25 / 22 / 3 | HELD |
+| N3 | +10 declarations, `A-orphan` 137 | +10 (thm +9, def +1), A-campaign +10, `A-orphan` 137 | HELD |
+| N4 | holder pins by at most ten; no other directed pin | the holder pins by five; `B-roster` moves too, 3044 → 3042 | REFUTED on the last clause: `not_runOwed` reads two library lemmas nothing reached, and they leave the roster (toward its goal) |
+| N5 | axioms, `suiterunner`, `eventscore` unmoved | as predicted: 869 / 0 / 151, 347/358 | HELD |
+
+**Gates.**  Directed pins, all three toward their goal: `TraceSidesCensus` open 4 → 3; `DeadDeclarationCensus` `A-orphan` 138 → 137 (`noColon_of_owed` calls `noColon_prop`) and `B-roster` 3044 → 3042 with `D-test-only` 1489 → 1491 and the two names off `DeadDeclarationRoster.lean` (`propertyRunFull_false_of_anchor_dispatch`, `propertyRunFull_false_of_tag_dispatch`, read by `not_runOwed`).
+
+| Population pin | Move | Cause |
+|---|---|---|
+| `DeadDeclarationCensus` population, unreached, A-campaign | 16942 → 16952, 8532 → 8542, 2755 → 2765 | the ten added declarations |
+| `DispatchPrice` `stepHolders` and `decls`; `ParkGapWidth` `holders` | 2743 → 2748, 471 → 476; 471 → 476 | `land_of_prop`, `not_runOwed`, `noColon_saved`, `bare_of_prop`, `noColon_of_owed` hold the preprocess step |
+| `ProducerDerivation` `corrHyp` | 826 → 828 | `line_of_whites`, `tabLoop_of_whites` hold a cursor tie and conclude no stream |
+| `ExplicitRoutePrice` `payerReach` | 20 of 21 → 21 of 22 | the new payer, which reaches the frame |
+| `ExplicitRoutePrice` uses | `FrameLevel` 381 → 382, `levelsOf` 148 → 149, `frameOf` 39 → 40, `FrameLevel.mk` 43 → 44 | `noColon_saved` reads the top frame |
+| `GateVocabulary` mentions | 570 → 571 | the preprocess step, named in prediction N4 |
+
+The base is merged at 27a4f1d0 (item 1018) and again at 22dbb090 (item 1015, landed while the PR stood open); the readings are on the second, and no pin moved between the two.  The collector `P1017.collect` (3 checks) is chained on `P1015.collect`, at the head of both `Tests/AdversarialInstantiation/Runner.lean` and `Tests/SuiteRunner/Main.lean`; 1017 leaves `declaredGaps`, 1011 and 1016 stay.  `lake -d suite build`: exit 0, 3335 jobs, 119 warnings, none in a file of this item, no `sorry`.  `suiterunner` 869 passed / 0 failed / 151 skipped, unmoved; `run-all-tests` exit 0, `adversarialinstantiation` 66090/66090 (from 66087, the collector's 3); `eventscore` 347/358, unmoved; `check-hygiene` 22261 theorems, 0 sorries, 0 unvalidated axioms.  `dead-census -- --check`, `census-dashboard -- --check` and the text gates green.
+
+**Not checked.**  The two other places the rows are silent: the mirrors' agreement with `KeyOwed`, `PropStepClear` and `PropRunOwed` as a whole, and inputs longer than the search's.  Neither bears on the proof.
+
+**NEXT — unchanged from item 990: price `UnsavedOnLine`, the one hypothesis left under `closeKeyRest`, rows first.**  Three sides are open: `closeKeyRest`, `key` (item 1011 prices it) and `indicatorRest`, unpriced at the `Prop`.  A price here names, per disjunct of the statement and not per class of the rows, the lemma that refutes it.  `IffGapCensus` `trace` stays 0/1 until all three are paid.
+
 ### Item 1018 (2026-12-28)
 
 **`here × blockScalar` is PAID: `payment` marks it, `leaf_of_paid` proves it with item 1014's `here_blockScalar`, and `expectedLeaves` reads 50 of 72 (from 49), 22 open.  A restructuring and a payment, no new mathematics: `leaf_of_paid`, `owedStepFree_of_open` and `owedAlong_of_open` moved, text unchanged, with the `expectedLeaves` pin into one new module, `Tests/Guards/Proofs/OwedLeafPaid.lean`, downstream of every proof of a leaf; `leaf_of_paid` gained one alternative.  No statement changed, no hypothesis added, no library edit; 74 lines that are not moved against a stop of 120.**
