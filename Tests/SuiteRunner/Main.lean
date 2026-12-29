@@ -48,7 +48,7 @@ public import Tests.AdversarialInstantiation.StartAtStreamRows
 public import Tests.AdversarialInstantiation.PlainSidesCollect
 public import Tests.AdversarialInstantiation.IndentOpenCollect
 public import Tests.AdversarialInstantiation.PlainCorrectedCollect
-public import Tests.AdversarialInstantiation.StepsPrefixCollect
+public import Tests.AdversarialInstantiation.OwedSideCollect
 public import Tests.MutationSuiteTests
 public import Tests.PropertyTests
 public import Tests.ProductionCoverage
@@ -573,7 +573,7 @@ def main (args : List String) : IO UInt32 := do
       Tests.ScannerTests.collectTests,
       Tests.ScannerSpecExamples.collectTests,
       Tests.AdversarialGrammar.collectTests,
-      Tests.AdversarialInstantiation.P1020.collect,
+      Tests.AdversarialInstantiation.P1021.collect,
       Tests.MutationSuite.collectTests,
       Tests.PropertyTests.collectTests,
       Tests.ProdCoverage.collectTests,
