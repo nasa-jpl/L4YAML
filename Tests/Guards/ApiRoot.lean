@@ -63,7 +63,8 @@ def configParse (s : String) : Except String Endpoint := Config.parseConfigYaml 
 
 /-- `closure=N proofs=P`: the `L4YAML` modules a consumer of `L4YAML.Api` loads
 (the root included), and how many of them are under `L4YAML.Proofs`. -/
-def expectedClosure : String := "closure=64 proofs=18"
+-- Schema imports Spec.CoreSchema for numeric spellings. No proof module is added.
+def expectedClosure : String := "closure=65 proofs=18"
 
 open Lean Elab Command in
 run_cmd do
