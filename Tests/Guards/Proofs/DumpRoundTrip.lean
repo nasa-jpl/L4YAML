@@ -120,6 +120,18 @@ private def dumpRoundTrips (v : YamlValue) (cfg : DumpConfig := {}) : Bool :=
   .sequence .flow #[.plainScalar "a"] ,
   .mapping .flow #[(.plainScalar "k", .plainScalar "v")]])
 
+-- Block mapping whose key is a block mapping, a block sequence, or a scalar with line breaks
+#guard dumpRoundTrips (.mapping .block #[
+  (.mapping .block #[(.plainScalar "x", .plainScalar "1")], .plainScalar "point")])
+#guard dumpRoundTrips (.mapping .block #[
+  (.sequence .block #[.plainScalar "a", .plainScalar "b"], .plainScalar "pair")])
+#guard dumpRoundTrips (.mapping .block #[
+  (.scalar ⟨"one\ntwo\n", .literal, none, none, none⟩, .plainScalar "text")])
+-- The same keys inside a block sequence item and before a block value
+#guard dumpRoundTrips (.sequence .block #[.mapping .block #[
+  (.sequence .block #[.plainScalar "a", .plainScalar "b"],
+   .sequence .block #[.plainScalar "c", .plainScalar "d"])]])
+
 -- ═══════════════════════════════════════════════════════════════════
 -- §4i: Escape round-trips through dump
 -- ═══════════════════════════════════════════════════════════════════
@@ -193,6 +205,16 @@ private def docTagRoundTrips (input : String) : Bool :=
 #guard docTagRoundTrips "%TAG !! !!\n---\n[!!int 5, !<!!map> {a: b}]"
 #guard docTagRoundTrips "%TAG ! !\n---\n!foo a"
 #guard docTagRoundTrips "%TAG !e! tag:example.com,2000:\n---\n- !e!foo a\n- !bar b\n- !!str c"
+
+-- An alias used as a mapping key survives raw parse → dump → raw parse. `docTagRoundTrips`
+-- compares whole values, and the raw parse keeps `.alias` nodes.
+#guard docTagRoundTrips "first: &k a\n*k : v"
+#guard docTagRoundTrips "{first: &k a, *k : v}"
+#guard docTagRoundTrips "first: &k a\n*k :\n  - x\n  - y"
+#guard docTagRoundTrips "&a a: &b b\n*b : *a"
+-- An alias value, and an anchor whose name ends in `:`, are written as before.
+#guard docTagRoundTrips "first: &k a\nsecond: *k"
+#guard docTagRoundTrips "&a: key: v\nother: *a:"
 
 -- Default config: under a redeclared `!!`, `!!int 5` is a local tag and is kept
 private def docDefaultTagRoundTrips (input : String) : Bool :=

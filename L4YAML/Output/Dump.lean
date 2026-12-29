@@ -650,10 +650,13 @@ where
   dumpFlowPairsInto (acc : String) (pairs : Array (YamlValue × YamlValue)) (i : Nat)
       (cfg : DumpConfig) (depth : Nat) : String :=
     if h : i < pairs.size then
+      -- `:` is an `ns-anchor-char` [102], so `*a: v` names the anchor `a:`. An alias
+      -- key is separated from its value indicator: `*a : v` (§7.1, [104]).
+      let keySep : String := match pairs[i].1 with | .alias _ => " : " | _ => ": "
       match hp : pairs[i] with
       | (k, v) =>
         let acc := if i == 0 then acc else acc ++ ", "
-        let acc := dumpValueInto acc k cfg depth .flowKey ++ ": "
+        let acc := dumpValueInto acc k cfg depth .flowKey ++ keySep
         dumpFlowPairsInto (dumpValueInto acc v cfg depth .flowIn) pairs (i + 1) cfg depth
     else acc
   termination_by (sizeOf pairs, pairs.size - i)
@@ -695,13 +698,26 @@ where
   dumpBlockPairsInto (acc : String) (pairs : Array (YamlValue × YamlValue)) (i : Nat)
       (cfg : DumpConfig) (depth : Nat) (first : Bool) : String :=
     if h : i < pairs.size then
+      -- As in `dumpFlowPairsInto`: an alias key is separated from its value
+      -- indicator, `*a : v`, because `:` is an `ns-anchor-char` [102].
+      let keyGap : String := match pairs[i].1 with | .alias _ => " " | _ => ""
+      -- The key is an implicit key: a flow node on one line (§8.2.2,
+      -- `ns-s-block-map-implicit-key` [193]). A collection key takes flow style,
+      -- and a scalar key with line breaks is quoted where block context would
+      -- make it a block scalar. Any other scalar key keeps the block context,
+      -- so its output does not change.
+      let keyCtx : DumpContext :=
+        match pairs[i].1 with
+        | .scalar s => if hasNewlines s.content then .flowKey else .block
+        | .alias _ => .block
+        | _ => .flowKey
       match hp : pairs[i] with
       | (k, v) =>
         if cfg.omitEmpty && isEmptyCollection v then
           dumpBlockPairsInto acc pairs (i + 1) cfg depth first
         else
           let acc := if first then acc else (acc.push '\n').pushn ' ' (depth * cfg.indent)
-          let acc := dumpValueInto acc k cfg depth .block
+          let acc := dumpValueInto acc k cfg depth keyCtx ++ keyGap
           let acc :=
             if isInlineValue v then
               dumpValueInto (acc ++ ": ") v cfg (depth + 1) .block

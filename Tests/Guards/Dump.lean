@@ -67,6 +67,14 @@ open L4YAML L4YAML.Dump
   ">\n  line1\n  line2"
 #guard dump (.plainScalar "multi\nline") == "|\n  multi\n  line"
 #guard dump (.alias "anchor1") == "*anchor1"
+-- `:` is an `ns-anchor-char` [102], so `*k: v` names the anchor `k:`. An alias key is
+-- separated from its value indicator (§7.1, [104]).
+#guard dump (.mapping .block #[(.alias "k", .plainScalar "v")]) == "*k : v"
+#guard dump (.mapping .flow #[(.alias "k", .plainScalar "v")]) == "{*k : v}"
+#guard dump (.mapping .block #[(.alias "k", .sequence .block #[.plainScalar "a"])]) ==
+  "*k :\n  - a"
+-- An alias value is written as before.
+#guard dump (.mapping .block #[(.plainScalar "k", .alias "a")]) == "k: *a"
 #guard dump (.scalar ⟨"value", .plain, none, some "a1", none⟩) == "&a1 value"
 #guard dump (.scalar ⟨"42", .plain, some "!!int", none, none⟩) == "42"
 #guard dump (.scalar ⟨"42", .plain, some "!!int", none, none⟩) { plainCoreScalars := false } == "!!int 42"
@@ -124,6 +132,22 @@ open L4YAML L4YAML.Dump
       (.plainScalar "inner", .plainScalar "val")
     ])
   ]) == "outer:\n  inner: val"
+-- A block mapping key is an implicit key, which is a flow node on one line (§8.2.2):
+-- a collection key takes flow style, and a scalar key with line breaks is quoted.
+#guard dump (.mapping .block #[
+    (.mapping .block #[(.plainScalar "x", .plainScalar "1")], .plainScalar "point")
+  ]) == "{x: 1}: point"
+#guard dump (.mapping .block #[
+    (.sequence .block #[.plainScalar "a", .plainScalar "b"], .plainScalar "pair")
+  ]) == "[a, b]: pair"
+#guard dump (.mapping .block #[
+    (.scalar ⟨"one\ntwo\n", .literal, none, none, none⟩, .plainScalar "text")
+  ]) == "\"one\\ntwo\\n\": text"
+-- A flow collection key and a one-line scalar key are written as before.
+#guard dump (.mapping .block #[
+    (.sequence .flow #[.plainScalar "a", .plainScalar "b"], .plainScalar "pair")
+  ]) == "[a, b]: pair"
+#guard dump (.mapping .block #[(.plainScalar "a:b", .plainScalar "v")]) == "a:b: v"
 #guard dump (.sequence .block #[.plainScalar "a"]) { defaultStyle := .flow } ==
   "[a]"
 
@@ -156,6 +180,12 @@ open L4YAML L4YAML.Dump
     (.plainScalar "b", .sequence .block #[.plainScalar "x"]),
     (.plainScalar "c", .sequence .block #[])
   ]) { omitEmpty := true } == "a: v1\nb:\n  - x"
+-- `omitEmpty` filters block mappings. A block mapping used as a key is written in flow
+-- style (the implicit-key guards above), so the key keeps its entries, as a flow
+-- mapping does.
+#guard dump (.mapping .block #[
+    (.mapping .block #[(.plainScalar "x", .sequence .block #[])], .plainScalar "point")
+  ]) { omitEmpty := true } == "{x: []}: point"
 #guard dump (.mapping .block #[
     (.plainScalar "list", .sequence .flow #[.plainScalar "a", .plainScalar "b"])
   ]) == "list: [a, b]"

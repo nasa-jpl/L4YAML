@@ -72,6 +72,17 @@ def testStructural (state : IO.Ref TestCollector) : IO Unit := do
     (dump (.mapping .block #[]) == "{}")
   check state "alias → *name"
     (dump (.alias "anchor1") == "*anchor1")
+  check state "alias key → *name : value"
+    (dump (.mapping .block #[(.alias "k", .plainScalar "v")]) == "*k : v")
+  check state "alias key in a flow mapping → {*name : value}"
+    (dump (.mapping .flow #[(.alias "k", .plainScalar "v")]) == "{*k : v}")
+  check state "alias key survives raw parse → dump → raw parse"
+    (match parseYamlSingleRaw "first: &k a\n*k : v" with
+     | .ok d =>
+       (match parseYamlSingleRaw (dump d.value) with
+        | .ok d' => d.value == d'.value
+        | .error _ => false)
+     | .error _ => false)
 
   -- Non-emptiness
   check state "plain scalar output non-empty"
@@ -300,6 +311,15 @@ def testDumpRoundTrip (state : IO.Ref TestCollector) : IO Unit := do
   check state "mixed block/flow round-trips"
     (dumpRoundTrips (.mapping .block #[
       (.plainScalar "list", .sequence .flow #[.plainScalar "a", .plainScalar "b"])]))
+  check state "block mapping as a mapping key round-trips"
+    (dumpRoundTrips (.mapping .block #[
+      (.mapping .block #[(.plainScalar "x", .plainScalar "1")], .plainScalar "point")]))
+  check state "block sequence as a mapping key round-trips"
+    (dumpRoundTrips (.mapping .block #[
+      (.sequence .block #[.plainScalar "a", .plainScalar "b"], .plainScalar "pair")]))
+  check state "multi-line scalar as a mapping key round-trips"
+    (dumpRoundTrips (.mapping .block #[
+      (.scalar ⟨"one\ntwo\n", .literal, none, none, none⟩, .plainScalar "text")]))
   check state "nested flow round-trips"
     (dumpRoundTrips (.sequence .flow #[
       .sequence .flow #[.plainScalar "a"],
