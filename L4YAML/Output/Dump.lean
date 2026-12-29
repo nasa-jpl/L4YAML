@@ -717,7 +717,7 @@ where
           dumpBlockPairsInto acc pairs (i + 1) cfg depth first
         else
           let acc := if first then acc else (acc.push '\n').pushn ' ' (depth * cfg.indent)
-          let acc := dumpValueInto acc k cfg depth .block ++ keyGap
+          let acc := dumpValueInto acc k cfg depth keyCtx ++ keyGap
           let acc :=
             if isInlineValue v then
               dumpValueInto (acc ++ ": ") v cfg (depth + 1) .block
