@@ -1,7 +1,7 @@
 import Tests.AdversarialInstantiation.StepsPrefixAudit
 import Tests.AdversarialInstantiation.OwedSideTie
 import Tests.AdversarialInstantiation.OwedSideCollect
-/-! Item 1021: the 33 modules item 1020 lists as not covered by `P1020.steps_prefix`, sorted by the source their
+/-! Item 1021: the 36 modules item 1020 lists as not covered by `P1020.steps_prefix`, sorted by the source their
 definitions take scanner states from, off the compiled environment; and the axioms of the item's lemmas.  The
 instrument (`P1021R.row`) reads `P930.steps` only and replaces the state source of none of them. -/
 open Lean
@@ -34,8 +34,8 @@ run_cmd Lean.Elab.Command.liftCoreM do
   let hs := [[true, false, false], [false, true, false], [true, true, false], [false, false, true], [true, false, true],
     [false, true, true], [true, true, true], [false, false, false]]
   logInfo m!"SOURCES [mk', scanSeed, stepN] reached by {[n 0, n 1, n 2]} of {t.length}\n{hs.map fun h => (h, (of h).length, of h)}\nSTEPN-FROM-SEED {cov.length} {cov}"
-  unless (t.length, [n 0, n 1, n 2], hs.map fun h => (of h).length, cov.length) == (33, [3, 30, 1], [3, 29, 0, 0, 0, 1, 0, 0], 0) do
-    throwError "item 1021: the 33 modules' state sources moved"
+  unless (t.length, [n 0, n 1, n 2], hs.map fun h => (of h).length, cov.length) == (36, [5, 32, 1], [4, 30, 1, 0, 0, 1, 0, 0], 0) do
+    throwError "item 1021: the 36 modules' state sources moved"
 
 run_cmd Lean.Elab.Command.liftCoreM do
   let env ← getEnv
