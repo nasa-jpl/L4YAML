@@ -1,5 +1,11 @@
 module
 
+public import Tests.AdversarialInstantiation.StepsPrefixCollect
+public meta import Tests.AdversarialInstantiation.StepsPrefixCollect
+public import Tests.AdversarialInstantiation.KeyReplay
+public import Tests.AdversarialInstantiation.KeyReplayRows
+public meta import Tests.AdversarialInstantiation.KeyReplayRows
+
 /-!
 # Item 1026 — the saved key as a function of the tokens: PRICING ONLY
 
@@ -39,3 +45,74 @@ dispatchers, `KeySlot.lean`, `IndentReplay`/`FlowReplay`'s statements, items 919
   eventscore 347 / 358.
 * P11.  Axioms of every new lemma: the standard three or fewer; no `native_decide` site, inherited or new.
 -/
+
+@[expose] public section
+
+namespace Tests.AdversarialInstantiation.P1026
+open Tests.AdversarialInstantiation.P1026R (row pair pairs)
+
+/-- the counts of `P1026R.row` and whether the statement columns (2, 3, 4 at the reached states; 6, 7, 8 at the
+preprocessed ones) and the budget column (18) are all zero -/
+def read (rows : List String) : List (List Nat) × Bool :=
+  let r := (row rows).1
+  (r, r.all fun x => [2, 3, 4, 6, 7, 8, 18].all fun k => x.getD k 0 == 0)
+
+/-- item 1019's ten inputs, all members: 34 reached and 24 preprocessed states, 18 with a possible key -/
+def rowMembers : Bool :=
+  read P1019.inputs == ([[10, 34, 0, 0, 0, 24, 0, 0, 0, 18, 0, 0, 1, 2, 19, 0, 0, 10, 0, 0, 16, 0],
+    List.replicate 22 0], true)
+#guard rowMembers
+
+/-- four non-members: two with no step, three whose last state is one where the scanner errs -/
+def rowNonMembers : Bool :=
+  read ["a\nb: c", "}", "[", "\uFEFF\uFEFF"] == ([List.replicate 22 0,
+    [4, 6, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 3, 1, 0, 2, 5, 0]], true)
+#guard rowNonMembers
+
+/-- the empty input: the seed alone, no key possible, `pos` is `default`, no preprocessed state -/
+def rowEmpty : Bool :=
+  read [""] == ([[1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0], List.replicate 22 0], true)
+#guard rowEmpty
+
+/-- `}`, rejected at the seed: no step follows; the preprocessed state behind the seed is read too -/
+def rowRejected : Bool :=
+  read ["}"] == ([List.replicate 22 0, [1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0]], true)
+#guard rowRejected
+
+/-- flow collections, nested, as keys and as values: the fold's push and pop -/
+def rowFlow : Bool :=
+  read ["[a, b]: c", "{a: [b, c], d: e}", "[a, {b: c}]", "? [a]\n: b", "[a: b, c]", "[[a]]: b"] ==
+    ([[6, 55, 0, 0, 0, 49, 0, 0, 0, 27, 0, 0, 0, 0, 11, 0, 0, 6, 0, 0, 28, 0], List.replicate 22 0], true)
+#guard rowFlow
+
+/-- block scalars and document markers: the tokens that leave no key -/
+def rowClears : Bool :=
+  read ["|\n a\nb: c", "a: |\n b\nc: d", "--- a\n...\nb: c", "a\n---\nb"] ==
+    ([[3, 18, 0, 0, 0, 15, 0, 0, 0, 8, 0, 0, 0, 0, 12, 0, 0, 3, 0, 0, 10, 0],
+      [1, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 1, 0, 0, 0, 2, 0]], true)
+#guard rowClears
+
+/-- `:`/`::` and `? : a`/`? ::`: the last states' tokens differ, so the pair is no test of a function of the tokens;
+the states that do share their tokens (1, 2) share the key, and the candidate holds at every state of the four -/
+def pairsApart : Bool := [pair ":" "::", pair "? : a" "? ::"] == [[1, 0, 0, 0, 0, 0, 0], [2, 0, 0, 0, 0, 0, 0]]
+#guard pairsApart
+
+/-- `a⏎a`/`a a` and `a`/`a `: the same tokens at the last states and the same key; on the first pair the cursor's
+line differs at one pair of states, and with it `possible && pos.line == line`, which the candidate does not state -/
+def pairsSame : Bool := [pair "a\na" "a a", pair "a" "a "] == [[2, 0, 1, 1, 0, 0, 1], [2, 0, 0, 0, 0, 0, 1]]
+#guard pairsSame
+
+def collect : IO Tests.VerifiedSuiteResult := do
+  let r ← P1020.collect
+  let state ← IO.mkRef ({ category := "P1026" } : Tests.TestCollector)
+  check state "P1026 M ten members: `KeyReplay` at 34 reached and 24 preprocessed states, 0 off" rowMembers
+  check state "P1026 N four non-members: 0 of 6 reached and 0 of 5 preprocessed states off" rowNonMembers
+  check state "P1026 E the empty input: the seed, no key possible, `pos` is `default`" rowEmpty
+  check state "P1026 R `}`: rejected at the seed, the fold holds at it and behind its preprocessing" rowRejected
+  check state "P1026 F flow collections: the saved key set aside at an open and taken back at a close, 0 of 104 off" rowFlow
+  check state "P1026 C block scalars and document markers: 0 of 37 off" rowClears
+  check state "P1026 P1 `:`/`::`, `? : a`/`? ::`: the tokens differ; states with the same tokens have the same key" pairsApart
+  check state "P1026 P2 `a⏎a`/`a a`, `a`/`a `: the same tokens, the same key; the line differs, the key does not" pairsSame
+  return { r with tests := r.tests ++ (← Tests.finish state) }
+
+end Tests.AdversarialInstantiation.P1026

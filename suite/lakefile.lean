@@ -196,6 +196,11 @@ lean_exe plaincorrectedsweep where
 lean_exe stepsprefixsweep where
   root := `Tests.AdversarialInstantiation.StepsPrefixMain
 
+/-- Search instrument: item 1026's rows of the reached states against the saved key as a fold of the tokens, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe keyreplaysweep where
+  root := `Tests.AdversarialInstantiation.KeyReplayMain
+
 /-- Search instrument: item 1000's `StartRest` rows on the large sweeps, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe startrestsweep where
@@ -327,7 +332,10 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.PlainCorrectedCollect,
     `Tests.AdversarialInstantiation.StepsPrefix,
     `Tests.AdversarialInstantiation.StepsPrefixRows,
-    `Tests.AdversarialInstantiation.StepsPrefixCollect]
+    `Tests.AdversarialInstantiation.StepsPrefixCollect,
+    `Tests.AdversarialInstantiation.KeyReplayRows,
+    `Tests.AdversarialInstantiation.KeyReplay,
+    `Tests.AdversarialInstantiation.KeyReplayCollect]
 
 -- A library of its own: the audit imports `Tests.Guards`, which no executable should link for it.
 @[default_target]
@@ -339,6 +347,11 @@ lean_lib «Tests.PlainCorrectedAudit» where
 @[default_target]
 lean_lib «Tests.StepsPrefixAudit» where
   roots := #[`Tests.AdversarialInstantiation.StepsPrefixAudit]
+
+-- A library of its own: the audit imports `Tests.Guards` and `Lean`, which no executable should link for it.
+@[default_target]
+lean_lib «Tests.KeyReplayAudit» where
+  roots := #[`Tests.AdversarialInstantiation.KeyReplayAudit]
 
 -- A library of its own: it imports `ScanSweep`, whose root-level `main` keeps it out of the runner.
 @[default_target]
