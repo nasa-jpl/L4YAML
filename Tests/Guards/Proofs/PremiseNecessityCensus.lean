@@ -188,7 +188,7 @@ run_cmd do
   let env ← getEnv
   let got := expectedCalibration.length
   let rows : List (Name × Nat) :=
-    [ (``block_dispatch_deferred, 5), (``block_dispatch_deferred_stamp_offcol, 8),
+    [ (``block_dispatch_deferred, 5),
       (``block_dispatch_deferred_stamp_nopack, 7), (``block_dispatch_deferred_inline, 7),
       (``accum_block_on_closeThenBlock, 17), (``colon_fires_implicit_key, 11),
       (``accum_block_on_pendingContent, 23), (``accum_block_on_pendingBlockContent, 25),
@@ -430,7 +430,7 @@ def expectedModuleTallyP : String :=
   -- 2026-12-24 (item 924): constants, decls +3, RELAY +9, RETURN -1 — the three body-crossing lemmas of
   -- `HypothesisReaderCensus` and the new premise at its callers; the premise that left RETURN for RELAY
   -- was not identified by name.
-  "constants=1938 decls=1536 eta=664 FIELD=213 READ=1585 RELAY=3042 RETURN=195 UNUSED=27"
+  "constants=1936 decls=1534 eta=664 FIELD=213 READ=1584 RELAY=3037 RETURN=195 UNUSED=24"
 
 -- Item 287: `accum_block_on_closeThenBlock`'s `h_vslot`, a READ one, left the
 -- `_ ∨ True` population — its sibling's move, under this peel.  Item 288: and
@@ -757,9 +757,6 @@ def expectedDead : List String :=
    "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack#10 (_h_src) [class marker]",
    "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack#11 (_h_indent) [class marker]",
    "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack#12 (_h_park) [class marker]",
-   "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol#11 (_h_src) [class marker]",
-   "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol#12 (_h_indent) [class marker]",
-   "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol#13 (_h_ne) [class marker]",
    "L4YAML.Proofs.StreamAccum.content_dispatch_after_close#25 (h_alt) [promised step]",
    "L4YAML.Proofs.StreamAccum.content_dispatch_routed#30 (h_alt) [promised step]",
    "L4YAML.Proofs.StreamAccum.entryKeyPack_of_dispatch#29 (h_alt) [promised step]",
@@ -776,10 +773,7 @@ def deadReason : String → String
   | "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_inline#12"
   | "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack#10"
   | "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack#11"
-  | "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack#12"
-  | "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol#11"
-  | "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol#12"
-  | "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol#13" => "class marker"
+  | "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack#12" => "class marker"
   | "L4YAML.Proofs.StreamAccum.flowKeyPack_of_close#13" => "conclusion binder"
   -- Item 315: relayed to `PackAlt.step_content`, whose own step binder is unused while its promise is not yet
   -- its body — so the chase ends at a dead binder; alive the moment `PackAlt` is the predicate.
@@ -829,7 +823,7 @@ def deadReason : String → String
 -- 2026-10-24 (B3 [66] col-0 threading): dead 33 → 32 — `content_dispatch_routed#29 (h_alt)` is read on the item-354 base.
 -- 2026-11-14 (item 508): dead 30 → 32, RELAY 3 → 5 — `content_dispatch_routed#29 (h_alt)` is no longer read at the
 -- `k = 0` payment (the root write pays with the empty domain) and `content_dispatch_after_close#23 (h_alt)` only relays it.
-def expectedDeadTally : String := "dead=33 RELAY=5 UNUSED=28 RELAY=5"
+def expectedDeadTally : String := "dead=30 RELAY=5 UNUSED=25 RELAY=5"
 
 run_cmd do
   let env ← getEnv

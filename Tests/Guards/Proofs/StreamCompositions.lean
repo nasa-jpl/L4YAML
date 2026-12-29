@@ -810,7 +810,7 @@ def expectedLine : String :=
   -- 2026-12-03 (item 561): reach 38 → 39 — `seed_accum` (cause inferred from the one new StreamAccum lemma, not listed by the reader).
   -- 2026-12-13 (item 647): shapes 15 → 16, shapeComps 21 → 22, shapeCompsNoDrop 19 → 20 — the `SSLComments` spine is two,
   -- premised (`DocStream`) at `keyctx_of_preprocess.h_close` and unpremised at the close parameters; no composition is new.
-  "sites=21 genuine=21 pairs=21 viaSites=0 segments=41 genuineSegs=40 facts=1 stacked=0 comps=15 byCtor=12 byFull=40 shapes=16 shapeComps=22 shapeCompsNoDrop=20 obtainedSites=8 approxSites=0 prev=17 new=5 missing=1 prevStyle=17 prevStyleOff=0 newVsStyle=5 styleOnly=1 segHops=11 segAbsorb=3 single=0 dropClose=1 directive=1 hops=13 hopMax=4 approx=37 dead=8 opaque=0 unmarked=157 reach=39"
+  "sites=21 genuine=21 pairs=21 viaSites=0 segments=41 genuineSegs=40 facts=1 stacked=0 comps=15 byCtor=12 byFull=40 shapes=16 shapeComps=22 shapeCompsNoDrop=20 obtainedSites=8 approxSites=0 prev=17 new=5 missing=1 prevStyle=17 prevStyleOff=0 newVsStyle=5 styleOnly=1 segHops=11 segAbsorb=3 single=0 dropClose=1 directive=1 hops=13 hopMax=4 approx=37 dead=8 opaque=0 unmarked=156 reach=38"
 
 /-! ## §5 The reading -/
 

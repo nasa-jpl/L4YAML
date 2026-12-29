@@ -302,7 +302,7 @@ def isSurfFace (env : Environment) (lhs : Expr) : MetaM Bool := do
 -- `KmSound`'s base-slot `∨ True` conjuncts.
 -- Item 604: faces 63 → 62 — `h_resV_land`'s first conjunct is its cover in all three openers (one face shape fewer).
 -- Item 655: faces 62 → 63 — the guarded value-line tail (`ValueTail.openAt … = true →`) is a new face shape.
-def expectedFaceTally : String := "binders=158 faces=63 heads=18"
+def expectedFaceTally : String := "binders=158 faces=62 heads=18"
 
 /-- The conclusion head of every left disjunct.  `FVAR 2` is `frameChainUnion`,
     whose face is schematic in `P` — the two rows no census of any kind can
@@ -340,13 +340,13 @@ def expectedHeadCensus : List String :=
    "KeyFrames 1",
    -- Item 409 (2026-10-30): the pack faces carry a `MarkedColsIn` head (+2); `explFrameValueLine`'s
    -- three `ResumeFrames` heads are gone (18 → 15).
-   "MarkedColsIn 18",
+   "MarkedColsIn 20",
    "MarkerNodeRoute 5",
    "Mono 4",
    "PropsNodeRoute 4",
    -- 2026-10-27 (item 371): ResumeFrames 3 → 18, SLYamlStream 20 → 5 — every value-line pack's
    -- conclusion is a singleton `ResumeFrames` over the stream.
-   "ResumeFrames 15",
+   "ResumeFrames 13",
    "SeqEntryTail 1",
    "SuffixRun 6",
    -- 2026-11-10 (item 473, option (A)): `lt 26` + `le 15` → `le 41`: no strict width head remains — the level
@@ -379,8 +379,6 @@ def expectedChainFaces : List String :=
   -- block-step `h_kslotUp` twins; the rung-1 faces read off the build.
 -- Item 519: `FlowBaseRoutes.mk#9 (vslot)` left the rung-1 chain faces — its free `∃ ns` is gone (`∀ nv ∈ markedCols s0`).
   [
-   "accum_block_on_closeThenBlock#10 (h_vpack)",
-   "accum_block_on_pendingContent#16 (h_vpack)",
    -- Item 409 (2026-10-30): the two `h_nodeV` faces left rung 1 (they carry `MarkedColsIn` now);
    -- `explFrameValueLine` deleted (11 → 8).
    "frameChainUnion#2 (h₁)",
@@ -952,7 +950,7 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
 -- `Proofs/Scanner`); which was not read off a dump.
 -- item 924: theorems 7650 → 7653 — the three body-crossing lemmas of `StreamAccum` (`bodyLineCrossPos?_none_of_last`,
 -- `isNodeProperty_not_isNodeBody`, `runLineCrossDanglingPos?_of_level`).
-def expectedNoopTally : String := "theorems=7655 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+def expectedNoopTally : String := "theorems=7654 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
 -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
 -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
 -- grew and the predicate gained its tools.  What is new in kind: `AG` carries

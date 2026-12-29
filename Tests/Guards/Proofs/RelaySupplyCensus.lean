@@ -975,8 +975,8 @@ def expectedTally : String :=
   -- constants in this module (`FrameTail.closeFree` / `ofToken`, `SavedKey.initial`, `isJsonNodeToken`, and eight
   -- `YamlToken` predicates); each has fewer leading lambdas than binders, so the census refuses it, by design.
   -- No hand-written proof is hidden: the edges and every class are unchanged.
-  "edges=669 skipped=54 [DECLINE=232, FIELD=62, LOCAL=26, PAY=54, RELAY=64, \
-SPLIT=203, VIA=28]"
+  "edges=665 skipped=54 [DECLINE=230, FIELD=62, LOCAL=26, PAY=54, RELAY=64, \
+SPLIT=203, VIA=26]"
 
 /-- **The row item 211 read off the compiler's error text and got wrong.**  All
     eight of these print `h_keyctx` when the premise is narrowed; six of them
@@ -1023,7 +1023,6 @@ def expectedProducers : List String :=
   ["2 VIA FlowBaseRoutes.key",
    "2 VIA FlowBaseRoutes.valueF",
    -- Item 519: the depth-0 open's three `frameChainUnion` ladders are gone (`vslot` every-mark) — 5 → 2.
-   "2 VIA frameChainUnion",
    "2 VIA markerctx_of_landing",
    "2 VIA nodocctx_of_preprocess",
    "2 VIA suffixctx_of_landing",
@@ -1069,8 +1068,8 @@ def expectedProducers : List String :=
 -- 2026-11-02 (item 422): piped 78 → 73, `Or.elim⇒SPLIT` 5 → 0 — the five `h_park.elim`/`h_kslotUp.elim` pipes at the `h_outer` writes
 -- are `Classical.em (MarkedColsIn s_prep [k])` decisions now (see `expectedTally`).
 def expectedPipeLanding : String :=
-  "piped=104 producers=10 [Eq.rec⇒VIA=8, Or.elim⇒SPLIT=20, Or.imp_left⇒FIELD=1, \
-Or.imp⇒FIELD=38, Or.imp⇒LOCAL=5, Or.imp⇒PAY=1, Or.imp⇒RELAY=18, \
+  "piped=103 producers=10 [Eq.rec⇒VIA=8, Or.elim⇒SPLIT=20, Or.imp_left⇒FIELD=1, \
+Or.imp⇒FIELD=37, Or.imp⇒LOCAL=5, Or.imp⇒PAY=1, Or.imp⇒RELAY=18, \
 Or.imp⇒SPLIT=4, Or.imp⇒VIA=2, dite⇒SPLIT=7]"
 
 /-- What the SPLITs decide (DOCS item 216), and the row that matters is
@@ -1152,15 +1151,15 @@ Or.imp⇒SPLIT=4, Or.imp⇒VIA=2, dite⇒SPLIT=7]"
 -- four flow-close `Classical.em` splits on the closed state's marks are gone (`vslot` every-mark pays
 -- `h_vpack` / `h_framesV` outright) and the open's three `frameChainUnion` ladders with them.
 def expectedSplitLanding : String :=
-  "survived=203 collapsed=12 leaves=468 elsewhere=11 [DECLINE=233, PAY=224, \
+  "survived=203 collapsed=10 leaves=471 elsewhere=11 [DECLINE=234, PAY=226, \
 VIA=11] [DECLINE|DECLINE|DECLINE|DECLINE|PAY|PAY|PAY|PAY|PAY=1, \
 DECLINE|DECLINE|DECLINE|DECLINE|PAY|PAY|PAY|VIA|VIA=1, \
 DECLINE|DECLINE|DECLINE|DECLINE|PAY|PAY|VIA|VIA|VIA=1, \
 DECLINE|DECLINE|DECLINE|PAY=2, DECLINE|DECLINE|DECLINE|PAY|PAY=1, \
 DECLINE|DECLINE|DECLINE|PAY|PAY|PAY=1, DECLINE|DECLINE|DECLINE|PAY|VIA=3, \
 DECLINE|DECLINE|PAY=5, DECLINE|DECLINE|PAY|PAY=1, \
-DECLINE|DECLINE|PAY|PAY|PAY=2, DECLINE|DECLINE|PAY|PAY|PAY|PAY|PAY=1, \
-DECLINE|PAY=180, DECLINE|PAY|PAY=2, PAY|VIA=1, PAY|VIA|VIA=1]"
+DECLINE|DECLINE|PAY|PAY|PAY=3, DECLINE|DECLINE|PAY|PAY|PAY|PAY|PAY=1, \
+DECLINE|PAY=179, DECLINE|PAY|PAY=2, PAY|VIA=1, PAY|VIA|VIA=1]"
 
 /-- **Which BRANCH is taken (DOCS item 217).**  Item 216 resolved what a split
     WRITES — both answers, one per arm.  What it could not say was which arm the
@@ -1269,7 +1268,7 @@ def expectedSplitBranch : String :=
 -- Item 519: splits 174 → 175, leaves 420 → 422, relayRooted 164 → 161, siteDecided 10 → 14, plainRoot 55 → 52,
 -- DECLINE-closed 105 → 102, DECLINE-free 112 → 116, PAY-free 191 → 192 — the four flow-close `Classical.em`
 -- splits are gone and the open's three ladders with them (`vslot` every-mark).
-  "splits=203 leaves=468 relayRooted=155 siteDecided=48 optionalRoot=110 plainRoot=45 agree=115/115 disagree=0 [DECLINE-closed=92, DECLINE-free=141, PAY-free=224, VIA False.elim-=1, VIA L4YAML.Proofs.StreamAccum.deeperLandingResume-=2, VIA L4YAML.Proofs.StreamAccum.flowKeyRoute_of_root-=1, VIA absurd-=7]"
+  "splits=203 leaves=471 relayRooted=155 siteDecided=48 optionalRoot=110 plainRoot=45 agree=115/115 disagree=0 [DECLINE-closed=92, DECLINE-free=142, PAY-free=226, VIA False.elim-=1, VIA L4YAML.Proofs.StreamAccum.deeperLandingResume-=2, VIA L4YAML.Proofs.StreamAccum.flowKeyRoute_of_root-=1, VIA absurd-=7]"
 
 /-- **The ten splits the site decides for itself**, which is the whole residue
     of the branch question after `expectedSplitBranch`.  Four are a `dite` on a
@@ -1299,13 +1298,14 @@ def expectedSiteDecided : List String :=
    "1 accum_block_on_pendingBlock :: dite on VIA LE.le ⇒ DECLINE|DECLINE|PAY|PAY|PAY",
    "1 accum_block_on_pendingBlock :: dite on VIA LE.le ⇒ DECLINE|DECLINE|PAY|PAY|PAY|PAY|PAY",
    "1 accum_block_on_pendingBlockContent :: dite on VIA Eq ⇒ DECLINE|PAY",
+   "1 accum_block_pending :: Or.casesOn on FIELD of PendingNodeF.casesOn#15 on VIA PendingNodeF.mono ⇒ DECLINE|DECLINE|PAY|PAY|PAY",
+   "1 accum_block_pending :: accum_block_pending.match_1_9 on FIELD of PendingNodeF.casesOn#15 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
    "1 accum_content_pending :: Or.casesOn on VIA Nat.eq_zero_or_pos ⇒ DECLINE|DECLINE|DECLINE|PAY",
    "1 accum_content_pending :: accum_content_pending.match_1_11 on FIELD of PendingNodeF.casesOn#24 on VIA PendingNodeF.mono ⇒ DECLINE|PAY|PAY",
    "1 accum_flow_open_depth0 :: accum_flow_open_depth0.match_1_24 on SPLIT Or.casesOn on VIA preprocess_some_savedKey_shape ⇒ PAY|VIA",
    "1 accum_flow_open_depth0 :: accum_flow_open_depth0.match_1_4 on LOCAL h_mapFV201:opt ⇒ DECLINE|PAY",
    "2 accum_block_pending :: Or.casesOn on VIA Nat.eq_zero_or_pos ⇒ DECLINE|PAY",
-   "2 accum_block_pending :: accum_block_pending.match_1_11 on FIELD of PendingNodeF.casesOn#15 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
-   "2 accum_block_pending :: accum_block_pending.match_1_7 on FIELD of PendingNodeF.casesOn#20 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+   "2 accum_block_pending :: accum_block_pending.match_1_5 on FIELD of PendingNodeF.casesOn#20 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
    "2 accum_content_pending :: accum_content_pending.match_1_45 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_42#4 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
    "2 accum_content_pending :: accum_content_pending.match_1_49 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_42#8 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
    "2 accum_content_pending :: accum_content_pending.match_1_53 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_42#9 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
@@ -1427,7 +1427,7 @@ def expectedDeclineReach : String :=
 -- 2026-10-28 (item 380, PR #146 review): liveSplits 101 → 104 — `Or.elim` read as a two-arm split: three of the
 -- five disagreeing `Classical.em … |>.elim` decisions stand on a live (reachable) decline path; nothing else moved.
 -- Item 519: accounted 650 → 644 with the tally's edges (the open's three ladders gone); nothing else moved.
-  "pairs=37 orphan=3 direct=7 closureDecline=33 dead=1 maxDepth=2 liveSplits=104 deadSplits=3 accounted=669/669 nodes=157 fieldEdges=62 fieldResolved=62 withCycle=12 declineWriters=20 parkHop=22"
+  "pairs=37 orphan=3 direct=7 closureDecline=33 dead=1 maxDepth=2 liveSplits=104 deadSplits=3 accounted=665/665 nodes=157 fieldEdges=62 fieldResolved=62 withCycle=12 declineWriters=20 parkHop=22"
 
 /-- **Every branch premise, with what its own callers supply and where that
     bottoms out.**  `⇐` names the FIRST hop — for a park field, the field
@@ -1596,7 +1596,7 @@ def expectedDeclineWriters : List String :=
 def expectedCollapsedEdge : String :=
 -- Item 519: the four flow-close `Or.elim` declines on `pendingContent.h_vpack` / `h_framesV` are gone — PAID from `vslot`.
   -- 2026-12-23 (Lean v4.37.0): the same twelve edges in a different ORDER (the order the environment yields constants).
-  "accum_flow_open_depth0 → flowKeyRoute_of_root#28 (h_mapFV) = DECLINE via Or.elim; accum_flow_open_depth0 → flowKeyRoute_of_root#28 (h_mapFV) = DECLINE via Or.elim; accum_block_pending → frameChainUnion#2 (h₁) = PAY via _private.L4YAML.Proofs.Production.StreamAccum.0.L4YAML.Proofs.StreamAccum.accum_block_pending.match_1_23; accum_block_pending → frameChainUnion#3 (h₂) = PAY via _private.L4YAML.Proofs.Production.StreamAccum.0.L4YAML.Proofs.StreamAccum.accum_block_pending.match_1_25; compact_open_map → PendingNodeF.pendingMapValue#17 (h_kslot) = DECLINE via Or.elim; compact_open_map → PendingNodeF.pendingMapValue#20 (h_closeFV) = DECLINE via Or.elim; compact_open_map → PendingNodeF.pendingMapValue#21 (h_framesV) = DECLINE via Or.elim; colon_open_map_explicit → PendingNodeF.pendingMapValue#17 (h_kslot) = DECLINE via Or.elim; colon_open_map_explicit → PendingNodeF.pendingMapValue#20 (h_closeFV) = DECLINE via Or.elim; colon_open_map_explicit → PendingNodeF.pendingMapValue#21 (h_framesV) = DECLINE via Or.elim; accum_block_on_closeThenBlock → PendingNodeF.pendingBlock#12 (h_closeF) = PAY via Or.casesOn→Exists.casesOn→Exists.casesOn→And.casesOn→And.casesOn→And.casesOn→And.casesOn→dite; accum_block_on_closeThenBlock → PendingNodeF.pendingBlock#14 (h_seqF) = PAY via Or.casesOn→Exists.casesOn→Exists.casesOn→And.casesOn→And.casesOn→And.casesOn→And.casesOn→dite"
+  "accum_flow_open_depth0 → flowKeyRoute_of_root#28 (h_mapFV) = DECLINE via Or.elim; accum_flow_open_depth0 → flowKeyRoute_of_root#28 (h_mapFV) = DECLINE via Or.elim; compact_open_map → PendingNodeF.pendingMapValue#17 (h_kslot) = DECLINE via Or.elim; compact_open_map → PendingNodeF.pendingMapValue#20 (h_closeFV) = DECLINE via Or.elim; compact_open_map → PendingNodeF.pendingMapValue#21 (h_framesV) = DECLINE via Or.elim; colon_open_map_explicit → PendingNodeF.pendingMapValue#17 (h_kslot) = DECLINE via Or.elim; colon_open_map_explicit → PendingNodeF.pendingMapValue#20 (h_closeFV) = DECLINE via Or.elim; colon_open_map_explicit → PendingNodeF.pendingMapValue#21 (h_framesV) = DECLINE via Or.elim; accum_block_on_closeThenBlock → PendingNodeF.pendingBlock#12 (h_closeF) = PAY via Or.casesOn→Exists.casesOn→Exists.casesOn→And.casesOn→And.casesOn→And.casesOn→And.casesOn→dite; accum_block_on_closeThenBlock → PendingNodeF.pendingBlock#14 (h_seqF) = PAY via Or.casesOn→Exists.casesOn→Exists.casesOn→And.casesOn→And.casesOn→And.casesOn→And.casesOn→dite"
 
 /-- **Read off the TYPE, not off a list.**  Item 211's falsification script
     enumerated five optional contexts of `content_dispatch_routed` by hand;

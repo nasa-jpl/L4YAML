@@ -262,6 +262,8 @@ def posLine (p : Pos) : String := s!"{p.decl}{p.site} {p.kind} ∨ {p.alt}"
 -- 447 → 444 (`accum_content_pending` ×74 → ×71: the three `h_closeFEV_k` folds relay; `accum_block_on_closeThenBlock` stays ×26, one relay and one decline on the slot branch).
 -- The saved-key argument changes the elaborated term in accum_block_pending (45 → 41).
 -- No position, supply class or consumer class changed.
+-- 2026-11-26 (actual marked-column correspondence):
+-- Both document-marker supplies now prove coverage of the actual empty domain. The stronger helper still has one direct decline.
 def expectedSummary : String :=
 -- Item 519: inrTrivial 497 → 495 — the two flow-close `h_vpack` `Or.inr trivial` arms are PAID from `vslot`
 -- (the `h_framesV` arms keep their `[]` cover decline); shrink-only.
@@ -270,7 +272,7 @@ def expectedSummary : String :=
 -- Item 592: inrTrivial 458 → 461, on the owner's word (2026-12-09) — four writes of `accum_block_pending` counted apart by binder depth (`pendingProps` has one more field), no new type; one decline of `accum_block_on_pendingBlockContent` gone.
   -- Item 602: positions 252 → 253, on the owner's word (2026-12-10) — `accum_block_on_pendingContent.h_mapFV108` states the cover it relays, in its source's `∨ True` shape; inrTrivial 451 → 449 (its two writes relay).
   -- Item 604: positions 253 → 256, on the owner's word (2026-12-10) — `h_resV_land` of `colon_open_map`, `question_open_map` and `indicator_open_map` states the cover it relays, in its source's `∨ True` shape; inrTrivial 449 → 447 (one write each in the first two is now a relay).
-  "positions=258 top=162 nested=96 True=183 PackAlt=66 PackAltG=9 modules=2 supply: paid=28 relayed=115 declined-only=0 never-supplied=0 unresolved=8 conclusions=9 consumers: spent=102 relayed=13 unused=0 unreadable=36 writers=37 inrTrivial=440"
+  "positions=258 top=162 nested=96 True=183 PackAlt=66 PackAltG=9 modules=2 supply: paid=29 relayed=114 declined-only=0 never-supplied=0 unresolved=8 conclusions=9 consumers: spent=102 relayed=13 unused=0 unreadable=36 writers=37 inrTrivial=440"
 
 -- Item 508 (2026-11-14): `entryKeyPack_of_dispatch` took the `h_dead` premise after `h_preprocess`,
 -- so its `h_nodeS` / `h_nodeSF` positions read [31] / [32] (were [30] / [31]) — an index shift, not a
@@ -555,7 +557,7 @@ def expectedSupply : List String :=
    "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingProps[25].h_closeFE relayed [DECLINE=3 FIELD=2 SPLIT=2]",
    "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingProps[26].h_closeF relayed [DECLINE=3 FIELD=2 SPLIT=2]",
    "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingProps[27].h_closeFV relayed [DECLINE=3 FIELD=2 SPLIT=2]",
-   "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingProps[29].h_closeFEV relayed [DECLINE=2 FIELD=2 SPLIT=3]",  -- item 655: one decline is now a case on `ValueTail.openAt` whose arms write the fact (the map-value park's content step)
+   "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingProps[29].h_closeFEV relayed [DECLINE=2 FIELD=2 SPLIT=3]",
    "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingBlockContent[14].h_kslot relayed [SPLIT=7]",
    "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingBlockContent[15].h_closeF relayed [SPLIT=7]",
    "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingBlockContent[18].h_seqF relayed [DECLINE=3 SPLIT=4]",
@@ -573,7 +575,7 @@ def expectedSupply : List String :=
    "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingMapValue[20].h_closeFV relayed [DECLINE=2 SPLIT=5]",
    "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingMapValue[21].h_framesV relayed [DECLINE=2 SPLIT=5]",
    "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingMapValue[23].h_seqF relayed [DECLINE=5 SPLIT=2]",
-   "L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock[10].h_vpack relayed [DECLINE=3 RELAY=1 SPLIT=6 VIA=1]",
+   "L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock[10].h_vpack paid [DECLINE=1 PAY=2 RELAY=1 SPLIT=7]",
    "L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock[19].h_sfx paid [DECLINE=10 PAY=1]",
    "L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock[20].h_mk paid [DECLINE=10 PAY=1]",
    "L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock[26].h_tail139 paid [DECLINE=8 PAY=3]",

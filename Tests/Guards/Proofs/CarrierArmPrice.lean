@@ -316,6 +316,8 @@ def expectedAbsorbReaders : List String :=
 -- 2026-11-15 (item 520): mentions 43 → 44 — `accum_step_flow_pairK` (ContentBridge) mentions `FlowArm` in its
 -- conclusion; `broken=3` unmoved: `openBase` stays in the escape class though its landing is now carried (`h_sp`).
 -- 2026-11-17 (item 522): mentions 44 → 45 — `accum_step_key_pairK` concludes `KeyArm` (ContentBridge §12).
+-- 2026-11-26: the retired off-column wrapper removes one mention; the
+-- compiler remeasured 45 -> 44 while the detector and carrier inventory stay intact.
 def expectedLine : String :=
   -- 2026-11-12 (item 487): prods 172 → 173, ctors 328 → 330, anchoredOnly 17 → 19 — `ContentLead` (two anchored arms).
   -- 2026-11-13 (item 489, the landing agreement): prods 173 → 174 (`LastNonWhite`, ContentBridge §7, read now that
@@ -344,7 +346,7 @@ def expectedLine : String :=
   -- 2026-12-20 (item 806): mentions 67 → 68 — `flowKeyOpen_of_props` destructures `SDepth0` (StreamBridge).
   -- 2026-12-20 (item 807): prods 186 → 189 — `Prop1`, `Ext`, `ColLe` (see `DispatchPrice.expectedAlphabet`); no carrier moved.
   -- 2026-12-20 (item 811): prods 190 → 192 — `LS`, `Behind` (see `DispatchPrice.expectedAlphabet`); no carrier moved.
-  "prods=193 ctors=338 same=27 direct=308 anchoredOnly=27 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=68 producers=22 absorbReaders=5 absorbPlainReaders=0"  -- item 566: mentions 52 → 53, `open_facts_of_depth0` destructures `SDepth0`'s `BlockStack` into `OpenFacts` (read off the census's own rule, listed by name)  -- item 652: mentions +1, `flowOpen_of_frames0`
+  "prods=193 ctors=338 same=27 direct=308 anchoredOnly=27 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=67 producers=22 absorbReaders=5 absorbPlainReaders=0"  -- item 566: mentions 52 → 53, `open_facts_of_depth0` destructures `SDepth0`'s `BlockStack` into `OpenFacts` (read off the census's own rule, listed by name)  -- item 652: mentions +1, `flowOpen_of_frames0`
 
 /-- Non-circularity, items 242–245's check: the closing lemma spends item 244's
     span (`glit`), lands in the candidate arm (`arm`), and routes through no

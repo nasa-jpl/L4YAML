@@ -208,7 +208,7 @@ def expectedBill : String :=
 -- `trace` leaf's closing lemma runs the adapters.  Awaits the owner's approval.
 -- 2026-12-20 (item 806): Tp 69 → 71, T 54 → 56, shared 47 → 49 — `flowKeyOpen_of_props`, `flowKeyOn_of_propKey`
 -- (StreamBridge): the flow key behind a property run in the fold.  Awaits the owner's approval.
-  "Dp=12 Sp=0 Tp=71 T=56 shared=49 extra=22 capstonesInTp=2"
+  "Dp=12 Sp=0 Tp=70 T=56 shared=49 extra=21 capstonesInTp=2"
 
 /-- Names the park in a PROOF TERM — builders and case splits together, which
     no syntactic reading separates (item 240).  **Seven of the nine break and

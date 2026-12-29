@@ -303,7 +303,6 @@ is `colon_fires_implicit_key` alone.  Disjoint readers, from the term. -/
 -- the one the census meets first in the term, which the `[206]` premise's new binders reordered.  Not traced further.
 def expectedCalibration : List String :=
   [ "FIELD block_dispatch_deferred#5 (h_arm)",
-    "RELAY block_dispatch_deferred_stamp_offcol#8 (h_arm)",
     "RELAY block_dispatch_deferred_stamp_nopack#7 (h_arm)",
     "RELAY block_dispatch_deferred_inline#7 (h_arm)",
     "RELAY accum_block_on_closeThenBlock#17 (h_park)",
@@ -323,7 +322,6 @@ run_cmd do
   let env ← getEnv
   let rows : List (Name × Nat × Name) :=
     [ (``block_dispatch_deferred, 5, `h_arm),
-      (``block_dispatch_deferred_stamp_offcol, 8, `h_arm),
       (``block_dispatch_deferred_stamp_nopack, 7, `h_arm),
       (``block_dispatch_deferred_inline, 7, `h_arm),
       (``accum_block_on_closeThenBlock, 17, `h_park),
@@ -685,8 +683,8 @@ def expectedModuleTally : String :=
   -- 2026-12-24 (item 924): constants, decls +3 and RELAY +8 — `bodyLineCrossPos?_none_of_last`,
   -- `isNodeProperty_not_isNodeBody`, `runLineCrossDanglingPos?_of_level`, and the body-crossing premise of
   -- `danglingNodePos?_congr`, `danglingNodePos?_none_mono` and `runLineCrossDanglingPos?_none_of` at their callers.
-  "constants=1938 decls=1536 eta=664 FIELD=185 READ=1514 RELAY=3270 RETURN=66 \
-UNUSED=27"
+  "constants=1936 decls=1534 eta=664 FIELD=185 READ=1513 RELAY=3265 RETURN=66 \
+UNUSED=24"
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); the two transport helpers and `h_pk'` go (constants 1683 → 1681, decls 1322 → 1320, READ 1325 → 1323, RELAY 2838 → 2830); `Mono sc` stays on `accum_step_flow`.
 -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`; five `match` blocks deleted): the five deleted `match` auxiliaries: constants 1681 → 1676, decls 1320 → 1315, READ 1323 → 1306.
 
@@ -707,9 +705,6 @@ def expectedUnused : List String :=
     "block_dispatch_deferred_stamp_nopack#10 (_h_src)",
     "block_dispatch_deferred_stamp_nopack#11 (_h_indent)",
     "block_dispatch_deferred_stamp_nopack#12 (_h_park)",
-    "block_dispatch_deferred_stamp_offcol#11 (_h_src)",
-    "block_dispatch_deferred_stamp_offcol#12 (_h_indent)",
-    "block_dispatch_deferred_stamp_offcol#13 (_h_ne)",
     "flowKeyPack_of_close#13 (_)",
     "ofGateClose#2 (_h)",
     "ofPark#2 (_h)",
