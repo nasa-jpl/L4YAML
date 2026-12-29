@@ -191,6 +191,11 @@ lean_exe plainkeysweep where
 lean_exe plaincorrectedsweep where
   root := `Tests.AdversarialInstantiation.PlainCorrectedMain
 
+/-- Search instrument: item 1020's rows of the states of `P930.steps` against the scan-prefix statement, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe stepsprefixsweep where
+  root := `Tests.AdversarialInstantiation.StepsPrefixMain
+
 /-- Search instrument: item 1000's `StartRest` rows on the large sweeps, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe startrestsweep where
@@ -329,13 +334,21 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.PlainKeySharedRows,
     `Tests.AdversarialInstantiation.PlainKeySharedCollect,
     `Tests.AdversarialInstantiation.PlainCorrectedRows,
-    `Tests.AdversarialInstantiation.PlainCorrectedCollect]
+    `Tests.AdversarialInstantiation.PlainCorrectedCollect,
+    `Tests.AdversarialInstantiation.StepsPrefix,
+    `Tests.AdversarialInstantiation.StepsPrefixRows,
+    `Tests.AdversarialInstantiation.StepsPrefixCollect]
 
 -- A library of its own: the audit imports `Tests.Guards`, which no executable should link for it.
 @[default_target]
 lean_lib «Tests.PlainCorrectedAudit» where
   roots := #[`Tests.AdversarialInstantiation.PlainCorrectedTie,
     `Tests.AdversarialInstantiation.PlainCorrectedAudit]
+
+-- A library of its own: the coverage list imports every sweep's rows and `Lean`, which no executable should link for it.
+@[default_target]
+lean_lib «Tests.StepsPrefixAudit» where
+  roots := #[`Tests.AdversarialInstantiation.StepsPrefixAudit]
 
 -- A library of its own: it imports `ScanSweep`, whose root-level `main` keeps it out of the runner.
 @[default_target]
