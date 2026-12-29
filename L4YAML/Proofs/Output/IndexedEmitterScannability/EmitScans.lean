@@ -1932,7 +1932,7 @@ lemma scanNextTokenIx_emitScalar_init (content : String) :
         -- s_final.indents = s_ad.indents = s_pp.indents
         have h_sf_ids : s_final.indents = s_ad.indents := rfl
         have hi' : i < s_pp.indents.size := h_ad_ids ▸ h_sf_ids ▸ hi
-        have heq : s_final.indents[i]'hi = s_pp.indents[i]'hi' := by congr 1
+        have heq : s_final.indents[i]'hi = s_pp.indents[i]'hi' := by simp only [h_sf_ids, h_ad_ids]
         rw [heq]; exact h_corr_pp.indent_cols_nonneg i hi' h0
     exact peek_none_of_empty_surfIx s_final s_final.cursor.pos.col h_sf_corr
   · rw [h_sf_fl]; exact h_ad_fl
@@ -2051,9 +2051,6 @@ lemma scan_accepts_emitScalarIx (content : String) :
         ((ScannerStateIx.mk' (L4YAML.Emit.emitScalar content)).emit YamlToken.streamStart).peek?
           = ((ScannerStateIx.mk' (L4YAML.Emit.emitScalar content))).peek? := rfl
     rw [h_pk_emit]
-    show scanLoopIx
-      (match (ScannerStateIx.mk' (L4YAML.Emit.emitScalar content)).peek? with
-        | some '﻿' => _ | _ => _) _ = _
     rw [show (ScannerStateIx.mk' (L4YAML.Emit.emitScalar content)).peek? = some '"' from h_pk₀]
     -- The match on `some '"'` reduces to the fall-through branch (`_ => s`).
     rfl

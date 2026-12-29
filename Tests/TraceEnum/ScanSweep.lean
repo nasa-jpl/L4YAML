@@ -9,6 +9,9 @@ public import L4YAML
 public import L4YAML.Proofs.Serialization.TokenEvents
 public import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 public import Tests.Guards.Proofs.OwedStatement
+public import Tests.Guards.Proofs.OwedStepSplit
+public import Tests.TraceEnum.OwedTwin
+public import Tests.TraceEnum.PerSite
 
 /-!
 # `lake exe scansweep` (item 828)
@@ -23,6 +26,18 @@ lemma, so `member` is a candidate to confirm in Lean and `no member` is not a pr
 * `scansweep --at INPUT…` — the scan's verdict and the mirror's traces (`\n`, `\t`, `\r` unescaped).
 * `scansweep --sweep N ALPHABET [LIMIT]` — every string of length ≤ `N`: per constructor, the refused
   strings and the members among them (the first `LIMIT` printed).
+* `scansweep --fingerprint [N ALPHABET]` — item 889: per constructor, the strings `scan` refuses, the
+  members among them (each printed), the strings `scanIx` refuses with it, and those both refuse with
+  it; one hash over every row, so a reading is repeatable.  No set given: `named` and its
+  one-character edits.  Exit 1 on a member.  Item 890: `tagdir` for the set is a `%TAG` / `%YAML` head, every
+  string of length ≤ 4 over `#%z4 !a⇥` and three line ends; `--members` first also counts and hashes the
+  mirror's members among ALL the inputs.
+* `scansweep --here-stop [N ALPHABET]` — item 895, the twin of `HereStop k`: per constructor, the refused
+  strings and those whose cursor twin holds at the refused state.  Exit 1 if one of the eleven
+  constructors item 889 leaves to `here` alone holds one.  No set given: as `--fingerprint`.
+* `scansweep --cursor-local [N ALPHABET]` — item 895: per arm of the step, over members and non-members, the
+  steps from a state whose cursor twin holds and those behind which it fails: an arm with none can be
+  paid off the cursor in front of it, one with some asks for the input's membership.
 * `scansweep --ahead N ALPHABET [LIMIT]` — the events twin of `P828.Fwd.ahead`: on every string with
   exactly one trace by the mirror, at every state of the scan's walk the events of the tokens so far
   are a prefix of that trace.  Exit 1 on a state where they are not.
@@ -45,33 +60,10 @@ open Tests.TraceEnum L4YAML L4YAML.Scanner L4YAML.Surface
 open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
 open L4YAML.Proofs.Serialization.TokenEvents (goOut)
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (scanSeed)
+open P944
 
 def unescape (a : String) : String :=
   a.replace "\\n" "\n" |>.replace "\\t" "\t" |>.replace "\\r" "\r"
-
-def strs (alpha : List Char) : Nat → List (List Char)
-  | 0 => [[]]
-  | n + 1 => (strs alpha n).flatMap fun s => alpha.map (· :: s)
-
-def ctorName (e : ScanError) : String := (((toString (repr e)).splitOn " ").headD "").replace "L4YAML.ScanError." ""
-
-/-- the refusal of `scan`: constructor index and name -/
-def refusal (i : String) : Option (Nat × String) :=
-  match scan i with
-  | .error e => some (e.ctorIdx, ctorName e)
-  | .ok _ => none
-
-/-- a member by the mirror: a trace, and every trace well formed -/
-def member (i : String) : Bool := let ts := traces i; !ts.isEmpty && ts.all wf
-
-/-- the states of the scan's loop from the seed -/
-def walk (i : String) : List ScannerState := Id.run do
-  let mut s := scanSeed i; let mut acc := [s]
-  for _ in [0 : 4 * (i.utf8ByteSize + 1)] do
-    match scanNextToken s with
-    | .ok (some s') => s := s'; acc := s' :: acc
-    | _ => return acc.reverse
-  return acc.reverse
 
 /-- the refusal of the indexed twin `scanIx`: constructor index -/
 def refusalIx (i : String) : Option Nat :=
@@ -97,14 +89,27 @@ def named : List (Nat × List String) :=
    (40, ["|\n \nx"]), (41, ["*a"]), (42, ["? a\n b: c"]), (43, []), (44, ["&"]), (45, ["!<>"]),
    (46, ["!<a"])]
 
-/-- the surface position at byte offset `off`, at the scanner's column -/
-def posAt (i : String) (off col : Nat) : SurfPos := Id.run do
-  let mut cs := i.toList; let mut b := 0
-  while b < off do
-    match cs with
-    | c :: r => b := b + c.utf8Size; cs := r
-    | [] => b := off
-  return ⟨cs, col⟩
+/-- the inputs of a sweep: `tagdir` (item 890) a directive head, every string of length ≤ 4 over `#%z4 !a⇥` and three
+line ends; every string up to a length over an alphabet; with none given, `named` and every one-character insertion,
+deletion and replacement in it -/
+def sweepInputs : List String → List String
+  | ["tagdir"] =>
+    ["%TAG !", "%TAG ! ", "%TAG !e! ", "%TAG !! ", "%TAG ! a", "%YAML 1.2"].flatMap fun h =>
+      (List.range 5).flatMap fun len => (strs "#%z4 !a\t".toList len).flatMap fun t =>
+        ["\n---", "\r\n---", ""].map fun e => h ++ String.ofList t ++ e
+  | [n, alpha] =>
+    let alpha := (unescape alpha).toList.eraseDups
+    (List.range (n.toNat! + 1)).flatMap fun len => (strs alpha len).map String.ofList
+  | _ =>
+    let edit := "[]{},:?-#&*!|>'\"%.\\ \n\ta1<".toList
+    (named.flatMap fun (_, is) => is.flatMap fun i =>
+      let cs := i.toList
+      i :: (List.range (cs.length + 1)).flatMap fun k =>
+        String.ofList (cs.eraseIdx k) ::
+          edit.flatMap fun c =>
+            [String.ofList (cs.take k ++ c :: cs.drop k),
+             String.ofList (cs.take k ++ c :: cs.drop (k + 1))]).eraseDups
+
 
 /-- item 847, the twin of `Owed`'s existential, one row per case: its name, its indentation when it
 has one, and every (end, events) it reads at `sp` -/
@@ -237,9 +242,10 @@ def owedPark (i : String) (s : ScannerState) : List (SurfPos × List Event) :=
     | "documentEnd" => tseq (lift sSLComments) (tseq (lift (gstar sLComment)) (topt tAnyDocument)) sp
     | "directive" | "placeholder" => bindT (tseq (lift (fun s => (gstar sLComment s ++ sSLComments s).eraseDups)) (tstar tDirective) sp) fun s₁ =>
         (bindR (sDirectivesEnd s₁) tExplicitBody).map fun (s', e) => (s', Event.beginDocument :: e)
-    | "value" => if pendingExplicit i s then tBlockIndented w .blockOut sp else value w sp
-    | "blockEntry" => tBlockIndented w .blockIn sp
-    | "key" => tBlockIndented w .blockOut sp
+    -- behind a property: no compact collection
+    | "value" => if props.isEmpty && pendingExplicit i s then tBlockIndented w .blockOut sp else value w sp
+    | "blockEntry" => if props.isEmpty then tBlockIndented w .blockIn sp else tBlockNode (w + 1) .blockIn sp ++ lift sSLComments sp
+    | "key" => if props.isEmpty then tBlockIndented w .blockOut sp else value w sp
     | _ => []
   if props.isEmpty then
     match park with
@@ -253,12 +259,10 @@ def owedPark (i : String) (s : ScannerState) : List (SurfPos × List Event) :=
     let n₀ := if park == "streamStart" || park == "documentStart" then 0 else w + 1
     let coll := bindR (sSLComments sp) fun s₂ => (List.range (i.length + 1)).flatMap fun m =>
       tBlockSeqEntries ((if park == "value" || park == "key" then n₀ - 1 else n₀) + m) s₂ ++ tBlockMapEntries (n₀ + m) s₂
-    -- behind the properties of an empty implicit key: its `:` and value, at the properties' column
-    let k' := (props.getLast?.map (·.pos.col)).getD 0
-    let emptyKey := bindT (bindR (gseq (gopt sSepInLine) (glit ':') sp) (value k')) (tCompactMapTail k')
     let next := (sp.chars.dropWhile fun c => c == ' ' || c == '\t').head?
     let other := done ++ content ++ coll ++ node
-    let keys := propKey ++ emptyKey
+    -- the last: the `:` and value of an empty implicit key, at the saved key's column
+    let keys := propKey ++ key
     -- an alias has no properties
     if next == some '*' then [] else (other ++ keys).eraseDups
 
@@ -460,131 +464,8 @@ def owedKey (s : ScannerState) : String :=
     | some e => if e.isSeq then "seq" else "map" | none => "none"
   s!"{lastTok s}/{top}"
 
-/-! ## Item 868: the Bool twin of `OwedStatement.Owed`, on its own projections -/
+/-! ## Item 868: the Bool twin of `OwedStatement.Owed` is in `Tests/TraceEnum/OwedTwin.lean`; the rebuilds compared -/
 namespace P868B
-open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (levelsOf)
-
-def here : T := fun s => [(s, [])]
-def nope : T := fun _ => []
-def gd (b : Bool) (p : T) : T := if b then p else nope
-def optT (p : T) : T := talt here p
-def val (n : Nat) : T := talt (tBlockNode (n + 1) .blockOut) (lift sSLComments)
-def colonVal (k : Nat) : T :=
-  tseq (lift (gseq (gopt sSepInLine) (glit ':'))) (tseq (val k) (tCompactMapTail k))
-def propKey (k : Nat) : T :=
-  tseq (lift sSepInLine) (tseq (tFlowNode 0 .blockKey) (tseq (lift (gopt sSepInLine))
-    (tseq (lift (glit ':')) (tseq (val k) (tCompactMapTail k)))))
-def done (blank : Bool) : T := fun a =>
-  ((a, []) :: lift sSLComments a ++
-    (if blank then lift (gseq sCommentText (gseq sBComment (gstar sLComment))) a else [])).filter
-    fun (b, _) => b != a || a.chars.isEmpty || a.col == 0
-def explicitValue (w : Nat) : T := fun a =>
-  bindR (sIndent w a) fun a₁ => bindR (glit ':' a₁) fun a₂ =>
-    if decide (L4YAML.Proofs.Serialization.TraceOf.BlockExplicitValueAt a₂) then tBlockIndented w .blockOut a₂ else []
-
-def node (i : String) (s : ScannerState) : T :=
-  let w := L4YAML.Tests.Guards.OwedStatement.topWidth s
-  match L4YAML.Tests.Guards.OwedStatement.parkOf s with
-  | .streamStart =>
-    if (L4YAML.Tests.Guards.OwedStatement.propsOf s).isEmpty then tseq (lift sDocumentPrefix) (topt tAnyDocument) else tBareDocument
-  | .documentStart => tExplicitBody
-  | .documentEnd => tseq (lift sSLComments) (tseq (lift (gstar sLComment)) (topt tAnyDocument))
-  | .directive =>
-    tseq (lift fun a => (gstar sLComment a ++ sSLComments a).eraseDups) (tseq (tstar tDirective)
-      (tseq (lift sDirectivesEnd) tExplicitBody))
-  | .value => if L4YAML.Tests.Guards.OwedStatement.explicitKey i s w then tBlockIndented w .blockOut else val w
-  | .blockEntry => tBlockIndented w .blockIn
-  | .key => tBlockIndented w .blockOut
-  | .finished | .other => nope
-
-def blockHead (i : String) (s : ScannerState) : T :=
-  let w := L4YAML.Tests.Guards.OwedStatement.topWidth s
-  let k := s.simpleKey.pos.col
-  let blank := (L4YAML.Tests.Guards.OwedStatement.charBefore i s.offset).any fun c => c == ' ' || c == '\t'
-  let key : T := gd (L4YAML.Tests.Guards.OwedStatement.keyOk s) (colonVal k)
-  if (L4YAML.Tests.Guards.OwedStatement.propsOf s).isEmpty then
-    if L4YAML.Tests.Guards.OwedStatement.parkOf s == .finished then talt (done blank) key else node i s
-  else
-    let n := if (levelsOf s).isEmpty then 0 else w + 1
-    let content : T := fun a => bindR (sSeparate n .flowOut a) fun a₁ =>
-      if topTab n a a₁ then bindT (tFlowNode n .flowOut a₁) (lift sSLComments) else []
-    let n₀ := if L4YAML.Tests.Guards.OwedStatement.parkOf s == .streamStart || L4YAML.Tests.Guards.OwedStatement.parkOf s == .documentStart then 0 else w + 1
-    let nSeq := if L4YAML.Tests.Guards.OwedStatement.parkOf s == .value || L4YAML.Tests.Guards.OwedStatement.parkOf s == .key then n₀ - 1 else n₀
-    let coll : T := fun a => bindR (sSLComments a) fun a₁ => (List.range (i.length + 1)).flatMap fun m =>
-      tBlockSeqEntries (nSeq + m) a₁ ++ tBlockMapEntries (n₀ + m) a₁
-    let k' := ((L4YAML.Tests.Guards.OwedStatement.propsOf s).getLast?.map (·.pos.col)).getD 0
-    let next := ((L4YAML.Tests.Guards.OwedStatement.surf i s).chars.dropWhile fun c => c == ' ' || c == '\t').head?
-    gd (next != some '*')
-      (talt (done blank) (talt content (talt coll (talt (node i s)
-        (talt (gd (L4YAML.Tests.Guards.OwedStatement.keyOk s) (propKey k)) (colonVal k'))))))
-
-section Flow
-variable (n : Nat) (c : YamlContext)
-def oSep : T := lift (gopt (sSeparate n c))
-def flowColonVal : T := tseq (oSep n c) (tseq (lift (glit ':')) (optT (tseq (oSep n c) (tFlowNode n c))))
-def close (isSeq : Bool) : T := lift (glit (if isSeq then ']' else '}'))
-def flowTail (isSeq : Bool) : T :=
-  let entries := if isSeq then tFlowSeqEntries n c else tFlowMapEntries n c
-  tseq (oSep n c) (talt (close isSeq) (tseq (lift (glit ',')) (tseq (oSep n c)
-    (talt (close isSeq) (tseq entries (close isSeq))))))
-def flowOuter : List Bool → T
-  | [] => here
-  | b :: r => tseq (optT (flowColonVal n c)) (tseq (flowTail n c b) (flowOuter r))
-def flowEntry (i : String) (s : ScannerState) (top : Bool) : T × T :=
-  let node := tFlowNode n c
-  let whole := tseq (oSep n c) (if top then tFlowSeqEntry n c else tFlowMapEntry n c)
-  let val : T := optT (tseq (if L4YAML.Tests.Guards.OwedStatement.jsonLast i s then oSep n c else lift (sSeparate n c)) node)
-  let colonHere : T :=
-    if top then gd (L4YAML.Tests.Guards.OwedStatement.keyOk s) (tseq (lift (gseq (gopt sSepInLine) (glit ':'))) val)
-    else tseq (oSep n c) (tseq (lift (glit ':')) val)
-  let open_ := talt here (talt (tseq (oSep n c) (tseq node (optT (flowColonVal n c)))) (flowColonVal n c))
-  match (((L4YAML.Tests.Guards.OwedStatement.realToks s).head?.map (·.val)) : Option YamlToken) with
-  | some YamlToken.flowSequenceStart | some YamlToken.flowMappingStart | some YamlToken.flowEntry =>
-    (whole, tseq (oSep n c) (close top))
-  | some YamlToken.value => (optT (tseq (oSep n c) node), nope)
-  | some v => if L4YAML.Tests.Guards.OwedStatement.finished v then (optT colonHere, nope) else (open_, nope)
-  | none => (open_, nope)
-def flowInner (i : String) (s : ScannerState) : List Bool → T
-  | [] => nope
-  | top :: rest =>
-    tseq (talt (tseq (flowEntry n c i s top).1 (flowTail n c top)) (flowEntry n c i s top).2)
-      (flowOuter n c rest)
-end Flow
-
-def flowHead (i : String) (s : ScannerState) : T :=
-  let n := if (levelsOf s).isEmpty then 0 else L4YAML.Tests.Guards.OwedStatement.topWidth s + 1
-  let stack := s.flowStack.toList.reverse
-  let k := (L4YAML.Tests.Guards.OwedStatement.flowStart s).col
-  talt
-    (tseq (flowInner n .flowIn i s stack) fun a =>
-      lift sSLComments a ++ (if a.chars.isEmpty || a.col == 0 then [(a, [])] else []))
-    (tseq (flowInner n .flowKey i s stack) (colonVal k))
-
-def head (i : String) (s : ScannerState) : T := if s.flowLevel == 0 then blockHead i s else flowHead i s
-
-def levelTail (i : String) (s : ScannerState) (e : L4YAML.Proofs.IndentStackCover.FrameLevel) : T :=
-  if e.isSeq then tCompactSeqTail e.width
-  else if L4YAML.Tests.Guards.OwedStatement.explicitOpen i s e.width then tseq (optT (explicitValue e.width)) (tCompactMapTail e.width)
-  else tCompactMapTail e.width
-
-def tails (i : String) (s : ScannerState) : List L4YAML.Proofs.IndentStackCover.FrameLevel → T
-  | [] => here
-  | e :: r => tseq (levelTail i s e) (tails i s r)
-
-def rest : T := tseq (tstar tDocumentSuffix) (tstar streamStep)
-
-/-- the twin of `OwedStatement.Cursor` -/
-def cursorB (i : String) (s : ScannerState) : Bool :=
-  (tseq (head i s) (tseq (tails i s (levelsOf s)) rest) (L4YAML.Tests.Guards.OwedStatement.surf i s)).any fun (fin, _) => fin.chars.isEmpty
-
-/-- the twin of `OwedStatement.Owed.start` -/
-def startB (i : String) (s : ScannerState) : Bool :=
-  !decide (L4YAML.Tests.Guards.OwedStatement.Pending s) || ((L4YAML.Tests.Guards.OwedStatement.rewind i s).map (cursorB i ·)).getD false
-
-/-- the twin of `OwedStatement.Owed` -/
-def owedB (i : String) (s : ScannerState) : Bool :=
-  decide (L4YAML.Tests.Guards.OwedStatement.IndentReplay s) && decide (L4YAML.Tests.Guards.OwedStatement.FlowReplay s) && cursorB i s && startB i s
-
 /-- the fields the two rebuilds of the pending node's start differ on -/
 def rewindDiff (i : String) (s : ScannerState) : List String :=
   match rewind i s, L4YAML.Tests.Guards.OwedStatement.rewind i s with
@@ -597,6 +478,39 @@ def rewindDiff (i : String) (s : ScannerState) : List String :=
     (if a.flowStack != b.flowStack then ["flowStack"] else [])
   | _, _ => ["defined"]
 end P868B
+
+/-- Item 885: the leaves of the premise-free step, one field behind one arm, on every step of an input
+with a trace: the steps from a state in `Owed`'s twin, the fields that fail behind them, and the steps
+from a state off it. -/
+def owedArms (ins : List String) (limit : Nat) : IO Unit := do
+  let arms := L4YAML.Tests.Guards.OwedStepSplit.Arm.all
+  let mut cnt : Array (Nat × Nat × Nat × Nat × Nat × Nat × Nat) := Array.replicate arms.length (0, 0, 0, 0, 0, 0, 0)
+  let mut wit : Array (List String) := Array.replicate arms.length []
+  let mut inputs := 0
+  let mut noArm := 0
+  for i in ins do
+    if !(traces i).isEmpty then
+      inputs := inputs + 1
+      let w := walk i
+      for (s, s') in w.zip (w.drop 1) do
+        match (L4YAML.Tests.Guards.OwedStepSplit.armOf s).bind fun a => arms.idxOf? a with
+        | some k =>
+          if P868B.owedB i s then
+            let f1 := !decide (L4YAML.Tests.Guards.OwedStatement.IndentReplay s')
+            let f2 := !decide (L4YAML.Proofs.FlowReplay.FlowReplay s')
+            let f3 := !P868B.cursorB i s'
+            let f4 := !P868B.startB i s'
+            let pend := decide (L4YAML.Tests.Guards.OwedStatement.Pending s')
+            let B := fun (b : Bool) => if b then 1 else 0
+            cnt := cnt.modify k fun (st, a, b, c, d, e, o) => (st + 1, a + B f1, b + B f2, c + B f3, d + B f4, e + B pend, o)
+            if (f1 || f2 || f3 || f4) && wit[k]!.length < limit && !wit[k]!.contains (repr i).pretty then
+              wit := wit.modify k (· ++ [(repr i).pretty])
+          else cnt := cnt.modify k fun (st, a, b, c, d, e, o) => (st, a, b, c, d, e, o + 1)
+        | none => noArm := noArm + 1
+  IO.println s!"swept {inputs} inputs with a trace; steps with no arm: {noArm}"
+  for (a, k) in arms.zip (List.range arms.length) do
+    let (st, f1, f2, f3, f4, pend, o) := cnt[k]!
+    IO.println s!"  {L4YAML.Tests.Guards.OwedStepSplit.short (repr a)}: steps {st}, off indents {f1} flow {f2} here {f3} start {f4}; into a pending state {pend}; steps from a state off Owed {o} {wit[k]!}"
 
 def showAt (i : String) : String :=
   let ts := traces i
@@ -645,6 +559,47 @@ public def main (args : List String) : IO UInt32 := do
     for k in List.range 47 do
       if raised[k]! > 0 then IO.println s!"  {k} {names[k]!}: refused {raised[k]!}, members {mem[k]!}"
     return 0
+  | "--fingerprint" :: rest =>
+    -- Item 890: `--members` also reads the mirror on the inputs `scan` accepts (a second hash).
+    let (all, rest) := match rest with | "--members" :: r => (true, r) | r => (false, r)
+    -- Item 889: per constructor, the inputs `scan` refuses, the mirror's members among them, and the
+    -- inputs `scanIx` refuses with the same constructor; one hash over every (input, verdicts) row.
+    let inputs := sweepInputs rest
+    let mut raised : Array Nat := Array.replicate 47 0
+    let mut raisedIx : Array Nat := Array.replicate 47 0
+    let mut same : Array Nat := Array.replicate 47 0
+    let mut mem : Array Nat := Array.replicate 47 0
+    let mut names : Array String := Array.replicate 47 ""
+    let mut total := 0
+    let mut fp : UInt64 := 7
+    let mut members := 0
+    let mut fpm : UInt64 := 7
+    for i in inputs do
+      total := total + 1
+      if all then
+        let m := member i
+        if m then members := members + 1
+        fpm := mixHash fpm (hash (i, m))
+      let ix := refusalIx i
+      if let some k := ix then raisedIx := raisedIx.modify k (· + 1)
+      let mut m := false
+      let r := refusal i
+      if let some (k, nm) := r then
+        raised := raised.modify k (· + 1)
+        names := names.set! k nm
+        if ix == some k then same := same.modify k (· + 1)
+        m := member i
+        if m then
+          IO.println s!"MEMBER {k} {nm} {repr i}"
+          mem := mem.modify k (· + 1)
+      fp := mixHash fp (hash (i, r.map (·.1), ix, m))
+    IO.println s!"swept {total} inputs, fingerprint {fp}"
+    if all then IO.println s!"mirror members {members}, fingerprint {fpm}"
+    for k in List.range 47 do
+      if raised[k]! + raisedIx[k]! > 0 then
+        IO.println s!"  {k} {names[k]!}: refused {raised[k]!}, members {mem[k]!}, \
+          indexed {raisedIx[k]!}, both {same[k]!}"
+    return if mem.any (· > 0) then 1 else 0
   | "--ahead" :: n :: alpha :: rest =>
     let limit := (rest.head?.map String.toNat!).getD 10
     let alpha := (unescape alpha).toList.eraseDups
@@ -763,7 +718,7 @@ public def main (args : List String) : IO UInt32 := do
       let i := unescape a
       IO.println (showAt i)
       for s in walk i do
-        IO.println s!"  offset {s.offset} indents={O (decide (L4YAML.Tests.Guards.OwedStatement.IndentReplay s))} flow={O (decide (L4YAML.Tests.Guards.OwedStatement.FlowReplay s))} cursor={O (P868B.cursorB i s)} pending={O (decide (L4YAML.Tests.Guards.OwedStatement.Pending s))} start={O (P868B.startB i s)} start847={O (owedStart i s)}"
+        IO.println s!"  offset {s.offset} indents={O (decide (L4YAML.Tests.Guards.OwedStatement.IndentReplay s))} flow={O (decide (L4YAML.Proofs.FlowReplay.FlowReplay s))} cursor={O (P868B.cursorB i s)} pending={O (decide (L4YAML.Tests.Guards.OwedStatement.Pending s))} start={O (P868B.startB i s)} start847={O (owedStart i s)}"
     return 0
   | "--owed-prop" :: n :: alpha :: rest =>
     -- item 868: the twin of `OwedStatement.Owed` (`P868B.owedB`) on every state of every scan's walk
@@ -793,13 +748,13 @@ public def main (args : List String) : IO UInt32 := do
           states := states + 1
           if mem then mStates := mStates + 1
           if !decide (L4YAML.Tests.Guards.OwedStatement.IndentReplay s) then hits := 0 :: hits
-          if !decide (L4YAML.Tests.Guards.OwedStatement.FlowReplay s) then hits := 1 :: hits
+          if !decide (L4YAML.Proofs.FlowReplay.FlowReplay s) then hits := 1 :: hits
           if P868B.cursorB i s != owedCursor i s then hits := 2 :: hits
           if P868B.startB i s != owedStart i s then hits := 3 :: hits
           if !(P868B.rewindDiff i s).isEmpty then hits := 4 :: hits
           match L4YAML.Tests.Guards.OwedStatement.rewind i s with
           | some s₀ =>
-            if s₀.flowStack.toList != L4YAML.Tests.Guards.OwedStatement.flowReplay s₀.tokens then hits := 5 :: hits
+            if s₀.flowStack.toList != L4YAML.Proofs.FlowReplay.flowReplay s₀.tokens then hits := 5 :: hits
             if L4YAML.Tests.Guards.PositionalStepFacts.cursorOf i s₀.offset != (s₀.line, s₀.col) then hits := 6 :: hits
           | none => pure ()
           if mem && !os[idx]! then hits := 7 :: hits
@@ -825,6 +780,53 @@ public def main (args : List String) : IO UInt32 := do
       IO.println s!"  {nm}: {cnt[k]!} {wit[k]!}"
     for (k, r, h, ws) in refusedAt.toList.mergeSort (·.1 ≤ ·.1) do
       IO.println s!"  refused {k}: {r} non-members, Owed holds at the refused state {h} {ws}"
+    return 0
+  | "--here-stop" :: rest =>
+    -- item 895: per constructor, the refused inputs and those whose cursor twin holds at the refused state
+    let mut t : Array (Nat × Nat × List String) := Array.replicate 47 (0, 0, [])
+    for i in sweepInputs rest do
+      if let (some (k, _), some s) := (refusal i, (walk i).getLast?) then
+        let holds := P868B.cursorB i s
+        t := t.modify k fun (r, h, w) => (r + 1, h + holds.toNat, if holds && w.length < 5 then w ++ [i] else w)
+    for (k, r, h, w) in (List.range 47).zip t.toList do
+      if r > 0 then IO.println s!"  {k}: {r} refused, cursor holds at the refused state {h} {repr w}"
+    return if [1, 4, 5, 6, 7, 15, 37, 40, 44, 45, 46].all fun k => t[k]!.2.1 == 0 then 0 else 1
+  | "--cursor-local" :: rest =>
+    -- item 895: per arm, the steps from a state whose cursor twin holds, of any input, and those it fails behind
+    let arms := L4YAML.Tests.Guards.OwedStepSplit.Arm.all
+    let mut t : Array (Nat × Nat × List String) := Array.replicate arms.length (0, 0, [])
+    for i in sweepInputs rest do
+      let w := walk i
+      for (s, s') in w.zip (w.drop 1) do
+        if let some k := (L4YAML.Tests.Guards.OwedStepSplit.armOf s).bind fun a => arms.idxOf? a then
+          if P868B.cursorB i s then
+            let off := !P868B.cursorB i s'
+            t := t.modify k fun (n, o, ws) => (n + 1, o + off.toNat, if off && ws.length < 6 then ws ++ [i] else ws)
+    for (a, n, o, ws) in arms.zip t.toList do
+      IO.println s!"  {L4YAML.Tests.Guards.OwedStepSplit.short (repr a)}: steps {n}, cursor lost {o} {repr ws}"
+    return 0
+  | "--owed-arms-at" :: rest =>
+    -- item 885: the same on the inputs given (none: `owedDirected`)
+    owedArms (if rest.isEmpty then owedDirected else rest.map unescape) 8
+    return 0
+  | "--owed-arms" :: n :: alpha :: rest =>
+    -- item 885: the leaves of the premise-free step on every string up to the length over the alphabet
+    let alpha := (unescape alpha).toList.eraseDups
+    owedArms ((List.range (n.toNat! + 1)).flatMap fun len => (strs alpha len).map String.ofList)
+      ((rest.head?.map String.toNat!).getD 3)
+    return 0
+  | "--plain-raise" :: n :: alpha :: _ =>
+    -- item 944: where the refusals of 20 away from a quote raise, on every string up to the length over the alphabet
+    IO.println (plainRaise (perSitePop n.toNat! (unescape alpha).toList.eraseDups))
+    return 0
+  | "--per-site-at" :: rest =>
+    -- item 944: the per-site route's rows on the inputs given (none: `perSiteDirected`)
+    for l in perSiteRows (if rest.isEmpty then perSiteDirected else rest.map unescape) 6 do IO.println l
+    return 0
+  | "--per-site" :: n :: alpha :: rest =>
+    -- item 944: the same on every string up to the length over the alphabet
+    let alpha := (unescape alpha).toList.eraseDups
+    for l in perSiteRows (perSitePop n.toNat! alpha) ((rest.head?.map String.toNat!).getD 3) do IO.println l
     return 0
   | "--dump" :: rest =>
     for a in rest do

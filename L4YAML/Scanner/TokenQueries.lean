@@ -375,16 +375,44 @@ def runLineCrossPos? (tokens : Array (Positioned YamlToken)) : Option YamlPos :=
       | some o => propsBlockLineCrossLoop tokens o
     else none
 
+/-- The trailing BODY's own break crossing, read alone (item 924): the last
+    real token's position when it is a node body whose real predecessor is a
+    node property on an earlier line.  `runLineCrossPos?` reports the run's
+    internal crossing first, so behind a run that already crossed a line
+    (`a: &x⏎  !t⏎b`) the body's own crossing is the reading it does not give;
+    this is that reading, and `runLineCrossDanglingPos?` is its one reader. -/
+def bodyLineCrossPos? (tokens : Array (Positioned YamlToken)) : Option YamlPos :=
+  match prevRealIdx? tokens tokens.size with
+  | none => none
+  | some i =>
+    if tokens[i]!.val.isNodeBody then
+      match prevRealIdx? tokens i with
+      | some p =>
+        if tokens[p]!.val.isNodeProperty && tokens[p]!.pos.line < tokens[i]!.pos.line then
+          some tokens[i]!.pos
+        else none
+      | none => none
+    else none
+
 /-- `runLineCrossPos?` read as the POSITION the refusal reports: the crossing
     token's own, kept only where it lands at an open level's own column —
     which is where `s-indent(n+1)` fails and where PyYAML's scanner reports
     the same inputs.  Named so the verdict's `none` lemmas can speak about the
-    clause as one reading, the way `crossedPropsExcessPos?` is. -/
+    clause as one reading, the way `crossedPropsExcessPos?` is.
+
+    Item 924: where the run's first crossing stands at no open level, the
+    body's own crossing (`bodyLineCrossPos?`) is read under the same column
+    test — `a: &x⏎  !t⏎b`, whose `b` has no derivation at column 0. -/
 @[yaml_spec "6.7" 80 "s-separate(n,c)", yaml_spec "9.2" 211 "l-yaml-stream"]
 def runLineCrossDanglingPos? (tokens : Array (Positioned YamlToken))
     (indents : Array IndentEntry) : Option YamlPos :=
   match runLineCrossPos? tokens with
-  | some q => if indents.any (fun e => e.column == (q.col : Int)) then some q else none
+  | some q =>
+    if indents.any (fun e => e.column == (q.col : Int)) then some q
+    else
+      match bodyLineCrossPos? tokens with
+      | some b => if indents.any (fun e => e.column == (b.col : Int)) then some b else none
+      | none => none
   | none => none
 
 /-! ### The `-` at a block mapping's own column (§9.2's third dangler) -/

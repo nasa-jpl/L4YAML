@@ -249,7 +249,7 @@ must be defined in the same input, since the scanner rejects undefined ones.
 application preserves every non-blank character in order (hence the line
 structure), that a successful `format` has the same token values and comments
 as its input, and that aligned cells never fall below the minimum gap.
-`lake exe aligntest` checks the fixtures under `Tests/align/` for golden
+`lake -d suite exe aligntest` checks the fixtures under `Tests/align/` for golden
 output, idempotence and token-shape equality.
 
 ## Quick start
@@ -404,11 +404,24 @@ cmake --build build -j
 ### Lean-only build
 
 If you don't need the C/Rust shims and just want to typecheck and build the
-Lean library + proofs + tests:
+Lean library + proofs, and the parser, emitter and formatter executables:
 
 ```sh
-lake build
+lake build            # `lake build L4YAML` for the library alone
 ```
+
+The tests, compile-time guards, censuses and gate executables are a nested
+Lake package, [`suite/`](suite/lakefile.lean), which requires this one by
+path and compiles `Tests/` and `Scripts/` in place; a project that requires
+`L4YAML` neither sees nor builds them. The full build is:
+
+```sh
+lake -d suite build   # library + every guard/census library + test executables
+```
+
+Test executables run as `lake -d suite exe <name>` from the repository root
+(their binaries are under `suite/.lake/build/bin/`); every `lake run <gate>`
+works from the root unchanged.
 
 ### Standalone bindings (without the top-level driver)
 
@@ -452,6 +465,13 @@ pixi run -- lake build LeanCopilot        # build LeanCopilot + its native libs
 pixi run -- lake exe LeanCopilot/download # fetch models (~11G -> ~/.cache/lean_copilot)
 ```
 
+LeanCopilot has no `v4.37.0` tag, so the lakefile requires `v4.37.1`, whose own
+`lean-toolchain` is one patch ahead of this project's pin. If Lake asks for a manifest
+update inside the env, run `pixi run -- lake update --keep-toolchain LeanCopilot`: a
+plain `lake update` raises the tracked [lean-toolchain](lean-toolchain) to the newest
+toolchain a dependency declares. Check `git diff lean-toolchain` is empty afterwards,
+and do not commit the manifest entries the update adds.
+
 Then prove from *inside* the env, so both the variable and `LD_LIBRARY_PATH` are
 present:
 
@@ -477,23 +497,23 @@ imports LeanCopilot additionally needs `-Kleancopilot=on` to link CTranslate2
 
 ```sh
 # Full yaml-test-suite coverage (HTML report)
-lake build suiterunner tryparse && lake exe suiterunner --html docs/
+lake build tryparse && lake -d suite exe suiterunner --html docs/
 
 # Per-stage runs
-lake exe suiterunner scalar      # scalar stage only
-lake exe suiterunner flow        # cumulative through flow
-lake exe suiterunner block       # cumulative through block
-lake exe suiterunner document
-lake exe suiterunner advanced
+lake -d suite exe suiterunner scalar      # scalar stage only
+lake -d suite exe suiterunner flow        # cumulative through flow
+lake -d suite exe suiterunner block       # cumulative through block
+lake -d suite exe suiterunner document
+lake -d suite exe suiterunner advanced
 
 # Internal test suites
-lake exe tests                   # unit tests
-lake exe specexamples            # YAML 1.2.2 spec examples (§2–§10)
-lake exe scannerspecexamples     # same examples via tokenized pipeline
-lake exe validationtests         # structural validation
-lake exe dumproundtrip           # dump round-trip
-lake exe schemadump              # Schema ↔ Dump integration
-lake exe derivingconsumer        # deriving FromYaml/ToYaml from a module consumer
+lake -d suite exe tests                   # unit tests
+lake -d suite exe specexamples            # YAML 1.2.2 spec examples (§2–§10)
+lake -d suite exe scannerspecexamples     # same examples via tokenized pipeline
+lake -d suite exe validationtests         # structural validation
+lake -d suite exe dumproundtrip           # dump round-trip
+lake -d suite exe schemadump              # Schema ↔ Dump integration
+lake -d suite exe derivingconsumer        # deriving FromYaml/ToYaml from a module consumer
 ```
 
 The full list of executables is in [lakefile.lean](lakefile.lean).
@@ -577,19 +597,19 @@ dashboard data is scriptable without parsing HTML:
 
 ```sh
 # List every failing verified test with its error message
-lake exe queryresults ./docs/reports/coverage-summary.json verified-failures
+lake -d suite exe queryresults ./docs/reports/coverage-summary.json verified-failures
 
 # Markdown summary (yaml-test-suite + verified suites)
-lake exe queryresults ./docs/reports/coverage-summary.json summary
+lake -d suite exe queryresults ./docs/reports/coverage-summary.json summary
 
 # Unexpected passes in the yaml-test-suite, grouped by stage
-lake exe queryresults ./docs/reports/coverage-summary.json ups --by-stage
+lake -d suite exe queryresults ./docs/reports/coverage-summary.json ups --by-stage
 
 # Filter yaml-test-suite entries by id prefix
-lake exe queryresults ./docs/reports/coverage-summary.json filter --id Y79Y
+lake -d suite exe queryresults ./docs/reports/coverage-summary.json filter --id Y79Y
 
 # Diff two runs (outcome changes, additions, removals)
-lake exe queryresults diff before.json after.json
+lake -d suite exe queryresults diff before.json after.json
 ```
 
 ### L4YAML and the YAML Test Matrix
@@ -774,7 +794,7 @@ lemmas can be stated from `Proofs/`.
    step with a fail threshold:
 
    ```sh
-   lake build eventscore && .lake/build/bin/eventscore --suite yaml-test-suite
+   lake -d suite build eventscore && suite/.lake/build/bin/eventscore --suite yaml-test-suite
    # Baseline on the pinned submodule (478062b9): 347/358 correct.
    # The 11 event-diffs are upstream suite-version skew, not defects.
    # (The full 402-test matrix runs against the suite's data-branch

@@ -2,6 +2,7 @@ module
 public import L4YAML.Scanner.Scanner
 public import L4YAML.Proofs.Parser.TokenGrammar
 public import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+public import L4YAML.Proofs.Scanner.IndentReplay
 
 /-!
 # The positional step facts of a scan, STATED (item 855)
@@ -178,20 +179,9 @@ def PropLineFact : Prop :=
 
 /-! ## The indentation stack and the cursor (for the forward `scans` invariant) -/
 
-/-- The stack the token array replays: a block start pushes its kind and column, a `.blockEnd` pops. -/
-def replay (ts : Array PT) : List (Int × Bool) :=
-  ts.foldl (fun st t => match t.val with
-    | .blockSequenceStart => st ++ [((t.pos.col : Int), true)]
-    | .blockMappingStart => st ++ [((t.pos.col : Int), false)]
-    | .blockEnd => st.dropLast
-    | _ => st) []
-/-- G1: `indents` is its base entry, then the kinds the token array replays. -/
-def IndentKinds (s : ScannerState) : Prop :=
-  (s.indents.toList.take 1).map (fun e => (e.column, e.isSequence)) = [(-1, false)] ∧
-    (s.indents.toList.drop 1).map (·.isSequence) = (replay s.tokens).map (·.2)
-/-- G2: with the columns, each the `pos.col` of its block start. -/
-def IndentCols (s : ScannerState) : Prop :=
-  (s.indents.toList.drop 1).map (fun e => (e.column, e.isSequence)) = replay s.tokens
+/- The replay, G1 and G2 are the library's (`L4YAML/Proofs/Scanner/IndentReplay.lean`), proved there. -/
+export L4YAML.Proofs.IndentReplay (replay IndentKinds IndentCols)
+
 
 /-- `(line, col)` of the input at byte `off`: a line break opens a line (a `\r` directly before a
 `\n` moves nothing), a leading BOM spends no column, any other character spends one. -/
@@ -236,8 +226,6 @@ def CursorForward (s s' : ScannerState) : Prop :=
     s.offset ≤ s'.tokens[j].pos.offset ∧ s'.tokens[j].pos.offset ≤ s'.tokens[j].endPos.offset ∧
       s'.tokens[j].endPos.offset ≤ s'.offset
 
-instance (s : ScannerState) : Decidable (IndentKinds s) := by unfold IndentKinds; infer_instance
-instance (s : ScannerState) : Decidable (IndentCols s) := by unfold IndentCols; infer_instance
 instance (input : String) (s : ScannerState) : Decidable (CursorTrue input s) := by
   unfold CursorTrue; infer_instance
 instance (s s' : ScannerState) : Decidable (BehindIndicator s s') := by

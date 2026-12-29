@@ -1,6 +1,7 @@
 module
 public import Tests.Guards.Proofs.PositionalStepFacts
 public import L4YAML.Proofs.Serialization.TraceOf.Document
+public import L4YAML.Proofs.Scanner.FlowReplay
 
 /-!
 # The forward `scans` relation `Owed`, STATED (item 868)
@@ -11,6 +12,7 @@ the trace grammar's own relations.  Every index is the input, a projection of th
 surface position bound by the existential; there is no index over the scan's history.
 
 * `IndentReplay`, `FlowReplay`: the two stacks are a replay of the token array.  Decidable.
+  Both are the library's (`L4YAML/Proofs/Scanner/IndentReplay.lean`, `FlowReplay.lean`), proved along `ScanPrefix`.
 * `Cursor`: from the cursor, the park's production (`Head`), then the open levels' tails innermost
   first (`Tails`), then the rest of the stream (`Rest`), read the input to its end.  Not decidable;
   `scansweep --owed-prop` decides a Bool twin written against the same projections.
@@ -18,7 +20,10 @@ surface position bound by the existential; there is no index over the scan's his
 
 * `OwedSeed`, `OwedStep`, `OwedStop`: what a proof would show of `Owed` along `ScanPrefix`.
 
-Nothing is proved here.
+Restated by item 888: `parkOf` passes over a directive's token, and `FlowEntry` reads the `:` behind a
+flow `?` (`flowExplicitOpen`, a projection of the input and the tokens) as a mapping's.
+
+Only the two replays are proved (in the library, along `ScanPrefix`; `owed_indent` and `owed_flow` pay the `indents` and `flow` fields); `Owed` and its three steps are stated.
 -/
 
 @[expose] public section
@@ -29,28 +34,13 @@ open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
 open L4YAML.Proofs.Serialization.TraceOf
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (levelsOf ScanPrefix scanSeed SideContentRest)
 open L4YAML.Proofs.IndentStackCover (FrameLevel)
+open L4YAML.Proofs.FlowReplay (flowReplay FlowReplay)
 open L4YAML.Tests.Guards.PositionalStepFacts (PT replay cursorOf IndentKinds IndentCols)
 
 /-! ## The two stacks as replays of the token array -/
 
-/-- The flow stack a token array leaves open, outermost first (`true` a sequence). -/
-def flowReplay (ts : Array PT) : List Bool :=
-  ts.foldl (fun st t => match t.val with
-    | .flowSequenceStart => st ++ [true]
-    | .flowMappingStart => st ++ [false]
-    | .flowSequenceEnd | .flowMappingEnd => st.dropLast
-    | _ => st) []
-
-/-- The indentation stack is the sentinel and the block starts not yet ended (items 855, 860: stated
-there as `IndentKinds` and `IndentCols`, not proved). -/
-def IndentReplay (s : ScannerState) : Prop := IndentKinds s ∧ IndentCols s
-
-/-- The flow stack is the flow opens not yet closed, and the flow level is its size. -/
-def FlowReplay (s : ScannerState) : Prop :=
-  s.flowStack.toList = flowReplay s.tokens ∧ s.flowLevel = s.flowStack.size
-
-instance (s : ScannerState) : Decidable (IndentReplay s) := by unfold IndentReplay; infer_instance
-instance (s : ScannerState) : Decidable (FlowReplay s) := by unfold FlowReplay; infer_instance
+/- `IndentReplay` is the library's (`L4YAML/Proofs/Scanner/IndentReplay.lean`), proved along a scan prefix there. -/
+export L4YAML.Proofs.IndentReplay (IndentReplay)
 
 /-! ## Projections of the state -/
 
@@ -159,12 +149,18 @@ def propsOf (s : ScannerState) : List PT :=
   (s.tokens.toList.reverse.takeWhile fun t => t.val.isNodeProperty || t.val == .placeholder).filter
     (·.val.isNodeProperty)
 
-/-- The park: the last token that is no property (and no placeholder), a pending directive run apart. -/
+def isDirective : YamlToken → Bool
+  | .versionDirective .. | .tagDirective .. => true
+  | _ => false
+
+/-- The park: the last token that is no property (and no placeholder), a pending directive run apart:
+behind a directive's token, or behind the placeholders a reserved directive leaves, with no property. -/
 def parkOf (s : ScannerState) : Park :=
   let toks := s.tokens.toList.reverse
   let props := propsOf s
   let behind := toks.dropWhile fun t => t.val.isNodeProperty || (t.val == .placeholder && !props.isEmpty)
-  let p : Park := match ((behind.filter (·.val != .placeholder)).head?.map (·.val) : Option YamlToken) with
+  let real := behind.filter (·.val != .placeholder)
+  let named : Option YamlToken → Park := fun
     | some YamlToken.streamStart => .streamStart
     | some YamlToken.documentStart => .documentStart
     | some YamlToken.documentEnd => .documentEnd
@@ -173,7 +169,12 @@ def parkOf (s : ScannerState) : Park :=
     | some YamlToken.key => .key
     | some v => if finished v then .finished else .other
     | none => .other
-  if (p == .streamStart || p == .documentEnd) && props.isEmpty &&
+  let p := named (real.head?.map (·.val))
+  let start := fun (q : Park) => q == .streamStart || q == .documentEnd
+  if (real.head?.map (isDirective ·.val)).getD false then
+    if props.isEmpty && start (named ((real.dropWhile (isDirective ·.val)).head?.map (·.val))) then .directive
+    else .other
+  else if start p && props.isEmpty &&
       (toks.head?.map fun (t : PT) => t.val == .placeholder).getD false then .directive else p
 
 /-- A simple key is saved on the cursor's line. -/
@@ -216,7 +217,9 @@ def Node (i : String) (s : ScannerState) : TRel :=
   | .streamStart =>
     if (propsOf s).isEmpty then TSeq (Lift SLDocumentPrefix) (TOpt TLAnyDocument) else TLBareDocument
   | .documentStart => TLExplicitBody
-  | .documentEnd => TSeq (Lift SSLComments) (TSeq (Lift (GStar SLComment)) (TOpt TLAnyDocument))
+  | .documentEnd =>
+    if (propsOf s).isEmpty then TSeq (Lift SSLComments) (TSeq (Lift (GStar SLComment)) (TOpt TLAnyDocument))
+    else TLBareDocument
   | .directive =>
     TSeq (Lift fun a b => GStar SLComment a b ∨ SSLComments a b) (TSeq (TStar TLDirective)
       (TSeq (Lift SCDirectivesEnd) TLExplicitBody))
@@ -224,6 +227,14 @@ def Node (i : String) (s : ScannerState) : TRel :=
   | .blockEntry => TBlockIndented w .blockIn
   | .key => TBlockIndented w .blockOut
   | .finished | .other => Nope
+
+/-- The park's production behind a property: no compact collection, those stand directly behind the indicator. -/
+def PropNode (i : String) (s : ScannerState) : TRel :=
+  let w := topWidth s
+  match parkOf s with
+  | .blockEntry => TAlt (TBlockNode (w + 1) .blockIn) (Lift SSLComments)
+  | .value | .key => Val w
+  | _ => Node i s
 
 /-- The head outside flow. -/
 def BlockHead (i : String) (s : ScannerState) : TRel :=
@@ -243,12 +254,11 @@ def BlockHead (i : String) (s : ScannerState) : TRel :=
     let nSeq := if parkOf s = .value ∨ parkOf s = .key then n₀ - 1 else n₀
     let coll : TRel := fun a b e => ∃ a₁ m, SSLComments a a₁ ∧
       (TBlockSeqEntries (nSeq + m) a₁ b e ∨ TBlockMapEntries (n₀ + m) a₁ b e)
-    -- the properties of an empty implicit key: its `:` and value, at the properties' column
-    let k' := ((propsOf s).getLast?.map (·.pos.col)).getD 0
     let next := ((surf i s).chars.dropWhile fun c => c == ' ' || c == '\t').head?
     Guard (next ≠ some '*')
-      (TAlt (Done blank) (TAlt content (TAlt coll (TAlt (Node i s)
-        (TAlt (Guard (keyOk s = true) (PropKey k)) (ColonVal k'))))))
+      (TAlt (Done blank) (TAlt content (TAlt coll (TAlt (PropNode i s)
+        -- last: the `:` and value of an empty implicit key, at the saved key's column
+        (TAlt (Guard (keyOk s = true) (PropKey k)) key)))))
 
 /-- The position of the outermost open flow collection's first token: its opener, or the first of
 the properties on the opener's line in front of it. -/
@@ -300,22 +310,42 @@ def FlowOuter : List Bool → TRel
   | [] => Here
   | b :: r => TSeq (OptT (FlowColonVal n c)) (TSeq (FlowTail n c b) (FlowOuter r))
 
+/-- The innermost open flow collection's current entry, nested collections left out, last first. -/
+def entryToks : List PT → Nat → List PT
+  | t :: r, d => match t.val with
+    | .flowSequenceEnd | .flowMappingEnd => entryToks r (d + 1)
+    | .flowSequenceStart | .flowMappingStart => if d = 0 then [] else entryToks r (d - 1)
+    | .flowEntry => if d = 0 then [] else entryToks r d
+    | _ => if d = 0 then t :: entryToks r d else entryToks r d
+  | [], _ => []
+
+/-- The current flow entry starts at a `?` and holds no `:` yet. -/
+def flowExplicitOpen (i : String) (s : ScannerState) : Bool :=
+  let e := entryToks (realToks s) 0
+  (e.getLast?.map fun k => k.val == .key && charAt i k.pos.offset == some '?').getD false &&
+    !e.any (·.val == .value)
+
 /-- The innermost collection's entry at the cursor, by the last real token, and the collection
 closed with no entry. -/
 def FlowEntry (i : String) (s : ScannerState) (top : Bool) : TRel × TRel :=
   let node := TFlowNode n c
   let whole := TSeq (OSep n c) (if top then TFlowSeqEntry n c else TFlowMapEntry n c)
   let val : TRel := OptT (TSeq (if jsonLast i s then OSep n c else Lift (SSeparate n c)) node)
-  -- in a sequence the pair's key and `:` are on one line
+  -- in a sequence an implicit pair's key and `:` are on one line; behind `?` the `:` is as in a mapping
   let colonHere : TRel :=
-    if top then Guard (keyOk s = true) (TSeq (Lift (RSeq (GOpt SSeparateInLine) (GLit ':'))) val)
+    if top && !flowExplicitOpen i s then Guard (keyOk s = true) (TSeq (Lift (RSeq (GOpt SSeparateInLine) (GLit ':'))) val)
     else TSeq (OSep n c) (TSeq (Lift (GLit ':')) val)
+  -- behind a finished node and a blank, a comment may run to the line's end in front of the tail
+  let lead : TRel :=
+    if (charBefore i s.offset).any fun c => c == ' ' || c == '\t' then
+      OptT (Lift (RSeq SCNbCommentText (RSeq SBComment (GStar SLComment))))
+    else Here
   match (((realToks s).head?.map (·.val)) : Option YamlToken) with
   | some YamlToken.flowSequenceStart | some YamlToken.flowMappingStart | some YamlToken.flowEntry =>
     (whole, TSeq (OSep n c) (Close top))
   | some YamlToken.value => (OptT (TSeq (OSep n c) node), Nope)
   | some v =>
-    if finished v then (OptT colonHere, Nope)
+    if finished v then (TSeq lead (OptT colonHere), Nope)
     else (TAlt Here (TAlt (TSeq (OSep n c) (TSeq node (OptT (FlowColonVal n c)))) (FlowColonVal n c)), Nope)
   | none => (TAlt Here (TAlt (TSeq (OSep n c) (TSeq node (OptT (FlowColonVal n c)))) (FlowColonVal n c)), Nope)
 
@@ -375,6 +405,14 @@ structure Owed (i : String) (s : ScannerState) : Prop where
   here : Cursor i s
   start : Pending s → ∃ s₀, rewind i s = some s₀ ∧ Cursor i s₀
 
+/-- The `indents` field at every state of a scan, of any input. -/
+lemma owed_indent {i : String} {s : ScannerState} (h : ScanPrefix i s) : IndentReplay s :=
+  L4YAML.Proofs.IndentReplay.indentReplay_of_prefix h
+
+/-- The `flow` field at every state of a scan, of any input. -/
+lemma owed_flow {i : String} {s : ScannerState} (h : ScanPrefix i s) : FlowReplay s :=
+  L4YAML.Proofs.FlowReplay.flowReplay_of_prefix h
+
 /-- The seed of a string of the language is in `Owed`. -/
 def OwedSeed : Prop := ∀ i, (∃ ev, TraceOf i ev) → Owed i (scanSeed i)
 
@@ -386,5 +424,9 @@ def OwedStep : Prop := ∀ i s s', (∃ ev, TraceOf i ev) → SideContentRest i 
 /-- A step from a state in `Owed` raises nothing but an undefined alias. -/
 def OwedStop : Prop := ∀ i s e, ScanPrefix i s → Owed i s → scanNextToken s = .error e →
   ∃ name line col, e = .undefinedAlias name line col
+
+/-- `OwedStop` at one constructor, off the cursor field alone: what a leaf `scans.k` asks behind `OwedSeed` and
+`OwedStepFree` when nothing but `here` refuses it (item 895; stated, not proved). -/
+def HereStop (k : Nat) : Prop := ∀ i s e, ScanPrefix i s → Cursor i s → scanNextToken s = .error e → e.ctorIdx ≠ k
 
 end L4YAML.Tests.Guards.OwedStatement

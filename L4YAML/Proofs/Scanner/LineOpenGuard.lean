@@ -2049,20 +2049,26 @@ private lemma collectAnchorNameLoop_col_ge (fuel : Nat) :
       · exact Nat.le_refl _
     · exact Nat.le_refl _
 
-/-- `[104] c-ns-alias-node` spends its `*` before the name, so the park is
-    inside a line. -/
-lemma scanAnchorOrAlias_col_pos {s s' : ScannerState} {c : Char} {b : Bool}
+/-- An anchor or an alias ends strictly right of its indicator: the name walk never moves left. -/
+lemma scanAnchorOrAlias_col_lt {s s' : ScannerState} {c : Char} {b : Bool}
     (hpk : s.peek? = some c) (hnb : isLineBreakBool c = false)
-    (hok : scanAnchorOrAlias s b = .ok s') : 0 < s'.col := by
+    (hok : scanAnchorOrAlias s b = .ok s') : s.col < s'.col := by
   unfold scanAnchorOrAlias at hok
   simp only [] at hok
   split at hok
   · cases hok
   · injection hok with h_eq; subst h_eq
-    have h1 : 0 < s.advance.col := advance_col_pos_of_peek hpk hnb
+    have h1 := advance_col_succ_of_peek hpk hnb
     have h2 := collectAnchorNameLoop_col_ge (s.inputEnd - s.advance.offset) s.advance ""
-    show 0 < (collectAnchorNameLoop s.advance "" (s.inputEnd - s.advance.offset)).2.col
+    show s.col < (collectAnchorNameLoop s.advance "" (s.inputEnd - s.advance.offset)).2.col
     omega
+
+/-- `[104] c-ns-alias-node` spends its `*` before the name, so the park is
+    inside a line. -/
+lemma scanAnchorOrAlias_col_pos {s s' : ScannerState} {c : Char} {b : Bool}
+    (hpk : s.peek? = some c) (hnb : isLineBreakBool c = false)
+    (hok : scanAnchorOrAlias s b = .ok s') : 0 < s'.col :=
+  Nat.lt_of_le_of_lt (Nat.zero_le _) (scanAnchorOrAlias_col_lt hpk hnb hok)
 
 /-- `[120] c-single-quoted` ends on the closing `'` — the walk's only `.ok`
     exit is the `advance` over it. -/
@@ -2477,12 +2483,11 @@ private lemma scanNamedTag_col_ge (s : ScannerState) (p : YamlPos) (ie : Nat) :
     simp only [emitAt_col]
     exact Nat.le_trans h2 h3
 
-/-- `[97] c-ns-tag-property` spends its `!` before the handle, so its park is
-    inside a line — the tag's half of item 77's content sweep. -/
-lemma scanTag_col_pos {s s' : ScannerState} {c : Char}
+/-- A tag ends strictly right of its `!`: the three walks behind it never move left. -/
+lemma scanTag_col_lt {s s' : ScannerState} {c : Char}
     (hpk : s.peek? = some c) (hnb : isLineBreakBool c = false)
-    (hok : scanTag s = .ok s') : 0 < s'.col := by
-  have hbang : 0 < s.advance.col := advance_col_pos_of_peek hpk hnb
+    (hok : scanTag s = .ok s') : s.col < s'.col := by
+  have hbang := advance_col_succ_of_peek hpk hnb
   unfold scanTag at hok
   simp only [bind, Except.bind] at hok
   split at hok
@@ -2493,20 +2498,20 @@ lemma scanTag_col_pos {s s' : ScannerState} {c : Char}
       have heq : s' = { v with simpleKeyAllowed := false } := (Except.ok.inj hok).symm
       have := scanVerbatimTag_col_ge hlt hv
       rw [heq]
-      show 0 < v.col
+      show s.col < v.col
       omega
   · have hbb : s.advance.peek? = some '!' := by assumption
     have heq : s' = { scanSecondaryTag s.advance s.currentPos with
       simpleKeyAllowed := false } := (Except.ok.inj hok).symm
     have := scanSecondaryTag_col_ge s.advance s.currentPos hbb
     rw [heq]
-    show 0 < (scanSecondaryTag s.advance s.currentPos).col
+    show s.col < (scanSecondaryTag s.advance s.currentPos).col
     omega
   · have heq : s' = { scanNamedTag s.advance s.currentPos s.inputEnd with
       simpleKeyAllowed := false } := (Except.ok.inj hok).symm
     have := scanNamedTag_col_ge s.advance s.currentPos s.inputEnd
     rw [heq]
-    show 0 < (scanNamedTag s.advance s.currentPos s.inputEnd).col
+    show s.col < (scanNamedTag s.advance s.currentPos s.inputEnd).col
     omega
 
 /-- The two document markers re-arm as well: `[203]`/`[204]` end a document's
@@ -2555,13 +2560,11 @@ lemma scanDocumentEnd_simpleKey_false {s s' : ScannerState}
 lemma mk'_simpleKey_false (input : String) :
     (ScannerState.mk' input).simpleKey.possible = false := rfl
 
-/-- The two PROPERTY arms spend their `&`/`!` before the name, so they park
-    inside a line too — which is what lets item 77's disjunction be stated for
-    EVERY content character rather than for the node-producing ones alone. -/
-private lemma dispatchContent_props_col_pos {s s' : ScannerState} {c : Char}
+/-- The two property arms end strictly right of their indicator: each spends its `&` or `!`. -/
+lemma dispatchContent_props_col_lt {s s' : ScannerState} {c : Char}
     (hprops : c = '&' ∨ c = '!')
     (hpk : s.peek? = some c)
-    (hok : scanNextToken_dispatchContent s c = .ok s') : 0 < s'.col := by
+    (hok : scanNextToken_dispatchContent s c = .ok s') : s.col < s'.col := by
   have hnb : isLineBreakBool c = false := by rcases hprops with rfl | rfl <;> decide
   unfold scanNextToken_dispatchContent at hok
   simp only [bind, Except.bind, pure, Except.pure] at hok
@@ -2573,8 +2576,8 @@ private lemma dispatchContent_props_col_pos {s s' : ScannerState} {c : Char}
       · simp at hok
       · rename_i v hv
         rw [(Except.ok.inj hok).symm]
-        show 0 < v.col
-        exact scanAnchorOrAlias_col_pos hpk hnb hv
+        show s.col < v.col
+        exact scanAnchorOrAlias_col_lt hpk hnb hv
   · split at hok
     · exfalso
       rename_i hstar
@@ -2584,11 +2587,20 @@ private lemma dispatchContent_props_col_pos {s s' : ScannerState} {c : Char}
       · -- `!`
         split at hok
         · simp at hok
-        · exact scanTag_col_pos hpk hnb hok
+        · exact scanTag_col_lt hpk hnb hok
       · exfalso
         rcases hprops with rfl | rfl
         · exact absurd (by decide : (('&' : Char) == '&') = true) (by assumption)
         · exact absurd (by decide : (('!' : Char) == '!') = true) (by assumption)
+
+/-- The two PROPERTY arms spend their `&`/`!` before the name, so they park
+    inside a line too — which is what lets item 77's disjunction be stated for
+    EVERY content character rather than for the node-producing ones alone. -/
+private lemma dispatchContent_props_col_pos {s s' : ScannerState} {c : Char}
+    (hprops : c = '&' ∨ c = '!')
+    (hpk : s.peek? = some c)
+    (hok : scanNextToken_dispatchContent s c = .ok s') : 0 < s'.col :=
+  Nat.lt_of_le_of_lt (Nat.zero_le _) (dispatchContent_props_col_lt hprops hpk hok)
 
 /-- Item 77 for EVERY content character: the property arms by their own
     indicator, the rest by `dispatchContent_col_pos_or_armed`. -/

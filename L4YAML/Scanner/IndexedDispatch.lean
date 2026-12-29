@@ -434,7 +434,7 @@ def closeStaleExplicitKeyIx {input : String} (s : ScannerStateIx input) :
     potential implicit key. -/
 def saveSimpleKeyIx {input : String} (s : ScannerStateIx input) :
     ScannerStateIx input :=
-  if s.inFlow && s.explicitKeyLine == some s.cursor.pos.line then s
+  if s.inFlow && s.explicitKeyLine.isSome then s
   else if s.simpleKeyAllowed then
     let idx := s.tokens.size
     let s := s.emit YamlToken.placeholder
@@ -446,6 +446,38 @@ def saveSimpleKeyIx {input : String} (s : ScannerStateIx input) :
           cursor := s.cursor,
           endLine := s.cursor.pos.line } }
   else s
+
+/-- Runtime twin of `saveSimpleKeyIx`: it reads the slot index off the token
+    array after the two pushes, not before them.  In the spec the compiler
+    moves `let idx := s.tokens.size` into the final structure update, so the
+    array has a second owner while `emit` pushes and each push copies it; here
+    both pushes run on an array nobody else holds. -/
+def saveSimpleKeyIxImpl {input : String} (s : ScannerStateIx input) :
+    ScannerStateIx input :=
+  if s.inFlow && s.explicitKeyLine.isSome then s
+  else if s.simpleKeyAllowed then
+    let s := s.emit YamlToken.placeholder
+    let s := s.emit YamlToken.placeholder
+    { s with
+        simpleKey := {
+          possible := true,
+          tokenIndex := s.tokens.size - 2,
+          cursor := s.cursor,
+          endLine := s.cursor.pos.line } }
+  else s
+
+/-- The two pushes add two tokens, so the index read after them is the one
+    read before; `@[csimp]` makes every compiled call of `saveSimpleKeyIx`
+    run the twin. -/
+@[csimp] lemma saveSimpleKeyIx_eq_impl :
+    @saveSimpleKeyIx = @saveSimpleKeyIxImpl := by
+  funext input s
+  unfold saveSimpleKeyIx saveSimpleKeyIxImpl
+  split
+  · rfl
+  · split
+    · simp [ScannerStateIx.emit]
+    · rfl
 
 /-! ## Candidate predicates (block indicator lookahead) -/
 
@@ -502,6 +534,11 @@ def isValueCandidateIx {input : String} (s : ScannerStateIx input) : Bool :=
       else match s.peekAt? 1 with
         | some n => isBlankBool n || isFlowIndicatorBool n
         | none => true
+  -- §7.4.2 [143]/[149]: no key is saved behind a pending flow `?`; its JSON-like key takes an adjacent `:`.
+  else if s.inFlow && s.explicitKeyLine.isSome
+      && (match s.tokens.tokens[s.tokens.size - 1]? with
+          | some t => isJsonNodeTokenIx t.token
+          | none => false) then true
   else match s.peekAt? 1 with
     | some n => isBlankBool n || (s.inFlow && isFlowIndicatorBool n)
     | none => true
@@ -1999,12 +2036,32 @@ def runLineCrossPosIx? {input : String} (ts : Indexed.TokenStream input) :
       | some o => propsBlockLineCrossLoopIx ts o
     else none
 
-/-- Indexed twin of `L4YAML.Scanner.runLineCrossDanglingPos?` (item 182). -/
+/-- Indexed twin of `L4YAML.Scanner.bodyLineCrossPos?` (item 924). -/
+def bodyLineCrossPosIx? {input : String} (ts : Indexed.TokenStream input) : Option YamlPos :=
+  match prevRealIdxIx? ts ts.tokens.size with
+  | none => none
+  | some i =>
+    if ts.tokens[i]!.token.isNodeBody then
+      match prevRealIdxIx? ts i with
+      | some p =>
+        if ts.tokens[p]!.token.isNodeProperty &&
+            ts.tokens[p]!.start.line < ts.tokens[i]!.start.line then
+          some ts.tokens[i]!.start
+        else none
+      | none => none
+    else none
+
+/-- Indexed twin of `L4YAML.Scanner.runLineCrossDanglingPos?` (items 182, 924). -/
 @[yaml_spec "6.7" 80 "s-separate(n,c)", yaml_spec "9.2" 211 "l-yaml-stream"]
 def runLineCrossDanglingPosIx? {input : String} (ts : Indexed.TokenStream input)
     (indents : Array IndentEntryIx) : Option YamlPos :=
   match runLineCrossPosIx? ts with
-  | some q => if indents.any (fun e => e.column == (q.col : Int)) then some q else none
+  | some q =>
+    if indents.any (fun e => e.column == (q.col : Int)) then some q
+    else
+      match bodyLineCrossPosIx? ts with
+      | some b => if indents.any (fun e => e.column == (b.col : Int)) then some b else none
+      | none => none
   | none => none
 
 /-- Indexed twin of `L4YAML.Scanner.danglingNodePos?`, item 180's crossed

@@ -343,7 +343,7 @@ partial def peelSafe (e : Expr) : Expr :=
       match transparent n with
       | some (arity, k) => if k < args.size then peelSafe (mkAppN args[k]! (args.extract arity args.size)).headBeta else e
       | none =>
-        if n == ``letFun && args.size ≥ 4 then peelSafe (mkAppN (mkApp args[3]! args[2]!) (args.extract 4 args.size)).headBeta
+        if n == `letFun && args.size ≥ 4 then peelSafe (mkAppN (mkApp args[3]! args[2]!) (args.extract 4 args.size)).headBeta
         else e
     | .lam .. => peelSafe e.headBeta
     | _ => e
@@ -445,7 +445,7 @@ partial def walkS (st : IO.Ref S) (cx : Ctx) (e : Expr) : MetaM Unit := do
       if let some (arity, k) := transparent n then
         if k < args.size then
           return ← walkS st cx (mkAppN args[k]! (args.extract arity args.size)).headBeta
-      if n == ``letFun && args.size ≥ 4 then
+      if n == `letFun && args.size ≥ 4 then
         let v := args[2]!
         walkS st { cx with cand := false } v
         match args[3]! with

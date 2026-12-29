@@ -1613,7 +1613,7 @@ lemma saveSimpleKey_getElem?_size (s : ScannerState)
     (h_ek : s.explicitKeyLine = none) (h_ska : s.simpleKeyAllowed = true) :
     (saveSimpleKey s).tokens[s.tokens.size]? = some ⟨s.currentPos, .placeholder, s.currentPos⟩ := by
   unfold saveSimpleKey
-  have h_guard : (s.inFlow && s.explicitKeyLine == some s.line) = false := by rw [h_ek]; simp
+  have h_guard : (s.inFlow && s.explicitKeyLine.isSome) = false := by rw [h_ek]; simp
   simp only [h_guard, Bool.false_eq_true, ↓reduceIte, h_ska]
   simp [Array.getElem?_push, Array.size_push]
 
@@ -1626,7 +1626,7 @@ lemma saveSimpleKey_getElem?_size_succ (s : ScannerState)
     (h_ek : s.explicitKeyLine = none) (h_ska : s.simpleKeyAllowed = true) :
     (saveSimpleKey s).tokens[s.tokens.size + 1]? = some ⟨s.currentPos, .placeholder, s.currentPos⟩ := by
   unfold saveSimpleKey
-  have h_guard : (s.inFlow && s.explicitKeyLine == some s.line) = false := by rw [h_ek]; simp
+  have h_guard : (s.inFlow && s.explicitKeyLine.isSome) = false := by rw [h_ek]; simp
   simp only [h_guard, Bool.false_eq_true, ↓reduceIte, h_ska]
   -- index N+1 is exactly the size of the inner push, so the outer push hits it
   rw [Array.getElem?_push, ite_eq_left (by rw [Array.size_push])]

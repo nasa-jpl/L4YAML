@@ -160,8 +160,28 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- entry removed the reading is still 560; not traced to the line, the name not spelled here).
 -- 2026-12-22 (item 857): names 124 → 125, mentions 561 → 562, refuted 8 → 9 — the docstring of the item's lemma in
 -- `StreamBridge.lean` names the library's tab refutation once (not spelled here; `DOCS.md` is not scanned).
+-- 2026-12-23 (item 887): mentions 564 → 565 — one gate name in the docstrings of the `P887` section of
+-- `Tests/AdversarialInstantiation.lean`, the item's only Lean (`DOCS.md` is not scanned; not traced to the name).
+-- 2026-12-23 (item 892): mentions 565 → 566 — one gate name in the docstrings of the new module
+-- `L4YAML/Proofs/Scanner/AnchorReplay.lean` or of the `P892` section of `Tests/AdversarialInstantiation.lean`,
+-- the item's only Lean prose (`DOCS.md` is not scanned; not traced to the name).
+-- 2026-12-23 (item 905): mentions 566 → 567 — the pending-directive check in front of content, named once in the `P905` section
+-- of `Tests/AdversarialInstantiation.lean` as one of the three raise sites (not spelled here).
+-- 2026-12-27 (item 967): mentions 567 → 568 — the pending-directive check, named once in the docstring of
+-- `savedOnLine_directives` in `Tests/AdversarialInstantiation/SavedOnLineRows.lean` (traced to the line; not spelled here).
+-- 2026-12-27 (item 982): names 125 → 127, mentions 568 → 570 — the two checks the scanner runs at an open's landing
+-- (dangling node, bare document), in the item 982 section of `Tests/AdversarialInstantiation/SavedOnLineRows.lean`
+-- (traced to that section by building the gate on the branch before and after; not to the line; not spelled here).
+-- 2026-12-28 (item 1017): mentions 570 → 571 — the preprocess step, named once in prediction N4 of
+-- `Tests/AdversarialInstantiation/AheadRestSideRows.lean` (traced to the line; not spelled here).
+-- 2026-12-29 (item 1011): names 127 → 128, mentions 571 → 572 — the successful-scan projection of the item, named once
+-- in the module docstring of `Tests/AdversarialInstantiation/KeyRestateScan.lean`, where it is stated (traced to the line).
+-- 2026-12-29 (item 1026): mentions 572 → 573 — the scanner's preprocessing step, named once in prediction P3 of the
+-- docstring of `Tests/AdversarialInstantiation/KeyReplayCollect.lean` (traced to the line by the gate's `--list`).
+-- 2026-12-29 (the `key` skeleton, branch only): mentions 573 → 576 — three scanner checks named in
+-- `Tests/AdversarialInstantiation/KeyDoomSkeleton.lean` and `KeyDoomSweep.lean` (traced to the two files by the gate before and after; not to the lines).
 def expectedGateVocab : String :=
-  "names=125 mentions=564 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
+  "names=128 mentions=576 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 

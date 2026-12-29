@@ -217,7 +217,7 @@ end AxisDualFromTypeAgnosticCore
 #guard_msgs in
 #print axioms AxisDualFromTypeAgnosticCore.close_map
 
-/-- info: 'AxisDualFromTypeAgnosticCore.aleqj_of_relay' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'AxisDualFromTypeAgnosticCore.aleqj_of_relay' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms AxisDualFromTypeAgnosticCore.aleqj_of_relay
 

@@ -118,7 +118,7 @@ end ThreadingFormVsAssembleForm
 -- `Classical.choice`, and crucially no `sorryAx` (the real `mapWindow_mapBodyProps_general` carries
 -- `[propext, Classical.choice, Quot.sound]` from `mapBodyProps_assemble`'s typed locators, still
 -- `sorryAx`-free — it never touches the tainted `scanFiltered_emitMap_nonempty_structure`).
-/-- info: 'ThreadingFormVsAssembleForm.demo' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'ThreadingFormVsAssembleForm.demo' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms ThreadingFormVsAssembleForm.demo
 

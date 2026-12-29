@@ -51,11 +51,44 @@ def declaredGaps : List (Nat × String) :=
    (785, "item-786-2026-12-20"),
    -- 852 is reserved for another branch; whichever lands second drops the row.
    (852, "item-853-2026-12-21"),
-   -- 871 to 874 are reserved for other branches; whichever lands second drops the row.
-   (871, "item-875-2026-12-23"),
+   -- 872 and 873 are reserved for other branches; whichever lands second drops the row.
    (872, "item-875-2026-12-23"),
    (873, "item-875-2026-12-23"),
-   (874, "item-875-2026-12-23")]
+   -- 880 and 881 are reserved for other branches; whichever lands second drops the row.
+   (880, "item-882-2026-12-23"),
+   (881, "item-882-2026-12-23"),
+   -- 920 is reserved for another branch or unspent; the PR that lands it drops the row.
+   (920, "item-921-2026-12-24"),
+   -- 946 is reserved for another branch; it drops the row when it lands.
+   (946, "item-947-2026-12-25"),
+   -- 949 is not used: its work was split into items 950, 951 and 952.
+   (949, "item-950-2026-12-26"),
+   -- 972 to 978 are taken by other lanes; each drops its row when it lands.  973 is recorded in item 977's entry, 972 in item 1009's.
+   (972, "item-1009-2026-12-27"),
+   (973, "item-979-2026-12-27"),
+   (974, "item-979-2026-12-27"),
+   (978, "item-979-2026-12-27"),
+   -- 986 to 989 are taken by other lanes; each drops its row when it lands.
+   (987, "item-990-2026-12-27"),
+   -- 991 to 995 are taken by other lanes; each drops its row when it lands.
+   (992, "item-996-2026-12-27"),
+   (993, "item-996-2026-12-27"),
+   (994, "item-996-2026-12-27"),
+   -- 997 and 998 are taken by another lane; each drops its row when it lands.
+   (997, "item-999-2026-12-27"),
+   (998, "item-999-2026-12-27"),
+   -- 1000 to 1006 are taken by other lanes; each drops its row when it lands.
+   (1000, "item-1008-2026-12-27"),
+   (1001, "item-1008-2026-12-27"),
+   (1002, "item-1008-2026-12-27"),
+   (1003, "item-1008-2026-12-27"),
+   (1005, "item-1008-2026-12-27"),
+   (1006, "item-1008-2026-12-27"),
+   -- 1016 is taken by another lane, which drops its row when it lands.
+   -- 1023 is reserved for the lane of items 1020 to 1022 (key pieces) and unlanded; items 1024 to 1026
+   -- landed past it; it drops its row when it lands.
+   (1016, "item-1018-2026-12-28"),
+   (1023, "item-1026-2026-12-29")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
 structure Entry where

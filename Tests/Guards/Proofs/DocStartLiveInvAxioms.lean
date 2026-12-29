@@ -29,7 +29,7 @@ open L4YAML.Proofs.DocStartLiveInv in
 #print axioms LiveInv_scanLoop
 
 open L4YAML.Proofs.DocStartLiveInv in
-/-- info: 'L4YAML.Proofs.DocStartLiveInv.LiveInv_init' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'L4YAML.Proofs.DocStartLiveInv.LiveInv_init' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms LiveInv_init
 

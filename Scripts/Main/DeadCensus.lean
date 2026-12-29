@@ -64,7 +64,8 @@ unsafe def run (args : List String) : IO UInt32 := do
   enableInitializersExecution
   let r ← IO.Process.output { cmd := "lean", args := #["--print-prefix"], cwd := some root }
   if r.exitCode != 0 then return ← die s!"lean --print-prefix failed in {root}: {r.stderr}"
-  initSearchPath (System.FilePath.mk r.stdout.trimAscii.toString) [root / ".lake" / "build" / "lib" / "lean"]
+  initSearchPath (System.FilePath.mk r.stdout.trimAscii.toString)
+    [root / "suite" / ".lake" / "build" / "lib" / "lean", root / ".lake" / "build" / "lib" / "lean"]
   let text := "import L4YAML\nimport Tests.Guards\nimport Tests.AdversarialInstantiation\nimport Tests.Reflections\n"
   let ictx := Parser.mkInputContext text "<dead-census>"
   let (hdr, _, msgs) ← Parser.parseHeader ictx

@@ -73,7 +73,7 @@ def leanFiles (root dir : String) (recursive : Bool) : IO (Array String) := do
 
 /-- The header imports of module `m`, or `none` when its `.olean` is absent. -/
 def headerImports (root m : String) : IO (Option (Array String)) := do
-  let olean : System.FilePath := (root : System.FilePath) / oleanDir / (pathOf m ++ ".olean")
+  let olean ← oleanOf root (pathOf m)
   if !(← olean.pathExists) then return none
   let (data, _) ← Lean.readModuleData olean
   return some (data.imports.map (·.module.toString))

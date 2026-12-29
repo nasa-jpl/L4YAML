@@ -13,6 +13,8 @@
 #   pixi install          # once
 #   pixi run build        # lake build with the env active (LeanCopilot enabled)
 #   pixi shell            # interactive shell; launch VS Code from here for proving
+#   pixi run -- lake update --keep-toolchain LeanCopilot   # never a plain `lake update`:
+#                         # it would raise lean-toolchain to LeanCopilot's v4.37.1
 [workspace]
 name = "l4yaml"
 channels = ["conda-forge"]

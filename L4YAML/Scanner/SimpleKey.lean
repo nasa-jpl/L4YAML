@@ -572,12 +572,13 @@ def closeStaleExplicitKey (s : ScannerState) : ScannerState :=
     **Post**: Updates `simpleKey` if allowed, otherwise no-op. -/
 @[yaml_spec "7.4" 154 "ns-s-implicit-yaml-key"]
 def saveSimpleKey (st : ScannerState) : ScannerState :=
-  -- §7.4.2: In flow context, content on the `?` line is the explicit
+  -- §7.4.2: In flow context, content behind a pending `?` is the explicit
   -- key's node; `?` already emitted a `.key` token so saving content
-  -- as a simple key would produce a duplicate key token.
+  -- as a simple key would produce a duplicate key token, on the `?`'s line
+  -- or a later one (`[?⏎a: b]`, item 871).
   -- In block context, content on the `?` line CAN form a compact
   -- mapping (e.g., `? a : b` → `{a: b}` as key), so saving IS allowed.
-  if st.inFlow && st.explicitKeyLine == some st.line then st
+  if st.inFlow && st.explicitKeyLine.isSome then st
   else if st.simpleKeyAllowed then
     -- Reserve 2 placeholder slots for potential .blockMappingStart + .key
     -- (block context) or .key + spare (flow context).
@@ -643,6 +644,11 @@ def isValueCandidate (s : ScannerState) : Bool :=
       else match s.peekAt? 1 with
         | some n => isBlankBool n || isFlowIndicatorBool n
         | none => true
+  -- §7.4.2 [143]/[149]: no key is saved behind a pending flow `?`; its JSON-like key takes an adjacent `:`.
+  else if s.inFlow && s.explicitKeyLine.isSome
+      && (match s.tokens[s.tokens.size - 1]? with
+          | some tok => isJsonNodeToken tok.val
+          | none => false) then true
   else match s.peekAt? 1 with
   | some n => isBlankBool n || (s.inFlow && isFlowIndicatorBool n)
   | none => true

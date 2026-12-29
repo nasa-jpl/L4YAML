@@ -111,8 +111,12 @@ def run (o : Options) : IO UInt32 := do
   for rel in files do
     let text ← IO.FS.readFile (root / rel)
     scan := scanFile scan rel text (rel == pinFile)
-    let m := moduleOf rel
-    let olean := root / ".lake" / "build" / "lib" / "lean" / (("/".intercalate (m.splitOn ".")) ++ ".olean")
+    -- the suite builds `Tests.X`; the root package builds its exes' `Tests/X.lean` as `X`
+    let lib (pkg : System.FilePath) (m : String) := pkg / ".lake" / "build" / "lib" / "lean" / (("/".intercalate (m.splitOn ".")) ++ ".olean")
+    let full := moduleOf rel
+    let bare := (full.dropPrefix "Tests.").toString
+    let (m, olean) ← if ← (lib (root / "suite") full).pathExists then pure (full, lib (root / "suite") full)
+      else if ← (lib root full).pathExists then pure (full, lib root full) else pure (bare, lib root bare)
     if (← olean.pathExists) && !(o.wideOnly && definesMain text) then mods := mods.push m
   if scan.hits.isEmpty then
     IO.println "gate_vocab: no gate or refutation name found in any comment — the scan is reading nothing, which is not the same as a clean tree"

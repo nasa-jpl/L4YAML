@@ -1,5 +1,7 @@
 import Lean
+import Tests.Guards.Proofs.TraceColonRest
 import Tests.Guards.Proofs.IffGapCensus
+import L4YAML.Proofs.Serialization.TraceOf.ContentTransports
 
 /-!
 # The sides of the `trace` leaf (item 790)
@@ -21,6 +23,10 @@ token and the `:`'s line; items 820, 822, 827, 829: `colonRest` by `ColonOwed`'s
 on a pending `?`, on a line start and on no key), so `sides` grows; the split is proved
 inside `framesColonGap_of_sides`, which stays the closing lemma.  Item 831 pays `keyStay` whole, with no
 split: `open` 8 → 7.
+
+A side's text may narrow with no payer (items 838, 902, 903).  Item 903: `key` is asked of a `&` / `!`
+step behind a clear property run only on `PropRunOwed`; `! &x : b` parses and refuted the text without
+it.  `key` stays open: `? ! ⏎! :` and `a: ! ⏎! :` parse and stop it across a line.
 -/
 
 namespace L4YAML.Tests.Guards.TraceSidesCensus
@@ -99,6 +105,10 @@ lemma colonLine_all : SideAll SideColonLine := fun input _ _ _ => sideColonLine 
 /-- `SideColonNoKey` at every input (item 829): every block `:` has a key possible. -/
 lemma colonNoKey_all : SideAll SideColonNoKey := fun input _ _ _ => sideColonNoKey input
 
+/-- The remaining colon obligation at every input. -/
+lemma colonRest_all : SideAll SideColonRest := fun input _ _ _ =>
+  L4YAML.Tests.Guards.TraceColonRest.sideColonRest_complete input
+
 /-- `SideKeyStay` at every input (item 831): a base step that is no content's and leaves the key flag down is a `%` step. -/
 lemma keyStay_all : SideAll SideKeyStay := fun input _ _ _ => sideKeyStay input
 
@@ -117,18 +127,25 @@ lemma flowOpenReal_all : SideAll SideOpenReal := fun input _ _ _ => sideOpenReal
 /-- `SideOpenRest` at every input (item 866): the base open under its park's floor behind a property is a key only. -/
 lemma flowOpenRest_all : SideAll SideOpenRest := fun input _ _ _ => sideOpenRest input
 
+/-- `SideContentRest` at every input (item 951): the content step behind no node is owed nothing. -/
+lemma contentRest_all : SideAll SideContentRest := fun input _ _ _ => ContentTransports.sideContentRest input
+
+/-- `SideAheadRest` at every input (item 1017): behind any other property's step the side asks about, no `:` confirms an earlier key. -/
+lemma aheadRest_all : SideAll SideAheadRest := fun input _ _ _ => ContentTransports.sideAheadRest input
+
 /-- `(side, the declaration whose type is `SideAll` of the side's statement)`. -/
 def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all), ("directive", ``directive_all),
   ("closeAhead", ``closeAhead_all), ("closeKeyValue", ``closeKeyValue_all), ("flowOpenProp", ``flowOpenProp_all),
   ("flowOpenNode", ``flowOpenNode_all), ("contentNode", ``contentNode_all),
   ("indicatorNode", ``indicatorNode_all), ("colonNodeBreak", ``colonNodeBreak_all),
   ("colonKeySide", ``colonKeySide_all), ("colonExplicit", ``colonExplicit_all),
-  ("colonLine", ``colonLine_all), ("colonNoKey", ``colonNoKey_all),
+  ("colonLine", ``colonLine_all), ("colonNoKey", ``colonNoKey_all), ("colonRest", ``colonRest_all),
   ("keyStay", ``keyStay_all), ("aheadValue", ``aheadValue_all), ("aheadSeq", ``aheadSeq_all), ("closeKeySeq", ``closeKeySeq_all),
-  ("flowOpenReal", ``flowOpenReal_all), ("flowOpenRest", ``flowOpenRest_all)]
+  ("flowOpenReal", ``flowOpenReal_all), ("flowOpenRest", ``flowOpenRest_all),
+  ("contentRest", ``contentRest_all), ("aheadRest", ``aheadRest_all)]
 
 def expectedSides : String :=
-  "sides=25 paid=19 open=6 [directive,contentNode,contentRest,indicatorNode,indicatorRest,colonNodeBreak,colonKeySide,colonExplicit,colonLine,colonNoKey,colonRest,key,keyStay,aheadValue,aheadSeq,aheadRest,flowOpenProp,flowOpenNode,flowOpenReal,flowOpenRest,closeLine,closeKeyValue,closeKeySeq,closeKeyRest,closeAhead]"
+  "sides=25 paid=22 open=3 [directive,contentNode,contentRest,indicatorNode,indicatorRest,colonNodeBreak,colonKeySide,colonExplicit,colonLine,colonNoKey,colonRest,key,keyStay,aheadValue,aheadSeq,aheadRest,flowOpenProp,flowOpenNode,flowOpenReal,flowOpenRest,closeLine,closeKeyValue,closeKeySeq,closeKeyRest,closeAhead]"
 
 run_cmd do
   let env ← getEnv

@@ -2,6 +2,14 @@ import Lean
 import L4YAML.Proofs.Serialization.TraceOf.Converse
 import L4YAML.Proofs.Parser.StreamShapeScan
 import Tests.Guards.Proofs.ScanRaised
+import Tests.Guards.Proofs.ScanSitesUnraised
+import Tests.Guards.Proofs.ScanMarker
+import Tests.Guards.Proofs.DirectiveWithoutDocument
+import Tests.Guards.Proofs.DuplicateYamlDirective
+import Tests.Guards.Proofs.DirectiveLine
+import Tests.Guards.Proofs.QuotedSites
+import Tests.Guards.Proofs.DoubleQuotedWalk
+import Tests.Guards.Proofs.FirstCharReading
 import Tests.Guards.Proofs.ParseRaised
 import Tests.Guards.Proofs.DuplicateAnchorUnraised
 import Tests.Guards.Proofs.DuplicateTagDirectiveRefused
@@ -49,8 +57,10 @@ PAID when `leafPayers` names a declaration whose type is the leaf's statement (c
 `isDefEq`, with no `sorryAx`), and REFUTED when `leafRefuters` names a proof of its negation.  A
 refuted leaf stays open: its statement must change before it can be paid.  Item 787 refuted `verdict`
 at `?- *x` (the parser's one plain scalar, read by the trace grammar as an explicit key holding the
-alias `*x`); PR #649's blank after a block `?` removed that trace and the refuter with it.  No
-refuter today is not a proof: `verdict` is open.
+alias `*x`); PR #649's blank after a block `?` removed that trace and the refuter with it.  Item 889
+refuted `scans.9` and `scans.38` at a comment where `%TAG`'s prefix stands; item 890 made the rule's white
+run and prefix run maximal, which removed both members and their refuters
+(`Tests.AdversarialInstantiation.P890.not_member_38`).
 -/
 
 namespace L4YAML.Tests.Guards.IffGapCensus
@@ -194,6 +204,22 @@ lemma scansAt_31 : ScansAt 31 := scansAt_of_unraised (by intro e h; cases e <;> 
 lemma scansAt_39 : ScansAt 39 := scansAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
 /-- Item 836: `sameLineExplicitValue` has a raise site and no scan reaches it (`ScanKeyUp`). -/
 lemma scansAt_43 : ScansAt 43 := scansAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+
+/-- Item 899: `trailingContentAfterDocEnd` has one raise site, behind a `...` the grammar reads as a marker
+    whose line then ends (`ScanMarker.member_15`, off `OwedHere.traceOf_marker`). -/
+lemma scansAt_15 : ScansAt 15 := fun _ _ hs he hm => ScanMarker.member_15 hm.1 hs he
+/-- `scans.13` paid (item 905): behind a directive a member's text holds a further directive or its `---`
+(`DirectiveWithoutDocument.member_13`, off `PrologReading.reading_of_prefix`). -/
+lemma scansAt_13 : ScansAt 13 := fun _ _ hs he hm => DirectiveWithoutDocument.member_13 hm.1 hs he
+/-- `scans.10` paid (item 907): the raise stands at a `%YAML` with one read, and the reading's run behind a
+`%YAML` holds no other (`DuplicateYamlDirective.member_10`, off `PrologReading.reading_of_prefix`). -/
+lemma scansAt_10 : ScansAt 10 := fun _ _ hs he hm => DuplicateYamlDirective.member_10 hm.1 hs he
+/-- Item 908: the handle run of a `%TAG` line the grammar reads is the scanner's and has one of `[89]`'s three shapes
+(`DirectiveLine.member_37`, off `DirectiveLine.line_at`). -/
+lemma scansAt_37 : ScansAt 37 := fun _ _ hs he hm => DirectiveLine.member_37 hm.1 hs he
+/-- Item 908: the tail of a `%YAML` or `%TAG` line the grammar reads passes the scanner's check, and its version parts
+are not empty (`DirectiveLine.member_9`). -/
+lemma scansAt_9 : ScansAt 9 := fun _ _ hs he hm => DirectiveLine.member_9 hm.1 hs he
 
 /-- Item 825: a constructor `parseStream` does not return has no case, so its `shape` leaf holds. -/
 lemma shapeAt_of_unraised {k : Nat} (hk : ∀ e : ScanError, ParseRaised.Raised e → e.ctorIdx ≠ k) :
@@ -343,8 +369,9 @@ example : ShapeAtBare 0 ∧ ShapeAt 0 :=
 
 /-- `(leaf, the declaration whose type is the leaf's statement)`. -/
 def leafPayers : List (String × Name) :=
-  [("scans.8", ``scansAt_8), ("scans.11", ``scansAt_11), ("scans.27", ``scansAt_27), ("scans.28", ``scansAt_28),
-   ("scans.29", ``scansAt_29), ("scans.31", ``scansAt_31), ("scans.39", ``scansAt_39), ("scans.43", ``scansAt_43),
+  [("scans.8", ``scansAt_8), ("scans.9", ``scansAt_9), ("scans.10", ``scansAt_10), ("scans.11", ``scansAt_11), ("scans.13", ``scansAt_13), ("scans.15", ``scansAt_15),
+   ("scans.27", ``scansAt_27), ("scans.28", ``scansAt_28),
+   ("scans.29", ``scansAt_29), ("scans.31", ``scansAt_31), ("scans.37", ``scansAt_37), ("scans.39", ``scansAt_39), ("scans.43", ``scansAt_43),
    ("shape.props", ``shapeProps), ("shape.blocks", ``shapeBlocks),
    ("shape.0", ``shapeAt_0), ("shape.1", ``shapeAt_1), ("shape.2", ``shapeAt_2), ("shape.3", ``shapeAt_3),
    ("shape.4", ``shapeAt_4), ("shape.5", ``shapeAt_5), ("shape.6", ``shapeAt_6), ("shape.7", ``shapeAt_7),
@@ -365,7 +392,7 @@ def leafPayers : List (String × Name) :=
 def leafRefuters : List (String × Name) := []
 
 def expectedLeaves : String :=
-  "leaves=97 paid=52 open=45 refuted=0 scans=8/47 shape=44/49 trace=0/1"
+  "leaves=97 paid=57 open=40 refuted=0 scans=13/47 shape=44/49 trace=0/1"
 
 open Meta in
 run_cmd do

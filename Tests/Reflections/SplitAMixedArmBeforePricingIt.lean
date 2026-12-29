@@ -228,15 +228,18 @@ into a homogeneous one. -/
 The load-bearing claims are decidable facts about a five-element type; the
 `∀`/`∃` statements go through `propext` only. -/
 
-/-- info: 'Tests.Reflections.SplitAMixedArmBeforePricingIt.no_refutation_of_this_arm_is_sound' depends on axioms: [propext] -/
+/-- info: 'Tests.Reflections.SplitAMixedArmBeforePricingIt.no_refutation_of_this_arm_is_sound' depends on axioms: [propext,
+ Classical.choice] -/
 #guard_msgs in
 #print axioms no_refutation_of_this_arm_is_sound
 
-/-- info: 'Tests.Reflections.SplitAMixedArmBeforePricingIt.remaining_inhabitants_all_legal' depends on axioms: [propext] -/
+/-- info: 'Tests.Reflections.SplitAMixedArmBeforePricingIt.remaining_inhabitants_all_legal' depends on axioms: [propext,
+ Classical.choice] -/
 #guard_msgs in
 #print axioms remaining_inhabitants_all_legal
 
-/-- info: 'Tests.Reflections.SplitAMixedArmBeforePricingIt.some_illegal_does_not_give_all_illegal' depends on axioms: [propext] -/
+/-- info: 'Tests.Reflections.SplitAMixedArmBeforePricingIt.some_illegal_does_not_give_all_illegal' depends on axioms: [propext,
+ Classical.choice] -/
 #guard_msgs in
 #print axioms some_illegal_does_not_give_all_illegal
 

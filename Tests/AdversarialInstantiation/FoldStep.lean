@@ -199,14 +199,15 @@ lemma blockStack_eq {a b : SurfPos} (h : L4YAML.Proofs.StreamAccum.BlockStack a 
 /-- The stop labels of `r`, without repeats. -/
 def stops (r : String) : List String := (P757.stopsAll r).eraseDups
 
--- Accepted and parsed, a stop of each open side but `contentRest` behind `?⏎: `.
-#guard cls "?\n: a: b" == 0 && stops "?\n: a: b" == ["content: the key's side"]
-#guard cls "?\n: ! a: b" == 0 && stops "?\n: ! a: b" == ["content: a property no key's state is behind"]
-#guard cls "? a\n: [b]: c" == 0 && stops "? a\n: [b]: c" == ["flow: the base close"]
-#guard cls "?\n: :" == 0 && stops "?\n: :" == ["colon: self-saved behind a separator"]
--- `contentRest`: its stops are in refused scans only, over the strings read.
-#guard [": !\n!", "- !\n!", "? !\n!"].all fun r => cls r == 2 && stops r == ["content: property or alias"]
-#guard cls "!\n! a" == 2 && stops "!\n! a" == ["content: behind a finished node"]
+-- Accepted and parsed; behind `?⏎: ` each open side but `contentRest` had a stop until item 896 (`EntryLast`
+-- admits the explicit `:` park).  `colonRest`'s stop left: the `:` right of the `?`'s level.
+#guard ["?\n: a: b", "?\n: ! a: b", "? a\n: [b]: c", "?\n: :"].all fun r => cls r == 0 && (stops r).isEmpty
+#guard cls "?\n :" == 0 && stops "?\n :" == ["colon: self-saved behind a separator"]
+-- `contentRest`: its stops are in refused scans only, over the strings read.  Item 911: a property
+-- behind a property of an earlier line is the scanner's dangling node, no stop.
+#guard [": !\n!", "- !\n!", "? !\n!"].all fun r => cls r == 2 && (stops r).isEmpty
+-- item 917: so is the body behind it
+#guard cls "!\n! a" == 2 && (stops "!\n! a").isEmpty
 -- Fuel 0/1/2 and the empty input: no stop.
 #guard ["", "a", "a: b", "[a]", "- a"].all fun r => cls r == 0 && (stops r).isEmpty
 -- No named refusal of item 828 has a stop before it.
