@@ -254,7 +254,7 @@ public def main (args : List String) : IO Unit := do
   | ["pairs"] => for r in pairs do IO.println s!"{repr r} {(verdicts r).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)} cls {P869.cls r}"
   | "one" :: rs => for r in rs do
       IO.println s!"{repr r} {((verdicts (r.replace "\\n" "\n" |>.replace "\\t" "\t" |>.replace "\\x01" "\x01" |>.replace "\\ufeff" "\uFEFF")).filter fun l => (l.splitOn "keyline").length == 1 && (l.splitOn "keypos").length == 1).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)}"
-  | ["rows", w, pop] => for r in popOf pop do
+  | ["rows", w, pop] => for r in (if pop == "break" then breakers else if pop == "break3" then breakers3 else popOf pop) do
       for l in (verdicts r).filter fun l => (l.splitOn w).length > 1 do IO.println s!"{repr r} {" | ".intercalate ((l.splitOn " | ").drop 1)}"
   | ["rowsuite", w, dir] => for r in (← suitePop dir) do
       for l in (verdicts r).filter fun l => (l.splitOn w).length > 1 do IO.println s!"{repr r} {" | ".intercalate ((l.splitOn " | ").drop 1)}"
