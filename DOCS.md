@@ -74230,11 +74230,22 @@ A population the search finds empty costs a proof line per disjunct: a price by 
 | M4 | nothing moves from the test tree | as predicted, while the draft stood there | HELD |
 | N1 | at most 390 lines, no new module | 380 | HELD |
 | N2 | 25 / 22 / 3 | 25 / 22 / 3 | HELD |
-| N3 | +10 declarations, `A-orphan` 137 | @@N3 |
-| N4 | holder pins by at most ten; no other directed pin | @@N4 |
-| N5 | axioms, `suiterunner`, `eventscore` unmoved | @@N5 |
+| N3 | +10 declarations, `A-orphan` 137 +10 (thm +9, def +1), A-campaign +10, `A-orphan` 137 | HELD |
+| N4 | holder pins by at most ten; no other directed pin the holder pins by five; `B-roster` moves too, 3044 → 3042 | REFUTED on the last clause: `not_runOwed` reads two library lemmas nothing reached, and they leave the roster (toward its goal) |
+| N5 | axioms, `suiterunner`, `eventscore` unmoved as predicted: 869 / 0 / 151, 347/358 | HELD |
 
-**Gates.**  @@GATES
+**Gates.**  Directed pins, all three toward their goal: `TraceSidesCensus` open 4 → 3; `DeadDeclarationCensus` `A-orphan` 138 → 137 (`noColon_of_owed` calls `noColon_prop`) and `B-roster` 3044 → 3042 with `D-test-only` 1489 → 1491 and the two names off `DeadDeclarationRoster.lean` (`propertyRunFull_false_of_anchor_dispatch`, `propertyRunFull_false_of_tag_dispatch`, read by `not_runOwed`).
+
+| Population pin | Move | Cause |
+|---|---|---|
+| `DeadDeclarationCensus` population, unreached, A-campaign | 16942 → 16952, 8532 → 8542, 2755 → 2765 | the ten added declarations |
+| `DispatchPrice` `stepHolders` and `decls`; `ParkGapWidth` `holders` | 2743 → 2748, 471 → 476; 471 → 476 | `land_of_prop`, `not_runOwed`, `noColon_saved`, `bare_of_prop`, `noColon_of_owed` hold the preprocess step |
+| `ProducerDerivation` `corrHyp` | 826 → 828 | `line_of_whites`, `tabLoop_of_whites` hold a cursor tie and conclude no stream |
+| `ExplicitRoutePrice` `payerReach` | 20 of 21 → 21 of 22 | the new payer, which reaches the frame |
+| `ExplicitRoutePrice` uses | `FrameLevel` 381 → 382, `levelsOf` 148 → 149, `frameOf` 39 → 40, `FrameLevel.mk` 43 → 44 | `noColon_saved` reads the top frame |
+| `GateVocabulary` mentions | 570 → 571 | the preprocess step, named in prediction N4 |
+
+The base (27a4f1d0, item 1018) is merged once.  The collector `P1017.collect` (3 checks) is chained on `P1012S.collect`, at the head of both `Tests/AdversarialInstantiation/Runner.lean` and `Tests/SuiteRunner/Main.lean`; 1017 leaves `declaredGaps`, 1011, 1015 and 1016 stay.  `lake -d suite build`: exit 0, 3320 jobs, 119 warnings, none in a file of this item, no `sorry`.  `suiterunner` 869 passed / 0 failed / 151 skipped, unmoved; `run-all-tests` exit 0, `adversarialinstantiation` 66087/66087 (from 66084, the collector's 3); `eventscore` 347/358, unmoved; `check-hygiene` 22261 theorems, 0 sorries, 0 unvalidated axioms.  `dead-census -- --check`, `census-dashboard -- --check` and the text gates green.
 
 **Not checked.**  The two other places the rows are silent: the mirrors' agreement with `KeyOwed`, `PropStepClear` and `PropRunOwed` as a whole, and inputs longer than the search's.  Neither bears on the proof.
 
