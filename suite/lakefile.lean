@@ -261,6 +261,11 @@ lean_exe propkeysweep where
 lean_exe keyrestatesweep where
   root := `Tests.AdversarialInstantiation.KeyRestateSweep
 
+/-- Search instrument: the `key` skeleton's pieces decided at every step of a scan on the large populations, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe keydoomsweep where
+  root := `Tests.AdversarialInstantiation.KeyDoomSweep
+
 /-- Search instrument: item 1011's reading of a scanner's refusals off a file of inputs; imports no proof, so it builds under a flip of the scanner. Proves nothing. -/
 @[default_target]
 lean_exe scanrefusal where
@@ -322,6 +327,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.KeyRestateRows,
     `Tests.AdversarialInstantiation.AheadRestRefused,
     `Tests.AdversarialInstantiation.KeyRestateScan,
+    `Tests.AdversarialInstantiation.KeyDoomSkeleton,
+    `Tests.AdversarialInstantiation.KeyAskedNoColon,
     `Tests.AdversarialInstantiation.AliasRest,
     `Tests.AdversarialInstantiation.PerSiteRows,
     `Tests.AdversarialInstantiation.FlowWalkPrice,
