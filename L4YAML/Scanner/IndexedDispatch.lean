@@ -447,6 +447,38 @@ def saveSimpleKeyIx {input : String} (s : ScannerStateIx input) :
           endLine := s.cursor.pos.line } }
   else s
 
+/-- Runtime twin of `saveSimpleKeyIx`: it reads the slot index off the token
+    array after the two pushes, not before them.  In the spec the compiler
+    moves `let idx := s.tokens.size` into the final structure update, so the
+    array has a second owner while `emit` pushes and each push copies it; here
+    both pushes run on an array nobody else holds. -/
+def saveSimpleKeyIxImpl {input : String} (s : ScannerStateIx input) :
+    ScannerStateIx input :=
+  if s.inFlow && s.explicitKeyLine.isSome then s
+  else if s.simpleKeyAllowed then
+    let s := s.emit YamlToken.placeholder
+    let s := s.emit YamlToken.placeholder
+    { s with
+        simpleKey := {
+          possible := true,
+          tokenIndex := s.tokens.size - 2,
+          cursor := s.cursor,
+          endLine := s.cursor.pos.line } }
+  else s
+
+/-- The two pushes add two tokens, so the index read after them is the one
+    read before; `@[csimp]` makes every compiled call of `saveSimpleKeyIx`
+    run the twin. -/
+@[csimp] lemma saveSimpleKeyIx_eq_impl :
+    @saveSimpleKeyIx = @saveSimpleKeyIxImpl := by
+  funext input s
+  unfold saveSimpleKeyIx saveSimpleKeyIxImpl
+  split
+  · rfl
+  · split
+    · simp [ScannerStateIx.emit]
+    · rfl
+
 /-! ## Candidate predicates (block indicator lookahead) -/
 
 /-- Whether `-` at the current cursor is a block-entry indicator. -/
