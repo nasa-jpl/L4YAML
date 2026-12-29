@@ -603,7 +603,6 @@ L4YAML.Proofs.Indexed.ScannerProgress.scanNextTokenIx_dispatchBlockIndicators_of
 L4YAML.Proofs.EscapeResolution.isNamedEscapeChar_slash thm
 L4YAML.Proofs.SurfaceCoupling.spaces_give_SIndent thm
 L4YAML.Proofs.EmitterScannability.nestedSeq_recseqentry_locate_seq_cons_step thm
-L4YAML.Proofs.StreamAccum.propertyRunFull_false_of_anchor_dispatch thm
 L4YAML.Proofs.EscapeResolution.isNamedEscapeChar_null thm
 L4YAML.Proofs.Indexed.WellBehaved.ParseNodeFlowSeqOkIx def
 L4YAML.Proofs.Indexed.ScannerCorrectness.SimpleKeyAboveIx_mono thm
@@ -1390,7 +1389,6 @@ L4YAML.Proofs.Acceptance.collectPlainScalarLoop_nextLines thm
 L4YAML.Proofs.Indexed.EmitterScannability.FilteredGrowth.filtered_grows_of_extended_prefixIx thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.saveSimpleKeyIx_filter_placeholder thm
 L4YAML.Proofs.EmitterScannability.dispatchFlowIndicators_maintains_NoOverwriteAt thm
-L4YAML.Proofs.StreamAccum.propertyRunFull_false_of_tag_dispatch thm
 L4YAML.Proofs.EmitterScannability.mapWholeStreamWellTyped thm
 L4YAML.Proofs.Acceptance.collectPlainScalarLoop_entries thm
 L4YAML.Proofs.EmitterScannability.seqEnclosed_advance thm
