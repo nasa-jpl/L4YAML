@@ -365,7 +365,7 @@ partial def goApp (cx : TCtx) (tg : Targets) (e : Expr) (up : List Step) (depth 
       if k < args.size then
         go cx tg (mkAppN args[k]! (args.extract arity args.size)).headBeta up depth
       return
-    if n == ``letFun then
+    if n == `letFun then
       if args.size ≥ 4 then
         go cx tg (mkAppN (mkApp args[3]! args[2]!) (args.extract 4 args.size)).headBeta up depth
       return
@@ -504,7 +504,7 @@ partial def armsOf (cx : TCtx) (tg : Targets) (M : Expr) (depth : Nat) :
           if k < args.size then
             return ← armsOf cx tg (mkAppN args[k]! (args.extract arity args.size)).headBeta depth
           return none
-        if n == ``letFun && args.size ≥ 4 then
+        if n == `letFun && args.size ≥ 4 then
           return ← armsOf cx tg (mkAppN (mkApp args[3]! args[2]!) (args.extract 4 args.size)).headBeta depth
         if deadEnd n then return some #[]
         return none

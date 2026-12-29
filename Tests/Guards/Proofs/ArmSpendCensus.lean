@@ -284,7 +284,9 @@ def expectedBinders : List String :=
 -- 2026-12-13 (item 647): edges 123 → 129, FIELD 7 → 13, skipped 41 → 42 — `PendingNodeF.mono` rebuilds each park from the
 -- fields of the park it is handed, under a weaker `[206]` premise; no arm is paid or declined there.
 def expectedTally : String :=
-  "edges=121 skipped=42 DECLINE=22 FIELD=13 PAY=16 RELAY=41 VIA=29"
+-- 2026-12-23 (Lean v4.37.0): skipped 42 → 54, as `RelaySupplyCensus` — twelve generated `….match_N.congr_eq_K`
+-- constants the census refuses to read; edges and every class unchanged.
+  "edges=121 skipped=54 DECLINE=22 FIELD=13 PAY=16 RELAY=41 VIA=29"
 
 run_cmd do
   let env ← getEnv

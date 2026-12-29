@@ -1944,7 +1944,7 @@ lemma scanValueClearKey_keeps_key {s : ScannerState}
     split
     · rename_i hcl
       simp only [Bool.and_eq_true, beq_iff_eq, bne_iff_ne] at hcl
-      exact absurd hcl.1.2 h_off
+      exact absurd hcl.1.1.2 h_off
     · split
       · rename_i _ hcl2
         simp only [Bool.and_eq_true, beq_iff_eq, bne_iff_ne] at hcl2

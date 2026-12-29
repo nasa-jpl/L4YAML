@@ -61,8 +61,9 @@ and the character-list representation (`toList.map Char.utf8Size`).
     the sum of individual character byte widths. -/
 lemma utf8ByteSize_eq_sum_aux (cs : List Char) :
     (String.ofList cs).utf8ByteSize = (cs.map Char.utf8Size).sum := by
-  show (cs.flatMap String.utf8EncodeChar).toByteArray.size = (cs.map Char.utf8Size).sum
-  rw [List.size_toByteArray, List.length_flatMap]
+  rw [← String.size_toByteArray, String.toByteArray_ofList]
+  show (cs.flatMap String.utf8EncodeChar).length = (cs.map Char.utf8Size).sum
+  rw [List.length_flatMap]
   congr 1
   induction cs with
   | nil => rfl

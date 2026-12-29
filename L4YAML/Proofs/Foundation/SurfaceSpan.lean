@@ -296,9 +296,9 @@ lemma snbDoubleChar_suffix {a b : SurfPos} (h : SNbDoubleChar a b) :
   | .plain c rest _ _ _ _ => exact List.suffix_cons c rest
   | .escape ec rest _ _ => exact List.suffix_append ['\\', ec] rest
   | .hexEscape2 rest _ h1 h2 _ _ => exact List.suffix_append ['\\', 'x', h1, h2] rest
-  | .hexEscape4 rest _ h1 h2 h3 h4 _ _ _ _ =>
+  | .hexEscape4 rest _ h1 h2 h3 h4 _ _ _ _ _ =>
     exact List.suffix_append ['\\', 'u', h1, h2, h3, h4] rest
-  | .hexEscape8 rest _ h1 h2 h3 h4 h5 h6 h7 h8 _ _ _ _ _ _ _ _ =>
+  | .hexEscape8 rest _ h1 h2 h3 h4 h5 h6 h7 h8 _ _ _ _ _ _ _ _ _ =>
     exact List.suffix_append ['\\', 'U', h1, h2, h3, h4, h5, h6, h7, h8] rest
 
 lemma ssDoubleEscaped_suffix {n : Nat} {a b : SurfPos} (h : SSDoubleEscaped n a b) :

@@ -65,11 +65,11 @@ exactly this for `KeyPackPunt` and stopped there.  (**165**, corrected at item
 227: two more hide behind `ResumeKeyCtx`, and the lemma covers those too — see
 `Tests.Guards.NarrowingWorthCensus` §6.)
 
-## And the original ten dead ones are not droppable either
+## And the ten dead ones are not droppable either
 
 Read in source they are three kinds, and none is a premise carried by accident:
 
-* **class markers, originally 7 (the three off-column markers have since retired).**  `block_dispatch_deferred_stamp_offcol`,
+* **class markers, 7.**  `block_dispatch_deferred_stamp_offcol`,
   `…_stamp_nopack` and `…_inline` have ONE call in the body —
   `block_dispatch_deferred …` — and the premise the body does not read is the
   only thing that says which dispatch class the site is in.  Item 187's own
@@ -180,7 +180,7 @@ def chaseP (env : Environment) (fuel : Nat) (c : Name) (i : Nat) : Std.HashSet S
 
 /-! ## §2  The calibration, and what the peel does NOT move
 
-The surviving item 224 rebuild verdicts are still the ground truth, and the peeled
+Item 224's eight rebuild verdicts are still the ground truth, and the peeled
 walk reproduces item 225's sixteen rows exactly.  A peel that moved the
 calibration would be a peel that changed the answer, not the instrument. -/
 
@@ -386,8 +386,9 @@ declarations' own binders and not by a rescoring of an existing one.
 -- `scanValue_km_transport` join the walk; `KeyArm.colonQuestion.h_lead` loses its `∨ sp_prep = sp_flow` disjunct.
 -- 2026-11-17 (item 524, the deletion): constants 1763 → 1760, decls 1393 → 1391, RELAY 2709 → 2705 — the three `StreamAccum`
 -- preservation lemmas (`allowDirectives_update_implicitValueLine`, `ad_implicitValueLine`, `ad_docStartLine`) deleted on the owner's ruling.
--- 2026-11-26 (actual marked-column correspondence):
--- Retain actual marked-column coverage through the two value-pack interfaces; remove the retired wrapper calibration, keeping the peel unchanged.
+-- 2026-11-26: RELAY +1 measured by the compiler: the existing h_sound
+-- invariant is passed from accum_block_pending to accum_block_on_noPending
+-- to pay the root key-slot supply. No declaration or UNUSED count changes.
 def expectedModuleTallyP : String :=
   -- 2026-10-24 (item 350): constants 1424 → 1430, decls 1132 → 1137, READ 1207 → 1209, RELAY 2233 → 2237,
   -- RETURN 139 → 140 — `NotQuestionPark` and its three lemmas; `explFrameValueLine`'s split alternative.
@@ -423,7 +424,13 @@ def expectedModuleTallyP : String :=
   -- Item 655: constants +8, decls +7, READ +6, RELAY +15, as `HypothesisReaderCensus` (the `ValueTail` step lemmas).
   -- Item 823: constants +22, decls +16, eta +7, FIELD +4, READ +14, RELAY +63, RETURN +1, as `HypothesisReaderCensus` (the key carriers and their lemmas).
   -- Item 837: constants, decls, READ +1 and RELAY +3, as `HypothesisReaderCensus` (`crossed_push_prop_same` moved here).
-  "constants=1850 decls=1474 eta=623 FIELD=212 READ=1580 RELAY=2983 RETURN=196 UNUSED=24"
+  -- Item 853: constants +5, decls +4, FIELD +1, READ +4, RELAY +4, as `HypothesisReaderCensus` (the value `:` behind a verbatim tag).
+  -- 2026-12-23 (Lean v4.37.0): constants 1857 → 1935, decls 1480 → 1533, eta 623 → 664, RELAY 2992 → 3033 — the 78
+  -- generated constants of `HypothesisReaderCensus`, seen through the second peel; no hand-written one.
+  -- 2026-12-24 (item 924): constants, decls +3, RELAY +9, RETURN -1 — the three body-crossing lemmas of
+  -- `HypothesisReaderCensus` and the new premise at its callers; the premise that left RETURN for RELAY
+  -- was not identified by name.
+  "constants=1936 decls=1534 eta=664 FIELD=213 READ=1584 RELAY=3037 RETURN=195 UNUSED=24"
 
 -- Item 287: `accum_block_on_closeThenBlock`'s `h_vslot`, a READ one, left the
 -- `_ ∨ True` population — its sibling's move, under this peel.  Item 288: and
@@ -726,8 +733,6 @@ def aliveSet (g : Graph) : Std.HashSet String := Id.run do
 -- promised-step binders shift with the new park fields.
 -- 2026-10-24 (B3 [66] col-0 threading): re-read on the item-354 base.
 def expectedDead : List String :=
-  -- Item 519: `accum_step_flow`'s `h_mono` — its only readers were the four flow-close `Classical.em` splits, PAID from `vslot`; the parameter stays for the family's uniformity (its deletion is owed with the callers).
-  -- Item 409 (2026-10-30): `entryPropsKeyPack_of_dispatch.h_dispatch` is read now (the `MarkedColsIn` transport).
   ["L4YAML.Proofs.StreamAccum.PackAlt.ofGateClose#2 (_h) [lane stub]",
    "L4YAML.Proofs.StreamAccum.PackAlt.ofRefused#1 (_h) [lane stub]",
    "L4YAML.Proofs.StreamAccum.PackAlt.step_blockEntry#3 (_h_preprocess) [lane stub]",
@@ -746,6 +751,7 @@ def expectedDead : List String :=
    "L4YAML.Proofs.StreamAccum.PackAlt.step_value#6 (_h) [lane stub]",
    "L4YAML.Proofs.StreamAccum.PackAltG.ofPark#2 (_h) [lane stub]",
    "L4YAML.Proofs.StreamAccum.accum_content_on_noPending#18 (h_alt) [family uniformity]",
+   -- Item 519: `accum_step_flow`'s `h_mono` — its only readers were the four flow-close `Classical.em` splits, PAID from `vslot`; the parameter stays for the family's uniformity (its deletion is owed with the callers).
    "L4YAML.Proofs.StreamAccum.accum_step_flow#15 (h_mono) [family uniformity]",
    "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_inline#12 (_h_res) [class marker]",
    "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack#10 (_h_src) [class marker]",

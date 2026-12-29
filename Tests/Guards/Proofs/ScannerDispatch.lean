@@ -489,7 +489,8 @@ private def scanTokens (input : String) : Option (List YamlToken) :=
 
 -- Anchor/alias/tag
 #guard scanOk "&anchor value"
-#guard scanOk "&alias\n*alias"
+-- item 854: an alias directly behind a property is refused unless it is a key
+#guard scanOk "&alias\n*alias : v" && !scanOk "&alias\n*alias"
 #guard scanOk "!!str value"
 #guard scanOk "!<uri> value"
 #guard scanOk "!local value"

@@ -1,0 +1,23 @@
+{
+ "item": 927,
+ "tag": "RIGHT-FULL",
+ "rev": "HEAD",
+ "file": "L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean",
+ "target": "L4YAML",
+ "log": "scratch/927-full-flip.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "patches": [
+  {
+   "name": "OWED-FULL",
+   "old": [
+    "      ¬ (PropOpen s_prep ∧ sc.allowDirectives = false)) ∨"
+   ],
+   "new": [
+    "      ¬ (PropOpen s_prep ∧ sc.allowDirectives = false) ∧",
+    "      ¬ (PropFull s_prep ∧ (c = '&' ∨ c = '!') ∧ sc.allowDirectives = false)) ∨"
+   ],
+   "count": 1
+  }
+ ]
+}

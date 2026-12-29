@@ -318,7 +318,7 @@ partial def lvlOf (env : Environment) (st : Stack) (t : Expr) : Option String :=
   | _ => none
 
 /-- A lemma whose conclusion carries the stream, a frames face or a pack, or
-    a predicate it is polymorphic in (the singleton test witness's `P x`): one a pack's
+    a predicate it is polymorphic in (`frameChainOne`'s `P x`): one a pack's
     closure can be built through. -/
 def isTransport (pe : PackEnv) (m : Name) : Bool :=
   match pe.env.find? m with
@@ -581,23 +581,14 @@ def pinned : Bool := true
 -- 2026-10-30 (item 405, Rule 8 fix): the five `h_kslot` positions read `path=∨L→…` / `lvl=∀nv∈markedCols(…)` — the chain re-indexed by the projection, no `∃∃∧`.
 -- 2026-10-30 (item 408): `flowKeyPack_of_close.h_key` / `flowKeyRoute_of_open.h_compact_pair` paths lose their `∃`
 -- — the value-line pair is `∀ nv ∈ markedCols _, …`, a scanner-state projection (Rule 8), no binder.
--- 2026-11-26 (actual marked-column correspondence):
--- Both value-pack interfaces retain MarkedColsIn sc ns; producer rows record covered funders rather than arbitrary empty-list payments.
+   -- Item 371: the restated value-line pack (`⇒ Resume(map(_)::[])▹Stream`, `ResumeFrames.one`'s level)
+   -- Item 372 (2026-10-27): the pack's route conjunct is now an Or (`∨ SeqTopKey sc`), so its head reads `(Or)`.
+   -- Item 409 (2026-10-30): `explFrameValueLine` deleted — its position and three writer rows are gone; the two
+   -- `:` consumers' `h_kslotD` positions are PAID from the pack (rows below re-read by the build).
+  -- 2026-10-31 (item 412): the entry-shaped `pendingMapValue.h_expl` — the chain one frame up sits inside the `?` arm
+  -- (`∨L ∃ ∧R ∧R ∨L`), projected on `markedCols sc` minus the own mark; and its consumer param twin.
+  -- Item 413: compact_open_map.h_chainUp — the opener's relay parameter (the `-` / slot park's chain over the entry's content).
 def expectedPositions : List String :=
-  -- Item 371: the restated value-line pack (`⇒ Resume(map(_)::[])▹Stream`, `ResumeFrames.one`'s level)
-  -- Item 372 (2026-10-27): the pack's route conjunct is now an Or (`∨ SeqTopKey sc`), so its head reads `(Or)`.
-  -- Item 409 (2026-10-30): `explFrameValueLine` deleted — its position and three writer rows are gone; the two
-  -- `:` consumers' `h_kslotD` positions are PAID from the pack (rows below re-read by the build).
-  -- 2026-10-31 (item 412): the entry-shaped `pendingMapValue.h_expl` — the chain one frame up sits inside the `?` arm
-  -- (`∨L ∃ ∧R ∧R ∨L`), projected on `markedCols sc` minus the own mark; and its consumer param twin.
-  -- Item 413: compact_open_map.h_chainUp — the opener's relay parameter (the `-` / slot park's chain over the entry's content).
-  -- Item 371: the restated value-line pack (`⇒ Resume(map(_)::[])▹Stream`, `ResumeFrames.one`'s level)
-  -- Item 372 (2026-10-27): the pack's route conjunct is now an Or (`∨ SeqTopKey sc`), so its head reads `(Or)`.
-  -- Item 409 (2026-10-30): `explFrameValueLine` deleted — its position and three writer rows are gone; the two
-  -- `:` consumers' `h_kslotD` positions are PAID from the pack (rows below re-read by the build).
-  -- 2026-10-31 (item 412): the entry-shaped `pendingMapValue.h_expl` — the chain one frame up sits inside the `?` arm
-  -- (`∨L ∃ ∧R ∧R ∨L`), projected on `markedCols sc` minus the own mark; and its consumer param twin.
-  -- Item 413: compact_open_map.h_chainUp — the opener's relay parameter (the `-` / slot park's chain over the entry's content).
   ["ctor:pendingContent.h_key packaged arm=l path=→→∨Lδ∃∃∃∧R∧R∧R∧R∧L∨L∃∧R→→→→→→→→→→ lvl=(possible(…)=true)→(line(…)=line(…))→δImplicitKeyPack∃k∃sp_key∃sp_gram(Or)(ImplicitKeyHead)(GStar)(col(…)=k)(And)∃ns(MarkedColsIn)∀nv∈ns premises=[SBlockMapEntry(k),SCompactMapTail(k),SIndent(nv),GLit(':'),SBlockIndented(nv)] ⊢ ResumeFrames tail=before",
    "ctor:pendingContent.h_vpack arm=l path=∨L∃∧R→→→→→→→→ lvl=∃ns(MarkedColsIn)∀nv∈ns premises=[SSLComments,SIndent(nv),GLit(':'),SBlockIndented(nv)] ⊢ ResumeFrames tail=no",
    "ctor:pendingProps.h_key packaged arm=l/stamp path=∨Lδ∧L∃∧R∧R∧L∨L∃∧R→→→→→→→→→→ lvl=δPropsKeyPack(And)∃k(?)(col(…)=k)(And)∃ns(MarkedColsIn)∀nv∈ns premises=[SBlockMapEntry(k),SCompactMapTail(k),SIndent(nv),GLit(':'),SBlockIndented(nv)] ⊢ ResumeFrames tail=before",
@@ -1091,7 +1082,6 @@ def expectedPerPos : List String :=
 -- `step(...)` writer with no origin (it does not look through the transport lambda to the door it
 -- re-packs); the nine positions below are the domained faces and the twins they feed.  Instrument
 -- debt, item 356.
-   -- Item 647: `ExplValueLine.mono.h`; each pack field gains the `PendingNodeF.mono` writer; origins renumbered.
 def expectedUnborn : List String := []
 
 /-- **The origins' own line.**  `alts` counts the match alternatives the walk
@@ -1290,7 +1280,10 @@ def expectedLine : String :=
   -- Item 644: lets 842 → 844, alts 5972 → 5976, liteNodes 717852 → 718039 — term size only: the `\r` premise of `advance_corr` paid in `StreamAccum.lean`'s proofs. No origin row moved.
   -- 2026-12-13 (item 647): positions +1 (`ExplValueLine.mono.h`), rows +29 (24 in `PendingNodeF.mono`, 5 dead `mono.h` relays), origins +4 (all `concl:mono`).
   -- 2026-12-17 (item 707): term size only — liteNodes 751699 → 751710: `initial_stream_and_prefix` concludes one `[202]`, `seed_accum` wraps it. No origin row moved.
-  "positions=53 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=225 ctorRows=119 paramRows=106 packagedRows=32 punt=4 stamp=36 built=185 origins=74 originRows=38 route=12 frames=29 tail=15 other=0 concl=12 invariant=6 heldOrigins=14 allHeld=2 someHeld=147 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=8 relayedFact=0 deadRows=5 unbornPos=0 rounds=4 follows=451 lets=905 lapps=1513 alts=6172 nodes=18863 liteNodes=754243"
+  -- item 853: term size only — alts 6178 → 6188, liteNodes 754613 → 755067: the content step's `NextIsSep` refutations go through `NextIsSep.not_dispatch`. No origin row moved.
+  -- 2026-12-23 (Lean v4.37.0): term size only — liteNodes 755067 → 755507 on the same lets, applications,
+  -- alternatives and nodes. No origin row moved.
+  "positions=53 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=225 ctorRows=119 paramRows=106 packagedRows=32 punt=4 stamp=36 built=185 origins=74 originRows=38 route=12 frames=29 tail=15 other=0 concl=12 invariant=6 heldOrigins=14 allHeld=2 someHeld=147 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=8 relayedFact=0 deadRows=5 unbornPos=0 rounds=4 follows=451 lets=905 lapps=1513 alts=6182 nodes=18863 liteNodes=755137"
 
 /-! ## §4 The reading -/
 
@@ -1509,3 +1502,5 @@ run_cmd Lean.Elab.Command.liftTermElabM do
     throwError "ValueLineOrigins moved:\n  got      {line}\n  expected {expectedLine}"
 
 end Tests.Guards.ValueLineOrigins
+
+-- 2026-11-26: snapshots remeasured after the root key-slot payment from actual scanner columns.

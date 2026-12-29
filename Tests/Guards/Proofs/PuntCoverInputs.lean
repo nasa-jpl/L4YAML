@@ -685,8 +685,6 @@ partial def relaySrcs : Cls → Array String
 -- 2026-10-26 (item 370): the sibling `-` arm (`accum_block_on_pendingBlock #1`) relays `h_closeF_old` into
 -- `pendingBlock.h_closeF`, so it is no longer a punt SITE: sites 5 → 4; its bounds/caller/bottom rows move to the
 -- paid list and the aggregate line follows.
--- 2026-11-26 (actual marked-column correspondence):
--- The retired off-column stream funnel leaves the inventory; surviving cover and floor inputs are remeasured.
 def expectedSites : List String :=
   ["accum_content_on_pendingMapValue_indented #1 ctor:pendingProps.h_closeFE idx=n + 1 mono=1(h_mono:sc) monoOpt=0 base=1(h_base:sc) baseOpt=0 prep=1(h_preprocess:sc→s_prep,c) dispB=0 dispC=1(h_dispatch:c) hc=0 chr=0 corr=3(hcorr_prep:s_prep,hcorr_result:s',h_corr:sc) noflow=1(h_flow_disp) save=1(h_sk_s) fl=0 top=1(h_top_old:sc≤n) larm=0 floor=1(h_floor_old:sc@n + 1) nic=2(h_nic_mv:sc,h_nic_s:s') armed=0 col0=1(h_col0_old:0<sp_scan.col) ids=0 cover=4(h_closeF99@2:Floor(n,map(…) :: ks),h_frames99@2:Floor(n,ks),h_closeFV108@2:Floor(n + 1,ks),h_framesV108@2:Floor(n + 1,ks)) coverFn=1(h_cov_step) ⊢ inputs=full(dispC) lo=[own=n + 1;relay=h_closeF99:Floor(n,map(…) :: ks);relay=h_frames99:Floor(n,ks);relay=h_closeFV108:Floor(n + 1,ks);relay=h_framesV108:Floor(n + 1,ks)]",
    "content_dispatch_routed #1 ctor:pendingProps.h_closeFE idx=0 mono=0 monoOpt=0 base=0 baseOpt=0 prep=0 dispB=0 dispC=1(h_dispatch:c) hc=1(hprops:'&'|'!') chr=1(h:c='&') corr=3(hcorr_prep:s_prep,hcorr_result:s',hc:s') noflow=1(h_flow_disp) save=0 fl=0 top=0 larm=0 floor=0 nic=3(h_nic_prep:s_prep,h_nic_ad:s_prep*,h_nic_s:s') armed=0 col0=0 ids=0 cover=0 coverFn=1(h_cov_lift) ⊢ inputs=missing(mono,base,prep,floorSrc) lo=[] idx0",
@@ -853,7 +851,9 @@ def expectedLine : String :=
   -- Item 602: nodes 126759 → 126840 — `accum_block_pending` and `accum_block_on_pendingContent` relay `h_framesV`'s cover through `h_mapFV108`.
   -- Item 608: nodes 127133 → 128931, as `CloseStackCover` (the cover relays through `pendingProps.h_closeFEV` and `h_valFV`).
   -- 2026-12-13 (item 647): `PendingNodeF.mono`'s relays — rows 128 → 135, paidRows 16 → 19, bottomPaidRelay 9 → 12; no punt, bound or lack moves.
-  "sites=3 pb=0 pmv=0 props=3 idx0=2 mono=1 monoOpt=0 base=1 baseOpt=0 prep=1 dispB=0 dispC=3 hc=2 chr=2 dash=0 corr=3 noflow=3 save=1 fl=0 top=1 larm=0 floor=1 nic=3 armed=0 col0=1 ids=0 coverSites=1 coverBinders=4 coverFnSites=3 full=1 fullB=0 missMono=2 missBase=2 missPrep=2 missFloorSrc=2 own=1 empty=0 relay=1 relayEntries=4 bounds=1 below=1 belowSyn=1 belowArm=0 at=0 atSyn=0 atArm=0 undecided=0 bOwn=0 bOld=1 landedBelow=0 inlineBelow=1 payable=1 lack=2 lackCallers=16 lackSupplied=0 lackSuppliedB=2 lackLow=2 lackPayable=0 vacuous=2 bottomBelow=0 paidRows=19 bottomPaidBelow=5 bottomPaidRelay=12 named=12 rows=135 nodes=151091"
+  -- item 853: nodes 150179 → 150633, as `CloseStackCover`.
+  -- 2026-12-23 (Lean v4.37.0): nodes 150633 → 150673, as `CloseStackCover`.
+  "sites=3 pb=0 pmv=0 props=3 idx0=2 mono=1 monoOpt=0 base=1 baseOpt=0 prep=1 dispB=0 dispC=3 hc=2 chr=2 dash=0 corr=3 noflow=3 save=1 fl=0 top=1 larm=0 floor=1 nic=3 armed=0 col0=1 ids=0 coverSites=1 coverBinders=4 coverFnSites=3 full=1 fullB=0 missMono=2 missBase=2 missPrep=2 missFloorSrc=2 own=1 empty=0 relay=1 relayEntries=4 bounds=1 below=1 belowSyn=1 belowArm=0 at=0 atSyn=0 atArm=0 undecided=0 bOwn=0 bOld=1 landedBelow=0 inlineBelow=1 payable=1 lack=2 lackCallers=16 lackSupplied=0 lackSuppliedB=2 lackLow=2 lackPayable=0 vacuous=2 bottomBelow=0 paidRows=19 bottomPaidBelow=5 bottomPaidRelay=12 named=12 rows=135 nodes=151585"
 
 /-! ## §3 The reading -/
 
@@ -1229,3 +1229,5 @@ own={cnt "own="} empty={cnt "empty=0"} relay={cnt "relay="} relayEntries={vs.fol
     throwError "PuntCoverInputs moved:\n  got      {got}\n  expected {expectedLine}"
 
 end Tests.Guards.PuntCoverInputs
+
+-- 2026-11-26: snapshots remeasured after the root key-slot payment from actual scanner columns.

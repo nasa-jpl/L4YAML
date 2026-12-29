@@ -18,10 +18,11 @@ public import L4YAML.Proofs.Production.ScalarProduction
     The surface relations are STRICTLY wider than the scanner, so the converse
     holds only under narrowed character relations (`DQCharOk`, `SQCharOk`) and
     a trailing hypothesis.  Refuting inputs for the unnarrowed converse:
-    * `"\x01"` / `'\x01'` — `[107]`/`[118]` admit any non-break char, the
-      scanner refuses C0 controls (`invalidControlChar`, `[2] nb-json`).
-    * `"\uD800"`, `"\UFFFFFFFF"` — `[60]`/`[61]` constrain digits only, the
-      scanner refuses non-scalar values (`unicodeOutOfRange`).
+    * `"\x01"` and `'\x01'` refuted it until `[107]` and `[118]` gained their
+      `[2] nb-json` premise; `DQCharOk.plain` and `SQCharOk.plain` now state the
+      grammar's own premises.
+    * (until item 835: `"\uD800"`, `"\UFFFFFFFF"`, a 4- or 8-digit escape whose value is no
+      Unicode scalar value; `SNbDoubleChar` now carries the value condition itself.)
     * `"a"b` in block context — `[109]` ends at the closing quote, the scanner
       refuses the trailing content (`trailingContent`, §7.3).
     * `''''` — `[120]` derives `''` with two quotes left, but the scanner reads
@@ -175,16 +176,6 @@ lemma namedEscape_not_lineBreak {c : Char} (h : isNamedEscapeChar c) : isLineBre
 
 /-! ## §4 Hex escapes -/
 
-/-- Digit value as `parseHexEscape` computes it. -/
-def hexDigitVal (c : Char) : Nat :=
-  if c.isDigit then c.toNat - '0'.toNat
-  else if c >= 'a' then c.toNat - 'a'.toNat + 10
-  else c.toNat - 'A'.toNat + 10
-
-/-- Value of a digit run, most significant first (`[59]`–`[61]`). -/
-def hexVal (ds : List Char) : Nat :=
-  ds.foldl (fun acc c => acc * 16 + hexDigitVal c) 0
-
 lemma collectHexDigitsLoop_accepts (ds : List Char) :
     ∀ (sc : ScannerState) (hex : String) (rest : List Char) (col : Nat),
       (∀ c, c ∈ ds → isNsHexDigit c) →
@@ -277,15 +268,12 @@ inductive DQCharOk : SurfPos → SurfPos → Prop where
 lemma DQCharOk.toSNbDoubleChar {s s' : SurfPos} (h : DQCharOk s s') : SNbDoubleChar s s' := by
   cases h with
   | plain c rest col hJ hBs hDq =>
-    exact .plain c rest col (fun hb => by
-      rcases hb with hb | hb
-      · exact isNbJson_ne_lf hJ (by simpa [isLineFeedProp] using hb)
-      · exact isNbJson_ne_cr hJ (by simpa [isCarriageReturnProp] using hb)) hBs hDq
+    exact .plain c rest col hJ hBs hDq
   | escape ec rest col hV => exact .escape ec rest col hV
   | hexEscape2 rest col h1 h2 x1 x2 _ => exact .hexEscape2 rest col h1 h2 x1 x2
-  | hexEscape4 rest col h1 h2 h3 h4 x1 x2 x3 x4 _ => exact .hexEscape4 rest col h1 h2 h3 h4 x1 x2 x3 x4
-  | hexEscape8 rest col h1 h2 h3 h4 h5 h6 h7 h8 x1 x2 x3 x4 x5 x6 x7 x8 _ =>
-    exact .hexEscape8 rest col h1 h2 h3 h4 h5 h6 h7 h8 x1 x2 x3 x4 x5 x6 x7 x8
+  | hexEscape4 rest col h1 h2 h3 h4 x1 x2 x3 x4 hV => exact .hexEscape4 rest col h1 h2 h3 h4 x1 x2 x3 x4 hV
+  | hexEscape8 rest col h1 h2 h3 h4 h5 h6 h7 h8 x1 x2 x3 x4 x5 x6 x7 x8 hV =>
+    exact .hexEscape8 rest col h1 h2 h3 h4 h5 h6 h7 h8 x1 x2 x3 x4 x5 x6 x7 x8 hV
 
 lemma DQCharOk.length_lt {s s' : SurfPos} (h : DQCharOk s s') : s'.chars.length < s.chars.length := by
   cases h <;> simp only [List.length_cons] <;> omega
@@ -548,10 +536,7 @@ inductive SQCharOk : SurfPos → SurfPos → Prop where
 lemma SQCharOk.toSNbSingleChar {s s' : SurfPos} (h : SQCharOk s s') : SNbSingleChar s s' := by
   cases h with
   | plain c rest col hJ hSq =>
-    exact .plain c rest col (fun hb => by
-      rcases hb with hb | hb
-      · exact isNbJson_ne_lf hJ (by simpa [isLineFeedProp] using hb)
-      · exact isNbJson_ne_cr hJ (by simpa [isCarriageReturnProp] using hb)) hSq
+    exact .plain c rest col hJ hSq
   | escapedQuote rest col => exact .escapedQuote rest col
 
 lemma SQCharOk.length_lt {s s' : SurfPos} (h : SQCharOk s s') : s'.chars.length < s.chars.length := by

@@ -326,12 +326,6 @@ def expectedHeadCensus : List String :=
   -- three restating premises, `≤` on `closeThenBlock`'s `h_valFV`) is that conjunct at six sites.
   -- Item 350: `GLit 4` left — the four `GLit '?'` faces were `h_expl`/`h_explUp`'s optional reading;
   -- the field is required now (its alternative is `NotQuestionPark sc`, paid by the `:` producers).
-  -- Item 409 (2026-10-30): the pack faces carry a `MarkedColsIn` head (+2); `explFrameValueLine`'s
-  -- three `ResumeFrames` heads are gone (18 → 15).
-  -- 2026-10-27 (item 371): ResumeFrames 3 → 18, SLYamlStream 20 → 5 — every value-line pack's
-  -- conclusion is a singleton `ResumeFrames` over the stream.
-  -- 2026-11-10 (item 473, option (A)): `lt 26` + `le 15` → `le 41`: no strict width head remains — the level
-  -- constructors, the park faces and the in-proof ascriptions all read `≤`.
   ["BareLandingFacts 7",
    "CompletedTail 4",
    "Covered 3",
@@ -384,9 +378,10 @@ def expectedChainFaces : List String :=
   -- Item 357: the marked-column domain reaches the `:`/`?` producers (`h_kslotD`, `h_explUp_chainD`) and the
   -- block-step `h_kslotUp` twins; the rung-1 faces read off the build.
 -- Item 519: `FlowBaseRoutes.mk#9 (vslot)` left the rung-1 chain faces — its free `∃ ns` is gone (`∀ nv ∈ markedCols s0`).
-  -- Item 409 (2026-10-30): the two `h_nodeV` faces left rung 1 (they carry `MarkedColsIn` now);
-  -- `explFrameValueLine` deleted (11 → 8).
-  ["frameChainUnion#2 (h₁)",
+  [
+   -- Item 409 (2026-10-30): the two `h_nodeV` faces left rung 1 (they carry `MarkedColsIn` now);
+   -- `explFrameValueLine` deleted (11 → 8).
+   "frameChainUnion#2 (h₁)",
    "frameChainUnion#3 (h₂)",
    "indicator_open_map#30 (h_explUp_chain)",
    "question_open_map#27 (h_explUp_chain)"]
@@ -944,7 +939,18 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
 -- 2026-12-14 (item 655): theorems 7010 → 7018 — the seven `ValueTail` step lemmas and one generated.
 -- 2026-12-20 (item 765): theorems 7048 → 7057 — `colOf_snoc`, `colOf_le_length`, `colOf_snoc_full`, `colOf_append`, `ColAt.snoc`, `ColAt.break`
 -- (CouplingBridge) and three generated; the census reads the modules under `StreamAccum`, not `StreamBridge`.
-def expectedNoopTally : String := "theorems=7090 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+-- item 854: theorems +1 — `validateAliasClose_block`.
+-- item 853: theorems +3 — `dispatchContent_colon_start`, `NextIsSep.not_dispatch`, `peekAt_eq_of_corr_pair`, `nextIsSep_of_verbatimKeyColonOk` in, `NextIsSep.not_content` out.
+-- 2026-12-23 (Lean v4.37.0): theorems 7095 → 7627 — 532 generated theorems and no hand-written one (a declaration
+-- dump of both builds): 474 `….match_N.congr_eq_K`, 55 `eq_def`, 3 matcher `eq_N`.  The four selections held.
+-- item 879: theorems 7627 → 7645 — the lemmas added to `Proofs/Scanner/PendingKeySound.lean` (17 hand-written,
+-- the pending marks across each scanner step); which the other one is was not read off a dump.
+-- item 890: theorems 7645 → 7649 — the four lemmas added to `StructureProduction.lean`.
+-- item 896: theorems 7649 → 7650 — one of the five lemmas the item adds (`scanValue_stamps` is the one in
+-- `Proofs/Scanner`); which was not read off a dump.
+-- item 924: theorems 7650 → 7653 — the three body-crossing lemmas of `StreamAccum` (`bodyLineCrossPos?_none_of_last`,
+-- `isNodeProperty_not_isNodeBody`, `runLineCrossDanglingPos?_of_level`).
+def expectedNoopTally : String := "theorems=7654 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
 -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
 -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
 -- grew and the predicate gained its tools.  What is new in kind: `AG` carries

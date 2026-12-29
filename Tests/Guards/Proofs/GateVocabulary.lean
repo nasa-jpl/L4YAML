@@ -158,8 +158,24 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- 2026-12-21 (item 828): mentions 559 → 560 — one gate name in the item's Lean, the `P828` section of
 -- `Tests/AdversarialInstantiation.lean` or `Tests/TraceEnum/ScanSweep.lean` (traced as far as: with the item's `DOCS.md`
 -- entry removed the reading is still 560; not traced to the line, the name not spelled here).
+-- 2026-12-22 (item 857): names 124 → 125, mentions 561 → 562, refuted 8 → 9 — the docstring of the item's lemma in
+-- `StreamBridge.lean` names the library's tab refutation once (not spelled here; `DOCS.md` is not scanned).
+-- 2026-12-23 (item 887): mentions 564 → 565 — one gate name in the docstrings of the `P887` section of
+-- `Tests/AdversarialInstantiation.lean`, the item's only Lean (`DOCS.md` is not scanned; not traced to the name).
+-- 2026-12-23 (item 892): mentions 565 → 566 — one gate name in the docstrings of the new module
+-- `L4YAML/Proofs/Scanner/AnchorReplay.lean` or of the `P892` section of `Tests/AdversarialInstantiation.lean`,
+-- the item's only Lean prose (`DOCS.md` is not scanned; not traced to the name).
+-- 2026-12-23 (item 905): mentions 566 → 567 — the pending-directive check in front of content, named once in the `P905` section
+-- of `Tests/AdversarialInstantiation.lean` as one of the three raise sites (not spelled here).
+-- 2026-12-27 (item 967): mentions 567 → 568 — the pending-directive check, named once in the docstring of
+-- `savedOnLine_directives` in `Tests/AdversarialInstantiation/SavedOnLineRows.lean` (traced to the line; not spelled here).
+-- 2026-12-27 (item 982): names 125 → 127, mentions 568 → 570 — the two checks the scanner runs at an open's landing
+-- (dangling node, bare document), in the item 982 section of `Tests/AdversarialInstantiation/SavedOnLineRows.lean`
+-- (traced to that section by building the gate on the branch before and after; not to the line; not spelled here).
+-- 2026-12-28 (item 1017): mentions 570 → 571 — the preprocess step, named once in prediction N4 of
+-- `Tests/AdversarialInstantiation/AheadRestSideRows.lean` (traced to the line; not spelled here).
 def expectedGateVocab : String :=
-  "names=124 mentions=560 families=14 refuted=8 wrapped=4 self=2 unresolved=0"
+  "names=127 mentions=571 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 

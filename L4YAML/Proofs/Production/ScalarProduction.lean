@@ -76,11 +76,6 @@ lemma SNbDoubleMultiLine_prepend (s s₁ s_end : SurfPos)
     exact SNbDoubleMultiLine.multi 0 s s₁' s₂ s₃ s_end
       (GStar.cons s s₁ s₁' hchar hline) hbreak hcont
 
--- Bridge: `¬isLineBreakBool c = true → ¬isLineBreakProp c`
-lemma not_lineBreak_bool_to_prop {c : Char}
-    (h : ¬isLineBreakBool c = true) : ¬isLineBreakProp c :=
-  fun hlb => h ((isLineBreak_iff c).mpr hlb)
-
 /-! ## §1b Surface construction helpers -/
 
 -- SIndent split: SIndent (m + k) → ∃ sp_mid, SIndent m ∧ SIndent k.
@@ -254,11 +249,12 @@ lemma collectHexDigitsLoop_prod (sc : ScannerState) (chars : List Char) (col : N
       chars = consumed ++ rest ∧
       consumed.length = n ∧
       (∀ c, c ∈ consumed → isNsHexDigit c) ∧
-      ScannerSurfCorr (collectHexDigitsLoop sc hex n).2 ⟨rest, col + n⟩ := by
+      ScannerSurfCorr (collectHexDigitsLoop sc hex n).2 ⟨rest, col + n⟩ ∧
+      (collectHexDigitsLoop sc hex n).1.toList = hex.toList ++ consumed := by
   induction n generalizing sc chars col hex with
   | zero =>
     simp only [collectHexDigitsLoop] at hlen ⊢
-    exact ⟨[], chars, rfl, rfl, (fun _ h => nomatch h), hcorr⟩
+    exact ⟨[], chars, rfl, rfl, (fun _ h => nomatch h), hcorr, by simp⟩
   | succ n ih =>
     cases hpeek_eq : sc.peek? with
     | none =>
@@ -279,7 +275,7 @@ lemma collectHexDigitsLoop_prod (sc : ScannerState) (chars : List Char) (col : N
         have hlen_ih : (collectHexDigitsLoop sc.advance (hex.push c) n).1.length
             = (hex.push c).length + n := by
           have : (hex.push c).length = hex.length + 1 := String.length_push c; omega
-        obtain ⟨consumed', rest', hchars', hlen_c', hhex_c', hcorr'⟩ :=
+        obtain ⟨consumed', rest', hchars', hlen_c', hhex_c', hcorr', htl'⟩ :=
           ih sc.advance rest_after (sc.col + 1) (hex.push c) hcorr_adv hlen_ih
         exact ⟨c :: consumed', rest',
           by simp [hchars'],
@@ -287,7 +283,8 @@ lemma collectHexDigitsLoop_prod (sc : ScannerState) (chars : List Char) (col : N
           (fun d hd => by cases hd with
             | head => exact scanner_hex_to_surface_hex c hhex
             | tail _ hm => exact hhex_c' d hm),
-          by rw [show sc.col + (n + 1) = sc.col + 1 + n from by omega]; exact hcorr'⟩
+          by rw [show sc.col + (n + 1) = sc.col + 1 + n from by omega]; exact hcorr',
+          by rw [htl']; simp⟩
       · have hhex_f : (c.isDigit || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) = false :=
           Bool.not_eq_true _ |>.mp hhex
         simp [collectHexDigitsLoop, hpeek_eq, hhex_f] at hlen
@@ -300,18 +297,24 @@ lemma parseHexEscape_prod (sc : ScannerState) (chars : List Char) (col : Nat)
       chars = consumed ++ rest ∧
       consumed.length = n ∧
       (∀ c, c ∈ consumed → isNsHexDigit c) ∧
-      ScannerSurfCorr s' ⟨rest, col + n⟩ := by
+      ScannerSurfCorr s' ⟨rest, col + n⟩ ∧
+      (L4YAML.Grammar.hexVal consumed).isValidChar := by
   unfold parseHexEscape at hok
   dsimp only [] at hok
   split at hok
   · simp at hok
   · rename_i hlen_ok
     split at hok
-    · obtain ⟨-, rfl⟩ := hok
+    · rename_i hvalid
+      obtain ⟨-, rfl⟩ := hok
       have hlen : (collectHexDigitsLoop sc "" n).1.length = "".length + n := by
         simp [bne] at hlen_ok
         have : ("" : String).length = 0 := rfl; omega
-      exact collectHexDigitsLoop_prod sc chars col "" n hcorr hlen
+      obtain ⟨consumed, rest, h1, h2, h3, h4, htl⟩ :=
+        collectHexDigitsLoop_prod sc chars col "" n hcorr hlen
+      have htl' : (collectHexDigitsLoop sc "" n).1.toList = consumed := by simpa using htl
+      rw [String.foldl_eq_foldl_toList, htl'] at hvalid
+      exact ⟨consumed, rest, h1, h2, h3, h4, hvalid⟩
     · simp at hok
 
 lemma list_eq_cons {α : Type} {n : Nat} {l : List α} (h : l.length = n + 1) :
@@ -416,7 +419,7 @@ lemma processEscape_prod (sc_bs : ScannerState) (rest : List Char) (col : Nat)
       try subst_vars
       have ha := advance_non_newline_corr sc_bs 'x' rest_tail hcorr_sc hmore (by decide) (by decide)
       rw [h_col_eq] at ha
-      obtain ⟨consumed, rest_hex, hchars_hex, hlen_c, hhex_all, hcorr_hex⟩ :=
+      obtain ⟨consumed, rest_hex, hchars_hex, hlen_c, hhex_all, hcorr_hex, hval⟩ :=
         parseHexEscape_prod sc_bs.advance rest_tail (col + 2) 2 ha hproc
       obtain ⟨h1, tl1, rfl, htl1⟩ := list_eq_cons hlen_c
       obtain ⟨h2, tl2, rfl, htl2⟩ := list_eq_cons htl1
@@ -431,7 +434,7 @@ lemma processEscape_prod (sc_bs : ScannerState) (rest : List Char) (col : Nat)
       try subst_vars
       have ha := advance_non_newline_corr sc_bs 'u' rest_tail hcorr_sc hmore (by decide) (by decide)
       rw [h_col_eq] at ha
-      obtain ⟨consumed, rest_hex, hchars_hex, hlen_c, hhex_all, hcorr_hex⟩ :=
+      obtain ⟨consumed, rest_hex, hchars_hex, hlen_c, hhex_all, hcorr_hex, hval⟩ :=
         parseHexEscape_prod sc_bs.advance rest_tail (col + 2) 4 ha hproc
       obtain ⟨h1, tl4, rfl, htl4⟩ := list_eq_cons hlen_c
       obtain ⟨h2, tl3, rfl, htl3⟩ := list_eq_cons htl4
@@ -443,13 +446,13 @@ lemma processEscape_prod (sc_bs : ScannerState) (rest : List Char) (col : Nat)
       exact ⟨⟨rest_hex, col + 6⟩,
              SNbDoubleChar.hexEscape4 rest_hex col h1 h2 h3 h4
                (hhex_all h1 (by simp)) (hhex_all h2 (by simp))
-               (hhex_all h3 (by simp)) (hhex_all h4 (by simp)),
+               (hhex_all h3 (by simp)) (hhex_all h4 (by simp)) hval,
              hcorr_hex⟩
     · -- 'U': hex escape (n=8)
       try subst_vars
       have ha := advance_non_newline_corr sc_bs 'U' rest_tail hcorr_sc hmore (by decide) (by decide)
       rw [h_col_eq] at ha
-      obtain ⟨consumed, rest_hex, hchars_hex, hlen_c, hhex_all, hcorr_hex⟩ :=
+      obtain ⟨consumed, rest_hex, hchars_hex, hlen_c, hhex_all, hcorr_hex, hval⟩ :=
         parseHexEscape_prod sc_bs.advance rest_tail (col + 2) 8 ha hproc
       obtain ⟨h1, tl8, rfl, htl8⟩ := list_eq_cons hlen_c
       obtain ⟨h2, tl7, rfl, htl7⟩ := list_eq_cons htl8
@@ -467,7 +470,7 @@ lemma processEscape_prod (sc_bs : ScannerState) (rest : List Char) (col : Nat)
                (hhex_all h1 (by simp)) (hhex_all h2 (by simp))
                (hhex_all h3 (by simp)) (hhex_all h4 (by simp))
                (hhex_all h5 (by simp)) (hhex_all h6 (by simp))
-               (hhex_all h7 (by simp)) (hhex_all h8 (by simp)),
+               (hhex_all h7 (by simp)) (hhex_all h8 (by simp)) hval,
              hcorr_hex⟩
     · simp at hproc
 
@@ -621,7 +624,7 @@ lemma collectDoubleQuotedLoop_prod (sc : ScannerState) (sp : SurfPos)
             ih _ sc.advance ⟨rest, sc.col + 1⟩ _ hcorr_adv hok
           have h_dq_char : SNbDoubleChar ⟨c :: rest, sc.col⟩ ⟨rest, sc.col + 1⟩ :=
             SNbDoubleChar.plain c rest sc.col
-              (not_lineBreak_bool_to_prop hne_lb) hne_bs hne_dq
+              ((isNbJson_iff c).1 (by simpa using hne_ctrl)) hne_bs hne_dq
           exact ⟨sp_body, sp_close,
                  SNbDoubleMultiLine_prepend _ _ _ h_dq_char h_body,
                  h_glit, h_pb, h_corr⟩
@@ -783,7 +786,7 @@ lemma collectSingleQuotedLoop_prod (sc : ScannerState) (sp : SurfPos)
             ih sc.advance ⟨rest, sc.col + 1⟩ _ hcorr_adv hok
           have h_sq_char : SNbSingleChar ⟨c :: rest, sc.col⟩ ⟨rest, sc.col + 1⟩ :=
             SNbSingleChar.plain c rest sc.col
-              (not_lineBreak_bool_to_prop hne_lb) hne_sq
+              ((isNbJson_iff c).1 (by simpa using hne_ctrl)) hne_sq
           exact ⟨sp_body, sp_close,
                  SNbSingleMultiLine_prepend _ _ _ h_sq_char h_body,
                  h_glit, h_pb, h_corr⟩
@@ -3328,7 +3331,7 @@ lemma collectDoubleQuotedLoop_oneLine_prod (sc : ScannerState) (sp : SurfPos)
                   | simp at hok
       · split at hok
         · simp at hok
-        · rename_i hne_lb _
+        · rename_i hne_lb hne_ctrl
           have h_not_nl : c ≠ '\n' := not_isLineBreak_not_newline c hne_lb
           have h_not_cr : c ≠ '\r' := not_isLineBreak_not_cr c hne_lb
           have hcorr_adv :=
@@ -3339,7 +3342,7 @@ lemma collectDoubleQuotedLoop_oneLine_prod (sc : ScannerState) (sp : SurfPos)
               hok
           have h_dq_char : SNbDoubleChar ⟨c :: rest, sc.col⟩ ⟨rest, sc.col + 1⟩ :=
             SNbDoubleChar.plain c rest sc.col
-              (not_lineBreak_bool_to_prop hne_lb) hne_bs hne_dq
+              ((isNbJson_iff c).1 (by simpa using hne_ctrl)) hne_bs hne_dq
           exact ⟨sp_body, sp_close,
                  GStar.cons _ ⟨rest, sc.col + 1⟩ sp_body h_dq_char h_body,
                  h_glit, h_corr⟩
@@ -3525,7 +3528,7 @@ lemma collectSingleQuotedLoop_oneLine_prod (sc : ScannerState) (sp : SurfPos)
               omega
       · split at hok
         · simp at hok
-        · rename_i hne_lb _
+        · rename_i hne_lb hne_ctrl
           have h_not_nl : c ≠ '\n' := not_isLineBreak_not_newline c hne_lb
           have h_not_cr : c ≠ '\r' := not_isLineBreak_not_cr c hne_lb
           have hcorr_adv :=
@@ -3536,7 +3539,7 @@ lemma collectSingleQuotedLoop_oneLine_prod (sc : ScannerState) (sp : SurfPos)
               hok
           have h_sq_char : SNbSingleChar ⟨c :: rest, sc.col⟩ ⟨rest, sc.col + 1⟩ :=
             SNbSingleChar.plain c rest sc.col
-              (not_lineBreak_bool_to_prop hne_lb) hne_sq
+              ((isNbJson_iff c).1 (by simpa using hne_ctrl)) hne_sq
           exact ⟨sp_body, sp_close,
                  GStar.cons _ ⟨rest, sc.col + 1⟩ sp_body h_sq_char h_body,
                  h_glit, h_corr⟩

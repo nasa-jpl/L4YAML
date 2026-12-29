@@ -524,7 +524,7 @@ lemma hexEscape_inline {sc s' : ScannerState} {sp : SurfPos} {c ch : Char} {n : 
       ∀ sp', SForbiddenFree sp₁ sp' → SForbiddenFree sp sp' := by
   obtain ⟨rest, rfl⟩ := peek_some_sp hcorr hpeek
   have ha := advance_non_newline_corr sc c rest hcorr (peek_some_has_more hpeek) hnl hcr
-  obtain ⟨consumed, rest', hch, -, hhex, hc⟩ := parseHexEscape_prod sc.advance rest _ n ha hok
+  obtain ⟨consumed, rest', hch, -, hhex, hc, -⟩ := parseHexEscape_prod sc.advance rest _ n ha hok
   refine ⟨⟨rest', sc.col + 1 + n⟩, hc, by simp, ?_⟩
   refine inline_free (body := c :: consumed) (by simp [hch]) (by simp) ?_ h0
   intro d hd

@@ -46,6 +46,10 @@ log's lines only carry ASCII, so ASCII is what is stripped. -/
 def pyStrip (s : String) : String :=
   String.ofList ((s.toList.dropWhile isAsciiWs).reverse.dropWhile isAsciiWs |>.reverse)
 
+/-- A path as Lake prints it for the nested package `suite/` (`../Tests/G.lean`, relative to
+the package) → relative to the repository root. -/
+def repoRel (p : String) : String := "/".intercalate ((p.splitOn "/").dropWhile (· == ".."))
+
 /-- Split `rest` at `PATH:LINE:COL: ` where `PATH` is non-blank and ends in
 `.lean`, `LINE`/`COL` are digits: `(path, line, col, after)`.  The path is
 the longest prefix that works (the regex `\S+\.lean` is greedy). -/
@@ -58,7 +62,7 @@ def splitLoc (s : String) : Option (String × Nat × Nat × String) := Id.run do
   let mut rest := cs
   while !rest.isEmpty do
     if (String.ofList (rest.take 6)) == ".lean:" then
-      let path := String.ofList (pre.reverse ++ ".lean".toList)
+      let path := repoRel (String.ofList (pre.reverse ++ ".lean".toList))
       if !path.any isAsciiWs then
         let after := rest.drop 6
         let (d1, r1) := after.span Char.isDigit
@@ -93,6 +97,8 @@ def parseErr (raw : String) : Option ErrLine :=
 
 #guard parseErr "error: Tests/Guards/Proofs/MarkedColsDomain.lean:28:49: Unknown constant `Int.toNatX`"
   == some ⟨"Tests/Guards/Proofs/MarkedColsDomain.lean", 28, 49, "Unknown constant `Int.toNatX`"⟩
+#guard parseErr "error: ../Tests/Guards/Proofs/MarkedColsDomain.lean:28:49: moved"
+  == some ⟨"Tests/Guards/Proofs/MarkedColsDomain.lean", 28, 49, "moved"⟩
 #guard parseErr "  L4YAML/Scanner.lean:12:3: error: unsolved goals  "
   == some ⟨"L4YAML/Scanner.lean", 12, 3, "unsolved goals"⟩
 #guard parseErr "L4YAML/Scanner.lean:12:3: warning: unused variable" == none

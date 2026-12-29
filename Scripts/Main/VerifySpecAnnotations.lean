@@ -74,9 +74,12 @@ def relTo? (root p : System.FilePath) : Option String :=
   let s := p.toString
   if s.startsWith (r ++ "/") then some (s.drop (r.length + 1)).toString else none
 
-/-- The module's `.olean`: `.lake/build/lib/lean/<rel without .lean>.olean`. -/
-def oleanOf (root : System.FilePath) (rel : String) : System.FilePath :=
-  root / ".lake" / "build" / "lib" / "lean" / (String.ofList (rel.toList.take (rel.length - 5)) ++ ".olean")
+/-- The module's `.olean`: `<rel without .lean>.olean` under the nested package `suite/`'s
+    `.lake/build/lib/lean` when it built one, else under the root's. -/
+def oleanOf (root : System.FilePath) (rel : String) : IO System.FilePath := do
+  let m := String.ofList (rel.toList.take (rel.length - 5)) ++ ".olean"
+  let suite := root / "suite" / ".lake" / "build" / "lib" / "lean" / m
+  return if ← suite.pathExists then suite else root / ".lake" / "build" / "lib" / "lean" / m
 
 /-- Every reference registered by the modules under `leanRoot`, in file order then source
     order; the second component counts the `.lean` files that are not built modules. -/
@@ -85,7 +88,7 @@ def readAll (root leanRoot : System.FilePath) : IO (List Annotation × Nat) := d
   let mut skipped := 0
   for p in ← leanFiles leanRoot do
     let some rel := relTo? root p | skipped := skipped + 1; continue
-    let olean := oleanOf root rel
+    let olean ← oleanOf root rel
     unless ← olean.pathExists do skipped := skipped + 1; continue
     let refs := (← Env.readSpecRefs olean).filter fun (n, _) => Env.isUserDecl n
     if refs.isEmpty then continue
@@ -124,7 +127,7 @@ def run (root : System.FilePath) (specFile specUrl leanRoot : Option String) (bu
   if spec.size != 211 then IO.eprintln s!"  WARNING: expected 211 rules, got {spec.size}"
   if build then
     IO.println "Building (lake build; the references are read off the .oleans)"
-    let b ← IO.Process.output { cmd := "lake", args := #["build"], cwd := some rootReal }
+    let b ← IO.Process.output { cmd := "lake", args := #["-d", "suite", "build"], cwd := some rootReal }
     if b.exitCode != 0 then
       IO.eprintln b.stdout; IO.eprintln b.stderr
       IO.eprintln "Error: lake build failed; the .oleans are not a reading"; return 1

@@ -347,7 +347,11 @@ lemma runLineCrossDanglingPos?_none_of_no_level {tokens : Array (Positioned Yaml
   unfold runLineCrossDanglingPos?
   cases hq : runLineCrossPos? tokens with
   | none => rfl
-  | some q => simp [h q.col]
+  | some q =>
+    simp only [h q.col, Bool.false_eq_true, ↓reduceIte]
+    cases hb : bodyLineCrossPos? tokens with
+    | none => rfl
+    | some b => simp [h b.col]
 
 /-- The no-props reading survives any non-property push. -/
 lemma no_props_push {tokens : Array (Positioned YamlToken)} {p : Positioned YamlToken}
@@ -1749,7 +1753,7 @@ lemma saveSimpleKey_id_of_flow_ska_false_ek_none (s : ScannerState)
     (h_ek : s.explicitKeyLine = none) :
     saveSimpleKey s = s := by
   unfold saveSimpleKey
-  simp only [h_flow, h_ek, show (none == some s.line) = false from by rfl,
+  simp only [h_flow, h_ek, show (none : Option Nat).isSome = false from rfl,
              Bool.true_and, Bool.false_eq_true, ite_false, h_ska]
 
 /-- The emitter always writes `": "`: a blank after `:` is never a glued `[`/`{`, so the

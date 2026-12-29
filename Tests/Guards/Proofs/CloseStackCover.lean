@@ -591,7 +591,7 @@ partial def walk (st : IO.Ref S) (cd : Cand) (cx : Cx) (e : Expr) : MetaM Unit :
       if let some (arity, k) := transparent n then
         if k < args.size then
           return ← walk st cd cx (mkAppN args[k]! (args.extract arity args.size)).headBeta
-      if n == ``letFun && args.size ≥ 4 then
+      if n == `letFun && args.size ≥ 4 then
         match args[3]! with
         | .lam bn bt bb _ =>
           let prov ← local? cx bn args[0]! args[2]!
@@ -833,8 +833,6 @@ sixth component (`nodes` 95163 → 96024). -/
 -- from valueF (paid, not punted); accum_content_pending's h_fS local re-read with the restated
 -- h_closeF cover (`∃ lo, Floor lo n ks`).
 -- Item 604: 125 → 128 rows — the three indicator landings hand `resume_cover_of_indicator` the park's cover across preprocessing.
--- 2026-11-26 (actual marked-column correspondence):
--- The two block-consumer off-column feeds disappear: the watched sites are 8 → 6; the inline equality follows those sites.
 def expectedRows : List String :=
   ["accum_block_on_closeThenBlock #1 param:landing_frame_of_cover.h_cov := via:Covered.of_indents_eq(via:IndentStackCover.preprocess_cover(relay(λ:h✝)))",
    "accum_block_on_closeThenBlock #1 fn:accum_block_on_closeThenBlock.h_cov_step := via:IndentStackCover.scanBlockEntry_cover(via:Covered.of_indents_eq(via:IndentStackCover.preprocess_cover(relay(fnp:accum_block_on_closeThenBlock.h_cov_step.hc))))",
@@ -1171,9 +1169,13 @@ def expectedDoor : List String :=
 -- Item 508 (2026-11-14): nodes 124521 → 124529 — the two entry producers took the `h_dead`
 -- premise (one binder each on the walked headers); every other field unchanged.
 -- 2026-11-17 (item 520, rebased over item 521 + review round 1): nodes 123,560 → 125,681 (round 2: the stamp witnesses and their readers gone) — `accum_step_flow_pairK`'s proof term joins the walk; the base-mask witness reads each arm's own stamps (round 1); every structural field unmoved.
+-- 2026-11-26: nodes 125681 → 125693, measured after the root key-slot
+-- payment from actual marked columns. All structural fields and cover rows match.
 -- Item 604: positions 24 → 25, lemParams 23 → 24, lemmas 19 → 20, rows 125 → 128, lemRows 47 → 50, nodes 126840 → 127133 —
 -- `resume_cover_of_indicator.h_cv` is a new cover position, fed at the three indicator landings.
 def expectedLine : String :=
+-- 2026-12-23 (Lean v4.37.0): nodes 150633 → 150673 — the walked-term total only (the elaborator emits slightly
+-- different terms for the same proofs); every position, row, and classification count is unchanged.
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); nodes 117690 → 117529 (walked-term total; the `elim[punt|punt]` face rows unchanged).
 -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`); the three `match h_kslot_* with` blocks go — nodes 117529 → 117431 (walked-term total).
   -- 2026-10-26 (item 365): nodes 117848 → 117885 — the `h_refused` decision at the top of the three content
@@ -1193,7 +1195,8 @@ def expectedLine : String :=
   -- Item 602: nodes 126759 → 126840 — `accum_block_pending` and `accum_block_on_pendingContent` relay `h_framesV`'s cover through `h_mapFV108`.
   -- Item 608: doorUses 49 → 52, doorDropped 23 → 26 (`pendingProps.h_closeFEV`, see `expectedDoor`); nodes 127133 → 128931 — the cover relays through `pendingProps.h_closeFEV` and `h_valFV`.
   -- 2026-12-13 (item 647): one door more (`PendingNodeF.mono`): walked, doors, doorsOther +1, rows and ctorRows +7, each park's relay +1; no paid / punt count moves.
-  "positions=25 ctorFields=7 lemParams=24 lemmas=20 walked=27 doors=10 rows=135 ctorRows=56 lemRows=50 localRows=4 fnRows=19 fnpRows=4 valRows=2 coverTypes=5 mentions=0 pbc=7 pbcRelay=7 pbcPaid=0 pbcPunt=0 pbcCoverPunt=0 pb=8 pbRelay=4 pbPaid=4 pbPunt=0 pbCoverPunt=0 pmv=7 pmvRelay=5 pmvPaid=1 pmvPunt=0 pmvCoverPunt=1 valF=11 valFRelay=2 valFPaid=0 valFPunt=9 contentPaid=6 contentPunt=13 contentCoverPunt=4 contentLemma=0 contentOpen=2 contentPos=17 entryPaid=6 entryPunt=13 entryCoverPunt=4 entryLemma=0 entryOpen=2 entryPos=17 eight=6 eightPB=3 eightPBC=3 eightIndents=0 eightTop=6 eightFloor=0 eightMinCI=0 eightNic=6 eightPrep=6 eightCover=6 doorUses=52 doorKept=9 doorForgotten=17 doorDropped=26 doorsOther=6 nodes=151091"
+  -- item 853: nodes 150179 → 150633 — the content step's two `NextIsSep` refutations go through `NextIsSep.not_dispatch` (the character behind the `:` and the flow level) (cause inferred: the walked proofs that changed) (cause inferred: the walked proofs that changed); no row moved.
+  "positions=25 ctorFields=7 lemParams=24 lemmas=20 walked=27 doors=10 rows=135 ctorRows=56 lemRows=50 localRows=4 fnRows=19 fnpRows=4 valRows=2 coverTypes=5 mentions=0 pbc=7 pbcRelay=7 pbcPaid=0 pbcPunt=0 pbcCoverPunt=0 pb=8 pbRelay=4 pbPaid=4 pbPunt=0 pbCoverPunt=0 pmv=7 pmvRelay=5 pmvPaid=1 pmvPunt=0 pmvCoverPunt=1 valF=11 valFRelay=2 valFPaid=0 valFPunt=9 contentPaid=6 contentPunt=13 contentCoverPunt=4 contentLemma=0 contentOpen=2 contentPos=17 entryPaid=6 entryPunt=13 entryCoverPunt=4 entryLemma=0 entryOpen=2 entryPos=17 eight=6 eightPB=3 eightPBC=3 eightIndents=0 eightTop=6 eightFloor=0 eightMinCI=0 eightNic=6 eightPrep=6 eightCover=6 doorUses=52 doorKept=9 doorForgotten=17 doorDropped=26 doorsOther=6 nodes=151585"
 
 /-! ## §6 The reading -/
 

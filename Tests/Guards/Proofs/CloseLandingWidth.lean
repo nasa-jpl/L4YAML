@@ -352,7 +352,7 @@ partial def walk (st : IO.Ref WState) (origin : String) (lem : Name) (tc : Track
       if let some (arity, k) := transparent n then
         if k < args.size then
           return ← walk st origin lem tc tp (mkAppN args[k]! (args.extract arity args.size)).headBeta cand depth
-      if n == ``letFun && args.size ≥ 4 then
+      if n == `letFun && args.size ≥ 4 then
         let v := args[2]!
         walk st origin lem tc tp v false depth
         match args[3]! with
@@ -456,7 +456,7 @@ partial def walkEmpties (st : IO.Ref (Array Empty)) (lem : Name) (e : Expr) : Me
         let nS := fvarsOf (stripSucc ix)
         let (landingS, width, _, cmp) ← beside (some landing) start {} nS
         st.modify (·.push { lem, ctor := short2 n, landing := landingS, ix := toString (← ppExpr ix), width, cmp })
-      if n == ``letFun && args.size ≥ 4 then
+      if n == `letFun && args.size ≥ 4 then
         walkEmpties st lem args[2]!
         match args[3]! with
         | .lam bn bt bb _ => withLetDecl bn bt args[2]! fun x => walkEmpties st lem (bb.instantiate1 x)

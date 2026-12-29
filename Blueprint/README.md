@@ -73,6 +73,9 @@ Read in order on first visit:
 7. [`09-scripts-in-lean.md`](09-scripts-in-lean.md) — Rule 9's plan:
    the ledger of every `scripts/*.py`, its class, what Lean facility
    replaces it, the conversion phases and the open questions.
+   [`10-limitations.md`](10-limitations.md) — the inputs on which grammar
+   and scanner agree and both deviate from YAML 1.2.2: recorded, not
+   repaired while `parse_iff_grammar` is open.
 8. The [census dashboard](https://nasa-jpl.github.io/L4YAML/reports/census-dashboard.html)
    — how far each directed census (a pinned count the campaign drives to
    zero or up to a bound) is from its goal and what moves it, one row per
