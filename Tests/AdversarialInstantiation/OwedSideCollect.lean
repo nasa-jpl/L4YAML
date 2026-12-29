@@ -11,13 +11,15 @@ public meta import Tests.AdversarialInstantiation.OwedSideRows
 namespace Tests.AdversarialInstantiation.P1021
 open Tests.AdversarialInstantiation.P1021R (row names nSides)
 
+/-- this item's sides; item 1022's columns stand behind them and are pinned in `LoopFactCollect.lean` -/
+def n1021 : Nat := 25
 /-- per side with a step asked: its index and `[asked, false]` members, `[asked, false]` non-members -/
 def read (rows : List String) : List (Nat × List Nat) :=
-  (((row rows).1.zip (List.range nSides)).filter fun (x, _) => x.getD 0 0 + x.getD 2 0 > 0).map fun (x, k) => (k, x)
+  ((((row rows).1.zip (List.range nSides)).take n1021).filter fun (x, _) => x.getD 0 0 + x.getD 2 0 > 0).map fun (x, k) => (k, x)
 
 /-- the sides read false on a member's step, by name -/
 def falseOn (rows : List String) : List String :=
-  ((row rows).1.zip names).filterMap fun (x, n) => if x.getD 1 0 > 0 then some n else none
+  (((row rows).1.zip names).take n1021).filterMap fun (x, n) => if x.getD 1 0 > 0 then some n else none
 
 /-- the pairs every new statement naming the consumed input or the saved key's line is read on -/
 def pairs : List String := [":", "::", "a\na", "a a", "a", "a ", "? : a", "? ::"]
@@ -36,7 +38,7 @@ def rowMembers : Bool := read P1019.inputs == [(0, [16, 0, 0, 0]), (1, [16, 0, 0
   (3, [16, 0, 0, 0]), (4, [16, 2, 0, 0]), (7, [16, 0, 0, 0]), (24, [24, 0, 0, 0])] && falseOn P1019.inputs == [names[4]!]
 #guard rowMembers
 /-- the content arms: every side but `AliasPropAllowed` (no member's step) asked, none false at a member's step -/
-def rowArms : Bool := (read arms).map (·.1) == (List.range nSides).filter (· != 21) && falseOn arms == [] &&
+def rowArms : Bool := (read arms).map (·.1) == (List.range n1021).filter (· != 21) && falseOn arms == [] &&
   (read arms).map (·.2.getD 0 0) == [3, 3, 3, 3, 3, 3, 3, 24, 11, 2, 1, 1, 1, 2, 2, 10, 8, 10, 3, 3, 3, 2, 11, 54]
 #guard rowArms
 /-- an alias behind a property is not a member: `PropStar`'s conclusion is false at its one step, and only there -/
