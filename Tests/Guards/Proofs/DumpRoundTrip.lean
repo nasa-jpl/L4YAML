@@ -120,6 +120,18 @@ private def dumpRoundTrips (v : YamlValue) (cfg : DumpConfig := {}) : Bool :=
   .sequence .flow #[.plainScalar "a"] ,
   .mapping .flow #[(.plainScalar "k", .plainScalar "v")]])
 
+-- Block mapping whose key is a block mapping, a block sequence, or a scalar with line breaks
+#guard dumpRoundTrips (.mapping .block #[
+  (.mapping .block #[(.plainScalar "x", .plainScalar "1")], .plainScalar "point")])
+#guard dumpRoundTrips (.mapping .block #[
+  (.sequence .block #[.plainScalar "a", .plainScalar "b"], .plainScalar "pair")])
+#guard dumpRoundTrips (.mapping .block #[
+  (.scalar ⟨"one\ntwo\n", .literal, none, none, none⟩, .plainScalar "text")])
+-- The same keys inside a block sequence item and before a block value
+#guard dumpRoundTrips (.sequence .block #[.mapping .block #[
+  (.sequence .block #[.plainScalar "a", .plainScalar "b"],
+   .sequence .block #[.plainScalar "c", .plainScalar "d"])]])
+
 -- ═══════════════════════════════════════════════════════════════════
 -- §4i: Escape round-trips through dump
 -- ═══════════════════════════════════════════════════════════════════

@@ -701,6 +701,16 @@ where
       -- As in `dumpFlowPairsInto`: an alias key is separated from its value
       -- indicator, `*a : v`, because `:` is an `ns-anchor-char` [102].
       let keyGap : String := match pairs[i].1 with | .alias _ => " " | _ => ""
+      -- The key is an implicit key: a flow node on one line (§8.2.2,
+      -- `ns-s-block-map-implicit-key` [193]). A collection key takes flow style,
+      -- and a scalar key with line breaks is quoted where block context would
+      -- make it a block scalar. Any other scalar key keeps the block context,
+      -- so its output does not change.
+      let keyCtx : DumpContext :=
+        match pairs[i].1 with
+        | .scalar s => if hasNewlines s.content then .flowKey else .block
+        | .alias _ => .block
+        | _ => .flowKey
       match hp : pairs[i] with
       | (k, v) =>
         if cfg.omitEmpty && isEmptyCollection v then
