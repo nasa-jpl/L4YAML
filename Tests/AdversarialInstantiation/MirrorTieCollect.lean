@@ -1,6 +1,7 @@
 module
 
 public import Tests.AdversarialInstantiation.OwedSideCollect
+public import Tests.AdversarialInstantiation.KeyReplayCollect
 public meta import Tests.AdversarialInstantiation.OwedSideCollect
 public import Tests.AdversarialInstantiation.MirrorTieRows
 public meta import Tests.AdversarialInstantiation.MirrorTieRows
@@ -40,7 +41,7 @@ def rowOthers : Bool := (others.all fun i => (Tests.TraceEnum.traces i).isEmpty 
 #guard rowOthers
 
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P1021.collect
+  let r ← P1026.collect
   let state ← IO.mkRef ({ category := "P1025" } : Tests.TestCollector)
   check state "P1025 L the pairs and the empty input from their start: the mirror lists 0, 1, 1, 3, 1, 2, 0, 0, 0 keys" rowListed
   check state "P1025 H 8 compiled `TImplicitKey` derivations, each in the mirror's list; a non-end is not" rowHeld

@@ -25,6 +25,9 @@ Historically false statements had one of these:
 | Fuel bound as a function of length | depends on nesting/structure | bound by the structural measure |
 | A `Prop` conclusion the caller never destructures | `Or.inr trivial` proves it — not an obligation (§8) | narrow the conclusion to the informative side |
 | Statement about `String` | `String.Slice`/`drop`/`take` fight the proof | state over `List Char`, wrap once |
+| Speaks of "the input consumed so far" | the scanner's last step read one character past the cursor: the tokens are a function of the consumed input **and the next character** (`:` and `::` at offset 1 give different tokens) | state it over the consumed input and the next character |
+| Reads the cursor's line off the tokens | the tokens and the offset do not fix the line (`a⏎a` and `a a`: same tokens, same offset) | read the line off the consumed input |
+| A row evaluates a hand-written Boolean copy of the statement | the copy and the stated `Prop` can differ; a row on the copy says nothing of the statement | evaluate the stated constant, or compile a lemma tying the copy to it |
 
 ## 3. Instantiate
 
@@ -35,6 +38,11 @@ section, write decidable checks over the grid:
 - `[]`, `[x]`, `[x, y]`; nesting depth 0–3; mixed block/flow;
 - every token kind the statement quantifies over; first/middle/last position;
 - parser states: initial, mid-flow, post-bracket, after `---`, after a dedent.
+- for a statement that mentions the consumed input, the saved key or the
+  cursor's line, the four separating pairs: `:` / `::`, `a⏎a` / `a a`,
+  `a` / `a ` (trailing blank), `? : a` / `? ::`.  Each pair agrees on one
+  reading of the scanner state and differs on another; a statement that
+  cannot tell the two inputs of a pair apart is worded over the wrong one.
 
 ```lean
 #guard (check inputs).all fun i => theoremInstance i   -- fast, decidable

@@ -23,6 +23,10 @@ public import Tests.AdversarialInstantiation.HereDirectiveRows
 public import Tests.AdversarialInstantiation.PropWalkRows
 public import Tests.AdversarialInstantiation.AheadRestCheck
 public import Tests.AdversarialInstantiation.AheadRestClasses
+public import Tests.AdversarialInstantiation.AheadRestNoColon
+public import Tests.AdversarialInstantiation.AheadRestNoColonCollect
+public import Tests.AdversarialInstantiation.AheadRestSideCollect
+public import Tests.AdversarialInstantiation.AheadRestRefused
 public import Tests.AdversarialInstantiation.AheadRestWitness
 public import Tests.AdversarialInstantiation.SingleQuotedBareRows
 public import Tests.AdversarialInstantiation.HeadPeelBareRows
@@ -49,6 +53,10 @@ public import Tests.AdversarialInstantiation.OnePropertyKey
 public import Tests.AdversarialInstantiation.SuffixKeyRows
 public import Tests.AdversarialInstantiation.ContentAllowedRows
 public import Tests.AdversarialInstantiation.KeyAtSavedRows
+public import Tests.AdversarialInstantiation.PropKeyRows
+public import Tests.AdversarialInstantiation.KeyRestateRows
+public import Tests.AdversarialInstantiation.AheadRestRefused
+public import Tests.AdversarialInstantiation.KeyRestateScan
 public import Tests.AdversarialInstantiation.ScalarBareCollect
 public import Tests.AdversarialInstantiation.ScalarPropCollect
 public import Tests.AdversarialInstantiation.PropRunFullCollect
@@ -56,7 +64,7 @@ public import Tests.AdversarialInstantiation.StartAtStreamRows
 public import Tests.AdversarialInstantiation.PlainSidesCollect
 public import Tests.AdversarialInstantiation.IndentOpenCollect
 public import Tests.AdversarialInstantiation.PlainCorrectedCollect
-public import Tests.AdversarialInstantiation.OwedSideCollect
+public import Tests.AdversarialInstantiation.KeyReplayCollect
 public import Tests.AdversarialInstantiation.MirrorTieCollect
 public import Tests.VerifiedResult
 

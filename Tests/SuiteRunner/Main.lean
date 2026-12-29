@@ -47,8 +47,11 @@ public import Tests.AdversarialInstantiation.ScalarPropCollect
 public import Tests.AdversarialInstantiation.StartAtStreamRows
 public import Tests.AdversarialInstantiation.PlainSidesCollect
 public import Tests.AdversarialInstantiation.IndentOpenCollect
+public import Tests.AdversarialInstantiation.AheadRestNoColonCollect
+public import Tests.AdversarialInstantiation.AheadRestSideCollect
+public import Tests.AdversarialInstantiation.PlainKeySharedCollect
 public import Tests.AdversarialInstantiation.PlainCorrectedCollect
-public import Tests.AdversarialInstantiation.OwedSideCollect
+public import Tests.AdversarialInstantiation.KeyReplayCollect
 public import Tests.AdversarialInstantiation.MirrorTieCollect
 public import Tests.MutationSuiteTests
 public import Tests.PropertyTests
