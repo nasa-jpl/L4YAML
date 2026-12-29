@@ -273,27 +273,20 @@ lemma noflow_of_fl0 {s : ScannerState} (h : s.flowLevel = 0) : s.inFlow = false 
 def NextIsSep (s : ScannerState) : Prop :=
   match s.peek? with
   | none => True
-  | some ch => (isBlankBool ch || ch == ',' || ch == ']' || ch == '}') = true
+  | some ch => (isBlankBool ch || ch == ',' || ch == ']' || ch == '}') = true ∨
+      (ch = ':' ∧ (match s.peekAt? 1 with
+        | none => true
+        | some n => isBlankBool n || (s.inFlow && (n == ',' || n == ']' || n == '}'))) = true)
 
 lemma NextIsSep.gate {s : ScannerState} (h : NextIsSep s) :
     ¬ (CommentOk s ∧ s.peek? = some '#') := by
-  intro hh; unfold NextIsSep at h; rw [hh.2] at h; exact absurd h (by decide)
+  intro hh; unfold NextIsSep at h; rw [hh.2] at h
+  rcases h with h | ⟨h, -⟩ <;> exact absurd h (by decide)
 
 lemma NextIsSep.not_open {s : ScannerState} {c : Char} (h : NextIsSep s)
     (hpk : s.peek? = some c) (hc : c = '[' ∨ c = '{') : False := by
   unfold NextIsSep at h; rw [hpk] at h
-  rcases hc with rfl | rfl <;> exact absurd h (by decide)
-
-/-- B3: a content char (not blank, break or flow indicator) cannot follow where
-    `NextIsSep` holds. -/
-lemma NextIsSep.not_content {s : ScannerState} {c : Char} (h : NextIsSep s)
-    (hpk : s.peek? = some c)
-    (hc : (isBlankBool c || isLineBreakBool c || isFlowIndicatorBool c) = false) : False := by
-  unfold NextIsSep at h; rw [hpk] at h
-  simp only [isFlowIndicatorBool, Bool.or_eq_false_iff, Bool.or_eq_true, beq_iff_eq,
-    decide_eq_false_iff_not, List.mem_cons, List.mem_nil_iff, or_false, not_or] at hc h
-  obtain ⟨⟨hb, -⟩, hc1, -, hc3, -, hc5⟩ := hc
-  simp [hb, hc1, hc3, hc5] at h
+  rcases hc with rfl | rfl <;> rcases h with h | ⟨h, -⟩ <;> exact absurd h (by decide)
 
 /-- N3: skipping to the end of a line parks on a break or at EOF. -/
 lemma nextIsSep_of_skipToEndOfLine (s : ScannerState) : NextIsSep (skipToEndOfLine s) := by
@@ -337,6 +330,51 @@ lemma dispatchContent_not_sep {s s' : ScannerState} {c : Char}
       isWhiteSpaceBool, isLineBreakBool, isSpaceBool, isTabBool, isLineFeedBool,
       isCarriageReturnBool] at hok
 
+/-- A `:` the content dispatch takes heads a plain scalar. -/
+lemma dispatchContent_colon_start {s s' : ScannerState}
+    (h : scanNextToken_dispatchContent s ':' = .ok s') :
+    canStartPlainScalarBool ':' (s.peekAt? 1) s.inFlow = true := by
+  cases hc : canStartPlainScalarBool ':' (s.peekAt? 1) s.inFlow
+  · unfold scanNextToken_dispatchContent at h
+    simp only [show ((':' : Char) == '&') = false from by decide,
+      show ((':' : Char) == '*') = false from by decide,
+      show ((':' : Char) == '!') = false from by decide,
+      show ((':' : Char) == '|') = false from by decide,
+      show ((':' : Char) == '>') = false from by decide,
+      show ((':' : Char) == '"') = false from by decide,
+      show ((':' : Char) == '\'') = false from by decide,
+      Bool.false_eq_true, ite_false, Bool.or_self, hc] at h
+    cases h
+  · rfl
+
+/-- B3: the content dispatcher accepts nothing where `NextIsSep` holds — neither a separator nor
+    the value `:` behind a verbatim tag. -/
+lemma NextIsSep.not_dispatch {sc t s' : ScannerState} {c : Char} (h : NextIsSep sc)
+    (hpk : sc.peek? = some c) (h1 : t.peekAt? 1 = sc.peekAt? 1) (hfl : t.flowLevel = sc.flowLevel)
+    (hok : scanNextToken_dispatchContent t c = .ok s') : False := by
+  unfold NextIsSep at h; rw [hpk] at h
+  rcases h with h | ⟨rfl, h⟩
+  · exact dispatchContent_not_sep h hok
+  · have hs := dispatchContent_colon_start hok
+    have hin : t.inFlow = sc.inFlow := by simp [ScannerState.inFlow, hfl]
+    rw [h1, hin] at hs
+    cases hq : sc.peekAt? 1 with
+    | none => rw [hq] at hs; simp [canStartPlainScalarBool] at hs
+    | some n =>
+      rw [hq] at hs h
+      simp only [canStartPlainScalarBool, isBlankBool, isFlowIndicatorBool] at hs h
+      rcases Bool.or_eq_true _ _ |>.mp h with h | h
+      · simp_all
+      · simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h
+        obtain ⟨hf, hn⟩ := h
+        rcases hn with (rfl | rfl) | rfl <;> simp [hf] at hs
+
+/-- Two scanner states at the same surface position read the same characters ahead. -/
+lemma peekAt_eq_of_corr_pair {sc t : ScannerState} {sp sp' : SurfPos}
+    (h : ScannerSurfCorr sc sp) (h' : ScannerSurfCorr t sp') (heq : sp' = sp) (n : Nat) :
+    t.peekAt? n = sc.peekAt? n := by
+  subst heq; rw [peekAt_of_corr h, peekAt_of_corr h']
+
 /-- Two scanner states at the same surface position read the same next character. -/
 lemma peek_eq_of_corr_same {s t : ScannerState} {sp : SurfPos} {c : Char}
     (hs : ScannerSurfCorr s sp) (ht : ScannerSurfCorr t sp) (hpk : t.peek? = some c) :
@@ -356,13 +394,13 @@ lemma peek_eq_of_corr_same {s t : ScannerState} {sp : SurfPos} {c : Char}
     the hub's `nil → col 0` side condition asks for. -/
 lemma NextIsSep.eps_col0 {sc t s' : ScannerState} {sp sp_prep : SurfPos} {c : Char}
     (hnext : NextIsSep sc) (hcorr : ScannerSurfCorr sc sp) (hcorr_t : ScannerSurfCorr t sp_prep)
-    (hpeek : t.peek? = some c) (hok : scanNextToken_dispatchContent t c = .ok s')
+    (hpeek : t.peek? = some c) (hfl : t.flowLevel = sc.flowLevel)
+    (hok : scanNextToken_dispatchContent t c = .ok s')
     (h_eq : sp = sp_prep) : sp.col = 0 := by
   exfalso
   subst h_eq
-  have hpk := peek_eq_of_corr_same hcorr hcorr_t hpeek
-  unfold NextIsSep at hnext; rw [hpk] at hnext
-  exact dispatchContent_not_sep hnext hok
+  exact hnext.not_dispatch (peek_eq_of_corr_same hcorr hcorr_t hpeek)
+    (peekAt_eq_of_corr_pair hcorr hcorr_t rfl 1) hfl hok
 
 /-- A flow open glued to a separator-expecting park is not what the scanner read. -/
 lemma eps_refuted_of_next {sc s_prep : ScannerState} {sp sp_prep : SurfPos} {c : Char}
@@ -397,7 +435,7 @@ lemma nextIsSep_of_propertyFollowerOk {s : ScannerState} (h : propertyFollowerOk
   · trivial
   · rename_i ch hpk
     unfold propertyFollowerOk at h; rw [hpk] at h
-    simpa [isBlankBool] using h
+    exact Or.inl (by simpa [isBlankBool] using h)
 
 /-- One char consumed past a blank-or-end lookahead: the next char is a separator. -/
 lemma nextIsSep_of_peekAt_one {s t : ScannerState} {c : Char} (hpk : s.peek? = some c)
@@ -4565,9 +4603,9 @@ lemma scannedDirective_toSL {sp sp_dir sp_mid : SurfPos}
   case yaml rest col s₁ s₂ s₃ s₄ hnot h_ws hd1 hdot hd2 h_tail =>
     exact .yaml rest col s₁ s₂ s₃ s₄ sp_mid hnot h_ws hd1 hdot hd2
       (directiveTail_prepend_SSLComments h_tail hstop hssl)
-  case tag rest col s₁ s₂ s₃ s₄ hnot h_ws h_hdl h_hnot h_89 h_ws2 h_pfx h_esc h_tail =>
+  case tag rest col s₁ s₂ s₃ s₄ hnot h_ws h_hdl h_hnot h_89 h_ws2 h_pfx h_esc h_nw h_nu h_tail =>
     exact .tag rest col s₁ s₂ s₃ s₄ sp_mid hnot h_ws h_hdl h_hnot h_89 h_ws2 h_pfx
-      (directiveTail_prepend_SSLComments h_tail hstop hssl) h_esc
+      (directiveTail_prepend_SSLComments h_tail hstop hssl) h_esc h_nw h_nu
   case reserved rest col s₀ hg hnot hY hT hsk =>
     exact .reserved rest col s₀ sp_dir sp_mid hg hnot hY hT hsk hssl
 
@@ -16580,11 +16618,12 @@ lemma danglingNodePos?_congr {s t : ScannerState}
     (hrun : trailingNodeRun? s.tokens = trailingNodeRun? t.tokens)
     (hagree : ∀ j, j < t.tokens.size → s.tokens[j]! = t.tokens[j]!)
     (hx : crossedPropsExcessPos? s.tokens = crossedPropsExcessPos? t.tokens)
-    (hlc : runLineCrossPos? s.tokens = runLineCrossPos? t.tokens) :
+    (hlc : runLineCrossPos? s.tokens = runLineCrossPos? t.tokens)
+    (hbc : bodyLineCrossPos? s.tokens = bodyLineCrossPos? t.tokens) :
     danglingNodePos? s = danglingNodePos? t := by
   unfold danglingNodePos?
   rw [hflow, hind, hrun, hx]
-  simp only [runLineCrossDanglingPos?, hlc]
+  simp only [runLineCrossDanglingPos?, hlc, hbc]
   cases hf : t.inFlow with
   | true => simp only [↓reduceIte]
   | false =>
@@ -17176,18 +17215,54 @@ lemma runLineCrossPos?_flowClose_reads_park
   rw [halast, hbprev]
   simp only [hnp, hnb, hbprop, Bool.false_eq_true, ↓reduceIte, haclose, haopen, hloop]
 
+/-- The body's own crossing (item 924) is read off a trailing BODY: behind any
+    other last real token it is `none`. -/
+lemma bodyLineCrossPos?_none_of_last {ts : Array (Positioned YamlToken)} {i : Nat}
+    (hprev : prevRealIdx? ts ts.size = some i)
+    (hnb : ts[i]!.val.isNodeBody = false) :
+    bodyLineCrossPos? ts = none := by
+  unfold bodyLineCrossPos?
+  rw [hprev]
+  simp only [hnb, Bool.false_eq_true, ↓reduceIte]
+
+/-- A node property is no node body. -/
+lemma isNodeProperty_not_isNodeBody {t : YamlToken} (h : t.isNodeProperty = true) :
+    t.isNodeBody = false := by
+  cases t <;> simp_all [YamlToken.isNodeBody, YamlToken.isNodeProperty]
+
+/-- The clause keeps the run's first crossing wherever that stands at an open
+    level's column: the body's reading (item 924) is the second reading. -/
+lemma runLineCrossDanglingPos?_of_level {ts : Array (Positioned YamlToken)}
+    {ind : Array IndentEntry} {q : YamlPos}
+    (hq : runLineCrossPos? ts = some q)
+    (hl : ind.any (fun e => e.column == (q.col : Int)) = true) :
+    runLineCrossDanglingPos? ts ind = some q := by
+  unfold runLineCrossDanglingPos?
+  rw [hq]
+  simp only [hl, ↓reduceIte]
+
 /-- The clause the verdict spends transports on either horn: the TARGET's
     reading is `none` outright, or it is the source's own — and in the second
-    case the column test is the same test, so the verdict's `none` carries. -/
+    case the column test is the same test, so the verdict's `none` carries.
+    Item 924: the target has no body crossing of its own to add. -/
 lemma runLineCrossDanglingPos?_none_of {a b : Array (Positioned YamlToken)}
     {ind : Array IndentEntry}
-    (h : runLineCrossPos? b = none ∨ runLineCrossPos? b = runLineCrossPos? a) :
+    (h : runLineCrossPos? b = none ∨ runLineCrossPos? b = runLineCrossPos? a)
+    (hb : bodyLineCrossPos? b = none) :
     runLineCrossDanglingPos? a ind = none → runLineCrossDanglingPos? b ind = none := by
   intro ha
   unfold runLineCrossDanglingPos? at ha ⊢
+  rw [hb]
   rcases h with h | h
   · rw [h]
-  · rw [h]; exact ha
+  · rw [h]
+    cases hq : runLineCrossPos? a with
+    | none => rfl
+    | some q =>
+      rw [hq] at ha
+      by_cases hl : ind.any (fun e => e.column == (q.col : Int)) = true
+      · simp [hl] at ha
+      · simp [hl]
 
 /-- `danglingNodePos?_congr`, weakened to the `none` direction — what the
     `[96]` extension's relay can pay when the crossed reading only travels
@@ -17202,7 +17277,8 @@ lemma danglingNodePos?_none_mono {s t : ScannerState}
     (hx : crossedPropsExcessPos? s.tokens = none →
       crossedPropsExcessPos? t.tokens = none)
     (hlc : runLineCrossPos? t.tokens = none ∨
-      runLineCrossPos? t.tokens = runLineCrossPos? s.tokens) :
+      runLineCrossPos? t.tokens = runLineCrossPos? s.tokens)
+    (hbc : bodyLineCrossPos? t.tokens = none) :
     danglingNodePos? s = none → danglingNodePos? t = none := by
   intro h
   unfold danglingNodePos? at h ⊢
@@ -17237,7 +17313,7 @@ lemma danglingNodePos?_none_mono {s t : ScannerState}
           | none =>
             simp only [hcx] at h
             simp only [hx hcx]
-            exact runLineCrossDanglingPos?_none_of hlc h
+            exact runLineCrossDanglingPos?_none_of hlc hbc h
       | some j =>
         dsimp only [] at h ⊢
         simp only [hj_eq j rfl] at h
@@ -17255,7 +17331,7 @@ lemma danglingNodePos?_none_mono {s t : ScannerState}
             | none =>
               simp only [hcx] at h
               simp only [hx hcx]
-              exact runLineCrossDanglingPos?_none_of hlc h
+              exact runLineCrossDanglingPos?_none_of hlc hbc h
 
 /-- **The crossed block REFUSES, at whatever column** (item 181) — a trailing
     run that starts on a property reaches §9.2's fourth clause whatever the
@@ -17360,13 +17436,14 @@ lemma danglingNodePos?_dispatch_body_onProp {s s' : ScannerState} {c : Char} {i 
     danglingNodePos? s' = none → danglingNodePos? s = none := by
   obtain ⟨t, ht, htok⟩ := dispatchContent_tokens_push hok hna hnt
   refine danglingNodePos?_none_mono ?_
-    (IndentStackBase.dispatchContent_preserves_indents hok) ?_ ?_ ?_ ?_
+    (IndentStackBase.dispatchContent_preserves_indents hok) ?_ ?_ ?_ ?_ ?_
   · unfold ScannerState.inFlow
     rw [ScannerCorrectness.dispatchContent_preserves_flowLevel _ c _ hok]
   · rw [htok]; exact trailingNodeRun?_push_body_onProp ht hprev hiprop
   · rw [htok]; exact push_getElem!_below
   · rw [htok, crossedPropsExcessPos?_push_body_onProp ht hprev hiprop]; exact id
   · rw [htok]; exact runLineCrossPos?_push_body_onProp ht hprev hiprop
+  · exact bodyLineCrossPos?_none_of_last hprev (isNodeProperty_not_isNodeBody hiprop)
 
 /-- **§9.2's verdict at a depth-0 flow close is the PARK's**, from the hold
     alone.  Item 160 measured this equality on the scanner and proved it from a
@@ -17390,7 +17467,7 @@ lemma danglingNodePos?_flowClose_reads_park
     (hclose : s_cl.tokens[i]!.val.isFlowClose = true)
     (hi : i = s_bc.tokens.size) :
     danglingNodePos? s_cl = danglingNodePos? s_park := by
-  refine danglingNodePos?_congr hflow hind ?_ hpark ?_ ?_
+  refine danglingNodePos?_congr hflow hind ?_ hpark ?_ ?_ ?_
   · refine trailingNodeRun?_flowClose_reads_park hpark hkprev hkprop hlast hclose ?_
     rw [hi]
     exact hheld.flowOpenIdx? hbc
@@ -17400,6 +17477,8 @@ lemma danglingNodePos?_flowClose_reads_park
   · refine runLineCrossPos?_flowClose_reads_park hpark hkprev hkprop hlast hclose ?_
     rw [hi]
     exact hheld.flowOpenIdx? hbc
+  · rw [bodyLineCrossPos?_none_of_last hlast (isFlowClose_not_isNodeBody hclose),
+      bodyLineCrossPos?_none_of_last hkprev (isNodeProperty_not_isNodeBody hkprop)]
 
 
 /-- **The spend** — at a depth-0 close the park's verdict IS the close's. -/
@@ -17522,7 +17601,7 @@ lemma danglingNodePos?_congr_fields {a b : ScannerState}
     (hind : a.indents = b.indents) :
     danglingNodePos? a = danglingNodePos? b :=
   danglingNodePos?_congr hflow hind (by rw [htok]) (fun j _ => by rw [htok])
-    (by rw [htok]) (by rw [htok])
+    (by rw [htok]) (by rw [htok]) (by rw [htok])
 
 /-- **The landing's two arms, read for a `[96]` park** (item 165) — either
     §9.2's mid-stream check already fired on the park, or nothing between the
@@ -17669,6 +17748,7 @@ lemma propsPark_dangling_of_prop {sc s_prep s_ad s' : ScannerState}
           (by rw [hpush]; exact push_getElem!_below)
           (by rw [hpush]; exact crossedPropsExcessPos?_push_prop_mono ht hk_ad hkp_ad)
           (by rw [hpush]; exact runLineCrossPos?_push_prop_onProp ht hk_ad hkp_ad)
+          (bodyLineCrossPos?_none_of_last hk_ad (isNodeProperty_not_isNodeBody hkp_ad))
       have h2 : danglingNodePos? s_ad = danglingNodePos? sc :=
         danglingNodePos?_congr_fields
           (by rw [h_ad_flow, h_noflow_prep, h_noflow_sc]) htok (h_ad_ind.trans h_ind)
@@ -21701,8 +21781,11 @@ lemma jsonKeyOfLast_of_glued {sc s_prep s_ad : ScannerState} {c n : Char} {lo : 
     (hpk : s_ad.peekAt? 1 = some n) (hn : (isBlankBool n || isFlowIndicatorBool n) = false)
     (hcand : isValueCandidate s_ad = true) :
     jsonKeyOfLast s_ad.tokens = true := by
-  obtain ⟨hp, tok, htok, hjson⟩ :=
-    isValueCandidate_glued_jsonKey s_ad n h_ad_inflow hpk hn hcand
+  rcases isValueCandidate_glued_jsonKey s_ad n h_ad_inflow hpk hn hcand with
+    ⟨hp, tok, htok, hjson⟩ | ⟨_, _, tok, htok, hjson⟩
+  case inr =>
+    exact (jsonKeyOfLast_of_last htok (by intro h; simp [h, isJsonNodeToken] at hjson)
+      (by intro h; simp [h, isJsonNodeToken] at hjson)).trans hjson
   have h_tokens : s_ad.tokens = s_prep.tokens := by rw [← h_ad_def]; split <;> rfl
   have h_sk : s_ad.simpleKey = s_prep.simpleKey := by rw [← h_ad_def]; split <;> rfl
   have h_off : s_ad.offset = s_prep.offset := by rw [← h_ad_def]; split <;> rfl
@@ -35081,8 +35164,26 @@ lemma dispatchContent_anchor_peek {s s' : ScannerState}
 lemma dispatchContent_anchor_next {s s' : ScannerState}
     (hok : scanNextToken_dispatchContent s '&' = .ok s') : NextIsSep s' := by
   have hn := nextIsSep_of_propertyFollowerOk (dispatchContent_anchor_followerOk hok)
-  unfold NextIsSep at hn ⊢
-  rw [dispatchContent_anchor_peek hok]; exact hn
+  have h0 := dispatchContent_anchor_followerOk hok
+  unfold NextIsSep
+  rw [dispatchContent_anchor_peek hok]
+  split
+  · trivial
+  · rename_i ch hpk
+    unfold propertyFollowerOk at h0; rw [hpk] at h0
+    exact Or.inl (by simpa [isBlankBool] using h0)
+
+/-- A verbatim tag's value `:` is the `:` case of `NextIsSep`. -/
+lemma nextIsSep_of_verbatimKeyColonOk {s : ScannerState} (h : verbatimKeyColonOk s = true) :
+    NextIsSep s := by
+  unfold verbatimKeyColonOk at h
+  simp only [Bool.and_eq_true, beq_iff_eq] at h
+  obtain ⟨⟨-, hpk⟩, h1⟩ := h
+  unfold NextIsSep; rw [hpk]
+  refine .inr ⟨rfl, ?_⟩
+  cases hq : s.peekAt? 1 with
+  | none => rfl
+  | some n => rw [hq] at h1; simpa [isBlankBool] using h1
 
 lemma dispatchContent_tag_next {s s' : ScannerState}
     (hok : scanNextToken_dispatchContent s '!' = .ok s') : NextIsSep s' := by
@@ -35101,10 +35202,13 @@ lemma dispatchContent_tag_next {s s' : ScannerState}
         | error => simp at hok
         | ok s_tag =>
           simp only [Except.ok.injEq] at hok; subst hok
-          apply nextIsSep_of_propertyFollowerOk
           cases hp : propertyFollowerOk s_tag
-          · exfalso; apply hcond; simp [propertyScanOk, propertyScanFollowerOk, h_tag, hp]
-          · rfl
+          · apply nextIsSep_of_verbatimKeyColonOk
+            cases hv : verbatimKeyColonOk s_tag
+            · exfalso; apply hcond
+              simp [propertyScanOk, propertyScanFollowerOk, h_tag, hp, hv]
+            · rfl
+          · exact nextIsSep_of_propertyFollowerOk hp
       · rename_i h_neq; exact absurd rfl h_neq
 
 /-- **A content park keeps `flag ∨ live`** (item 293): the dispatch state's key
@@ -38401,6 +38505,7 @@ lemma indentedValue_reads_at_any_indent
           rw [h_mid.1]
           exact NextIsSep.eps_col0 h_next h_corr (corr_of_allowDirectives_update hcorr_prep)
             (peek_eq_of_corr_same (corr_of_allowDirectives_update hcorr_prep) hcorr_prep hpeek)
+            (by split <;> exact preprocess_preserves_flowLevel _ s_prep _ h_preprocess)
             h_dispatch (by rw [← h_mid.1, h_eq, h_pe])))
       refine Or.inl ⟨h_sep, Or.inl h_mid.2.2.1, ?_⟩
       rw [minContentIndentOf_congr (h_mid.2.2.1 h_floor.1)]
@@ -41025,7 +41130,7 @@ lemma accum_content_pending (sc : ScannerState)
     subst h_eq
     have h_sep : SSeparateLines 0 sp_scan sp_prep :=
       SSeparateLines.inline 0 sp_scan sp_prep
-        (GStar_SSWhite_to_SSeparateInLine sp_scan sp_prep h_ws (NextIsSep.eps_col0 (h_nextS (noflow_of_fl0 h_fl0)) h_corr (corr_of_allowDirectives_update hcorr_prep) (by split <;> exact (preprocess_some_peek h_preprocess : s_prep.peek? = some _)) h_dispatch))
+        (GStar_SSWhite_to_SSeparateInLine sp_scan sp_prep h_ws (NextIsSep.eps_col0 (h_nextS (noflow_of_fl0 h_fl0)) h_corr (corr_of_allowDirectives_update hcorr_prep) (by split <;> exact (preprocess_some_peek h_preprocess : s_prep.peek? = some _)) (by split <;> exact preprocess_preserves_flowLevel _ s_prep _ h_preprocess) h_dispatch))
     exact content_dispatch_routed (hRF := hRF) (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (PackAlt.ofRefused h_noekS)) (h_nomark := fun h => RegisterWitness.MarkedColsIn.of_explicitKeyLine_none (L4YAML.Proofs.PendingKeySound.preprocess_sound h_preprocess h_sound h_mono) (by rw [preprocess_preserves_flowLevel sc s_prep c h_preprocess]; exact h_fl0) h) (h_possD := (preprocess_saved_key_fresh h_armS.1 h_noflow_prep h_preprocess).1) (h_src := slotGateAt_of_offerPred (h_nb := h_nb) (offerPred_of_docStart h_realS h_markerS) h_base h_preprocess) sp_start sp_scan sp_block s_prep s' c sp_prep sp_scan'
       h_stream_block h_sep (nic_false_of_flow_disp h_preprocess h_flow_disp)
       hcorr_prep hcorr_result h_not_doc (preprocess_some_peek h_preprocess)
@@ -41227,7 +41332,7 @@ lemma accum_content_pending (sc : ScannerState)
       -- one more span whose derivation never mentions the parameter.
       have h_sep2 : SSeparateLines n sp_scan sp_prep :=
         SSeparateLines.inline n sp_scan sp_prep
-          (GStar_SSWhite_to_SSeparateInLine sp_scan sp_prep h_ws (NextIsSep.eps_col0 (h_nextP (noflow_of_fl0 h_fl0)) h_corr (corr_of_allowDirectives_update hcorr_prep) (by split <;> exact (preprocess_some_peek h_preprocess : s_prep.peek? = some _)) h_dispatch))
+          (GStar_SSWhite_to_SSeparateInLine sp_scan sp_prep h_ws (NextIsSep.eps_col0 (h_nextP (noflow_of_fl0 h_fl0)) h_corr (corr_of_allowDirectives_update hcorr_prep) (by split <;> exact (preprocess_some_peek h_preprocess : s_prep.peek? = some _)) (by split <;> exact preprocess_preserves_flowLevel _ s_prep _ h_preprocess) h_dispatch))
       -- dispatch-state transports: the `allowDirectives` update touches
       -- neither the tokens, the line, nor the flag.
       have h_ad_toks : (if s_prep.allowDirectives then
@@ -41388,7 +41493,7 @@ lemma accum_content_pending (sc : ScannerState)
                            h_cov.imp (fun ⟨lo, hb, hc⟩ =>
                              ⟨lo, hb, h_cov_step lo (FrameLevel.map k :: ks) hc⟩) id, (by dfm h_dfb r)⟩) (PackAlt.step_content h_preprocess h_dispatch))⟩,
                        h_run.blockKey_addAnchor
-                         (GStar_SSWhite_to_SSeparateInLine sp_scan sp_prep h_ws (NextIsSep.eps_col0 (h_nextP (noflow_of_fl0 h_fl0)) h_corr (corr_of_allowDirectives_update hcorr_prep) (by split <;> exact (preprocess_some_peek h_preprocess : s_prep.peek? = some _)) h_dispatch)) h_prop, ?_,
+                         (GStar_SSWhite_to_SSeparateInLine sp_scan sp_prep h_ws (NextIsSep.eps_col0 (h_nextP (noflow_of_fl0 h_fl0)) h_corr (corr_of_allowDirectives_update hcorr_prep) (by split <;> exact (preprocess_some_peek h_preprocess : s_prep.peek? = some _)) (by split <;> exact preprocess_preserves_flowLevel _ s_prep _ h_preprocess) h_dispatch)) h_prop, ?_,
                        by
                          rw [(dispatchContent_anchor_simpleKey h_dispatch).1,
                              allowDirectives_update_simpleKey]
@@ -41537,7 +41642,7 @@ lemma accum_content_pending (sc : ScannerState)
                            h_cov.imp (fun ⟨lo, hb, hc⟩ =>
                              ⟨lo, hb, h_cov_step lo (FrameLevel.map k :: ks) hc⟩) id, (by dfm h_dfb r)⟩) (PackAlt.step_content h_preprocess h_dispatch))⟩,
                          h_run.blockKey_addTag
-                           (GStar_SSWhite_to_SSeparateInLine sp_scan sp_prep h_ws (NextIsSep.eps_col0 (h_nextP (noflow_of_fl0 h_fl0)) h_corr (corr_of_allowDirectives_update hcorr_prep) (by split <;> exact (preprocess_some_peek h_preprocess : s_prep.peek? = some _)) h_dispatch)) h_prop, ?_,
+                           (GStar_SSWhite_to_SSeparateInLine sp_scan sp_prep h_ws (NextIsSep.eps_col0 (h_nextP (noflow_of_fl0 h_fl0)) h_corr (corr_of_allowDirectives_update hcorr_prep) (by split <;> exact (preprocess_some_peek h_preprocess : s_prep.peek? = some _)) (by split <;> exact preprocess_preserves_flowLevel _ s_prep _ h_preprocess) h_dispatch)) h_prop, ?_,
                          by
                            rw [(dispatchContent_tag_simpleKey h_dispatch).1,
                                allowDirectives_update_simpleKey]
@@ -41713,7 +41818,7 @@ lemma accum_content_pending (sc : ScannerState)
                 · have hnPipe : c ≠ '|' := fun h => hc5 (Or.inl h)
                   have hnGt : c ≠ '>' := fun h => hc5 (Or.inr h)
                   have h_sep_bk : SSeparate 0 .blockKey sp_scan sp_prep :=
-                    GStar_SSWhite_to_SSeparateInLine sp_scan sp_prep h_ws (NextIsSep.eps_col0 (h_nextP (noflow_of_fl0 h_fl0)) h_corr (corr_of_allowDirectives_update hcorr_prep) (by split <;> exact (preprocess_some_peek h_preprocess : s_prep.peek? = some _)) h_dispatch)
+                    GStar_SSWhite_to_SSeparateInLine sp_scan sp_prep h_ws (NextIsSep.eps_col0 (h_nextP (noflow_of_fl0 h_fl0)) h_corr (corr_of_allowDirectives_update hcorr_prep) (by split <;> exact (preprocess_some_peek h_preprocess : s_prep.peek? = some _)) (by split <;> exact preprocess_preserves_flowLevel _ s_prep _ h_preprocess) h_dispatch)
                   have h_line_scan : s'.simpleKey.pos = (if s_prep.allowDirectives then
                       { s_prep with allowDirectives := false, documentEverStarted := true }
                     else s_prep).simpleKey.pos →
@@ -43244,9 +43349,11 @@ lemma accum_step_content_core (sc : ScannerState)
       have h_sep_at : ∀ m, SSeparate m (inFlowCtx .flowOut) sp_scan sp_prep ∨
           ¬ (m ≤ minContentIndentOf sc) :=
         fun m => (h_lead_at m).imp (fun l => l.resolve_right (fun hh =>
-          (h_next.not_content
+          (h_next.not_dispatch
             (peek_of_corr_pair h_corr hcorr_prep hh.1 (preprocess_some_peek h_preprocess))
-            (content_not_glue h_dispatch)).elim)) id
+            (peekAt_eq_of_corr_pair h_corr hcorr_ad hh.1 1)
+            h_ad_fl
+            h_dispatch).elim)) id
       -- ═══ A `[96] c-ns-properties` RUN IS HELD ═══
       -- Every arm here is about what the character in hand DECIDES the run was
       -- decorating.  Note that `h_tail` is read off the gap and not re-derived:
@@ -43573,9 +43680,11 @@ lemma accum_step_content_core (sc : ScannerState)
             have h_sep : SSeparate nn (inFlowCtx .flowOut) sp_scan sp_prep := by
               rcases h_lead0' with h | ⟨h1, _⟩
               · exact h
-              · exact absurd (h_next.not_content
+              · exact absurd (h_next.not_dispatch
                   (peek_of_corr_pair h_corr hcorr_prep h1 (preprocess_some_peek h_preprocess))
-                  (content_not_glue h_dispatch)) id
+                  (peekAt_eq_of_corr_pair h_corr hcorr_ad h1 1)
+                  h_ad_fl
+                  h_dispatch) id
             have h_entry : KeyAfterValueLayout s' ∨
                 ∀ sp_p' sp_t', (SSeparateLines nn sp_ne sp_p' ∨ sp_p' = sp_ne) → GLit ':' sp_p' sp_t' →
                   FlowStackB sp_start nn kc gt s0 (d + 1) ks km (.colon kj) sp_block sp_t' := by

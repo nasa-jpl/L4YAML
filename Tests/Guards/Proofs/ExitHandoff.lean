@@ -188,7 +188,7 @@ def walk (c : Name) : MetaM (String × Array Exit × Nat) := do
       if e.isAppOfArity ``BlockStack.nil 1 then
         nils.modify (·.push e)
       -- `have x := v; b` is `letFun v (fun x => b)`: remember what `x` holds
-      if e.isAppOfArity ``letFun 4 then
+      if e.isAppOfArity `letFun 4 then
         if let .lam x _ _ _ := (e.getArg! 3).consumeMData then
           let h ← headOf params (← haves.get) (e.getArg! 2)
           haves.modify (·.insert x h)

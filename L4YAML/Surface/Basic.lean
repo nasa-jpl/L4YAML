@@ -247,8 +247,9 @@ def TagHandleRun (s₁ s₂ : SurfPos) : Prop :=
       non-empty), then `[79] s-l-comments` (a `#` needs a white before it: the scanner's
       `directiveTrailingContent` check);
     * `tag` — name `TAG`: whites, `[89] c-tag-handle` chars (word chars and `!`, a maximal run —
-      the scanner's handle loop stops only at a non-handle character), whites, the prefix
-      (`[39] ns-uri-char`s), then `s-l-comments`;
+      the scanner's handle loop stops only at a non-handle character), whites (a maximal run), the
+      prefix (`[39] ns-uri-char`s, a maximal run, possibly empty: a `#` behind the whites is the
+      prefix, as the scanner reads it — item 890), then `s-l-comments`;
     * `reserved` — any other name (`[83]`; the empty name included, as the scanner accepts
       `%` alone), stated as the maximal ns-char run that is neither `YAML` nor `TAG`: the rest
       of the line unvalidated (`skipToEndOfLine`), then `s-l-comments`.
@@ -273,6 +274,8 @@ inductive SLDirective : SurfPos → SurfPos → Prop where
       GStar (GChar isUriCharProp) s₃ s₄ →
       SSLComments s₄ s' →
       UriEscapes s₃.chars s₄.chars →
+      GNot SSWhite s₃ →
+      GNot (GChar isUriCharProp) s₄ →
       SLDirective ⟨'%' :: 'T' :: 'A' :: 'G' :: rest, col⟩ s'
   | reserved (rest : List Char) (col : Nat) (s₀ s₁ s' : SurfPos) :
       GStar (GChar isNsChar) ⟨rest, col + 1⟩ s₀ →

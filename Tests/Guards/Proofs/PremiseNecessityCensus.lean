@@ -424,7 +424,13 @@ def expectedModuleTallyP : String :=
   -- Item 655: constants +8, decls +7, READ +6, RELAY +15, as `HypothesisReaderCensus` (the `ValueTail` step lemmas).
   -- Item 823: constants +22, decls +16, eta +7, FIELD +4, READ +14, RELAY +63, RETURN +1, as `HypothesisReaderCensus` (the key carriers and their lemmas).
   -- Item 837: constants, decls, READ +1 and RELAY +3, as `HypothesisReaderCensus` (`crossed_push_prop_same` moved here).
-  "constants=1862 decls=1483 eta=623 FIELD=216 READ=1594 RELAY=2998 RETURN=199 UNUSED=27"
+  -- Item 853: constants +5, decls +4, FIELD +1, READ +4, RELAY +4, as `HypothesisReaderCensus` (the value `:` behind a verbatim tag).
+  -- 2026-12-23 (Lean v4.37.0): constants 1857 → 1935, decls 1480 → 1533, eta 623 → 664, RELAY 2992 → 3033 — the 78
+  -- generated constants of `HypothesisReaderCensus`, seen through the second peel; no hand-written one.
+  -- 2026-12-24 (item 924): constants, decls +3, RELAY +9, RETURN -1 — the three body-crossing lemmas of
+  -- `HypothesisReaderCensus` and the new premise at its callers; the premise that left RETURN for RELAY
+  -- was not identified by name.
+  "constants=1948 decls=1543 eta=664 FIELD=217 READ=1598 RELAY=3052 RETURN=198 UNUSED=27"
 
 -- Item 287: `accum_block_on_closeThenBlock`'s `h_vslot`, a READ one, left the
 -- `_ ∨ True` population — its sibling's move, under this peel.  Item 288: and

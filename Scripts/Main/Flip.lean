@@ -195,6 +195,11 @@ def readSpec (path : String) : IO (Except String Spec) := do
   let txt ← try IO.FS.readFile path catch e => return .error s!"cannot read {path}: {e}"
   return Json.parse txt >>= fromJson?
 
+/-- `lake`'s package: a library target builds at the root, everything else (the whole build, a
+test target) in the nested package `suite/`. -/
+def suiteArgs (target : String) : Array String :=
+  if target == "L4YAML" || target.startsWith "L4YAML." then #[] else #["-d", "suite"]
+
 /-- Sites of a dependent file, resolved against its own source under `root`
 (owner prefixed by the file); `file ?` when the file cannot be read. -/
 def otherSites (root : System.FilePath) (errs : Array (ErrLine × String)) (f : String) : IO (Array Site) := do
@@ -208,7 +213,7 @@ def otherSites (root : System.FilePath) (errs : Array (ErrLine × String)) (f : 
 log, return (exit, sites in the flipped files resolved against `texts`, sites
 in every other file). -/
 def round (root : System.FilePath) (spec : Spec) (texts : Array (String × Array String)) : IO (UInt32 × Array Site × Array Site) := do
-  let args := if spec.target.isEmpty then #["build"] else #["build", spec.target]
+  let args := suiteArgs spec.target ++ (if spec.target.isEmpty then #["build"] else #["build", spec.target])
   let o ← IO.Process.output { cmd := "lake", args, cwd := some root }
   let out := o.stdout ++ o.stderr
   let logPath := root / spec.log
@@ -257,8 +262,8 @@ def runSpec (o : Opts) : IO UInt32 := do
     IO.println s!"--patch-only: {nPatches} anchor(s) applied; {", ".intercalate (patched.map fun (f, t) => s!"{f} {Patch.digest t.toUTF8}").toList} written, nothing built"
     return 0
   let mut texts : Array (String × Array String) := patched.map fun (f, t) => (f, splitLines t)
-  let mut restoredOk := true
-  let mut cleanupOk := true
+  let restoredOk ← IO.mkRef true
+  let cleanupOk ← IO.mkRef true
   let mut incomplete : Option String := none
   let primary := spec.files[0]!.file
   try
@@ -320,13 +325,15 @@ def runSpec (o : Opts) : IO UInt32 := do
         let now ← IO.FS.readBinFile (root / f)
         let same := now == b
         IO.println s!"restored {f} hash {Patch.digest now} (orig {Patch.digest b}) identical={same}"
-        if !same then restoredOk := false
+        if !same then restoredOk.set false
       -- as flip_210.py did: rebuild so no later probe reads a flipped .olean
-      let args := if spec.target.isEmpty then #["build"] else #["build", spec.target]
+      let args := suiteArgs spec.target ++ (if spec.target.isEmpty then #["build"] else #["build", spec.target])
       let o ← IO.Process.output { cmd := "lake", args, cwd := some root }
       IO.println s!"rebuilt {if spec.target.isEmpty then "everything" else spec.target} on the restored tree: exit={o.exitCode}"
-      if o.exitCode != 0 then cleanupOk := false
-  return if !restoredOk then 1 else if !cleanupOk then 4 else if incomplete.isSome then 3 else 0
+      if o.exitCode != 0 then cleanupOk.set false
+  let restored ← restoredOk.get
+  let cleaned ← cleanupOk.get
+  return if !restored then 1 else if !cleaned then 4 else if incomplete.isSome then 3 else 0
 
 end Scripts.FlipMain
 

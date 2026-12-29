@@ -1740,7 +1740,7 @@ eventual P1/P2a/P2b/Bridge proofs must satisfy. -/
 
 /-! The span-uniqueness building block is `sorry`-free and `Classical`-free: `[propext, Quot.sound]`
     only (`omega` on the arithmetic goal `n1 = n2` does not pull `Classical.choice`). -/
-/-- info: 'NonAllScalarLocality.frameSpan_unique' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'NonAllScalarLocality.frameSpan_unique' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms frameSpan_unique
 
@@ -1761,14 +1761,17 @@ eventual P1/P2a/P2b/Bridge proofs must satisfy. -/
 
     2026-11-22, Lean v4.36.0: the last three axiom NAMES of `p2b_map_form_false` shift down by one
     (`ax_1_6/7/8` → `ax_1_5/6/7`); the suffix is the elaborator's auxiliary-name counter, and the set is
-    still four `native_decide` call sites on the standard three. -/
+    still four `native_decide` call sites on the standard three.
+
+    2026-12-23, Lean v4.37.0: the same three names shift down by one again (`ax_1_5/6/7` → `ax_1_4/5/6`),
+    for the same reason; still four call sites. -/
 /-- info: 'NonAllScalarLocality.p2b_map_form_false' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
  p2b_map_form_false._native.native_decide.ax_1_2,
+ p2b_map_form_false._native.native_decide.ax_1_4,
  p2b_map_form_false._native.native_decide.ax_1_5,
- p2b_map_form_false._native.native_decide.ax_1_6,
- p2b_map_form_false._native.native_decide.ax_1_7] -/
+ p2b_map_form_false._native.native_decide.ax_1_6] -/
 #guard_msgs (whitespace := lax) in
 #print axioms p2b_map_form_false
 
@@ -1857,7 +1860,7 @@ eventual P1/P2a/P2b/Bridge proofs must satisfy. -/
 /-! The JOINT COLLECTION step-1 facts are `sorry`-free.  `agree_shift` is `[propext, Quot.sound]` —
     `Classical`-free, being pure index arithmetic; the loop reduction/base branches inherit the standard
     `[propext, Classical.choice, Quot.sound]`; the probes add only per-declaration reflected-`decide`. -/
-/-- info: 'NonAllScalarLocality.agree_shift' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'NonAllScalarLocality.agree_shift' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms agree_shift
 

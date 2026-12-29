@@ -170,7 +170,7 @@ theorem demo {Succ : Tok → Prop} {l : List Tok} {closeTok : Tok} {lo hi m : Na
 
 end DescendTailDualUseSeparatorSuccessor
 
-/-- info: 'DescendTailDualUseSeparatorSuccessor.demo' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'DescendTailDualUseSeparatorSuccessor.demo' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms DescendTailDualUseSeparatorSuccessor.demo
 

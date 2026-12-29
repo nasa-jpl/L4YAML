@@ -17,6 +17,39 @@ public import Tests.ScannerTests
 public import Tests.ScannerSpecExamples
 public import Tests.AdversarialGrammarTests
 public import Tests.AdversarialInstantiation
+public import Tests.AdversarialInstantiation.FlowWalkPrice
+public import Tests.AdversarialInstantiation.FlowWalkProof
+public import Tests.AdversarialInstantiation.OwedSeedProof
+public import Tests.AdversarialInstantiation.OwedLeafCensus
+public import Tests.AdversarialInstantiation.OwedRestatement
+public import Tests.AdversarialInstantiation.DoubleQuotedBareRows
+public import Tests.AdversarialInstantiation.OwedEmptyKey
+public import Tests.AdversarialInstantiation.LeadingCharRows
+public import Tests.AdversarialInstantiation.HereDirectiveRows
+public import Tests.AdversarialInstantiation.PropWalkRows
+public import Tests.AdversarialInstantiation.SingleQuotedBareRows
+public import Tests.AdversarialInstantiation.HeadPeelBareRows
+public import Tests.AdversarialInstantiation.TailPeelRows
+public import Tests.AdversarialInstantiation.PropFactsRows
+public import Tests.AdversarialInstantiation.KeyRunRows
+public import Tests.AdversarialInstantiation.KeyRunIndex
+public import Tests.AdversarialInstantiation.SlotTokenRows
+public import Tests.AdversarialInstantiation.TokenSurfSample
+public import Tests.AdversarialInstantiation.SpKeyRows
+public import Tests.AdversarialInstantiation.OnePropertyKey
+public import Tests.AdversarialInstantiation.SuffixKeyRows
+public import Tests.AdversarialInstantiation.ContentAllowedRows
+public import Tests.AdversarialInstantiation.QuotedPropRows
+public import Tests.AdversarialInstantiation.ScalarBareCollect
+public import Tests.AdversarialInstantiation.PropRunFullCollect
+public import Tests.AdversarialInstantiation.CompactBehindProp
+public import Tests.AdversarialInstantiation.ScalarPropCollect
+public import Tests.AdversarialInstantiation.StartAtStreamRows
+public import Tests.AdversarialInstantiation.PlainSidesCollect
+public import Tests.AdversarialInstantiation.IndentOpenCollect
+public import Tests.AdversarialInstantiation.AheadRestNoColonCollect
+public import Tests.AdversarialInstantiation.AheadRestSideCollect
+public import Tests.AdversarialInstantiation.PlainKeySharedCollect
 public import Tests.MutationSuiteTests
 public import Tests.PropertyTests
 public import Tests.ProductionCoverage
@@ -541,7 +574,7 @@ def main (args : List String) : IO UInt32 := do
       Tests.ScannerTests.collectTests,
       Tests.ScannerSpecExamples.collectTests,
       Tests.AdversarialGrammar.collectTests,
-      Tests.AdversarialInstantiation.collectTests,
+      Tests.AdversarialInstantiation.P1017.collect,
       Tests.MutationSuite.collectTests,
       Tests.PropertyTests.collectTests,
       Tests.ProdCoverage.collectTests,

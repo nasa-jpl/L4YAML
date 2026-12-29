@@ -1,12 +1,71 @@
 module
 
 public import Tests.AdversarialInstantiation
+public import Tests.AdversarialInstantiation.ContentRest
+public import Tests.AdversarialInstantiation.PropAcrossLine
+public import Tests.AdversarialInstantiation.ContentDedent
+public import Tests.AdversarialInstantiation.ContentRestPrice
+public import Tests.AdversarialInstantiation.ContentStayProp
+public import Tests.AdversarialInstantiation.ContentRestSkeleton
+public import Tests.AdversarialInstantiation.ContentLeftBuild
+public import Tests.AdversarialInstantiation.ContentPropExcess
+public import Tests.AdversarialInstantiation.ContentAliasPrice
+public import Tests.AdversarialInstantiation.FlowWalkPrice
+public import Tests.AdversarialInstantiation.FlowWalkProof
+public import Tests.AdversarialInstantiation.OwedSeedProof
+public import Tests.AdversarialInstantiation.OwedLeafCensus
+public import Tests.AdversarialInstantiation.OwedRestatement
+public import Tests.AdversarialInstantiation.NodeWalkRows
+public import Tests.AdversarialInstantiation.DoubleQuotedBareRows
+public import Tests.AdversarialInstantiation.OwedEmptyKey
+public import Tests.AdversarialInstantiation.LeadingCharRows
+public import Tests.AdversarialInstantiation.HereDirectiveRows
+public import Tests.AdversarialInstantiation.PropWalkRows
+public import Tests.AdversarialInstantiation.AheadRestCheck
+public import Tests.AdversarialInstantiation.AheadRestClasses
+public import Tests.AdversarialInstantiation.AheadRestNoColon
+public import Tests.AdversarialInstantiation.AheadRestNoColonCollect
+public import Tests.AdversarialInstantiation.AheadRestSideCollect
+public import Tests.AdversarialInstantiation.AheadRestRefused
+public import Tests.AdversarialInstantiation.AheadRestWitness
+public import Tests.AdversarialInstantiation.SingleQuotedBareRows
+public import Tests.AdversarialInstantiation.HeadPeelBareRows
+public import Tests.AdversarialInstantiation.TailPeelRows
+public import Tests.AdversarialInstantiation.PropFactsRows
+public import Tests.AdversarialInstantiation.QuotedPropRows
+public import Tests.AdversarialInstantiation.CompactBehindProp
+public import Tests.AdversarialInstantiation.ContentTransportsPrice
+public import Tests.AdversarialInstantiation.ContentTransportsRows
+public import Tests.AdversarialInstantiation.ContentRestClassesPrice
+public import Tests.AdversarialInstantiation.ContentRestClassesRows
+public import Tests.AdversarialInstantiation.AboveLeftPrice
+public import Tests.AdversarialInstantiation.StrictRightRows
+public import Tests.AdversarialInstantiation.AboveLeftRows
+public import Tests.AdversarialInstantiation.TraceSidePrice
+public import Tests.AdversarialInstantiation.CloseKeyLineRows
+public import Tests.AdversarialInstantiation.SavedOnLineRows
+public import Tests.AdversarialInstantiation.KeyRunRows
+public import Tests.AdversarialInstantiation.KeyRunIndex
+public import Tests.AdversarialInstantiation.SlotTokenRows
+public import Tests.AdversarialInstantiation.TokenSurfSample
+public import Tests.AdversarialInstantiation.SpKeyRows
+public import Tests.AdversarialInstantiation.OnePropertyKey
+public import Tests.AdversarialInstantiation.SuffixKeyRows
+public import Tests.AdversarialInstantiation.ContentAllowedRows
+public import Tests.AdversarialInstantiation.KeyAtSavedRows
+public import Tests.AdversarialInstantiation.ScalarBareCollect
+public import Tests.AdversarialInstantiation.ScalarPropCollect
+public import Tests.AdversarialInstantiation.PropRunFullCollect
+public import Tests.AdversarialInstantiation.StartAtStreamRows
+public import Tests.AdversarialInstantiation.PlainSidesCollect
+public import Tests.AdversarialInstantiation.IndentOpenCollect
+public import Tests.AdversarialInstantiation.PlainKeySharedCollect
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.collectTests >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P1017.collect >>= reportSuite
 
 end Blanket

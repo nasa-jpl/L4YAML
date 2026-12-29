@@ -675,7 +675,17 @@ def expectedModuleTally : String :=
   -- 2026-12-14 (item 655): constants +8, decls +7, READ +3, RELAY +18 — `ValueTail.walk_ext`, `preprocess_walk`, `content_walk`, `any_subset`, `content_step`, `content_step_back`, `dash_open` and one generated matcher; the relays are their step hypotheses and `h_noSeq'`.
   -- item 823: constants +22, decls +16, eta +7, FIELD +4, READ +14, RELAY +64 — the key carriers (`KeyAt`, `KeyLive`, `ColonLine`, `KpSound`), their lemmas and the `kp` / line binders relayed down the flow routes.
   -- 2026-12-21 (item 837): constants, decls, READ +1 and RELAY +3: `crossed_push_prop_same` moved here from `PropsAdjacent`.
-  "constants=1862 decls=1483 eta=623 FIELD=189 READ=1526 RELAY=3225 RETURN=67 \
+  -- item 853: constants 1852 → 1857, decls 1476 → 1480, RELAY 3212 → 3221 — `dispatchContent_colon_start`, `NextIsSep.not_dispatch`,
+  -- `peekAt_eq_of_corr_pair`, `nextIsSep_of_verbatimKeyColonOk` in, `NextIsSep.not_content` out; the two other new constants
+  -- (one with a Prop binder) are generated and were not identified by name.
+  -- 2026-12-23 (Lean v4.37.0): constants 1857 → 1935, decls 1480 → 1533, eta 623 → 664, RELAY 3221 → 3262 — 78
+  -- generated constants and no hand-written one (a declaration dump of both builds): 53 `….match_N.congr_eq_K`,
+  -- 13 `eq_def`, and the 12 matcher `eq_N` lemmas v4.36.0 had stopped realizing (`FrameTail.leadFree`,
+  -- `propertyScanFollowerOk`, `SNbDoubleText`).  Their hypotheses read `eta` / `RELAY`; FIELD, READ, RETURN, UNUSED held.
+  -- 2026-12-24 (item 924): constants, decls +3 and RELAY +8 — `bodyLineCrossPos?_none_of_last`,
+  -- `isNodeProperty_not_isNodeBody`, `runLineCrossDanglingPos?_of_level`, and the body-crossing premise of
+  -- `danglingNodePos?_congr`, `danglingNodePos?_none_mono` and `runLineCrossDanglingPos?_none_of` at their callers.
+  "constants=1948 decls=1543 eta=664 FIELD=189 READ=1526 RELAY=3283 RETURN=67 \
 UNUSED=27"
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); the two transport helpers and `h_pk'` go (constants 1683 → 1681, decls 1322 → 1320, READ 1325 → 1323, RELAY 2838 → 2830); `Mono sc` stays on `accum_step_flow`.
 -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`; five `match` blocks deleted): the five deleted `match` auxiliaries: constants 1681 → 1676, decls 1320 → 1315, READ 1323 → 1306.

@@ -14,6 +14,7 @@ the history cites; it does not duplicate them.  Task-shaped recipes live in
 | The rules of proof work | [`Blueprint/06-discipline.md`](Blueprint/06-discipline.md) (Rules 1–9) | invent a parallel rule set |
 | What the active campaign is doing *right now* | `DOCS.md` → Row 12 closure log: `lake run docs-nav -- next` and `-- remaining`; how far each census is from its goal: `lake run census-dashboard`, published by CI as the [census dashboard](https://nasa-jpl.github.io/L4YAML/reports/census-dashboard.html) | read DOCS.md top to bottom (45k lines) |
 | Which YAML productions are covered | [`L4YAML/YAML_PRODUCTIONS.md`](L4YAML/YAML_PRODUCTIONS.md) — machine-checked by `Tests/ProductionCoverage.lean` | edit by hand without the check |
+| Where the language deviates from YAML 1.2.2 (grammar and scanner agree, both differ from the spec) | [`Blueprint/10-limitations.md`](Blueprint/10-limitations.md) | repair one while `parse_iff_grammar` is open; list one anywhere else |
 | Vocabulary of the pipeline | [`Blueprint/01-terminology.md`](Blueprint/01-terminology.md); campaign vocabulary in §6 below | |
 | Lessons from closed proof episodes | [`Blueprint/08-init4.md`](Blueprint/08-init4.md) (digest of `Tests/Reflections/*`) | |
 
@@ -73,11 +74,23 @@ checklist; restated here so the citations resolve):
 ## 3. Build and gates
 
 ```bash
-lake build                       # full: library + every guard/census library + exes (~1260 jobs)
+lake -d suite build              # full: library + every guard/census library + exes (the nested package `suite/`)
+lake build                       # the root package: library + the parser/emitter/formatter exes, no test
 lake build L4YAML                # library only — does NOT run Tests.Guards or the censuses
-lake build L4YAML Tests.Guards   # library + compile-time guards
-lake build > /tmp/build.log 2>&1; echo "exit=$?"   # capture the exit code itself, never via a pipe
+lake -d suite build Tests.Guards # library + compile-time guards
+lake -d suite build > /tmp/build.log 2>&1; echo "exit=$?"   # capture the exit code itself, never via a pipe
 ```
+
+The tests, guards, censuses, gates and their executables are a package of
+their own, `suite/` (`suite/lakefile.lean`; it requires the root package by
+path and compiles `Tests/` and `Scripts/` where they are), so a project that
+requires `L4YAML` neither sees nor builds them.  From the repository root:
+`lake -d suite build <target>` and `lake -d suite exe <test exe>`; every
+`lake run <gate>` below is declared at the root too and forwards to the
+suite.  The suite's products are under `suite/.lake/build/`, the library's
+under `.lake/build/`.  A new test library or exe is declared in
+`suite/lakefile.lean`; `suite/lake-manifest.json` repeats the root's pins and
+moves with them.
 
 Facts that cost people time:
 
@@ -86,8 +99,8 @@ Facts that cost people time:
 - Adding a library module bumps closure censuses:
   `Tests/Guards/Proofs/FreeSurfaceCensus.lean` (`modulesSeen`),
   `DropDependents.lean`, `ParkBill.lean` (`expectedClosure`).  Only a full
-  `lake build` runs them.
-- `lake exe scripts-repin /tmp/build.log` rewrites every `def expected… :=`
+  `lake -d suite build` runs them.
+- `lake -d suite exe scripts-repin /tmp/build.log` rewrites every `def expected… :=`
   pin the log reports as moved (`expected:`/`got:` pairs) to the value the
   build counted; `--check` only reports.  One run is a floor — rebuild and
   re-run until nothing moves — and read each change: a pin is a decision.
@@ -96,7 +109,7 @@ Facts that cost people time:
   files opt out with `allowNonModules`.
 - The toolchain is pinned in `lean-toolchain`.  Do not bump it or a dependency
   pin without the owner's go-ahead.
-- Pricing/flip instruments (`lake exe scripts-flip scripts/flips/*.json`,
+- Pricing/flip instruments (`lake -d suite exe scripts-flip scripts/flips/*.json`,
   `scripts/*_price.py`) edit library files in place and
   rebuild; never run one concurrently with `lake build`, and confirm the
   file is restored (they print the content hash / md5 both sides).
@@ -108,6 +121,7 @@ The gates an item reports green, in the order they are cheap:
 ```bash
 lake run check-theorem-keyword       # Rule 7
 lake run check-import-closure        # no orphan modules (off the .olean headers)
+lake run check-build-closure         # every tracked .lean file is built by a target; no unreached lean_lib root (runs `lake build` first)
 lake run check-reflection-index      # every Tests/Reflections/* is indexed
 lake run check-doc-graphs            # every graphs/*.svg the Verso doc embeds is in doc/Doc/L4YAML/graphs/
 lake run check-closure-log           # DOCS.md items ascend, dated, gaps declared
@@ -118,8 +132,8 @@ lake run census-dashboard            # every directed census: reading off the Te
 lake run check-scripts-lean          # Rule 9: every scripts/*.py and inline python3 site is on scripts/scripts-ledger.txt; the ledger only shrinks
 lake run check-hygiene -- docs/reports/stats.json   # zero sorries / unvalidated axioms; raw and replayed counts are retained
 lake run run-all-tests               # every test exe; collects failures (portable: Lake `script`, no bash)
-lake exe suiterunner                 # matrix; items quote pass/fail/skip
-lake exe eventscore                  # event-axis score
+lake -d suite exe suiterunner        # matrix; items quote pass/fail/skip
+lake -d suite exe eventscore         # event-axis score
 ```
 
 Axiom census of every declaration an item touched (`#print axioms` in a
@@ -187,7 +201,7 @@ Pipeline terms (scanner, token, composition, indexed twin, …) are in
 | **price / PRICED / PAID** | Measure the cost of a change before making it (by instrument), then discharge it.  "Price before proving." |
 | **STARVED** | A class of inputs for which no premise supplies the fact a proof needs; the deletion cannot proceed until a carrier feeds it. |
 | **census / pin** | A `Tests/Guards/Proofs/*` file that `#guard`s a count or string (`expectedClosure = "…"`); a pin is one such expected value.  Moving a pin is instrument debt, not proof debt. |
-| **flip** | A spec (`scripts/flips/*.json`, run by `lake exe scripts-flip`; the `scripts/flip_*.py` they replaced are DOCS.md history) that simulates a deletion by editing the source, rebuilding to a fixpoint, and classifying what breaks (sorried / restated / deleted / pins). |
+| **flip** | A spec (`scripts/flips/*.json`, run by `lake -d suite exe scripts-flip`; the `scripts/flip_*.py` they replaced are DOCS.md history) that simulates a deletion by editing the source, rebuilding to a fixpoint, and classifying what breaks (sorried / restated / deleted / pins). |
 | **instrument / gate** | A script that re-derives a number so an item never quotes a recollection; a gate is an instrument CI runs. |
 | **reach / roster** | Whether an input can reach an arm (REACHED is the most a sweep can say) and the enumerated set of arms/applications an item accounts for. |
 | **mandate / NEXT** | The previous item's closing `**NEXT —` paragraph, which the current item must answer. |

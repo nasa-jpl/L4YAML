@@ -941,7 +941,18 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
 -- 2026-12-14 (item 655): theorems 7010 → 7018 — the seven `ValueTail` step lemmas and one generated.
 -- 2026-12-20 (item 765): theorems 7048 → 7057 — `colOf_snoc`, `colOf_le_length`, `colOf_snoc_full`, `colOf_append`, `ColAt.snoc`, `ColAt.break`
 -- (CouplingBridge) and three generated; the census reads the modules under `StreamAccum`, not `StreamBridge`.
-def expectedNoopTally : String := "theorems=7097 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+-- item 854: theorems +1 — `validateAliasClose_block`.
+-- item 853: theorems +3 — `dispatchContent_colon_start`, `NextIsSep.not_dispatch`, `peekAt_eq_of_corr_pair`, `nextIsSep_of_verbatimKeyColonOk` in, `NextIsSep.not_content` out.
+-- 2026-12-23 (Lean v4.37.0): theorems 7095 → 7627 — 532 generated theorems and no hand-written one (a declaration
+-- dump of both builds): 474 `….match_N.congr_eq_K`, 55 `eq_def`, 3 matcher `eq_N`.  The four selections held.
+-- item 879: theorems 7627 → 7645 — the lemmas added to `Proofs/Scanner/PendingKeySound.lean` (17 hand-written,
+-- the pending marks across each scanner step); which the other one is was not read off a dump.
+-- item 890: theorems 7645 → 7649 — the four lemmas added to `StructureProduction.lean`.
+-- item 896: theorems 7649 → 7650 — one of the five lemmas the item adds (`scanValue_stamps` is the one in
+-- `Proofs/Scanner`); which was not read off a dump.
+-- item 924: theorems 7650 → 7653 — the three body-crossing lemmas of `StreamAccum` (`bodyLineCrossPos?_none_of_last`,
+-- `isNodeProperty_not_isNodeBody`, `runLineCrossDanglingPos?_of_level`).
+def expectedNoopTally : String := "theorems=7661 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
 -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
 -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
 -- grew and the predicate gained its tools.  What is new in kind: `AG` carries

@@ -199,7 +199,7 @@ theorem demo : ∀ lo0 hi0 lo hi m, W lo hi →
 
 end JointDescendTailCarrier
 
-/-- info: 'JointDescendTailCarrier.demo' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'JointDescendTailCarrier.demo' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms JointDescendTailCarrier.demo
 

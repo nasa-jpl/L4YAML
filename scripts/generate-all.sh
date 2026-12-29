@@ -196,8 +196,8 @@ if wants 1; then
   # One combined build so the final "(N jobs)" line is the job count, exactly
   # as the workflow reads it for collect-stats.
   set -o pipefail
-  lake build L4YAML \
-    suiterunner tryparse tryroundtrip trydump \
+  lake -d suite build L4YAML/L4YAML \
+    suiterunner L4YAML/tryparse L4YAML/tryroundtrip L4YAML/trydump \
     tests demo explicitkeytests flowtests \
     validationtests dumproundtrip rawparsetests \
     specexamples schemadump derivingconsumer scannertests scannerspecexamples \
@@ -279,7 +279,7 @@ if wants 3; then
 
   say "Phase 3 — collect stats"
   LOG="$LOGS/03-collect-stats.log"
-  lake exe collect-stats --emit-lean > "$LOG" 2>&1
+  lake -d suite exe collect-stats --emit-lean > "$LOG" 2>&1
   test -f "$REPORTS/stats.json"
   grep -q 'statsJson? : Option String := some' "$STATS_LEAN"
   if [ "$STATS_MANAGED" = 1 ]; then

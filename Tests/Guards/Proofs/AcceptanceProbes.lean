@@ -51,8 +51,8 @@ def sq (s : String) (flow : Bool := false) := quotedAt scanSingleQuoted .singleQ
 #guard dq "\"\\ \\/\\_\\N\\L\\P\"" == some (" /\u00A0\u0085\u2028\u2029", 14, 14)
 -- Double-quoted refuters of the unnarrowed converse
 #guard dq "\"\x01\"" == none          -- [107] admits C0; scanner: invalidControlChar
-#guard dq "\"\\uD800\"" == none        -- [60] digits only; scanner: unicodeOutOfRange
-#guard dq "\"\\UFFFFFFFF\"" == none    -- [61] digits only; scanner: unicodeOutOfRange
+#guard dq "\"\\uD800\"" == none        -- value no scalar (not a member since item 835)
+#guard dq "\"\\UFFFFFFFF\"" == none    -- value no scalar (not a member since item 835)
 #guard dq "\"a\"b" == none             -- block context: trailingContent
 
 -- Single-quoted, accepted

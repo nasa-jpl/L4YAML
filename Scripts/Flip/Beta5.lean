@@ -382,7 +382,7 @@ def errorLocs (log : String) : List (String × Nat) :=
   let hits := (log.splitOn "error: ").drop 1 |>.filterMap fun part =>
     let cs := part.toList
     let path := cs.takeWhile fun c => c != ' ' && c != ':'
-    let p := String.ofList path
+    let p := "/".intercalate ((String.ofList path).splitOn "/" |>.dropWhile (· == ".."))
     if path.isEmpty || !p.endsWith ".lean" then none
     else match cs.drop path.length with
       | ':' :: rest =>

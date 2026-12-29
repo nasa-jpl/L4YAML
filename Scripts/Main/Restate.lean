@@ -138,7 +138,7 @@ def shadowRun (root : System.FilePath) (patchOnly : Option String) (probeName pr
     IO.eprintln s!"patch-only: transformed module written to {out}; {streamAccumRel} untouched"
     return 0
   IO.println "building first (a probe reads oleans, not sources)..."
-  if (← lake root #["build"]).exitCode != 0 then
+  if (← lake root #["-d", "suite", "build"]).exitCode != 0 then
     IO.eprintln "baseline build failed; refusing to measure"; return 1
   let rows ← match ← roster root probeName probeSrc with
     | .ok rows => pure rows
@@ -161,7 +161,7 @@ def shadowRun (root : System.FilePath) (patchOnly : Option String) (probeName pr
     -- the Python restores, announces, and rebuilds in its `finally`
     IO.FS.writeBinFile path original
     IO.println "restored; rebuilding so no later probe reads this experiment..."
-    discard <| lake root #["build"]
+    discard <| lake root #["-d", "suite", "build"]
     return if ok then 0 else 1
 
 def declineAllOptional (root : System.FilePath) (patchOnly : Option String) : IO UInt32 :=

@@ -42,6 +42,10 @@ def pyRstrip (s : String) : String :=
 
 def isWordChar (c : Char) : Bool := c.isAlphanum || c == '_'
 
+/-- A path as Lake prints it for the nested package `suite/` (`../Tests/G.lean`, relative to
+the package) → relative to the repository root. -/
+def repoRel (p : String) : String := "/".intercalate ((p.splitOn "/").dropWhile (· == ".."))
+
 /-- `\S+\.lean:\d+:\d+:` at the head of `s`, path greedy: `(path, line, col, rest)`. -/
 def locHead? (s : String) : Option (String × Nat × Nat × String) := Id.run do
   let cs := s.toList
@@ -50,7 +54,7 @@ def locHead? (s : String) : Option (String × Nat × Nat × String) := Id.run do
   let mut rest := cs
   while !rest.isEmpty do
     if String.ofList (rest.take 6) == ".lean:" then
-      let path := String.ofList (pre.reverse ++ ".lean".toList)
+      let path := repoRel (String.ofList (pre.reverse ++ ".lean".toList))
       if !path.isEmpty && !path.any isAsciiWs then
         let after := rest.drop 6
         let (d1, r1) := after.span Char.isDigit
@@ -80,6 +84,7 @@ def errHead? (line : String) : Option (String × Nat × String) := do
 #guard errHead? "error: Tests/Guards/Proofs/FreeSurfaceCensus.lean:230:4: the census's own import closure moved."
   == some ("Tests/Guards/Proofs/FreeSurfaceCensus.lean", 230, "the census's own import closure moved.")
 #guard errHead? "Tests/G.lean:230:4: error: the free surface moved." == some ("Tests/G.lean", 230, "the free surface moved.")
+#guard errHead? "error: ../Tests/G.lean:230:4: the free surface moved." == some ("Tests/G.lean", 230, "the free surface moved.")
 #guard errHead? "Tests/G.lean:230:4: warning: unused" == some ("Tests/G.lean", 230, "warning: unused")
 #guard errHead? "Tests/G.lean:230:4:" == some ("Tests/G.lean", 230, "")
 #guard errHead? "  Tests/G.lean:230:4: error: x" == none
