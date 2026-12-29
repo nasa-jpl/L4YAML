@@ -2,6 +2,8 @@ module
 
 public import Tests.AdversarialInstantiation.KeyDoomSkeleton
 public import Tests.SuiteRunner.Meta
+public import Tests.AdversarialInstantiation.KeyAskedNoColon
+public meta import Tests.AdversarialInstantiation.AheadRestNoColon
 public meta import Tests.AdversarialInstantiation.KeyDoomSkeleton
 open Tests.AdversarialInstantiation.P957 Tests.AdversarialInstantiation.P1004 Tests.AdversarialInstantiation Tests.AdversarialInstantiation.P1011
 open Tests.AdversarialInstantiation.PKeyDoom L4YAML L4YAML.Scanner
@@ -21,6 +23,27 @@ def pairs : List String :=
    "- a\n&x [b]: c", "- a\n&x [b,\nc]: d", "- a\n&x [b]", "- a\n&x [b\n]", "- a\n&x !t\n- b", "- a\n&x\n...", "- a\n&x |\n b\n", "- a\n&x ? b",
    "- a\n&x [? b : c]", "- a\n&x {b: c}: d", "- a\n&x *y", "- a\n&x 'b\n c'", "- a\n&x 'b\n c': d", "- a\n&x b\n : c", "- a\n&x \"b\" : c",
    "- - a\n  &x b", "k:\n  - a\n  &x b\nc: d", "k:\n- a\n&x b: c", "- [\n&x a]", "[\n- a\n&x b]", "- a\n&x ]", "- a\n&x - b"]
+
+/-- The four facts of the library's `NoColon` at a state, each disjunct's text decided; `FACTS DISAGREE` where their disjunction is not `decide (NoColon t)`. -/
+def facts (t : ScannerState) : String :=
+  let f := (if decide (t.implicitValueLine = some t.line) then ["value line"] else []) ++
+    (if decide (t.docStartLine = some t.line) then ["doc line"] else []) ++
+    (if decide ((t.indents.back?.map fun e => e.isSequence && e.column == (t.simpleKey.pos.col : Int)) = some true) then ["seq top"] else []) ++
+    (if ScannerState.hasTabInPrecedingWhitespaceLoop t.input t.simpleKey.pos.offset t.simpleKey.pos.offset then ["tab"] else [])
+  if decide (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.NoColon t) != !f.isEmpty then "FACTS DISAGREE"
+  else if f.isEmpty then "`NoColon` FAILS" else "`NoColon` " ++ "+".intercalate f
+
+/-- Inputs aimed at an asked step with an inherited key's `:` next. -/
+def witnessBase : List String :=
+  ["[a, &x : b]", "{a: &x : b}", "[&x\n: b]", "a: &x\n: b", "? &x\n: b", "&x\n  : b", "- &x : b", "k: !t : v", "&x !t : b",
+   "&x : b", "!t : b", "&x a : b", "&x !t a : b", "? &x : b", "- ? &x : b", "- a: &x : b", "k:\n  &x : b", "k:\n  &x !t : b",
+   "&x # c\n: b", "&x !t # c\n: b", "&x :", "&x !t :", "- &x :", "[a, &x :", "{&x : b}", "[&x : b]", "{? &x : b}", "[? &x : b]",
+   "{a: b}: &x : c", "[a]: &x : c", "? a\n: &x : b", "? &x !t\n: b", "- - &x : b", "k: &x\n  : b", "k:\n- &x : b",
+   "&x *y : b", "&x 'a' : b", "&x \"a\" : b", "&x [a] : b", "&x {a: b} : c", "&x\n: b", "&x !t\n: b", "&x\n:", "--- &x : b", "--- &x\n: b",
+   "&x\t: b", "a:\n  &x\n  : b", "- &x\n  : b", "- !t\n  : b", "a: b\n&x : c", "a: b\n&x !t : c"]
+/-- Each with the four pairs' variations: the `:` doubled, a space behind, a break for a space. -/
+def witnesses : List String :=
+  (witnessBase.flatMap fun r => [r, r.replace " :" " ::", r ++ " ", r.replace " : " "\n: ", "? : " ++ r]).eraseDups
 
 def ctor (e : ScanError) : String := (((toString (repr e)).splitOn " ").getD 0 "").replace "L4YAML.ScanError." ""
 
@@ -91,6 +114,8 @@ def verdicts (r : String) : List String := Id.run do
             else "asked, an inherited key's `:` next"
           let mir := if P287.noPropKeyB t then "refuted" else if !levelsB t then "refuted-levels" else "open"
           out := out ++ [s!"key | {lab} | `PropKey` {mir} | {dm}"]
+          if owed && !(P278.propB s && P281.propClearB s p t c) && !(prop && b && P287.propRunClearB s) then
+            out := out ++ [s!"asked | {facts t} | {P757.noColonWhy t}{if P287.keyColonB t then ", INHERITED" else ""} | {dm}"]
       | _ => pure ()
       if decide (Doom s) then out := out ++ [if decide (Doom t) then "kept" else "PRES-FAIL"]
       let l := rws.getD i ""
@@ -130,6 +155,7 @@ public def main (args : List String) : IO Unit := do
   | ["hist", pop] => for (l, n) in histK (popOf pop) do IO.println s!"hist {pop} {n} {l}"
   | ["suite", dir] => for (l, n) in histK (← suitePop dir) do IO.println s!"hist suite {n} {l}"
   | ["pairs"] => for r in pairs do IO.println s!"{repr r} {(verdicts r).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)} cls {P869.cls r}"
+  | ["witness"] => for r in witnesses do IO.println s!"{repr r} {((verdicts r).filter fun l => (l.splitOn "| asked").length > 1 || (l.splitOn "| key |").length > 1).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)} cls {P869.cls r}"
   | ["bad", pop] =>
     IO.println (repr (((popOf pop).filter fun r => (verdicts r).any fun l => (l.splitOn "FAIL").length > 1 || (l.splitOn "OFF DOOM").length > 1 || (l.splitOn "SCAN OK").length > 1).take 12))
   | _ => IO.println "keydoomsweep hist POP | suite DIR | pairs | bad POP"

@@ -308,6 +308,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.AheadRestRefused,
     `Tests.AdversarialInstantiation.KeyRestateScan,
     `Tests.AdversarialInstantiation.KeyDoomSkeleton,
+    `Tests.AdversarialInstantiation.KeyAskedNoColon,
     `Tests.AdversarialInstantiation.AliasRest,
     `Tests.AdversarialInstantiation.PerSiteRows,
     `Tests.AdversarialInstantiation.FlowWalkPrice,
