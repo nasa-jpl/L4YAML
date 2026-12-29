@@ -74417,7 +74417,7 @@ Of the one `stepN` module, `stepN_seed_prefix` covers 0: `OwedStepSplit` defines
 
 ### Item 1022 (2026-12-29)
 
-**BUILT (entry in progress): the two loop facts `StaysOnLine` and `EndNoEntry`.  Predictions only so far; no instrument line and no proof line exists at this commit.**
+**BUILT: `StaysOnLine` is PAID as stated (`PlainLoopFacts.stays_on_line`, 201 proof lines against a price of 130, the standard three axioms).  `EndNoEntry` is FALSE as stated and is not patched: its column, which the constant implies (`P1022T.endNoEntry_row`), reads false at `a⏎a`'s one plain step and at 405 members' steps of the width-3 sweep.  What is proved is `PlainLoopFacts.end_no_entry`, 121 proof lines against 110: `EndNoEntry` under two hypotheses the constant does not carry (no structural step; the scalar stops on the preprocessed state's line), and it inherits the library's `native_decide` axioms.  322 lines together, under the stop of 360.  No line of `L4YAML/` edited.**
 
 **The mandate.**  Item 1021's NEXT: "item 1022, the two loop facts `StaysOnLine` and `EndNoEntry`, stop 360.  Stated on the exact constants, and before they are priced: every new statement passes this instrument where it can read it (`lake -d suite exe owedsidesweep new 0 comments 0 directed 0 prop 0 w 3`, about 4 minutes), with its column and its tie added beside the 25, and the entry says which of its sides the instrument reads and which it cannot.  A rule for all lanes from here on: any new statement that mentions the consumed input or the saved key's line is instantiated on the pairs `:` / `::`, `a⏎a` / `a a`, `a` / `a␠`, `? : a` / `? ::` before pricing (they are `P1021.pairs`)."
 
@@ -74434,3 +74434,62 @@ Of the one `stepN` module, `stepN_seed_prefix` covers 0: `OwedStepSplit` defines
 * P9.  Axioms of every new lemma: `propext`, `Classical.choice`, `Quot.sound` or fewer; no `native_decide` site; no line of `L4YAML/` edited.
 * P10.  Pins moved: item 1021's own (25 sides to 27, its rows) and the closure censuses a new module moves; `expectedLeaves` stays paid=49 open=23.
 * P11.  suiterunner 869 / 0 / 151 and eventscore 347 / 358 unmoved.
+
+**The two statements, as compiled** (`Tests/Guards/Proofs/PlainLoopFacts.lean`; the constants are `PlainSidesCorrected`'s, untouched).
+
+```lean
+lemma stays_on_line {i : String} {s s' p : ScannerState} {c : Char} (path : ScanPrefix i s) (hf : s.flowLevel = 0)
+    (hpre : scanNextToken_preprocess s = .ok (some (p, c))) (hat : Arm.plain.At p c s') : StaysOnLine i s s'
+
+lemma end_no_entry {i : String} {s s' p : ScannerState} {c : Char} (path : ScanPrefix i s) (hf : s.flowLevel = 0)
+    (hpre : scanNextToken_preprocess s = .ok (some (p, c))) (hstr : scanNextToken_dispatchStructural p c = .ok none)
+    (hat : Arm.plain.At p c s') (hline : s'.line = p.line) : EndNoEntry i s s'
+```
+
+`stays_on_line` is the constant at every `plain` step outside flow from a scan prefix, with no hypothesis beyond the step itself.  Its route: the grammar's key in front of its `:` is a run with no break (`key_mid`, by `oneLine_mid`, `entries_mid`, `entry_mid`, `first_mid`, `char_mid`, `whites_mid`); along `collectPlainScalarLoop` a character that is not a break keeps the line (`loop_line`, by induction on the fuel) and the loop stops at a `:` whose rest satisfies `colonEnd` (`colon_stops`).  `end_no_entry` is NOT the constant at every such step: `hstr` and `hline` are added.  `hline` is what `StaysOnLine` concludes, so on the key side, where `KeyStop` has the grammar's key, the two compose; `hstr` holds at every step the instrument asked (column 6, 0 false).  Its route: the library's `scanPlainScalar_to_blockKey_oneLine` gives the one-line plain and its blanks; `loop_colon` (the stop at a `:` has no plain-safe character behind it, by induction on the fuel) and `scanPlainScalar_follower` give `stop_head` (neither a blank nor a plain character leaves the stop), which refutes an entry.
+
+**`EndNoEntry` is false as stated: the finding.**  The witness is in two compiled parts and the entry says which is which.  Kernel: `P1022T.endNoEntry_row : EndNoEntry i s s' → endB i s s' = true` and `not_endNoEntry_of_row : endB i s s' = false → ¬ EndNoEntry i s s'` (standard three).  Evaluator: the `#guard` `P1022.rowPairs` pins `endB` false at the one plain step of `a⏎a` (the scalar `a a` spans two lines, so no one-line plain's blanks reach the scanner's stop).  A term `¬ EndNoEntry "a\na" (scanSeed "a\na") s'` checked by the kernel alone was tried and is NOT in the tree: the kernel does not reduce `scanNextToken (scanSeed "a\na")`, and `native_decide` is not allowed here.  So the falsity rests on a kernel tie and an evaluated row, not on a closed kernel term.
+
+**The reading** (before either proof; `Tests/AdversarialInstantiation/LoopFactCollect.lean`, six rows, each `#guard`ed, so read at build and again by the runner).  Six columns behind item 1021's 25 (31 sides), all on the `plain` arm; each row is `[asked, false]` members then `[asked, false]` non-members.
+
+| Column | Reads | Tie, direction | A zero shows |
+|---|---|---|---|
+| `StaysOnLine` (`lineB`) | a twin: the constant's conclusion `s'.line = p.line` | `staysOnLine_of_row`: column true ⟹ constant | true gives the constant; false refutes nothing (the constant's two grammar hypotheses are not read) |
+| `EndNoEntry` (`endB`) | a twin: the stop is a proper suffix behind the content, no break between | `endNoEntry_row`: constant ⟹ column | false refutes the constant; true shows nothing of its grammar relation |
+| `EndNoEntry` on the kept line | `endB` where `lineB` | as above, under `hline` | no step refutes `end_no_entry`'s conclusion on the rows; not a proof |
+| the loop's line under a colon end | helper `loop_line`'s conclusion where its `:` and `colonEnd` are found on the line | the helper's own statement, read Boolean | no row refutes the helper |
+| the stop at a colon | helper `loop_colon` (`ColonStop` of the stop) | the same | the same |
+| no structural step | the hypothesis `hstr` | the hypothesis itself | it failed at no `plain` step asked |
+
+| Rows | `StaysOnLine` | `EndNoEntry` | kept line | loop line | colon stop | no structural |
+|---|---|---|---|---|---|---|
+| the four pairs (8 inputs, 7 plain steps) | [7, 1, 0, 0] | [7, 1, 0, 0] | [6, 0, 0, 0] | [7, 0, 0, 0] | [7, 0, 0, 0] | [7, 0, 0, 0] |
+| 16 members | [25, 3, 1, 1] | [25, 3, 1, 1] | [22, 0, 0, 0] | [25, 0, 1, 0] | [25, 0, 1, 0] | [25, 0, 1, 0] |
+| 9 with no trace or rejected | [2, 1, 9, 1] | [2, 1, 9, 1] | [1, 0, 8, 0] | [2, 0, 9, 0] | [2, 0, 9, 0] | [2, 0, 9, 0] |
+| the empty input and 3 with no plain step | all 0 | all 0 | all 0 | all 0 | all 0 | all 0 |
+
+The four pairs, per input, steps asked and false in the first two columns: `:` 0 asked (no plain step); `::` 1, 0 false; `a⏎a` 1, 1 false (both columns; the third not asked there); `a a` 1, 0; `a` 1, 0; `a␠` 1, 0; `? : a` 1, 0; `? ::` 1, 0.  The four helper columns: 0 false on every pair input.  The false `StaysOnLine` column at `a⏎a` does not refute the constant: no implicit key ends at a `:` there, and the constant is now proved.
+
+`owedsidesweep new 0 comments 0 directed 0 prop 0 w 3`, once, on the instrument commit, before the proofs (the rows module is unchanged since): at width 3, 292,560 inputs, `StaysOnLine`'s and `EndNoEntry`'s columns read [39577, 405, 33094, 27], the same steps as item 1021's `KeySavedE` column (shortest false member `a⏎a`, non-member `a⏎k:␠`); on the kept line [39172, 0, 33067, 0]; the two loop helpers and the hypothesis [39577, 0, 33094, 0].  `new` [25, 4, 7, 2], `comments` [42, 4, 18, 0], `directed` [81, 19, 20, 1], on the kept line 0 false in each; `prop` [3190, 0, 3212, 0] in all seven.  A zero here is rows searched with no counterexample, not a proof.
+
+**The `scanSeed` reading** (`Tests/AdversarialInstantiation/LoopFactAudit.lean`, by build).  `P1022A.seed_prefix (i) : ScanPrefix i (scanSeed i) := .seed`: yes, by the constructor `ScanPrefix.seed`, in one line, for all 29 modules at once, and for their first state only.  What they do behind it, off the compiled environment (`SEED-STEPS (29, 28, [OwedSeedPrice])`, pinned): 28 of the 29 reach `scanNextToken` through walks of their own that pass neither `P930.steps` nor `stepN`; one (`Tests.Guards.Proofs.OwedSeedPrice`) does not step the seed.  So `ScanPrefix.seed` alone covers no stepped state of the 28; each walk needs its own `ScanPrefix.step` induction, as `P1020.steps_prefix` is for `P930.steps`.
+
+**Predictions, scored.**
+
+| | Predicted | Read | |
+|---|---|---|---|
+| P1 | `StaysOnLine` 150 lines, within 40 | 201 | REFUTED: the grammar side (the key's run has no break, six span lemmas and `node_plain`, 90 lines) was priced as if the library had it; and 14 lines replace a library lemma to keep `native_decide` out |
+| P2 | `EndNoEntry` 120, within 40; together under 360 | 121; 322 | HELD |
+| P3 | `EndNoEntry` false at `a⏎a`; holds on the kept line; `StaysOnLine` refuted nowhere | so; the witness is a kernel tie and an evaluated row, not a closed kernel term | HELD, the witness weaker than worded |
+| P4 | two columns; pairs 7 asked, 1 false | six columns (four for helpers and the hypothesis); 7 asked, 1 false | HELD for the reading; the column count REFUTED |
+| P5 | both false at the same steps, some members' | the same 405 members' and 27 non-members' steps at width 3 | HELD |
+| P6 | 3379 jobs within 6; 119 warning lines | 3378; 119 | HELD |
+| P7 | 66,106 within 3 | 66,106 / 66,106 | HELD |
+| P8 | seed lemma in one line, first state only | `ScanPrefix.seed`; 28 of 29 step by their own walk, 1 does not step | HELD, but "each steps" REFUTED for one |
+| P9 | standard three or fewer everywhere; no `native_decide` | 22 lemmas on the three or fewer; `end_no_entry` also on `native_decide` axioms of the library's `ScalarProduction` | REFUTED for `end_no_entry`: the library's plain production it cites carries them; no `native_decide` site is written in this item |
+| P10 | item 1021's own pins and the closure censuses | item 1021's reader takes its first 25 columns (`n1021`), its rows unmoved; the new modules are in a library of their own, so no guard pin moved | HELD, with fewer moves than predicted |
+| P11 | 869 / 0 / 151 and 347 / 358 | 869 / 0 / 151 and 347 / 358 | HELD |
+
+**Gates.**  `lake -d suite build`: 3378 jobs, exit 0, 119 warning lines (3367 on the tree this item started from; the delta of 11 is the collector `LoopFactCollect` in the runner's library and the default library `Tests.LoopFactAudit`: `PlainLoopFacts`, `LoopFactTie`, `LoopFactAudit`, which no executable links).  The first full build read 121 warning lines, two from a deprecated name in the proof module; it was replaced and the build repeated.  No pin moved in any guard file: item 1021's reader now takes its own 25 columns (`n1021`) of the 31, its rows unmoved; `expectedLeaves` reads paid=49 open=23.  `Scripts/Docs/ClosureLog.lean`: the comment on the reserved numbers reads 1023 to 1025; `declaredGaps` is unchanged (38 gaps, 1016 and 1017 open).  `check-theorem-keyword` (27 sites), `check-import-closure`, `check-build-closure` (1312 files, 35 libraries), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (974 entries, items 11..1022), `check-serialization-proofs`, `check-gate-vocab` (the stale root `Tests`, `Scripts`, `Demo` outputs moved aside), `check-pack-births`, `check-scripts-lean`, `census-dashboard --check`, `dead-census --check` green.  `collect-stats` then `check-hygiene`: 22245 theorems, 0 sorries, 0 unvalidated axioms.  `run-all-tests` exit 0; adversarialinstantiation 66106 / 66106 (+6 for `P1022`); suiterunner 869 / 0 / 151; eventscore 347 / 358.  Axioms, every lemma of the item by name, by a `run_cmd` in `LoopFactAudit.lean` that fails the build: 22 lemmas (18 of `PlainLoopFacts` with `stays_on_line` and `plain_at`, the 3 ties, `seed_prefix`) on `propext`, `Classical.choice`, `Quot.sound` or fewer; `end_no_entry` on those and on `native_decide` axioms of `L4YAML.Proofs.ScalarProduction` only, which the same `run_cmd` bounds.  `owedsidesweep` was run once, on the instrument commit, before the proofs; it was not repeated on the last commit, and the rows module it runs did not change in between.
+
+**NEXT — item 1023, the key pieces `KeyStop`, `KeySavedE` and `ValStartR`, stop 138.**  It waits on two things: item 1026's pricing of the shared saved-key lemma, and the 405 member steps of the width-3 sweep where item 1021's `KeySavedE` column reads false (`a⏎a`) being read against the stated declaration `KeySavedE` itself and not its column.  It has `stays_on_line` as stated; of `EndNoEntry` it has `end_no_entry` only, so `KeyStop` must supply `hstr` and the line (from `stays_on_line`, on the key side), or the constant is restated by the coordination's ruling; the unrestricted constant is false.  `end_no_entry`'s `native_decide` axioms come from `L4YAML.Proofs.ScalarProduction` (`canStartPlainScalar_not_ws`, `canStartPlain_implies_safe`, `consumeNewline_line_succ`, `isPlainSafe_not_newline`) and reach the capstone through it unless those four are re-proved in the library.  Then 1024 the line fact of `RouteA`, stop 225; 1025 the pricing of tier 2's blocker.  Items 1016 and 1017 remain open.
