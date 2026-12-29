@@ -603,8 +603,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Item 1017: `PropStep` (def) and nine lemmas up to `sideAheadRest` (ContentTransports): population +10 (thm +9, def +1),
 -- unreached +10, A-campaign +10; A-orphan 138 → 137: `noColon_of_owed` calls `noColon_prop`.  `not_runOwed` reads
 -- `propertyRunFull_false_of_anchor_dispatch` and `propertyRunFull_false_of_tag_dispatch`: B-roster −2, D-test-only +2.
+-- perf (site 1): `saveSimpleKeyIxImpl` (def) and `saveSimpleKeyIx_eq_impl` (lemma) in `Scanner/IndexedDispatch`: population +2
+-- (thm +1, def +1), unreached +2 (thm +1), C-api +2: a `@[csimp]` runtime twin is reached by the compiler, not by a capstone.
 def expectedDeadCensus : String :=
-  "population=16952 thm=12503 def=2997 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8542 thm=6339 A-campaign=2765 A-orphan=137 C-api=1244 D-test-only=1491 B-roster=3042 thm=2776 cluster-roots=1446"
+  "population=16954 thm=12504 def=2998 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8544 thm=6340 A-campaign=2765 A-orphan=137 C-api=1246 D-test-only=1491 B-roster=3042 thm=2776 cluster-roots=1446"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
