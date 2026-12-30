@@ -2242,6 +2242,197 @@ def scanLoopIx {input : String} (s : ScannerStateIx input) (fuel : Nat) :
     | .ok (some s') => scanLoopIx s' fuel'
 termination_by fuel
 
+/-! ## Runtime twins of the step and of the loop
+
+`scanNextTokenIx` reads the two entry-state checks off `s_run` after the
+preprocess has built the landed state, and `scanLoopIx` reads `s` again in
+its end-of-input arm after the step.  Compiled, either reading keeps a second
+owner of the token array alive across the step's writes, so the first write
+of every step copies the array.  The twins read first: the step computes the
+two positions before the preprocess, and the loop asks for the end of input
+before it gives the state to the step.  The definitions above and every proof
+about them are untouched; `@[csimp]` makes compiled code run the twins. -/
+
+/-- Runtime twin of `scanNextTokenIx`: the dangling-node and flow-value
+    positions are read off `s_run` before `scanNextTokenIx_preprocess`. -/
+def scanNextTokenIxImpl {input : String} (s_run : ScannerStateIx input) :
+    Except ScanError (Option (ScannerStateIx input)) :=
+  let dang := danglingNodePosIx? s_run
+  let under := underIndentedFlowValuePosIx? s_run
+  match scanNextTokenIx_preprocess s_run with
+  | .error e => .error e
+  | .ok none => .ok none
+  | .ok (some (s, c)) => do
+    if s.simpleKeyAllowed then
+      match dang with
+      | some p => throw (.invalidBareDocument p.line p.col)
+      | none => pure ()
+      match under with
+      | some p => throw (.underIndentedFlowContent p.line p.col)
+      | none => pure ()
+    match ← scanNextTokenIx_dispatchStructural s c with
+    | some s' => return some s'
+    | none =>
+      scanNextTokenIx_checkNoPendingDirectives s
+      scanNextTokenIx_checkBareDocument s
+      let s := if s.allowDirectives then
+        { s with allowDirectives := false, documentEverStarted := true }
+      else s
+      match ← scanNextTokenIx_dispatchFlowIndicators s c with
+      | some s' => return some s'
+      | none =>
+        match ← scanNextTokenIx_dispatchBlockIndicators s c with
+        | some s' => return some s'
+        | none =>
+          scanNextTokenIx_checkAdjacentValue s c
+          let s' ← scanNextTokenIx_dispatchContent s c
+          return some s'
+
+/-- The checks are the same; only the place of the two readings differs. -/
+@[csimp] lemma scanNextTokenIx_eq_impl : @scanNextTokenIx = @scanNextTokenIxImpl := by
+  funext input s_run
+  unfold scanNextTokenIx scanNextTokenIxImpl
+  simp only [scanNextTokenIx_checkDanglingNode, scanNextTokenIx_checkFlowValueIndent]
+  cases hp : scanNextTokenIx_preprocess s_run with
+  | error e => rfl
+  | ok o =>
+    cases o with
+    | none => rfl
+    | some sc =>
+      obtain ⟨s, c⟩ := sc
+      simp only [bind, Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw]
+      by_cases hk : s.simpleKeyAllowed = true
+      · simp only [hk, ite_true]
+        cases danglingNodePosIx? s_run <;> cases underIndentedFlowValuePosIx? s_run <;> rfl
+      · simp only [hk]
+        rfl
+
+/-- The step would answer "end of input": the skip raises no error and leaves
+    no character.  Read-only, so the loop can ask it before the step. -/
+def scanAtEndIx {input : String} (s : ScannerStateIx input) : Bool :=
+  match skipToContentErrIx s.cursor s.inFlow s.currentIndent s.needIndentCheck with
+  | some _ => false
+  | none => !(L4YAML.Scanner.Indexed.skipToContent s.cursor).hasMore
+
+/-- The preprocess answers `none` exactly at `scanAtEndIx`: its second `none`
+    (no character after the key bookkeeping) is unreachable, because the
+    unwind, the key save and the stale-key close keep the cursor. -/
+lemma scanNextTokenIx_preprocess_none_iff {input : String} (s : ScannerStateIx input) :
+    scanNextTokenIx_preprocess s = .ok none ↔ scanAtEndIx s = true := by
+  have hskip : s.skipToContentS.hasMore
+      = (L4YAML.Scanner.Indexed.skipToContent s.cursor).hasMore := by
+    unfold ScannerStateIx.skipToContentS ScannerStateIx.hasMore
+    dsimp only
+    by_cases h : ((L4YAML.Scanner.Indexed.skipToContent s.cursor).pos.line
+        != s.cursor.pos.line) = true
+    · simp only [h, ↓reduceIte]
+    · simp only [h, Bool.false_eq_true, ↓reduceIte]
+  have hclose : ∀ t : ScannerStateIx input, t.closeStaleExplicitKeyIx.cursor = t.cursor := by
+    intro t
+    unfold ScannerStateIx.closeStaleExplicitKeyIx ScannerStateIx.readPendingKey
+      ScannerStateIx.closeStaleAt
+    split <;> (try split) <;> (try split) <;> rfl
+  have hsave : ∀ t : ScannerStateIx input, (saveSimpleKeyIx t).cursor = t.cursor := by
+    intro t
+    unfold saveSimpleKeyIx
+    split
+    · rfl
+    · split <;> rfl
+  have hloop : ∀ (fuel : Nat) (t : ScannerStateIx input) (col : Int),
+      (unwindIndentsLoopIx t col fuel).cursor = t.cursor := by
+    intro fuel
+    induction fuel with
+    | zero => intro t col; unfold unwindIndentsLoopIx; rfl
+    | succ fuel ih =>
+      intro t col
+      unfold unwindIndentsLoopIx
+      split
+      · exact ih _ _
+      · rfl
+  have hunwind : ∀ (t : ScannerStateIx input) (col : Int),
+      (unwindIndentsIx t col).cursor = t.cursor := fun t col => hloop _ t col
+  unfold scanNextTokenIx_preprocess scanAtEndIx
+  cases skipToContentErrIx s.cursor s.inFlow s.currentIndent s.needIndentCheck with
+  | some e => simp
+  | none =>
+    simp only [← hskip]
+    by_cases hm : s.skipToContentS.hasMore = true
+    · simp only [hm, Bool.not_true, Bool.false_eq_true, ite_false, iff_false]
+      intro h
+      repeat' (split at h)
+      all_goals first
+        | (cases h; done)
+        | (rename_i hp
+           rw [ScannerStateIx.peek?, hclose, hsave] at hp
+           simp [ScannerStateIx.hasMore] at hm
+           simp [hunwind] at hp
+           omega)
+    · simp [hm]
+
+/-- The step answers `none` exactly at `scanAtEndIx`: past the preprocess
+    every dispatcher arm answers with a state. -/
+lemma scanNextTokenIx_none_iff {input : String} (s : ScannerStateIx input) :
+    scanNextTokenIx s = .ok none ↔ scanAtEndIx s = true := by
+  rw [← scanNextTokenIx_preprocess_none_iff]
+  unfold scanNextTokenIx
+  cases hp : scanNextTokenIx_preprocess s with
+  | error e => simp [bind, Except.bind]
+  | ok o =>
+    cases o with
+    | none => simp [bind, Except.bind, pure, Except.pure]
+    | some sc =>
+      simp only [bind, Except.bind, pure, Except.pure]
+      repeat' split
+      all_goals simp
+
+/-- Runtime twin of `scanLoopIx`: the end of input is asked of `s` first, so
+    the step is the state's only owner.  The step's `none` arm is unreachable
+    after a `false` answer (`scanNextTokenIx_none_iff`). -/
+def scanLoopIxImpl {input : String} (s : ScannerStateIx input) (fuel : Nat) :
+    Except ScanError (Indexed.TokenStream input) :=
+  match fuel with
+  | 0 => .error (.fuelExhausted s.cursor.pos.line s.cursor.pos.col)
+  | fuel' + 1 =>
+    if scanAtEndIx s then
+      if s.flowLevel > 0 then
+        .error (.unterminatedFlowCollection '[' s.cursor.pos.line)
+      else if s.directivesPresent then
+        .error (.directiveWithoutDocument s.cursor.pos.line)
+      else
+        match scanLoopIx_checkDanglingNode s with
+        | .error e => .error e
+        | .ok _ =>
+        match scanLoopIx_checkFlowValueIndent s with
+        | .error e => .error e
+        | .ok _ =>
+        let s := unwindIndentsIx s (-1)
+        let s := s.emit YamlToken.streamEnd
+        .ok s.tokens
+    else
+      match scanNextTokenIxImpl s with
+      | .error e => .error e
+      | .ok none => .error (.fuelExhausted 0 0)
+      | .ok (some s') => scanLoopIxImpl s' fuel'
+termination_by fuel
+
+@[csimp] lemma scanLoopIx_eq_impl : @scanLoopIx = @scanLoopIxImpl := by
+  funext input s fuel
+  induction fuel generalizing s with
+  | zero => unfold scanLoopIx scanLoopIxImpl; rfl
+  | succ fuel ih =>
+    unfold scanLoopIx scanLoopIxImpl
+    rw [← scanNextTokenIx_eq_impl]
+    by_cases hend : scanAtEndIx s = true
+    · rw [(scanNextTokenIx_none_iff s).mpr hend]
+      simp only [hend, ↓reduceIte]
+    · simp only [hend]
+      cases hstep : scanNextTokenIx s with
+      | error e => rfl
+      | ok o =>
+        cases o with
+        | none => exact absurd ((scanNextTokenIx_none_iff s).mp hstep) hend
+        | some s' => exact ih s'
+
 /-- Top-level scanner entry point: produce a `TokenStream input` (or
     a `ScanError`) from an input string. Mirrors
     `L4YAML.Scanner.scan`. -/
