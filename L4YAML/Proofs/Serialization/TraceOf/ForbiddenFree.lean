@@ -391,16 +391,17 @@ lemma collectPlainScalarLoop_forbiddenFree (sc : ScannerState) (sp : SurfPos)
         split at hok
         · rename_i hlb
           split at hok
-          · simp only [bind, Except.bind] at hok
-            split at hok <;> try contradiction
-            rename_i fold_result heq
-            cases fold_result with
-            | mk folded s_fold =>
+          · split at hok
+            · split at hok
+              · have h := Except.ok.inj hok; subst h; exact stay
+              · contradiction
+            · rename_i folded s_fold heq
               split at hok
               · have h := Except.ok.inj hok; subst h; exact stay
               · split at hok
                 · cases hok
-                generalize h_loop : collectPlainScalarLoop s_fold _ "" fuel' inFlow
+                dsimp only [] at hok
+                generalize h_loop : collectPlainScalarLoop s_fold (content ++ folded) "" fuel' inFlow
                   contentIndent inputEnd = cont_result at hok
                 cases cont_result with
                 | ok inner_result =>

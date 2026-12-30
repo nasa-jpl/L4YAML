@@ -1612,11 +1612,11 @@ lemma collectPlainScalarLoop_preserves_tokens (s : ScannerState) (content lastLi
         · -- isLineBreak c
           split at h
           · -- inFlow
-            simp only [bind, Except.bind] at h
-            split at h <;> try contradiction
-            rename_i fold_result heq
-            cases fold_result with
-            | mk content_fold s_fold =>
+            split at h
+            · split at h
+              · injection h with h_eq; cases h_eq; rfl
+              · contradiction
+            · rename_i content_fold s_fold heq
               have h_fold := foldQuotedNewlines_preserves_tokens s s_fold content_fold heq
               split at h
               · injection h with h_eq; cases h_eq; rfl  -- '#' → state = s
@@ -3615,11 +3615,11 @@ lemma collectPlainScalarLoop_preserves_simpleKey (s : ScannerState) (content las
         · -- isLineBreak c
           split at h
           · -- inFlow
-            simp only [bind, Except.bind] at h
-            split at h <;> try contradiction
-            rename_i fold_result heq
-            cases fold_result with
-            | mk content_fold s_fold =>
+            split at h
+            · split at h
+              · injection h with h_eq; cases h_eq; rfl
+              · contradiction
+            · rename_i content_fold s_fold heq
               have h_fold := foldQuotedNewlines_preserves_simpleKey s s_fold content_fold heq
               split at h
               · injection h with h_eq; cases h_eq; rfl  -- '#' → state = s
@@ -4072,11 +4072,11 @@ lemma collectPlainScalarLoop_preserves_implicitValueLine (s : ScannerState) (con
         · -- isLineBreak c
           split at h
           · -- inFlow
-            simp only [bind, Except.bind] at h
-            split at h <;> try contradiction
-            rename_i fold_result heq
-            cases fold_result with
-            | mk content_fold s_fold =>
+            split at h
+            · split at h
+              · injection h with h_eq; cases h_eq; rfl
+              · contradiction
+            · rename_i content_fold s_fold heq
               have h_fold := foldQuotedNewlines_preserves_implicitValueLine s s_fold content_fold heq
               split at h
               · injection h with h_eq; cases h_eq; rfl  -- '#' → state = s
@@ -4160,11 +4160,11 @@ lemma collectPlainScalarLoop_preserves_docStartLine (s : ScannerState) (content 
         · -- isLineBreak c
           split at h
           · -- inFlow
-            simp only [bind, Except.bind] at h
-            split at h <;> try contradiction
-            rename_i fold_result heq
-            cases fold_result with
-            | mk content_fold s_fold =>
+            split at h
+            · split at h
+              · injection h with h_eq; cases h_eq; rfl
+              · contradiction
+            · rename_i content_fold s_fold heq
               have h_fold := foldQuotedNewlines_preserves_docStartLine s s_fold content_fold heq
               split at h
               · injection h with h_eq; cases h_eq; rfl  -- '#' → state = s
@@ -5617,11 +5617,11 @@ lemma collectPlainScalarLoop_preserves_simpleKeyStack (s : ScannerState) (conten
         · -- isLineBreak c
           split at h
           · -- inFlow
-            simp only [bind, Except.bind] at h
-            split at h <;> try contradiction
-            rename_i fold_result heq
-            cases fold_result with
-            | mk content_fold s_fold =>
+            split at h
+            · split at h
+              · injection h with h_eq; cases h_eq; rfl
+              · contradiction
+            · rename_i content_fold s_fold heq
               have h_fold := foldQuotedNewlines_preserves_simpleKeyStack s s_fold content_fold heq
               split at h
               · injection h with h_eq; cases h_eq; rfl  -- '#' → state = s
@@ -7050,11 +7050,11 @@ lemma collectPlainScalarLoop_preserves_flowLevel (s : ScannerState) (content las
         · -- isLineBreak c
           split at h
           · -- inFlow
-            simp only [bind, Except.bind] at h
-            split at h <;> try contradiction
-            rename_i fold_result heq
-            cases fold_result with
-            | mk content_fold s_fold =>
+            split at h
+            · split at h
+              · injection h with h_eq; cases h_eq; rfl
+              · contradiction
+            · rename_i content_fold s_fold heq
               have h_fold := foldQuotedNewlines_preserves_flowLevel s s_fold content_fold heq
               split at h
               · injection h with h_eq; cases h_eq; rfl  -- '#' → state = s
@@ -9522,11 +9522,11 @@ lemma collectPlainScalarLoop_offset_ge (s : ScannerState) (content spaces : Stri
         · -- isLineBreak c
           split at h
           · -- inFlow
-            simp only [bind, Except.bind] at h
-            split at h <;> try contradiction
-            rename_i fold_result heq
-            cases fold_result with
-            | mk folded s_fold =>
+            split at h
+            · split at h
+              · injection h with h_eq; cases h_eq; exact Nat.le_refl _
+              · contradiction
+            · rename_i folded s_fold heq
               split at h
               · -- some '#': terminate → state = s
                 simp only [Except.ok.injEq] at h; subst h

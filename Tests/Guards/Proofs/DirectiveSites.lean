@@ -113,7 +113,9 @@ instance : clear_type% collectDoubleQuotedLoop := by
 clear_all scanDoubleQuoted
 instance : clear_type% collectSingleQuotedLoop := by intros; fun_induction collectSingleQuotedLoop <;> clearw
 clear_all scanSingleQuoted
-instance : clear_type% collectPlainScalarLoop := by intros; fun_induction collectPlainScalarLoop <;> clearw
+instance : clear_type% collectPlainScalarLoop := by
+  intros; fun_induction collectPlainScalarLoop <;> clearw
+  all_goals simp (config := { zetaDelta := true }) only [] at * <;> clearw
 clear_all scanPlainScalar scanBlockScalarConsumeNewline
 instance : clear_type% scanBlockScalarBody := by
   intros; unfold scanBlockScalarBody; clearw

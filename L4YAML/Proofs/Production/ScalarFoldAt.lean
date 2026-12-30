@@ -963,10 +963,22 @@ lemma collectPlainScalarLoop_prod_at (n : Nat) (sc : ScannerState) (sp : SurfPos
           split at hok
           · -- inFlow = true: the fold's reading at `n` (§3); the landing that
             -- under-runs is refused by this loop's OWN §8.1 check (item 50's).
-            simp only [bind, Except.bind] at hok
             split at hok
-            · exact absurd hok (by simp)
-            · rename_i fold_result hfold
+            · split at hok
+              · -- a `#` on the landing ends the walk before the fold
+                have h := Except.ok.inj hok; subst h
+                exact ⟨sp_ent, sp_ent, ⟨c :: rest, sc.col⟩, GStar.nil _,
+                  GStar.nil _, h_ws, hcorr,
+                  (fun _ _ hpk => by
+                    simp only [hpeek, Option.some.injEq] at hpk; subst hpk
+                    first
+                    | (have hlb' : isLineBreakBool '#' = true := by assumption
+                       exact absurd hlb' (by decide))
+                    | (have hps : (!isPlainSafeBool '#' inFlow) = true := by assumption
+                       cases inFlow <;> exact absurd hps (by decide))),
+                  fun _ hlen => absurd hlen (Nat.lt_irrefl _)⟩
+              · contradiction
+            · rename_i folded s_fold hfold
               split at hok
               · -- a `#` on the landing ends the walk before the fold
                 have h := Except.ok.inj hok; subst h
@@ -981,16 +993,17 @@ lemma collectPlainScalarLoop_prod_at (n : Nat) (sc : ScannerState) (sp : SurfPos
                        cases inFlow <;> exact absurd hps (by decide))),
                   fun _ hlen => absurd hlen (Nat.lt_irrefl _)⟩
               · rename_i hnothash
-                have hci_fold : fold_result.2.currentIndent = ci := by
+                have hci_fold : s_fold.currentIndent = ci := by
                   rw [← hci]
                   exact currentIndent_of_indents_eq
                     (L4YAML.Proofs.EmitterScannability.foldQuotedNewlines_preserves_indents
-                      sc fold_result hfold)
+                      sc (folded,s_fold) hfold)
                 split at hok
-                · exact absurd hok (by simp)
+                · cases hok
                 · rename_i h_not_under
-                  generalize h_loop : collectPlainScalarLoop fold_result.2
-                      (content ++ fold_result.1) "" fuel' inFlow contentIndent inputEnd
+                  dsimp only [] at hok
+                  generalize h_loop : collectPlainScalarLoop s_fold
+                      (content ++ folded) "" fuel' inFlow contentIndent inputEnd
                       = cont_result at hok
                   cases cont_result with
                   | error e => simp at hok
@@ -1015,7 +1028,7 @@ lemma collectPlainScalarLoop_prod_at (n : Nat) (sc : ScannerState) (sp : SurfPos
                           hcorr hpeek hlb hfold (by rw [hci]; exact hnci) with
                         ⟨sp₁, sp₂, sp_fold, h_sbreak, h_gstar_empty, h_flp, hcorr_fold⟩
                         | h_under
-                      · rcases ih fold_result.2 sp_fold (content ++ fold_result.1) ""
+                      · rcases ih s_fold sp_fold (content ++ folded) ""
                             sp_fold hcorr_fold (GStar.nil _)
                             (fun _ => rfl)
                             (fun hpk _ => absurd hpk hnothash) (fun h => by simp at h) hci_fold
@@ -1039,10 +1052,10 @@ lemma collectPlainScalarLoop_prod_at (n : Nat) (sc : ScannerState) (sp : SurfPos
                         -- exactly what this branch's own guard refuses.
                         exfalso
                         refine h_not_under ?_
-                        have h1 : (fold_result.2.col : Int) ≤ fold_result.2.currentIndent := by
+                        have h1 : (s_fold.col : Int) ≤ s_fold.currentIndent := by
                           rw [hci_fold, ← hci]; exact h_under
-                        have h2 : fold_result.2.currentIndent ≥ 0 := by
-                          have : (0 : Int) ≤ (fold_result.2.col : Int) := Int.natCast_nonneg _
+                        have h2 : s_fold.currentIndent ≥ 0 := by
+                          have : (0 : Int) ≤ (s_fold.col : Int) := Int.natCast_nonneg _
                           omega
                         simp [h1, h2]
           · -- inFlow = false: block line break at `n` — the arm's own split
