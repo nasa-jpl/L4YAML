@@ -211,6 +211,11 @@ lean_exe plainpiecesweep where
 lean_exe plainheadsweep where
   root := `Tests.AdversarialInstantiation.PlainHeadMain
 
+/-- Standing instrument: item 1030's saved-key columns at the plain steps. Proves nothing. -/
+@[default_target]
+lean_exe plainrepairsweep where
+  root := `Tests.AdversarialInstantiation.PlainHeadRepairMain
+
 /-- Search instrument: item 1026's rows of the reached states against the saved key as a fold of the tokens, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe keyreplaysweep where
@@ -402,7 +407,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.PlainPieceRows,
     `Tests.AdversarialInstantiation.PlainHeadRows,
     `Tests.AdversarialInstantiation.PlainPieceCollect,
-    `Tests.AdversarialInstantiation.PlainHeadAtCollect]
+    `Tests.AdversarialInstantiation.PlainHeadAtCollect,
+    `Tests.AdversarialInstantiation.PlainHeadRepairCollect]
 
 -- A library of its own: the audit imports `Tests.Guards`, which no executable should link for it.
 @[default_target]
@@ -446,6 +452,11 @@ lean_lib «Tests.PlainArmAudit» where
 lean_lib «Tests.PlainPieceAudit» where
   roots := #[`Tests.AdversarialInstantiation.PlainPieceTie, `Tests.Guards.Proofs.PlainKeyPieces,
     `Tests.AdversarialInstantiation.PlainPieceAudit, `Tests.AdversarialInstantiation.PlainArmConclusions]
+
+-- A library of its own: the statements import the guards' skeletons, which no executable should link.
+@[default_target]
+lean_lib «Tests.PlainHeadRepair» where
+  roots := #[`Tests.AdversarialInstantiation.PlainHeadRepair]
 
 -- A library of its own: it imports `ScanSweep`, whose root-level `main` keeps it out of the runner.
 @[default_target]
