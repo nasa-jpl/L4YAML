@@ -1547,7 +1547,9 @@ lemma collectPlainScalarLoop_BoundInv {s₀ : ScannerState} (s : ScannerState)
           · -- inFlow = true: do with foldQuotedNewlines ←
             simp only [bind, Except.bind, Bind.bind] at hok
             split at hok  -- foldQuotedNewlines result
-            · cases hok
+            · split at hok
+              · simp only [Except.ok.injEq] at hok; subst hok; exact h
+              · cases hok
             · rename_i fld s_fld heq_fold
               try dsimp only [] at hok
               split at hok  -- peek? = some '#'
@@ -1562,7 +1564,7 @@ lemma collectPlainScalarLoop_BoundInv {s₀ : ScannerState} (s : ScannerState)
                   split at hok
                   · simp only [Except.ok.injEq] at hok; subst hok; exact h
                   · simp only [Except.ok.injEq] at hok; subst hok
-                    exact ih _ _ _ _ (foldQuotedNewlines_BoundInv _ s_fld.2 _ h hend heq_fold) heq_rec
+                    exact ih _ _ _ _ (foldQuotedNewlines_BoundInv _ s_fld _ h hend heq_fold) heq_rec
                 · cases hok
           · -- inFlow = false: handleBlockLineBreak
             try dsimp only [] at hok

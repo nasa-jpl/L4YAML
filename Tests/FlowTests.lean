@@ -1,6 +1,7 @@
 module
 
 public import L4YAML.Parser.Composition
+public import L4YAML.Parser.IndexedComposition
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
@@ -248,6 +249,27 @@ def testMultilineFlowScalars (state : IO.Ref TestCollector) : IO Unit := do
       check state "[multi line] content" (content item == some "multi line")
     | none => check state "[multi line] has item" false
   | .error e => checkM state "[multi line] parses" false e.toString
+
+  -- A separator comment after a flow plain scalar is not a continuation of
+  -- the scalar. Its leading tab is separation, not scalar indentation.
+  for (label, parse) in [("legacy", parseSingle),
+      ("indexed", L4YAML.TokenParser.Indexed.parseYamlSingleIx)] do
+    for input in [": [a\n\t#\n ]", ": [a\n\t\n ]"] do
+      match parse input with
+      | .ok v =>
+        let ok := match pairAt? v 0 with
+          | some (k, seq) =>
+            isNull k && pairCount v == 1 && seq.isSequence && seqCount seq == 1 &&
+              (seqItemAt? seq 0).bind content == some "a"
+          | none => false
+        check state s!"{label}: flow separator preserves the scalar" ok
+      | .error e => checkM state s!"{label}: flow separator parses" false e.toString
+    -- A tab in an actual continuation is still invalid.
+    for input in [": [a\n\tb]", ": [\"a\n\tb\"]"] do
+      match parse input with
+      | .error (.tabInIndentation 1 0) =>
+        check state s!"{label}: rejects tab in continuation indentation" true
+      | _ => check state s!"{label}: rejects tab in continuation indentation" false
 
 /-! ## 5. Mixed Flow Sequence Entries -/
 

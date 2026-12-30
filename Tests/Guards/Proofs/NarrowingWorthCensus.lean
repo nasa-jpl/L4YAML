@@ -958,7 +958,7 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
 -- perf (site 2): theorems 7658 → 7671 — the four lemmas of the step and loop twins (`scanNextTokenIx_eq_impl`,
 -- `scanNextTokenIx_preprocess_none_iff`, `scanNextTokenIx_none_iff`, `scanLoopIx_eq_impl`) and the theorems Lean
 -- generates for them and for `scanNextTokenIxImpl`/`scanLoopIxImpl` (equation and proof auxiliaries); no no-op conclusion.
-def expectedNoopTally : String := "theorems=7671 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+def expectedNoopTally : String := "theorems=7673 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
 -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
 -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
 -- grew and the predicate gained its tools.  What is new in kind: `AG` carries

@@ -1874,16 +1874,17 @@ lemma collectPlainScalarLoop_line_le (sc : ScannerState) (content spaces : Strin
         split at hok
         · rename_i hlb
           split at hok
-          · simp only [bind, Except.bind] at hok
-            split at hok <;> try contradiction
-            rename_i fold_result heq
-            cases fold_result with
-            | mk folded s_fold =>
+          · split at hok
+            · split at hok
+              · have h := Except.ok.inj hok; subst h; exact Nat.le_refl _
+              · contradiction
+            · rename_i folded s_fold heq
               split at hok
               · have h := Except.ok.inj hok; subst h; exact Nat.le_refl _
               · -- item 50: the flow floor's throw contradicts `.ok`
                 split at hok
                 · cases hok
+                dsimp only [] at hok
                 generalize h_loop : collectPlainScalarLoop s_fold _ "" fuel' inFlow
                   contentIndent inputEnd = cont_result at hok
                 cases cont_result with
@@ -2088,15 +2089,16 @@ lemma collectPlainScalarLoop_terminated_of_fuel (fuel : Nat) :
           rename_i hbr
           split at hok
           · -- flow context: fold
-            simp only [bind, Except.bind] at hok
-            split at hok <;> try contradiction
-            rename_i fold_result heq
-            cases fold_result with
-            | mk folded s_fold =>
+            split at hok
+            · split at hok
+              · injection hok with h_eq; subst h_eq; rfl
+              · contradiction
+            · rename_i folded s_fold heq
               split at hok
               · injection hok with h_eq; subst h_eq; rfl
               · split at hok
                 · cases hok
+                dsimp only [] at hok
                 generalize h_loop : collectPlainScalarLoop s_fold _ "" fuel' inFlow ci ie
                   = cont at hok
                 cases cont with
@@ -2236,11 +2238,22 @@ lemma collectPlainScalarLoop_prod (sc : ScannerState) (sp : SurfPos)
         · -- isLineBreakBool c = true
           split at hok
           · -- inFlow = true: flow line break (foldQuotedNewlines)
-            simp only [bind, Except.bind] at hok
-            split at hok <;> try contradiction
-            rename_i fold_result heq
-            cases fold_result with
-            | mk folded s_fold =>
+            split at hok
+            · split at hok
+              · -- s_fold.peek? = some '#': terminate → state = sc
+                have h := Except.ok.inj hok; subst h
+                exact ⟨sp_ent, sp_ent, ⟨c :: rest, sc.col⟩, GStar.nil _, GStar.nil _,
+                       h_ws, hcorr, (fun _ _ hpk => by
+                         simp only [hpeek, Option.some.injEq] at hpk; subst hpk
+                         first
+                         | (have hlb' : isLineBreakBool '#' = true := by assumption
+                            exact absurd hlb' (by decide))
+                         | (have hps : (!isPlainSafeBool '#' inFlow) = true := by assumption
+                            cases inFlow <;> exact absurd hps (by decide))),
+                       fun _ => rfl,
+                       fun _ hlen => absurd hlen (Nat.lt_irrefl _)⟩
+              · contradiction
+            · rename_i folded s_fold heq
               split at hok
               · -- s_fold.peek? = some '#': terminate → state = sc
                 have h := Except.ok.inj hok; subst h
@@ -2259,6 +2272,7 @@ lemma collectPlainScalarLoop_prod (sc : ScannerState) (sp : SurfPos)
                 -- item 50: the flow floor's throw contradicts `.ok`
                 split at hok
                 · cases hok
+                dsimp only [] at hok
                 generalize h_loop : collectPlainScalarLoop s_fold _ "" fuel' inFlow
                   contentIndent inputEnd = cont_result at hok
                 cases cont_result with

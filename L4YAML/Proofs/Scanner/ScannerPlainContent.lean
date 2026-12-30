@@ -354,11 +354,11 @@ lemma collectPlainScalarLoop_preserves_contentInv
         · -- isLineBreak c
           split at h
           · -- inFlow: flow line break via foldQuotedNewlines
-            simp only [bind, Except.bind] at h
-            split at h <;> try contradiction
-            rename_i fold_result heq
-            cases fold_result with
-            | mk folded s_fold =>
+            split at h
+            · split at h
+              · injection h with h_eq; cases h_eq; exact inv
+              · contradiction
+            · rename_i folded s_fold heq
               split at h
               · -- s_fold.peek? = some '#' → terminate with state = s
                 injection h with h_eq; cases h_eq; exact inv

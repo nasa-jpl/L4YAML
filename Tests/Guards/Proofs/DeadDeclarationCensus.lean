@@ -609,7 +609,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `scanNextTokenIx_preprocess_none_iff`, `scanNextTokenIx_none_iff`, `scanLoopIx_eq_impl`) in `Scanner/IndexedDispatch`:
 -- population +7, all unreached, all C-api (runtime twins and their `@[csimp]` equations; no proof cites them yet).
 def expectedDeadCensus : String :=
-  "population=16961 thm=12508 def=3001 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8551 thm=6344 A-campaign=2765 A-orphan=137 C-api=1253 D-test-only=1491 B-roster=3042 thm=2776 cluster-roots=1446"
+  "population=16963 thm=12508 def=3003 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8551 thm=6344 A-campaign=2765 A-orphan=137 C-api=1253 D-test-only=1491 B-roster=3042 thm=2776 cluster-roots=1446"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

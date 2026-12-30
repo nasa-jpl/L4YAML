@@ -546,10 +546,11 @@ lemma collectPlainScalarLoop_corr (sc : ScannerState) (sp : SurfPos)
         · -- isLineBreakBool c
           split at hok
           · -- inFlow: foldQuotedNewlines
-            simp only [bind, Except.bind] at hok
             split at hok
-            · exact absurd hok (by simp)
-            · rename_i fold_result hfold
+            · split at hok
+              · have h := Except.ok.inj hok; subst h; exact ⟨sp, hcorr⟩
+              · cases hok
+            · rename_i folded s_fold hfold
               obtain ⟨sp_fold, hcorr_fold⟩ := foldQuotedNewlines_corr sc sp hcorr hfold
               split at hok
               · have h := Except.ok.inj hok; subst h; exact ⟨sp, hcorr⟩  -- '#' → state = s
@@ -557,6 +558,7 @@ lemma collectPlainScalarLoop_corr (sc : ScannerState) (sp : SurfPos)
                 -- item 50: the flow floor's throw contradicts `.ok`
                 split at hok
                 · cases hok
+                dsimp only [] at hok
                 generalize h_loop : collectPlainScalarLoop _ _ "" fuel' inFlow contentIndent inputEnd = cont_result at hok
                 cases cont_result with
                 | ok inner_result =>

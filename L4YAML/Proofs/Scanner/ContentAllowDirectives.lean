@@ -286,11 +286,11 @@ lemma collectPlainScalarLoop_preserves_allowDirectives (s : ScannerState) (conte
         · -- isLineBreak c
           split at h
           · -- inFlow
-            simp only [bind, Except.bind] at h
-            split at h <;> try contradiction
-            rename_i fold_result heq
-            cases fold_result with
-            | mk content_fold s_fold =>
+            split at h
+            · split at h
+              · injection h with h_eq; cases h_eq; rfl
+              · contradiction
+            · rename_i content_fold s_fold heq
               have h_fold := foldQuotedNewlines_preserves_allowDirectives s s_fold content_fold heq
               split at h
               · injection h with h_eq; cases h_eq; rfl  -- '#' → state = s

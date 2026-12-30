@@ -3268,27 +3268,30 @@ lemma collectPlainScalarLoop_preserves_flowLevel (s : ScannerState) (content spa
         · -- isLineBreakBool c = true
           split at h
           · -- inFlow = true: fold quoted newlines
-            simp only [bind, Except.bind] at h
-            split at h <;> try contradiction
-            rename_i folded_result heq_fold
-            have h_fl_fold := foldQuotedNewlines_preserves_flowLevel _ _ heq_fold
             split at h
-            · -- peek after fold is some '#': terminates → state = s
-              injection h with h_eq; subst h_eq; rfl
-            · -- item 50: the flow floor's throw contradicts `.ok`
+            · split at h
+              · injection h with h_eq; subst h_eq; rfl
+              · contradiction
+            · rename_i folded s_fold heq_fold
+              have h_fl_fold := foldQuotedNewlines_preserves_flowLevel _ _ heq_fold
               split at h
-              · cases h
-              generalize h_loop : collectPlainScalarLoop _ _ "" fuel' inFlow contentIndent inputEnd = cont_result at h
-              cases cont_result with
-              | ok inner_result =>
-                dsimp only [] at h
+              · -- peek after fold is some '#': terminates → state = s
+                injection h with h_eq; subst h_eq; rfl
+              · -- item 50: the flow floor's throw contradicts `.ok`
                 split at h
-                · -- ≤ prevLen → state = s
-                  injection h with h_eq; subst h_eq; rfl
-                · -- > prevLen → use ih
-                  have h_eq := Except.ok.inj h; subst h_eq
-                  exact ih _ _ _ h_loop |>.trans h_fl_fold
-              | error e => simp at h
+                · cases h
+                dsimp only [] at h
+                generalize h_loop : collectPlainScalarLoop _ _ "" fuel' inFlow contentIndent inputEnd = cont_result at h
+                cases cont_result with
+                | ok inner_result =>
+                  dsimp only [] at h
+                  split at h
+                  · -- ≤ prevLen → state = s
+                    injection h with h_eq; subst h_eq; rfl
+                  · -- > prevLen → use ih
+                    have h_eq := Except.ok.inj h; subst h_eq
+                    exact ih _ _ _ h_loop |>.trans h_fl_fold
+                | error e => simp at h
           · -- inFlow = false: handle block line break
             split at h
             · -- handleBlockLineBreak returns none: terminates
