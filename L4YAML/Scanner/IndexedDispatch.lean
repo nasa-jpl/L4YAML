@@ -1006,6 +1006,61 @@ def scanValueIx {input : String} (s : ScannerStateIx input) :
         pendingKeys := settle.1
         implicitValueLine := ivl }
 
+/-- Runtime twin of `scanValueIx`: everything the stamp reads off the entry
+    state (`s`) and the cleared-key state is read BEFORE `scanValuePrepareIx`
+    overwrites the reserved placeholders, so no reference to the old state is
+    alive during the writes and the token array is updated in place.
+    `scanValueIx` and every proof about it are untouched; `@[csimp]` makes
+    compiled code run the twin. -/
+def scanValueIxImpl {input : String} (s : ScannerStateIx input) :
+    Except ScanError (ScannerStateIx input) :=
+  let col := s.cursor.pos.col
+  let line := s.cursor.pos.line
+  let ci := s.currentIndent
+  let inFlow := s.inFlow
+  let s_kc := scanValueClearKeyIx s
+  let survives : Bool := scanValueKeySurvivesIx s s_kc
+  let ekl := s_kc.explicitKeyLine
+  let ekc := s_kc.explicitKeyCol
+  let explicitValue : Bool :=
+    ekl.isSome && !s_kc.simpleKey.possible && (inFlow || (col : Int) == ekc)
+  match scanValueValidateIx s_kc with
+  | .error e => .error e
+  | .ok _ =>
+  match scanValueIndentTabCheckIx s_kc with
+  | .error e => .error e
+  | .ok _ =>
+  let s_after_advance := ((scanValuePrepareIx s_kc).emit YamlToken.value).advance
+  match scanValueTabCheckIx (col : Int) ci s_after_advance with
+  | .error e => .error e
+  | .ok _ =>
+  let ivl : Option Nat :=
+    if inFlow || explicitValue then s_after_advance.implicitValueLine else some line
+  let settle : Array (Option Nat) × Option Nat × Int :=
+    if inFlow then (s_after_advance.pendingKeys, none, -1)
+    else if survives then
+      (s_after_advance.pendingKeys, ekl, if ekl.isSome then ekc else -1)
+    else PendingKeys.close s_after_advance.indentColumns s_after_advance.pendingKeys ekc
+  .ok { s_after_advance with
+        simpleKeyAllowed := true
+        explicitKeyLine := settle.2.1
+        explicitKeyCol := settle.2.2
+        pendingKeys := settle.1
+        implicitValueLine := ivl }
+
+@[csimp] lemma scanValueIx_eq_impl : @scanValueIx = @scanValueIxImpl := by
+  funext input s
+  unfold scanValueIx scanValueIxImpl
+  simp only [bind, Except.bind]
+  cases scanValueValidateIx (scanValueClearKeyIx s) with
+  | error e => rfl
+  | ok _ =>
+  cases scanValueIndentTabCheckIx (scanValueClearKeyIx s) with
+  | error e => rfl
+  | ok _ =>
+  simp only []
+  cases scanValueTabCheckIx _ _ _ <;> rfl
+
 /-! ## Document-marker scanners -/
 
 /-- Scan `---` document-start marker. -/
