@@ -237,17 +237,22 @@ lemma park_land {i : String} {s : ScannerState} {a b : SurfPos} {e : List Event}
   · exact h.elim
   · exact h.elim
 
-/-- No `-` or `:` behind an indentation where the separations end at a content character. -/
-lemma ind_clash {n : Nat} {d : Char} {a s₁ s₂ : SurfPos} (hi : SIndent n a s₁) (hl : GLit d s₁ s₂)
-    (hd : d = '-' ∨ d = ':') (hq : Hd CP (skipSep a)) : False := by
-  cases hl
-  rcases hd with rfl | rfl
-  · rw [sindent_skip hi, skipSep_stop (by simp [SepStop])] at hq
-    obtain ⟨_, _, _, heq, hcp⟩ := hq
-    cases heq; exact hcp.2.2.2.1 rfl
-  · rw [sindent_skip hi, skipSep_stop (by simp [SepStop])] at hq
-    obtain ⟨_, _, _, heq, hcp⟩ := hq
-    cases heq; exact hcp.2.2.2.2.2.2.2 rfl
+/-- **A block indicator and a flow node's first character do not start at the same place.**  Behind an indentation,
+`-`, `:` or `?` before a blank or the end is not where the separations end at a flow node's first character: the
+clash is read on the indicator's follower, so it holds at any head that is a `FlowP` (`CP`, the plain head). -/
+lemma ind_flow_clash {n : Nat} {d : Char} {a s₁ : SurfPos} (hi : SIndent n a s₁) (hl : Hd (IndP d) s₁)
+    (hd : d = '-' ∨ d = ':' ∨ d = '?') (hq : Hd FlowP (skipSep a)) : False := by
+  obtain ⟨ch, r, col, rfl, rfl, hb⟩ := hl
+  rw [sindent_skip hi, skipSep_stop (by rcases hd with rfl | rfl | rfl <;> simp [SepStop])] at hq
+  obtain ⟨_, _, _, heq, hf⟩ := hq
+  cases heq
+  exact Bool.false_ne_true ((hf.2.2.2.2 hd).symm.trans hb)
+
+/-- No `-` or `:` before a blank behind an indentation where the separations end at a content character: the
+corollary of `ind_flow_clash` at `CP`. -/
+lemma ind_clash {n : Nat} {d : Char} {a s₁ : SurfPos} (hi : SIndent n a s₁) (hl : Hd (IndP d) s₁)
+    (hd : d = '-' ∨ d = ':') (hq : Hd CP (skipSep a)) : False :=
+  ind_flow_clash hi hl (hd.imp_right .inl) (hq.mono fun _ _ h => h.1)
 
 /-- The open levels' tails read at a content character by the mapping level `l`: the levels inside it read
 nothing, its next entry is indented to the character and starts with an implicit key there. -/
@@ -297,7 +302,7 @@ lemma tails_land {i : String} {s : ScannerState} : ∀ (ls : List FrameLevel) {a
         rcases tails_land ls ht hq with h | hk
         · exact .inl (by simpa using h)
         · exact .inr (by simpa using hk.cons l)
-      | cons _ _ s₁ s₂ _ _ _ _ hi hd => exact (ind_clash hi hd (.inl rfl) hq).elim
+      | cons _ _ s₁ s₂ _ _ _ _ hi hd hn hb => exact (ind_clash hi (dash_dashAt hd hn hb) (.inl rfl) hq).elim
     · rename_i hseq
       split at hl
       · cases hl; rename_i a₂ k₁ k₂ ho hm
@@ -306,8 +311,8 @@ lemma tails_land {i : String} {s : ScannerState} : ∀ (ls : List FrameLevel) {a
           obtain ⟨rfl, rfl⟩ := hh
           simpa using key rfl hm (by simpa using hseq)
         | right _ _ _ hx =>
-          obtain ⟨x₁, x₂, hi, hd, -⟩ := hx
-          exact (ind_clash hi hd (.inr rfl) hq).elim
+          obtain ⟨x₁, x₂, hi, hd, hb, -⟩ := hx
+          exact (ind_clash hi (colon_ind_blank hd hb) (.inr rfl) hq).elim
       · exact key rfl hl (by simpa using hseq)
 
 /-- No document suffix where the separations end at a content character. -/

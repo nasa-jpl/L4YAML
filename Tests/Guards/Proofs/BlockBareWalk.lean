@@ -68,8 +68,7 @@ lemma indented_opens {n : Nat} {c : YamlContext} {a b : SurfPos} {e : List Event
   have hc := hq.mono fun _ _ => q_cp
   cases h with
   | compactSeq _ _ m _ s₁ _ _ hi hs =>
-    cases hs; rename_i hl _
-    exact (ind_clash hi hl (.inl rfl) hc).elim
+    exact (ind_clash hi (compactSeq_head hs) (.inl rfl) hc).elim
   | compactMap _ _ m _ s₁ _ _ hi hs =>
     cases hs; rename_i x e₁ e₂ he ht
     have hs₁ : skipSep a = s₁ := by
