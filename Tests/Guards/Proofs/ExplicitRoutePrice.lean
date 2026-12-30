@@ -50,9 +50,9 @@ def expectedReach : String := "sides=25 stmtReach=24 payerReach=21 of 22 off=[cl
 -- 61/132, 61/117, 9/20, 11/37, 13/39, 23/43, 6/17.
 -- item 1017: `noColon_saved` reads the top frame off `levelsOf`; population.  Before: 330/381, 67/148, 11/39, 23/43.
 def expectedUse : String :=
-  "IndentStackCover.FrameLevel=330/382 StreamBridge.levelsOf=67/149 \
-StreamBridge.TResumeFrames=61/120 StreamBridge.frameTail=9/20 \
-StreamBridge.frameOf=11/40 FrameLevel.isSeq=13/41 FrameLevel.mk=23/44 \
+  "IndentStackCover.FrameLevel=344/417 StreamBridge.levelsOf=78/180 \
+StreamBridge.TResumeFrames=62/130 StreamBridge.frameTail=9/20 \
+StreamBridge.frameOf=13/45 FrameLevel.isSeq=13/43 FrameLevel.mk=23/48 \
 TResumeFrames.level=6/17"
 
 run_cmd do

@@ -1,4 +1,5 @@
 import Lean
+import Tests.Guards.Proofs.TraceKeyCompletion
 import L4YAML.Proofs.Serialization.TraceOf.Converse
 import L4YAML.Proofs.Parser.StreamShapeScan
 import Tests.Guards.Proofs.ScanRaised
@@ -165,6 +166,10 @@ def TraceAll : Prop :=
   ∀ input tokens, scan input = .ok tokens →
     ((∃ docs, parseYaml input = .ok docs) ∨ (ExactSurfaceLanguage input ∧ TraceWellFormed input)) →
     ∃ B BF, ScanTraceGap B BF input
+
+/-- A successful scan has a trace witness, including the case of an indicator behind properties. -/
+lemma traceAll : TraceAll :=
+  fun input _ _ _ => L4YAML.Tests.Guards.KeyContentComplete.trace_witnesses input
 
 /-- The number of constructors of `ScanError`; the guard below reads it off the environment. -/
 def errorCtors : Nat := 47
@@ -386,13 +391,14 @@ def leafPayers : List (String × Name) :=
    ("shape.34", ``shapeAt_34), ("shape.35", ``shapeAt_35), ("shape.37", ``shapeAt_37), ("shape.38", ``shapeAt_38),
    ("shape.39", ``shapeAt_39),
    ("shape.40", ``shapeAt_40), ("shape.42", ``shapeAt_42), ("shape.43", ``shapeAt_43), ("shape.44", ``shapeAt_44),
-   ("shape.45", ``shapeAt_45), ("shape.46", ``shapeAt_46)]
+   ("shape.45", ``shapeAt_45), ("shape.46", ``shapeAt_46),
+   ("trace", ``traceAll)]
 
 /-- `(leaf, the declaration that proves its negation)`. -/
 def leafRefuters : List (String × Name) := []
 
 def expectedLeaves : String :=
-  "leaves=97 paid=57 open=40 refuted=0 scans=13/47 shape=44/49 trace=0/1"
+  "leaves=97 paid=58 open=39 refuted=0 scans=13/47 shape=44/49 trace=1/1"
 
 open Meta in
 run_cmd do
