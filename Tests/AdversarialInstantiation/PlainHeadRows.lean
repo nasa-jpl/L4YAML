@@ -42,11 +42,11 @@ def markB : SurfPos → Bool
   | _ => false
 /-- the left-margin fact `PlainP` does not say: no document marker where the node's text starts -/
 def MarkerFree (i : String) (s : ScannerState) : Prop := ¬ SCForbidden (skipSep (surf i s))
-/-- **`PlainHead` as a conclusion of the plain arm** (stated, not proved; no step, no `flowLevel`, no property
+/-- **`PlainHead` as a conclusion of the plain arm** (stated here, proved by `P1029P.plainHeadAt`; no step, no `flowLevel`, no property
 hypothesis): a preprocessed state of a prefix that the plain arm takes somewhere starts at a `PlainP` character. -/
 def PlainHeadAt (i : String) : Prop := ∀ s p c s', ScanPrefix i s → scanNextToken_preprocess s = .ok (some (p, c)) →
   Arm.plain.At p c s' → PlainHead i s
-/-- **No document marker in front of the plain arm** (stated, not proved). -/
+/-- **No document marker in front of the plain arm** (stated here, proved by `P1029P.markerFreeAt`). -/
 def MarkerFreeAt (i : String) : Prop := ∀ s p c s', ScanPrefix i s → scanNextToken_preprocess s = .ok (some (p, c)) →
   Arm.plain.At p c s' → MarkerFree i s
 /-- the plain arm takes `p` at `c` to some state: tied both ways to `∃ s', Arm.plain.At p c s'` by `P1023T.arm_iff` -/
