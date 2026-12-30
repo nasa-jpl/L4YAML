@@ -1321,15 +1321,9 @@ def appendNewlines (acc : String) : Nat → String
     see legacy `Scanner/Scalar.lean::foldBlockContent` for the
     long-form table. -/
 def foldBlockContentGo : List Char → String → FoldState → Nat → String
-  -- End of input. The fold pass runs *after* chomping, so `pending` here IS the
-  -- chomp result (strip → 0, clip → 1, keep → N) and must be re-emitted: a
-  -- trailing run is never folded to a space, which would need a following
-  -- content char. `.start` means no content char was ever seen (an all-blank
-  -- body), so `acc` is empty and a clip/strip scalar over blanks stays empty.
-  -- Dropping `pending` unconditionally made every folded scalar behave as `>-`
-  -- (DOCS.md § Indexed-pipeline parity gap, D1).
-  | [],            acc, .start, _       => acc
-  | [],            acc, _,      pending => appendNewlines acc pending
+  -- Chomping has already selected the trailing breaks. An all-empty
+  -- body stays in .start, but >+ still needs every retained break.
+  | [],            acc, _,   pending => appendNewlines acc pending
   | c :: rest,     acc, st,  pending =>
     if isLineFeedBool c then
       foldBlockContentGo rest acc st (pending + 1)
@@ -1395,8 +1389,7 @@ def foldBlockStep : String × FoldState × Nat → Char → String × FoldState 
 
 /-- Flush the fold machine's pending newlines at end of input. -/
 def foldBlockFinish : String × FoldState × Nat → String
-  | (acc, .start, _)      => acc
-  | (acc, _,      pending) => appendNewlines acc pending
+  | (acc, _, pending) => appendNewlines acc pending
 
 /-- Fold a raw block-scalar accumulator per §8.1.3 (the folded
     style; literal style skips this pass and uses the raw string
@@ -1626,14 +1619,15 @@ def stripTrailingNewlinesImpl (s : String) : String :=
   trimEndIx isLineFeedBool s
 
 /-- Apply chomping per §8.1.1: `strip` removes every trailing `\n`,
-    `clip` keeps at most one trailing `\n`, `keep` preserves them. -/
+    `clip` keeps the last content line’s break (none for an empty scalar),
+    `keep` preserves all breaks. -/
 def applyChomp (chomp : ChompStyle) (raw : String) : String :=
   match chomp with
   | .strip => stripTrailingNewlines raw
   | .clip  =>
     let stripped := stripTrailingNewlines raw
     let nl      := String.singleton lineFeedChar
-    if raw.endsWith nl then stripped ++ nl else stripped
+    if !stripped.isEmpty && raw.endsWith nl then stripped ++ nl else stripped
   | .keep  => raw
 
 /-- Helper: the post-header cursor for `scanBlockScalarIx`. Built

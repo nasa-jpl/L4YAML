@@ -148,6 +148,26 @@ set: `|`/`>` × chomp × context × {last, followed by another entry}. -/
 #guard single ">\n\n"
 #guard single "|\n"
 
+-- YAML 1.2.2 §8.1.1.2, example 8.6. Every line of an empty
+-- scalar is trailing. Parity alone misses a shared chomping error.
+#guard ["|", "|-", "|+", ">", ">-", ">+"].all fun header =>
+  ["", "\n", "\n\n"].all fun body =>
+    let input := header ++ "\n" ++ body
+    let expected := if header.endsWith "+" then body else ""
+    single input && match parseYamlSingleIx input with
+      | .ok (.scalar s) => s.content == expected
+      | _ => false
+
+-- A nonempty scalar still has a last content line. Clip keeps its
+-- break if present and keep preserves the following breaks as well.
+#guard ["|", ">"].all fun style =>
+  [("", ""), ("\n", "\n"), ("\n\n", "\n")].all fun (tail, clipped) =>
+    [("-", ""), ("", clipped), ("+", tail)].all fun (chomp, suffix) =>
+      let input := style ++ chomp ++ "\n  x" ++ tail
+      single input && match parseYamlSingleIx input with
+        | .ok (.scalar s) => s.content == "x" ++ suffix
+        | _ => false
+
 /-! #### Folding: more-indented lines keep their breaks (D2 — `s-white`,
     so a **tab**-led line counts, not only a space-led one) -/
 #guard single ">\n  a\n   b\n  c\n"
