@@ -512,8 +512,8 @@ def blkScalar (s : String) (indent : Int := -1) : Option (String × Nat × Nat) 
 #guard blkScalar "|\n   \n a\n" == none  -- REFUTER: blank wider than the content indent (`blockScalarIndentMismatch`)
 #guard blkScalar "|\n \n  a\n" == some ("\na\n", 8, 0)  -- narrower blank is fine
 #guard blkScalar "|\n\ta\n" 0 == none  -- REFUTER: tab below the minimum content indent
-#guard blkScalar "|\n\n\n" == some ("\n", 4, 0)  -- all blank: clip keeps one break
-#guard blkScalar "|\n  \n" == some ("\n", 5, 0)  -- all blank: indent is the widest blank
+#guard blkScalar "|\n\n\n" == some ("", 4, 0)  -- §8.1.1.2: no content line to clip
+#guard blkScalar "|\n  \n" == some ("", 5, 0)  -- the widest blank supplies only indentation
 #guard blkScalar "|+\n  \n" == some ("\n", 6, 0)
 #guard blkScalar "| #c\n a\n" == some ("a\n", 8, 0)  -- comment text need not be separated from `#`
 #guard blkScalar "|\t\n a\n" == some ("a\n", 6, 0)  -- tab is header white
