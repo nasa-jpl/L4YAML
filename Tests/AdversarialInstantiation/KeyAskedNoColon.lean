@@ -291,12 +291,12 @@ def NodeLineKey (input : String) : Prop :=
 lemma freshNodeArm_of_nodeLineKey {input : String} (h : NodeLineKey input) : FreshNodeArm input :=
   fun s p _ path h0 _ hp _ _ ha _ _ hN hl hz => by rw [h s p _ path h0 hp hN hl hz] at ha; cases ha
 
-/-- `UnsavedNotOwed`'s arm behind a node: the scanner takes no content step there with no key saved. Its mirror is untied. -/
+/-- `UnsavedNotOwed`'s arm behind a node: the scanner takes no content step there with no key saved. Its mirror `nodeLineContentB` is tied by `nodeLineContent_iff_rows`. -/
 def NodeLineContent (input : String) : Prop :=
   ∀ s p t c, ScanPrefix input s → s.flowLevel = 0 → scanNextToken s = .ok (some t) →
     scanNextToken_preprocess s = .ok (some (p, c)) → ContentStep p t c → NodeLast s → p.simpleKeyAllowed = true
 
-/-- `UnsavedNotOwed`'s arm behind a property: a body with no key saved at it is no alias and not right behind the property. Its mirror is untied. -/
+/-- `UnsavedNotOwed`'s arm behind a property: a body with no key saved at it is no alias and not right behind the property. Its mirror `propLineBodyB` is tied by `propLineBody_iff_rows`. -/
 def PropLineBody (input : String) : Prop :=
   ∀ r s p t c, PropStep input r s → s.flowLevel = 0 → scanNextToken s = .ok (some t) →
     scanNextToken_preprocess s = .ok (some (p, c)) → ContentStep p t c → p.simpleKeyAllowed = false →
@@ -443,14 +443,14 @@ def PreLineRearm : Prop := ∀ (s p : ScannerState) (c : Char), scanNextToken_pr
   s.flowLevel = 0 → p.line ≠ s.line → p.simpleKeyAllowed = true
 
 /-- A `:` that reaches content on a node's line passed the adjacent-value check: a key is saved at it. -/
-def NodeColonCheck : Prop := ∀ (s p t : ScannerState), scanNextToken s = .ok (some t) →
-  scanNextToken_preprocess s = .ok (some (p, ':')) → ContentStep p t ':' → s.flowLevel = 0 → NodeLast s →
-  p.line = s.line → p.simpleKeyAllowed = true
+def NodeColonCheck (input : String) : Prop := ∀ (s p t : ScannerState), ScanPrefix input s →
+  scanNextToken s = .ok (some t) → scanNextToken_preprocess s = .ok (some (p, ':')) → ContentStep p t ':' →
+  s.flowLevel = 0 → NodeLast s → p.line = s.line → s.col ≠ 0 → p.simpleKeyAllowed = true
 
-/-- A preprocess that stays on its line crosses white space only. -/
+/-- A preprocess that stays on its line off a line's start crosses white space only. -/
 def PreLineWhites : Prop := ∀ (s p : ScannerState) (a b : SurfPos) (c : Char),
   scanNextToken_preprocess s = .ok (some (p, c)) → ScannerSurfCorr s a → ScannerSurfCorr p b → p.line = s.line →
-  GStar SSWhite a b
+  s.col ≠ 0 → GStar SSWhite a b
 
 /-- `NodeLineKey` at a landing character that is on the line and no white: all `FreshNodeArm` asks (`:`). -/
 def NodeLineKeyOn (input : String) : Prop :=
@@ -473,11 +473,11 @@ lemma nodeLineKeyOn_of_links {input : String} (a1 : NodeStepKey input) (a2 : Pre
   · exfalso
     obtain ⟨a, ha⟩ := corr_of_prefix path
     obtain ⟨b, hb⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr s a ha p c hp
-    exact ho ((h _ ha.chars_from).across_whites (a6 s p a b c hp ha hb hl)
+    exact ho ((h _ ha.chars_from).across_whites (a6 s p a b c hp ha hb hl hz)
       (L4YAML.Proofs.LineOpenGuard.head_of_peek hb (L4YAML.Proofs.StreamAccum.preprocess_some_peek hp)) hw)
 
 /-- `NodeLineContent` from four links and landed lemmas (`stand`, `nodeRest_of_prefix`): assembly, no link proved. -/
-lemma nodeLineContent_of_links {input : String} (a2 : PreLineFlag) (a4 : PreLineRearm) (a5 : NodeColonCheck)
+lemma nodeLineContent_of_links {input : String} (a2 : PreLineFlag) (a4 : PreLineRearm) (a5 : NodeColonCheck input)
     (a6 : PreLineWhites) : NodeLineContent input := by
   intro s p t c path h0 h_ok hp hc hN
   by_cases hl : p.line = s.line
@@ -493,10 +493,10 @@ lemma nodeLineContent_of_links {input : String} (a2 : PreLineFlag) (a4 : PreLine
     obtain ⟨b, hb⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr s a ha p c hp
     obtain ⟨hw', h'⟩ := L4YAML.Proofs.LineOpenGuard.dispatchContent_ok_charFacts hc.2.2
     have := h' (((nodeRest_of_prefix path h0 hN ha).resolve_left (by rw [ha.col_eq]; exact hz)).across_whites
-      (a6 s p a b c hp ha hb hl)
+      (a6 s p a b c hp ha hb hl hz)
       (L4YAML.Proofs.LineOpenGuard.head_of_peek hb (L4YAML.Proofs.StreamAccum.preprocess_some_peek hp)) hw')
     subst this
-    exact a5 s p t h_ok hp hc h0 hN hl
+    exact a5 s p t path h_ok hp hc h0 hN hl hz
 
 /-- The characters of `input` from byte `p`, by fuel: the list `CharsFromOffset` relates to `p`. -/
 def charsFrom (input : String) : Nat → Nat → List Char
@@ -703,5 +703,376 @@ lemma nodeStepKey (input : String) : NodeStepKey input := by
   | step hp h =>
     obtain ⟨sp, hc⟩ := corr_of_prefix (.step hp h)
     exact nodeStepKey_step (.step hp h) h hc.end_eq h0 h_nl
+
+/-! ### The links of `NodeLineContent` and `NodeLineKeyOn`: mirrors tied both ways, then the links -/
+
+/-- A content step outside flow is the dispatcher's content arm: its gates stood aside. -/
+lemma content_arm {s p t : ScannerState} {c : Char} (h_ok : scanNextToken s = .ok (some t))
+    (hp : scanNextToken_preprocess s = .ok (some (p, c))) (hc : ContentStep p t c) (h0 : s.flowLevel = 0) :
+    BlockGate p c ∧ scanNextToken_dispatchBlockIndicators (adOf p) c = .ok none := by
+  obtain ⟨q, d, hq, hk⟩ := step_kind h_ok
+  rw [hp] at hq
+  obtain ⟨rfl, rfl⟩ : p = q ∧ c = d := by simpa using hq
+  rcases hk with ⟨rfl, -, -, hd⟩ | hm | ⟨-, hf⟩ | ⟨-, hi⟩ | ⟨hG, hb', -⟩
+  · have h1 := (L4YAML.Proofs.DirectiveRuns.scanDirective_fields p t hd).2.2
+    rw [L4YAML.Proofs.DocStartLiveInv.scanDirective_allowDirectives_true p t hd,
+      L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ hc.2.2] at h1
+    split at h1 <;> simp_all
+  · exfalso
+    have hb : atDocumentBoundary p = true := by
+      unfold atDocumentBoundary
+      rcases hm with ⟨h, -⟩ | ⟨h, -⟩ <;> simp [h]
+    have hz : p.col = 0 := by
+      unfold atDocumentBoundary atDocumentStart atDocumentEnd at hb
+      simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at hb
+      rcases hb with h | h <;> exact h.1.1.1.1
+    rw [hc.not_boundary hz] at hb
+    cases hb
+  · exfalso
+    have hf0 : (adOf p).flowLevel = 0 := by
+      unfold adOf; split <;> simp [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hp, h0]
+    have h1 := flow_dispatch_open hf hf0
+    rw [L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ hc.2.2] at h1
+    change 1 ≤ (adOf p).flowLevel at h1
+    omega
+  · exfalso
+    by_cases hpr : c = '&' ∨ c = '!'
+    · exact TPendingNode.not_propLast_dispatchBlock hi.2 (propLast_of_prop hc.2.2 hpr)
+    · exact TPendingNode.not_nodeLast_dispatchBlock hi.2
+        (nodeLast_of_content hc.2.2 (fun h => hpr (.inl h)) (fun h => hpr (.inr h)))
+  · exact ⟨hG, hb'⟩
+
+/-- The tie of the content arm's mirror, both ways, at a step outside flow. -/
+lemma contentArmB_iff {s p t : ScannerState} {c : Char} (h_ok : scanNextToken s = .ok (some t))
+    (hp : scanNextToken_preprocess s = .ok (some (p, c))) (h0 : s.flowLevel = 0) :
+    P287.contentArmB s c = true ↔ ContentStep p t c := by
+  constructor
+  · intro h
+    obtain ⟨h1, h2, -⟩ := P287.contentStep_of h h_ok
+    rw [hp] at h1
+    obtain ⟨rfl, -⟩ : p = P205.prepS s ∧ c = c := by simpa using h1
+    exact h2
+  · intro hc
+    obtain ⟨hG, hb⟩ := content_arm h_ok hp hc h0
+    obtain rfl := P205.prepS_eq hp
+    have hnb := hc.2.1
+    have hd := hc.1
+    unfold scanNextToken at h_ok
+    simp only [bind, Except.bind, pure, Except.pure] at h_ok
+    rw [hp] at h_ok
+    simp only at h_ok
+    split at h_ok
+    · simp at h_ok
+    rename_i u1 h1
+    split at h_ok
+    · simp at h_ok
+    rename_i u2 h2
+    rw [hG.1] at h_ok
+    simp only at h_ok
+    split at h_ok
+    · simp at h_ok
+    rename_i u3 h3
+    split at h_ok
+    · simp at h_ok
+    rename_i u4 h4
+    rw [hG.2] at h_ok
+    simp only at h_ok
+    rw [hb] at h_ok
+    simp only at h_ok
+    split at h_ok
+    · simp at h_ok
+    rename_i u5 h5
+    have h5' : scanNextToken_checkAdjacentValue (adOf (P205.prepS s)) c = .ok u5 := h5
+    have hnb' : (adOf (P205.prepS s)).col = 0 → atDocumentBoundary (adOf (P205.prepS s)) = false := hnb
+    have e : P146.ad (P205.prepS s) = adOf (P205.prepS s) := rfl
+    simp only [P287.contentArmB, P287.gatesB, P287.preB, e, hp, h1, h2, h3, h4, h5', hG.1, hG.2, hb, hd, P287.okU,
+      P287.okN, Bool.and_true, beq_self_eq_true, Bool.not_false, Bool.true_and, Bool.or_eq_true, bne_iff_ne, ne_eq,
+      Bool.not_eq_true']
+    by_cases hz : (adOf (P205.prepS s)).col = 0
+    · exact .inr (hnb' hz)
+    · exact .inl hz
+
+/-- The mirror of `NodeLineContent`'s body at a state. -/
+def nodeLineContentB (s : ScannerState) : Bool :=
+  match scanNextToken_preprocess s, scanNextToken s with
+  | .ok (some (p, c)), .ok (some _) =>
+      !(s.flowLevel == 0 && P287.contentArmB s c && nodeLastB s) || p.simpleKeyAllowed
+  | _, _ => true
+
+/-- The tie, both ways: the mirror is `NodeLineContent`'s body at the state. -/
+lemma nodeLineContentB_iff (s : ScannerState) : nodeLineContentB s = true ↔ ∀ p t c, s.flowLevel = 0 →
+    scanNextToken s = .ok (some t) → scanNextToken_preprocess s = .ok (some (p, c)) → ContentStep p t c →
+    NodeLast s → p.simpleKeyAllowed = true := by
+  unfold nodeLineContentB
+  constructor
+  · intro hb p t c h0 h_ok hp hc hN
+    rw [hp, h_ok] at hb
+    simpa [h0, (contentArmB_iff h_ok hp h0).2 hc, (nodeLastB_iff s).2 hN] using hb
+  · intro h
+    split
+    · rename_i p c t hp h_ok
+      by_cases h0 : s.flowLevel = 0
+      · by_cases ha : P287.contentArmB s c = true
+        · by_cases hN : nodeLastB s = true
+          · simp [h p t c h0 h_ok hp ((contentArmB_iff h_ok hp h0).1 ha) ((nodeLastB_iff s).1 hN)]
+          · simp [hN]
+        · simp [ha]
+      · simp [h0]
+    · rfl
+
+/-- The mirror of `PropLineBody`'s body at a state. -/
+def propLineBodyB (s : ScannerState) : Bool :=
+  match scanNextToken_preprocess s, scanNextToken s with
+  | .ok (some (p, c)), .ok (some _) =>
+      !(s.flowLevel == 0 && P287.contentArmB s c && P278.propB s && !p.simpleKeyAllowed && c != '&' && c != '!') ||
+        (c != '*' && p.offset != s.offset)
+  | _, _ => true
+
+/-- The tie, both ways: the mirror is `PropLineBody`'s body at the state, `PropLast` for the property's step. -/
+lemma propLineBodyB_iff (s : ScannerState) : propLineBodyB s = true ↔ ∀ p t c, s.flowLevel = 0 →
+    scanNextToken s = .ok (some t) → scanNextToken_preprocess s = .ok (some (p, c)) → ContentStep p t c →
+    PropLast s → p.simpleKeyAllowed = false → c ≠ '&' → c ≠ '!' → c ≠ '*' ∧ p.offset ≠ s.offset := by
+  unfold propLineBodyB
+  constructor
+  · intro hb p t c h0 h_ok hp hc hP hs ha hb'
+    rw [hp, h_ok] at hb
+    simpa [h0, (contentArmB_iff h_ok hp h0).2 hc, P278.prop_iff.1 hP, hs, ha, hb'] using hb
+  · intro h
+    split
+    · rename_i p c t hp h_ok
+      by_cases h0 : s.flowLevel = 0
+      · by_cases ha : P287.contentArmB s c = true
+        · by_cases hP : P278.propB s = true
+          · cases hs : p.simpleKeyAllowed with
+            | true => simp
+            | false =>
+              by_cases h1 : c = '&'
+              · simp [h1]
+              by_cases h2 : c = '!'
+              · simp [h2]
+              have := h p t c h0 h_ok hp ((contentArmB_iff h_ok hp h0).1 ha) (P278.prop_iff.2 hP) hs h1 h2
+              simp [this.1, this.2]
+          · simp [hP]
+        · simp [ha]
+      · simp [h0]
+    · rfl
+
+/-- `NodeLineContent` is its mirror at every state of the scan. -/
+lemma nodeLineContent_iff_rows (input : String) :
+    NodeLineContent input ↔ ∀ s, ScanPrefix input s → nodeLineContentB s = true :=
+  ⟨fun h s path => (nodeLineContentB_iff s).2 fun p t c h0 h_ok hp hc hN => h s p t c path h0 h_ok hp hc hN,
+    fun h s p t c path h0 h_ok hp hc hN => (nodeLineContentB_iff s).1 (h s path) p t c h0 h_ok hp hc hN⟩
+
+/-- `PropLineBody` is its mirror at every state of the scan: behind a content step a property's step is `PropLast`. -/
+lemma propLineBody_iff_rows (input : String) :
+    PropLineBody input ↔ ∀ s, ScanPrefix input s → propLineBodyB s = true := by
+  constructor
+  · intro h s path
+    refine (propLineBodyB_iff s).2 fun p t c h0 h_ok hp hc hP hs ha hb => ?_
+    have hd := (L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ hp).symm.trans hc.1
+    rcases stand path h0 hd with ⟨hN, -⟩ | ⟨r, hr⟩ | ⟨hn, -⟩
+    · exact absurd hP hN.not_propLast
+    · exact h r s p t c hr h0 h_ok hp hc hs ha hb
+    · exact absurd hP hn
+  · intro h r s p t c hr h0 h_ok hp hc hs ha hb
+    obtain ⟨pr, hstep, -, q, d, -, hqc, hd⟩ := hr
+    exact (propLineBodyB_iff s).1 (h s (.step pr hstep)) p t c h0 h_ok hp hc (propLast_of_prop hqc.2.2 hd) hs ha hb
+
+/-- Behind a finished node outside flow the indent check is spent, or the cursor is at a line start, or the rest is off the line. -/
+def NodeNic (input : String) : Prop :=
+  ∀ s, ScanPrefix input s → s.flowLevel = 0 → NodeLast s →
+    s.needIndentCheck = false ∨ s.col = 0 ∨
+      L4YAML.Proofs.LineOpenGuard.RestStop L4YAML.Proofs.LineOpenGuard.OffLine s
+
+/-- The mirror of `NodeNic`'s body at a state. -/
+def nodeNicB (s : ScannerState) : Bool :=
+  !(s.flowLevel == 0 && nodeLastB s) || !s.needIndentCheck || s.col == 0 ||
+    restOffB (charsFrom s.input (s.input.utf8ByteSize - s.offset) s.offset)
+
+/-- The tie, both ways: the mirror is `NodeNic`'s body at the state. -/
+lemma nodeNicB_iff (s : ScannerState) : nodeNicB s = true ↔ (s.flowLevel = 0 → NodeLast s →
+    s.needIndentCheck = false ∨ s.col = 0 ∨
+      L4YAML.Proofs.LineOpenGuard.RestStop L4YAML.Proofs.LineOpenGuard.OffLine s) := by
+  have hr : restOffB (charsFrom s.input (s.input.utf8ByteSize - s.offset) s.offset) = true ↔
+      L4YAML.Proofs.LineOpenGuard.RestStop L4YAML.Proofs.LineOpenGuard.OffLine s := by
+    have hc := charsFrom_spec s.input (s.input.utf8ByteSize - s.offset) s.offset (by omega)
+    rw [restOffB_iff]
+    exact ⟨fun h l hl => by rw [CharsFromOffset_unique hl hc]; exact h, fun h => h _ hc⟩
+  unfold nodeNicB
+  rw [← nodeLastB_iff, ← hr]
+  cases s.needIndentCheck <;> cases nodeLastB s <;> by_cases h0 : s.flowLevel = 0 <;> by_cases hz : s.col = 0 <;>
+    simp [h0, hz]
+
+/-! ### The links proved -/
+
+section
+open L4YAML.Proofs.StreamAccum L4YAML.Proofs L4YAML.CharPredicates L4YAML.Proofs.SurfaceSpan
+
+/-- A flow indicator's step that ends outside flow spends the indent check. -/
+lemma flowIndicator_nic {s s' : ScannerState} {c : Char}
+    (h : scanNextToken_dispatchFlowIndicators s c = .ok (some s')) (h0 : s'.flowLevel = 0) :
+    s'.needIndentCheck = false := by
+  replace h := L4YAML.Proofs.FlowAdjacency.peel_flowAdj h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  repeat' split at h
+  all_goals first
+    | (simp at h; done)
+    | (have hs := Option.some.inj (Except.ok.inj h); subst hs
+       first
+         | rfl
+         | (rw [L4YAML.Proofs.ScannerContracts.scanFlowSequenceStart_flowLevel] at h0; omega)
+         | (rw [L4YAML.Proofs.ScannerContracts.scanFlowMappingStart_flowLevel] at h0; omega)
+         | (rename_i hne _ _ heq
+            rw [L4YAML.Proofs.ScannerCorrectness.scanFlowEntry_preserves_flowLevel _ _ heq] at h0
+            exact absurd (by simpa using h0) hne))
+
+/-- `NodeNic` at a step. -/
+lemma nodeNic_step {input : String} {p sc : ScannerState} (path : ScanPrefix input sc)
+    (h_ok : scanNextToken p = .ok (some sc)) (hend : sc.inputEnd = sc.input.utf8ByteSize)
+    (h0 : sc.flowLevel = 0) (h_nl : NodeLast sc) :
+    sc.needIndentCheck = false ∨ sc.col = 0 ∨ L4YAML.Proofs.LineOpenGuard.RestStop L4YAML.Proofs.LineOpenGuard.OffLine sc := by
+  obtain ⟨q, c, hq, hk⟩ := step_kind h_ok
+  rcases hk with ⟨rfl, -, -, hd⟩ | hm | ⟨-, hf⟩ | ⟨-, hi⟩ | ⟨-, -, hc⟩
+  · have ha := (L4YAML.Proofs.DirectiveRuns.scanDirective_fields q sc hd).2.2
+    rw [L4YAML.Proofs.DocStartLiveInv.scanDirective_allowDirectives_true q sc hd] at ha
+    exact absurd ha (by rw [allow_of_nodeLast path h_nl]; simp)
+  · rcases hm with ⟨-, rfl⟩ | ⟨-, hd⟩
+    · exact absurd h_nl (not_nodeLast_docStart _)
+    · exact absurd h_nl (not_nodeLast_docEnd hd)
+  · exact .inl (flowIndicator_nic hf h0)
+  · exact absurd h_nl (TPendingNode.not_nodeLast_dispatchBlock hi.2)
+  · by_cases hpr : c = '&' ∨ c = '!'
+    · exact absurd h_nl (not_nodeLast_of_prop hc.2.2 hpr)
+    · by_cases hbs : c = '|' ∨ c = '>'
+      · exact .inr (L4YAML.Proofs.LineOpenGuard.dispatchContent_blockScalar_restOffLine hbs hend hc.2.2)
+      · have hfl : p.flowLevel = 0 := by
+          have h1 := L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ hc.2.2
+          have h2 := preprocess_preserves_flowLevel _ _ _ hq
+          rw [h0] at h1
+          change 0 = (adOf q).flowLevel at h1
+          have h3 : (adOf q).flowLevel = q.flowLevel := by unfold adOf; split <;> rfl
+          omega
+        have hn := L4YAML.Proofs.PropsRunLineCoupling.preprocess_some_needIndentCheck_false
+          (by unfold ScannerState.inFlow; rw [hfl]; rfl) hq
+        exact .inl (dispatchContent_needIndentCheck_false hc.2.2 (fun h => hpr (.inl h)) (fun h => hpr (.inr h))
+          (fun h => hbs (.inl h)) (fun h => hbs (.inr h)) (by split <;> exact hn))
+
+/-- `NodeNic` for every input. -/
+lemma nodeNic (input : String) : NodeNic input := by
+  intro s path h0 h_nl
+  cases path with
+  | seed =>
+    exfalso
+    obtain ⟨t, ht, hv⟩ := h_nl
+    unfold L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scanSeed at ht
+    split at ht
+    · simp only [ScannerState.consumeBOM, ScannerState.advance] at ht
+      repeat' split at ht
+      all_goals
+        simp [ScannerState.emit, ScannerState.mk'] at ht
+        subst ht
+        rcases hv with hv | hv | hv <;> cases hv
+    · simp [ScannerState.emit, ScannerState.mk'] at ht
+      subst ht
+      rcases hv with hv | hv | hv <;> cases hv
+  | step hp h =>
+    obtain ⟨sp, hc⟩ := corr_of_prefix (.step hp h)
+    exact nodeNic_step (.step hp h) h hc.end_eq h0 h_nl
+
+/-- A preprocess reads its line and key flag off the skip. -/
+lemma pre_line {s p : ScannerState} {c : Char} (hp : scanNextToken_preprocess s = .ok (some (p, c))) :
+    ∃ k, skipToContent s = .ok k ∧ p.line = k.line ∧ p.simpleKeyAllowed = k.simpleKeyAllowed := by
+  obtain ⟨u, k, hsk, rfl, hu⟩ := L4YAML.Proofs.EntryBoundaryLayout.preprocess_save_elim hp
+  refine ⟨k, hsk, ?_, ?_⟩
+  · rw [L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_line,
+      L4YAML.Proofs.PropsRunLineCoupling.saveSimpleKey_line]
+    rcases hu with rfl | rfl
+    · rfl
+    · exact L4YAML.Proofs.ScannerCorrectness.unwindIndents_preserves_line _ _
+  · rw [L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_simpleKeyAllowed, saveSimpleKey_allowed]
+    rcases hu with rfl | rfl
+    · rfl
+    · exact L4YAML.Proofs.EntryBoundaryLayout.unwindIndents_preserves_simpleKeyAllowed _ _
+
+/-- `PreLineFlag`. -/
+lemma preLineFlag : PreLineFlag := fun s p c hp _ hl => by
+  obtain ⟨k, hsk, h1, h2⟩ := pre_line hp
+  unfold skipToContent at hsk
+  rw [h2]; exact skipToContentLoop_allowed_of_line_eq _ hsk (h1 ▸ hl)
+
+/-- `PreLineRearm`. -/
+lemma preLineRearm : PreLineRearm := fun s p c hp h0 hl => by
+  obtain ⟨k, hsk, h1, h2⟩ := pre_line hp
+  rw [h2]
+  exact L4YAML.Proofs.StaleCursorFloor.skipToContent_allowed_of_line_ne hsk (by simp [ScannerState.inFlow, h0]) (h1 ▸ hl)
+
+/-- A preprocess that stays on its line off a line's start: whites only, and the stale tail's payload kept. -/
+lemma pre_stay {s p : ScannerState} {a : SurfPos} {c : Char}
+    (hp : scanNextToken_preprocess s = .ok (some (p, c))) (ha : ScannerSurfCorr s a) (hl : p.line = s.line)
+    (hz : s.col ≠ 0) : ∃ b, ScannerSurfCorr p b ∧ GStar SSWhite a b ∧
+      (s.needIndentCheck = false → L4YAML.Proofs.FlowAdjacency.LastTokenReal s.tokens →
+        p.line = s.line ∧ p.needIndentCheck = false ∧
+        lastRealToken? p.tokens = lastRealToken? s.tokens ∧
+        penultRealToken? p.tokens = penultRealToken? s.tokens) ∧
+      (s.needIndentCheck = false → s.simpleKeyAllowed = false →
+        p.simpleKey = s.simpleKey ∧ p.tokens = s.tokens ∧ s.offset ≤ p.offset ∧ p.simpleKeyAllowed = false) := by
+  obtain ⟨m, w, b, hd, hw, -, hb, hk, -⟩ := preprocess_some_ssl_comments_anyCol s a p c ha hp
+  obtain rfl : b = w := hk.resolve_right (by rw [preprocess_some_peek hp]; simp)
+  refine ⟨b, hb, ?_⟩
+  rcases hd with ⟨hf, -, -⟩ | ⟨rfl, h1, -, h2, -⟩
+  case inr => exact ⟨hw, h1, h2⟩
+  exfalso
+  have h_in := L4YAML.Proofs.TabIndentBridge.preprocess_input hp
+  have key : BreakBetween a b ∨ atEnd b → False := by
+    rintro (h | h)
+    · exact not_breakBetween_of_line ha hb h_in (by omega) h
+    · have := peek_eq_head_of_corr hb
+      have he : b.chars = [] := h
+      rw [preprocess_some_peek hp, he] at this
+      cases this
+  rcases hf with h | ⟨-, x, y, hx, hy, hs⟩
+  · rcases line_lt_of_crossed ha hb h_in (preprocess_some_peek hp) h hw with h | h
+    · omega
+    · exact hz h
+  · exact key (breakOrEnd_extend_right (gstar_suffix (fun _ _ => sswhite_suffix) hw) (breakOrEnd_extend_right
+      (gstar_suffix (fun _ _ => slComment_suffix) hs)
+      (breakOrEnd_extend_left (scNbCommentText_suffix hx) (sbComment_breakOrEnd hy))))
+
+/-- `PreLineWhites`, off the stay. -/
+lemma preLineWhites : PreLineWhites := fun s p a b c hp ha hb hl hz => by
+  obtain ⟨b', hb', hw, -⟩ := pre_stay hp ha hl hz
+  rwa [ScannerSurfCorr_unique hb hb']
+
+/-- `NodeColonCheck` for every input: a stale node tail refutes the adjacent-value check. -/
+lemma nodeColonCheck (input : String) : NodeColonCheck input := by
+  intro s p t path h_ok hp hc h0 hN hl hz
+  cases h_ska : p.simpleKeyAllowed with
+  | true => rfl
+  | false =>
+  exfalso
+  have hs : s.simpleKeyAllowed = false := by rw [← preLineFlag s p _ hp h0 hl]; exact h_ska
+  obtain ⟨a, ha⟩ := corr_of_prefix path
+  obtain ⟨b, hb, hw, h1, h2⟩ := pre_stay hp ha hl hz
+  obtain ⟨hG, hbi⟩ := content_arm h_ok hp hc h0
+  have h_nf : (adOf p).inFlow = false := by
+    unfold adOf ScannerState.inFlow
+    split <;> simp [preprocess_preserves_flowLevel _ _ _ hp, h0]
+  rcases nodeNic input s path h0 hN with h | h | h
+  · exact checkAdjacentValue_refutes_stale ⟨h, hs, hN.completedTail.1.1, hN.completedTail.1.2⟩ h_nf h1 h2
+      (content_step_parts h_ok hp hG hbi).2
+  · exact hz h
+  · exact absurd ((h _ ha.chars_from).across_whites hw
+      (L4YAML.Proofs.LineOpenGuard.head_of_peek hb (preprocess_some_peek hp)) (by decide))
+      (by unfold L4YAML.Proofs.LineOpenGuard.OffLine; decide)
+
+end
+
+/-- `NodeLineContent` for every input. -/
+lemma nodeLineContent (input : String) : NodeLineContent input :=
+  nodeLineContent_of_links preLineFlag preLineRearm (nodeColonCheck input) preLineWhites
+
+/-- `NodeLineKeyOn` for every input. -/
+lemma nodeLineKeyOn (input : String) : NodeLineKeyOn input :=
+  nodeLineKeyOn_of_links (nodeStepKey input) preLineFlag preLineWhites
 
 end Tests.AdversarialInstantiation.PKeyAsked

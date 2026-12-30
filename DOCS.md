@@ -75626,3 +75626,59 @@ The directive arm is the one the price did not see: a reserved directive pushes 
 **Gates** (read on d81e009a).  `lake -d suite build`: 3,471 jobs, exit 0, 119 warning lines.  Text gates exit 0: `check-theorem-keyword` (27 sites), `check-import-closure` (308 modules, 355 imports), `check-build-closure` (1338 files, 37 libraries), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (982 entries, 35 gaps), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard --check`, `check-scripts-lean`, `dead-census --check`; `check-hygiene`: 22,030 theorems, 0 sorries, 0 unvalidated axioms.  `run-all-tests` exit 0; suiterunner 869 / 0 / 151; eventscore 347 / 358.  `census-dashboard --diff` against the integration branch: no directed pin moved; one population pin, `GateVocabulary.expectedGateVocab` mentions 573 → 576 (the test files' docstrings, moved by the search commits before this entry).  No library file is edited.  Axioms of `nodeStepKey`, `nodeStepKey_step`, `allow_of_nodeLast`, `not_nodeLast_docEnd`, `flowIndicator_allowed`, the four ties and the two assemblies of `NodeLineKeyOn`: `propext`, `Classical.choice`, `Quot.sound`.
 
 **NEXT — the `key` side is still open; A2 is priced and unbought.**  `NodeLineKeyOn` needs `PreLineFlag` and `PreLineWhites` beside `nodeStepKey`; `NodeLineContent` needs `PreLineRearm` and `NodeColonCheck` as well; then `PropLineBody`, the transplant of `noColon_saved` to content characters, and the assembly through `residue_of_sameLine` and `sideKey_all_of_residue` pay `SideKey`.  None of these is opened by this item.
+
+### Item 1028 (2026-12-29)
+
+**BUILT, on the test tree, and NOTHING PAID: the four links behind item 1027's `NodeStepKey` PROVED (`preLineFlag`, `preLineRearm`, `preLineWhites`, `nodeColonCheck`, `Tests/AdversarialInstantiation/KeyAskedNoColon.lean`), so `NodeLineContent` and `NodeLineKeyOn` hold for every input (`PKeyAsked.nodeLineContent`, `PKeyAsked.nodeLineKeyOn`).  The mirrors of `NodeLineContent` and `PropLineBody` are tied to their constants both ways.  `PropLineBody` is NOT proved; `TraceSidesCensus` is unmoved and the `key` side is still open.**
+
+**The mandate.**  Item 1027's NEXT: "`NodeLineKeyOn` needs `PreLineFlag` and `PreLineWhites` beside `nodeStepKey`; `NodeLineContent` needs `PreLineRearm` and `NodeColonCheck` as well".  This item is those four links and the two assemblies; `PropLineBody`, the transplant of `noColon_saved` and the assembly that pays `SideKey` stay unopened.
+
+**Two statements restated before the proof, and one new per-step fact.**
+
+| constant | change | why |
+|---|---|---|
+| `PreLineWhites` | gains `s.col ≠ 0` | the proof excludes a crossed comment or break through `line_lt_of_crossed`, whose other disjunct is the state at column 0; both callers have the premise, the statement without it is not tried |
+| `NodeColonCheck` | per input along `ScanPrefix`, gains `s.col ≠ 0` | the stale tail it refutes needs `needIndentCheck = false` at the state, a fact of the scan (`NodeNic`), not of one step; its one caller is on the `s.col ≠ 0` branch |
+| `NodeNic` (new) | behind a node's last token outside flow the indent check is spent, or the cursor is at a line's start, or the line's rest is off the line | the twin of `NodeStepKey` for `needIndentCheck`; rows first, then proved by the same arms |
+
+**Predictions** (the conditions set before the proof, and the price).
+
+| | prediction | reading |
+|---|---|---|
+| P1 | the mirrors of `NodeLineContent` and `PropLineBody` are tied to the constants both ways by compiled lemmas | HELD: `nodeLineContent_iff_rows`, `propLineBody_iff_rows`, through `contentArmB_iff` (the content arm's mirror is `ContentStep` at a successful step outside flow) and, for `PropLineBody`, `stand` and `propLast_of_prop` (`PropStep` is `PropLast` behind a content step) |
+| P2 | the tied columns and `NodeNic`'s tied column (`nodeNicB_iff`) fail at 0 states, read at every state of every scan, hand-built inputs included | HELD: 0 of 1,529,148 states, read twice with identical output |
+| P3 | `PreLineFlag` and `PreLineRearm` close from `preprocess_save_elim` with `skipToContentLoop_allowed_of_line_eq` and `skipToContent_allowed_of_line_ne`, no residual goal | HELD: `pre_line` and two six-line lemmas |
+| P4 | the 2 + 7 residual goals of `PreLineWhites` and `NodeColonCheck` are landed citations but one new scanner fact | HELD: the one is `NodeNic`; the table below |
+| P5 | the links within the stop of 280 | HELD: 203 lines of the file for the links (docstrings and blank lines counted), 190 more for the ties |
+| P6 | no library edit | HELD |
+
+**The residual goals, each closed or named.**
+
+| goal | closed by |
+|---|---|
+| `PreLineWhites`: the gate `¬(CommentOk s ∧ s.peek? = some '#')` | avoided: `preprocess_some_ssl_comments_anyCol` has no gate |
+| `PreLineWhites`: a comment or a break crossed on one line off a line's start | `line_lt_of_crossed` (the crossing moves the line or the state is at column 0), `not_breakBetween_of_line`, and for a comment with no separator `sbComment_breakOrEnd` with `breakOrEnd_extend_left` / `_right`; the end of input is refuted by the landing character |
+| `NodeColonCheck`: `s.needIndentCheck = false` | NEW, `NodeNic` (`nodeNic`) |
+| `NodeColonCheck`: `LastTokenReal`, `completesFlowValue` of the last real token | `NodeLast.completedTail` |
+| `NodeColonCheck`: `inFlow = false` at the preprocessed state | `preprocess_preserves_flowLevel` |
+| `NodeColonCheck`: the two preservation premises of `checkAdjacentValue_refutes_stale` | the no-crossing disjunct of `preprocess_some_ssl_comments_anyCol` (`pre_stay`) |
+| `NodeColonCheck`: the adjacent-value check passed at a `ContentStep` | `content_arm` (a content step outside flow is the dispatcher's content arm: directive, marker, flow and block indicator arms refuted) with `content_step_parts` |
+| `NodeColonCheck`: the line's rest off the line | refuted by the `:` at the landing, `RestStop.across_whites` |
+
+**The reading.**  Every state of every scan of the populations (`pinned`, `pop2`, `pop3`, `p926`, `flow`, `deep`, `p901`, `p901f`, `two`, the yaml-test-suite, the breaker families, and `handNode`, 143 inputs built for this item: a `:` behind `]` / `}`, an alias, a quoted scalar and a block scalar, on the line, behind whites and a tab, across a line, under `- `, `? `, a mapping value, a document start, a property, and a multi-line flow collection closed left of its level): 1,529,148 states.  `nodenic`: not asked 1,141,670; check spent 385,498; column 0: 1,036; rest off the line 944; fails 0.  `nodecontentT` (the tied mirror of `NodeLineContent`), `propbodyT` (of `PropLineBody`) and `nodelineon`: hold at all 1,529,148.  The untied columns of item 1027 read as before under them: `nodecontent` asked at 12,430 states (12,303 behind a crossed line, 127 on the line), `propbody` at 77,612, fails 0.  Read twice, identical output.  These are searches; the proofs are the lemmas.
+
+**The proof, by link.**
+
+| link | how | lines |
+|---|---|---|
+| `preLineFlag`, `preLineRearm` | `pre_line`: a preprocess reads its line and key flag off `skipToContent` (`preprocess_save_elim`, the save and the unwind keep both) | 27 |
+| `preLineWhites` | `pre_stay`, with `ScannerSurfCorr_unique` | 37 |
+| `nodeNic` | `nodeNic_step` over `step_kind`, the arms of `nodeStepKey_step`; new: `flowIndicator_nic` (`]` and `}` spend the check by `rfl`), and the content arm by `preprocess_some_needIndentCheck_false` with `dispatchContent_needIndentCheck_false` | 71 |
+| `nodeColonCheck` | a flag down on the line (`preLineFlag`) with `NodeNic` is a stale node tail; `checkAdjacentValue_refutes_stale` refutes the step | 24 + `content_arm` 36 |
+| `nodeLineContent`, `nodeLineKeyOn` | item 1027's assemblies applied | 8 |
+
+**What is NOT bought.**  `PropLineBody` (its mirror is tied now, 0 fails in 1,529,148 states, unproved), the transplant of `noColon_saved` to content characters, and the assembly through `residue_of_sameLine` and `sideKey_all_of_residue`.  `FreshNodeArm` is emptied by `nodeLineKeyOn` (`freshNodeArm_of_nodeLineKeyOn`); nothing reaches `SideKey` yet.
+
+**Gates** (read on FIGURES-PENDING).
+
+**NEXT — the `key` side is still open.**  `PropLineBody` is the one unproved constant between these links and `SideKey`; it is priced before it is proved, against its tied mirror's rows.

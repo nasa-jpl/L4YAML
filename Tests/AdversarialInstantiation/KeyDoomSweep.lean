@@ -148,7 +148,10 @@ def verdicts (r : String) : List String := Id.run do
     out := out ++ [if !s.simpleKey.possible then "keyline | no key" else if s.simpleKey.pos.line ≤ s.line then "keyline | holds" else "keyline | FAILS",
       if !s.simpleKey.possible then "keypos | no key" else if keyPosB s then "keypos | holds" else "keypos | FAILS"]
     out := out ++ [s!"nodestep | {if PKeyAsked.nodeStepB s then "holds" else "FAILS"} | {if s.flowLevel == 0 && PKeyAsked.nodeLastB s then (if !s.simpleKeyAllowed then "flag down" else if s.col == 0 then "col 0" else "rest off line") else "not asked"}",
-      s!"nodelineon | {if PKeyAsked.nodeLineOnB s then "holds" else "FAILS"}"]
+      s!"nodelineon | {if PKeyAsked.nodeLineOnB s then "holds" else "FAILS"}",
+      s!"nodenic | {if PKeyAsked.nodeNicB s then "holds" else "FAILS"} | {if s.flowLevel == 0 && PKeyAsked.nodeLastB s then (if !s.needIndentCheck then "check spent" else if s.col == 0 then "col 0" else "rest off line") else "not asked"}",
+      s!"nodecontentT | {if PKeyAsked.nodeLineContentB s then "holds" else "FAILS"}",
+      s!"propbodyT | {if PKeyAsked.propLineBodyB s then "holds" else "FAILS"}"]
     match scanNextToken s with
     | .ok (some t) =>
       let mut atp := false
@@ -240,6 +243,23 @@ def histK (rs : List String) : List (String × Nat) :=
   let ls := rs.flatMap verdicts
   (ls.eraseDups.map fun l => (l, ls.count l)).mergeSort fun a b => a.1 ≤ b.1
 
+/-- Hand-built inputs aimed at `NodeNic` and `NodeColonCheck`: a `:` behind a finished node on its line and across a line, by the node's kind and its context. -/
+def handNode : List String :=
+  ["[a] b", "[a]: b", "[a] : b", "[a]:b", "{a: b} c", "{a: b}: c", "{a: b} : c", "{a: b}:c", "*a b", "*a : b", "*a: b", "*a :b", "\"a\" b", "\"a\": b",
+   "\"a\" : b", "\"a\":b", "'a': b", "'a':b", "'a' :b", "a :b", "a:b", "- [a]: b", "- [a]:b", "- \"a\":b", "- \"a\" :b", "- *a :b", "? [a]: b",
+   "? \"a\":b", "? [a]:b", "k: [a]:b", "k: \"a\":b", "k: \"a\" :b", "k: *a :b", "--- \"a\":b", "--- \"a\" :b", "--- [a]:b", "--- a :b", "--- [a] :b",
+   "\"a\"\t:b", "[a]\t:b", "[a]\t: b", "\"a\"\t: b", "*a\t:b", "[a,\n]:b", "[a,\n ]:b", "[a,\n] :b", "k:\n - [a,\n ]:b", "k:\n - [a,\n  ]:b",
+   "k:\n - - [a,\n   ]:b", "k:\n - - [a,\n   ] :b", "{a: c,\n}:b", "k:\n - {a: c,\n  }:b", "\"a\n b\":c", "\"a\n b\" :c", "- \"a\n  b\":c",
+   "- \"a\n  b\" :c", "k:\n  \"a\n  b\" :c", "'a\n b' :c", "[a] #c\n:b", "[a]\n:b", "[a]\n :b", "- [a]\n :b", "\"a\"\n:b", "\"a\"\n :b",
+   "- \"a\"\n  :b", "*a\n :b", "|\n a\n:b", "|\n a\n :b", "|\n a\x01b", "|\n a\x01:b", "|\n a\uFEFF:b", "|\n a\r:b", "|\n a", ">\n a\n:b",
+   "- |\n a\n :b", "- |\n  a\n:b", "k: |\n a\n:b", "k: |\n  a\n :b", "k: |\n  a\x01:b", "[a]\x01:b", "\"a\"\x01:b", "[[a]]:b", "[[a] ]:b",
+   "[{a: b}]:c", "{a: [b]}:c", "[a][b]", "[a]:[b]", "[a] :[b]", "\"a\":\"b\"", "\"a\" :\"b\"", "\"a\" \"b\"", "[a]:", "[a] :", "\"a\":", "\"a\" :",
+   "*a :", "&x [a]:b", "&x \"a\":b", "&x \"a\" :b", "!t [a] :b", "&x !t \"a\" :b", "? - [a]:b", "? - \"a\" :b", "- ? \"a\" :b", "- - \"a\" :b",
+   "- - [a]:b", "- - - [a] :b", "a: [b]:c", "a: [b] :c", "a:\n  [b]:c", "a:\n  [b] :c", "a:\n  \"b\" :c", "a:\n  \"b\":c", "a:\n- [b]:c",
+   "a:\n- \"b\" :c", "%YAML 1.2\n--- [a]:b", "%YAML 1.2\n--- \"a\" :b", "...\n[a]:b", "a\n...\n\"b\" :c", "--- |\n a\n:b", "---\n[a]:b",
+   "---\n\"a\" :b", "[a] : b : c", "\"a\" : b :c", "[a]:b:c", "\"a\" ::", "[a] ::", "[a]: :", "\"a\": :", "\t[a]:b", "\t\"a\" :b", " [a]:b",
+   " \"a\" :b", "  [a]\t\t:b", "[a]  :b", "\"a\"  :b", "*a  :b", "[\n]:b", "{\n}:b", "[] :b", "{} :b", "[]:b", "{}:b"]
+
 /-- The inputs of the suite's cases under `dir/src`. -/
 def suitePop (dir : String) : IO (List String) := do
   let mut out : List String := []
@@ -256,10 +276,11 @@ public def main (args : List String) : IO Unit := do
   | ["pairs"] => for r in pairs do IO.println s!"{repr r} {(verdicts r).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)} cls {P869.cls r}"
   | "one" :: rs => for r in rs do
       IO.println s!"{repr r} {((verdicts (r.replace "\\n" "\n" |>.replace "\\t" "\t" |>.replace "\\x01" "\x01" |>.replace "\\r" "\r" |>.replace "\\ufeff" "\uFEFF")).filter fun l => (l.splitOn "keyline").length == 1 && (l.splitOn "keypos").length == 1).map fun l => " | ".intercalate ((l.splitOn " | ").drop 1)}"
-  | ["rows", w, pop] => for r in (if pop == "break" then breakers else if pop == "break3" then breakers3 else popOf pop) do
+  | ["rows", w, pop] => for r in (if pop == "hand" then handNode else if pop == "break" then breakers else if pop == "break3" then breakers3 else popOf pop) do
       for l in (verdicts r).filter fun l => (l.splitOn w).length > 1 do IO.println s!"{repr r} {" | ".intercalate ((l.splitOn " | ").drop 1)}"
   | ["rowsuite", w, dir] => for r in (← suitePop dir) do
       for l in (verdicts r).filter fun l => (l.splitOn w).length > 1 do IO.println s!"{repr r} {" | ".intercalate ((l.splitOn " | ").drop 1)}"
+  | ["hand"] => for (l, n) in histK handNode do IO.println s!"hist hand {n} {l}"
   | ["break3"] => for (l, n) in histK breakers3 do IO.println s!"hist break3 {n} {l}"
   | ["break"] => for (l, n) in histK breakers do IO.println s!"hist break {n} {l}"
   | ["break2"] => for (l, n) in histK breakers2 do IO.println s!"hist break2 {n} {l}"
