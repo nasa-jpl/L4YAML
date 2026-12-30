@@ -2253,6 +2253,158 @@ two positions before the preprocess, and the loop asks for the end of input
 before it gives the state to the step.  The definitions above and every proof
 about them are untouched; `@[csimp]` makes compiled code run the twins. -/
 
+/-- `scanNextTokenIx_dispatchStructural` takes an arm (a token or an error).
+    Read-only, so the step can ask it before it gives the state away. -/
+def structuralFiresIx {input : String} (s : ScannerStateIx input) (c : Char) : Bool :=
+  (s.inFlow && s.currentIndent >= 0 && (s.cursor.pos.col : Int) <= s.currentIndent)
+  || (s.cursor.pos.col == 0 && s.inFlow
+      && (atDocumentStartIx s.cursor || atDocumentEndIx s.cursor))
+  || (s.cursor.pos.col == 0 && atDocumentStartIx s.cursor)
+  || (s.cursor.pos.col == 0 && atDocumentEndIx s.cursor)
+  || (c == '%' && s.cursor.pos.col == 0)
+
+/-- `scanNextTokenIx_dispatchFlowIndicators` takes an arm.  Read-only. -/
+def flowFiresIx {input : String} (s : ScannerStateIx input) (c : Char) : Bool :=
+  (match scanNextTokenIx_checkFlowAdjacency s c with | .ok _ => false | .error _ => true)
+  || c == '[' || c == ']' || c == '{' || c == '}' || c == ','
+
+/-- `scanNextTokenIx_dispatchBlockIndicators` takes an arm.  Read-only. -/
+def blockFiresIx {input : String} (s : ScannerStateIx input) (c : Char) : Bool :=
+  (c == '-' && !s.inFlow && isBlockEntryCandidateIx s)
+  || (c == '?' && isKeyCandidateIx s && flowKeyPredecessorOkIx s && flowKeyFollowerOkIx s)
+  || (c == ':' && isValueCandidateIx s)
+
+lemma scanNextTokenIx_dispatchStructural_none_iff {input : String} (s : ScannerStateIx input) (c : Char) :
+    scanNextTokenIx_dispatchStructural s c = .ok none ↔ structuralFiresIx s c = false := by
+  unfold scanNextTokenIx_dispatchStructural structuralFiresIx
+  simp only [bind, Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw]
+  repeat' split
+  all_goals first
+    | (simp_all; done)
+    | (intro _ h1 h2; simp [h1, h2] at *; done)
+    | (simp_all; grind)
+    | (cases hd : scanDocumentEndIx s <;> simp_all; done)
+    | (cases hd : scanDirectiveIx s <;> simp_all; done)
+
+lemma scanNextTokenIx_dispatchFlowIndicators_none_iff {input : String} (s : ScannerStateIx input) (c : Char) :
+    scanNextTokenIx_dispatchFlowIndicators s c = .ok none ↔ flowFiresIx s c = false := by
+  unfold scanNextTokenIx_dispatchFlowIndicators flowFiresIx
+  simp only [bind, Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw]
+  cases ha : scanNextTokenIx_checkFlowAdjacency s c with
+  | error e => simp
+  | ok u =>
+    simp only []
+    repeat' split
+    all_goals first
+      | (cases hd : scanFlowEntryIx s <;> simp_all)
+      | simp_all
+
+lemma scanNextTokenIx_dispatchBlockIndicators_none_iff {input : String} (s : ScannerStateIx input) (c : Char) :
+    scanNextTokenIx_dispatchBlockIndicators s c = .ok none ↔ blockFiresIx s c = false := by
+  unfold scanNextTokenIx_dispatchBlockIndicators blockFiresIx
+  simp only [bind, Except.bind, pure, Except.pure]
+  repeat' split
+  all_goals first
+    | (cases hd : scanBlockEntryIx s <;> simp_all)
+    | (cases hd : scanKeyIx s <;> simp_all)
+    | (cases hd : scanValueIx s <;> simp_all)
+    | simp_all
+
+/-- Runtime twin of the step after its two position checks: each dispatcher is
+    asked read-only whether it takes an arm, and is then the last reader of the
+    state, so its token write is in place.  The landed step keeps the state for
+    the next dispatcher while one writes, which copies the token array. -/
+def scanNextTokenIx_tailImpl {input : String} (s : ScannerStateIx input) (c : Char) :
+    Except ScanError (Option (ScannerStateIx input)) :=
+  if structuralFiresIx s c then scanNextTokenIx_dispatchStructural s c
+  else
+    match scanNextTokenIx_checkNoPendingDirectives s with
+    | .error e => .error e
+    | .ok _ =>
+    match scanNextTokenIx_checkBareDocument s with
+    | .error e => .error e
+    | .ok _ =>
+      let s := if s.allowDirectives then
+        { s with allowDirectives := false, documentEverStarted := true }
+      else s
+      if flowFiresIx s c then scanNextTokenIx_dispatchFlowIndicators s c
+      else if blockFiresIx s c then scanNextTokenIx_dispatchBlockIndicators s c
+      else
+        match scanNextTokenIx_checkAdjacentValue s c with
+        | .error e => .error e
+        | .ok _ => (scanNextTokenIx_dispatchContent s c).map some
+
+lemma scanNextTokenIx_tail_eq_impl {input : String} (s : ScannerStateIx input) (c : Char) :
+    ((do
+    match ← scanNextTokenIx_dispatchStructural s c with
+    | some s' => return some s'
+    | none =>
+      scanNextTokenIx_checkNoPendingDirectives s
+      scanNextTokenIx_checkBareDocument s
+      let s := if s.allowDirectives then
+        { s with allowDirectives := false, documentEverStarted := true }
+      else s
+      match ← scanNextTokenIx_dispatchFlowIndicators s c with
+      | some s' => return some s'
+      | none =>
+        match ← scanNextTokenIx_dispatchBlockIndicators s c with
+        | some s' => return some s'
+        | none =>
+          scanNextTokenIx_checkAdjacentValue s c
+          let s' ← scanNextTokenIx_dispatchContent s c
+          return some s') : Except ScanError (Option (ScannerStateIx input))) =
+      scanNextTokenIx_tailImpl s c := by
+  unfold scanNextTokenIx_tailImpl
+  simp only [bind, Except.bind, pure, Except.pure]
+  by_cases h1 : structuralFiresIx s c = true
+  · simp only [h1, ite_true]
+    have := mt (scanNextTokenIx_dispatchStructural_none_iff s c).mp (by simp [h1])
+    cases hx : scanNextTokenIx_dispatchStructural s c with
+    | error e => rfl
+    | ok o => cases o with
+      | none => exact absurd hx this
+      | some a => rfl
+  · simp only [h1]
+    rw [(scanNextTokenIx_dispatchStructural_none_iff s c).mpr (by simpa using h1)]
+    simp only []
+    cases scanNextTokenIx_checkNoPendingDirectives s with
+    | error e => rfl
+    | ok _ =>
+    simp only []
+    cases scanNextTokenIx_checkBareDocument s with
+    | error e => rfl
+    | ok _ =>
+    simp only []
+    generalize (if s.allowDirectives = true then
+        { s with allowDirectives := false, documentEverStarted := true } else s) = t
+    by_cases h2 : flowFiresIx t c = true
+    · simp only [h2, ite_true]
+      have := mt (scanNextTokenIx_dispatchFlowIndicators_none_iff t c).mp (by simp [h2])
+      cases hx : scanNextTokenIx_dispatchFlowIndicators t c with
+      | error e => rfl
+      | ok o => cases o with
+        | none => exact absurd hx this
+        | some a => rfl
+    · simp only [h2]
+      rw [(scanNextTokenIx_dispatchFlowIndicators_none_iff t c).mpr (by simpa using h2)]
+      simp only []
+      by_cases h3 : blockFiresIx t c = true
+      · simp only [h3, ite_true]
+        have := mt (scanNextTokenIx_dispatchBlockIndicators_none_iff t c).mp (by simp [h3])
+        cases hx : scanNextTokenIx_dispatchBlockIndicators t c with
+        | error e => rfl
+        | ok o => cases o with
+          | none => exact absurd hx this
+          | some a => rfl
+      · simp only [h3]
+        rw [(scanNextTokenIx_dispatchBlockIndicators_none_iff t c).mpr (by simpa using h3)]
+        simp only []
+        cases scanNextTokenIx_checkAdjacentValue t c with
+        | error e => rfl
+        | ok _ =>
+          simp only []
+          cases scanNextTokenIx_dispatchContent t c <;> rfl
+
 /-- Runtime twin of `scanNextTokenIx`: the dangling-node and flow-value
     positions are read off `s_run` before `scanNextTokenIx_preprocess`. -/
 def scanNextTokenIxImpl {input : String} (s_run : ScannerStateIx input) :
@@ -2270,23 +2422,7 @@ def scanNextTokenIxImpl {input : String} (s_run : ScannerStateIx input) :
       match under with
       | some p => throw (.underIndentedFlowContent p.line p.col)
       | none => pure ()
-    match ← scanNextTokenIx_dispatchStructural s c with
-    | some s' => return some s'
-    | none =>
-      scanNextTokenIx_checkNoPendingDirectives s
-      scanNextTokenIx_checkBareDocument s
-      let s := if s.allowDirectives then
-        { s with allowDirectives := false, documentEverStarted := true }
-      else s
-      match ← scanNextTokenIx_dispatchFlowIndicators s c with
-      | some s' => return some s'
-      | none =>
-        match ← scanNextTokenIx_dispatchBlockIndicators s c with
-        | some s' => return some s'
-        | none =>
-          scanNextTokenIx_checkAdjacentValue s c
-          let s' ← scanNextTokenIx_dispatchContent s c
-          return some s'
+    scanNextTokenIx_tailImpl s c
 
 /-- The checks are the same; only the place of the two readings differs. -/
 @[csimp] lemma scanNextTokenIx_eq_impl : @scanNextTokenIx = @scanNextTokenIxImpl := by
@@ -2300,7 +2436,8 @@ def scanNextTokenIxImpl {input : String} (s_run : ScannerStateIx input) :
     | none => rfl
     | some sc =>
       obtain ⟨s, c⟩ := sc
-      simp only [bind, Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw]
+      simp only [scanNextTokenIx_tail_eq_impl]
+      simp only [bind, Except.bind, throw, throwThe, MonadExceptOf.throw]
       by_cases hk : s.simpleKeyAllowed = true
       · simp only [hk, ite_true]
         cases danglingNodePosIx? s_run <;> cases underIndentedFlowValuePosIx? s_run <;> rfl
