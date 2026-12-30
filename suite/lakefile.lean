@@ -456,7 +456,7 @@ lean_lib «Tests.PlainPieceAudit» where
 -- A library of its own: the statements import the guards' skeletons, which no executable should link.
 @[default_target]
 lean_lib «Tests.PlainHeadRepair» where
-  roots := #[`Tests.AdversarialInstantiation.PlainHeadRepair]
+  roots := #[`Tests.AdversarialInstantiation.PlainHeadRepair, `Tests.AdversarialInstantiation.PlainLandingRows]
 
 -- A library of its own: it imports `ScanSweep`, whose root-level `main` keeps it out of the runner.
 @[default_target]

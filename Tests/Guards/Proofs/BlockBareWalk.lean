@@ -108,7 +108,7 @@ lemma park_opens {i : String} {s : ScannerState} {a b : SurfPos} {e : List Event
     · exact .inr (ho.mono (by unfold floor; split <;> omega))
   by_cases hdoc : parkOf s = .streamStart ∨ parkOf s = .documentStart ∨ parkOf s = .documentEnd ∨ parkOf s = .directive
   · have h0 : floor s = 0 := by simp [floor, hd hdoc]
-    rcases park_land hp h (hq.mono fun _ _ => q_cp) hv hi with h | h
+    rcases park_land hp h (hq.mono fun _ _ => q_cp) (cp_markerFree (hq.mono fun _ _ => q_cp)) hv hi with h | h
     · exact .inl h
     · exact .inr (h0 ▸ land_opens h hq)
   · cases hpk : parkOf s <;> simp only [Node, hpk] at h
@@ -172,7 +172,7 @@ lemma blockBare : BlockBare := by
   have tail : skipSep m = skipSep (surf i s) → Opens (floor s) (skipSep (surf i s)) := fun hsk => by
     rcases tails_land (levelsOf s) hTl (hsk ▸ hcp) with ⟨rfl, -⟩ |
       ⟨pre, l, post, a₀, m₁, m₂, k₁, k₂, k₃, -, -, -, -, -, ⟨u, x₁, x₂, hk, -, -⟩, -⟩
-    · have hr := rest_land hR (hsk ▸ hcp)
+    · have hr := rest_land hR (hsk ▸ hcp) (cp_markerFree (hsk ▸ hcp))
       obtain ⟨cs, col⟩ := fin
       obtain rfl : cs = [] := hfin
       rw [skipSep_stop (by simp [SepStop]), hsk] at hr

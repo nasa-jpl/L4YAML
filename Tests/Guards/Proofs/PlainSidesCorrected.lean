@@ -77,14 +77,14 @@ lemma first_key_sideR {i : String} {s s' : ScannerState} {m b fin : SurfPos} {e�
 /-- **NEXT-KEY SIDE.**  The cursor's head stops in front of the content character, at a line start, the end, or
 with no level open; an open mapping's tail reads the plain as its next key. -/
 lemma next_key_sideR {i : String} {s s' : ScannerState} {m b fin : SurfPos} {e₃ e₄ : List Event}
-    (hB : Behind s') (hcp : Hd CP (skipSep (surf i s))) (hTl : Tails i s (levelsOf s) m b e₃) (hR : Rest b fin e₄)
+    (hB : Behind s') (hcp : Hd CP (skipSep (surf i s))) (hmk : ¬ SCForbidden (skipSep (surf i s))) (hTl : Tails i s (levelsOf s) m b e₃) (hR : Rest b fin e₄)
     (hfin : fin.chars = []) (hsk : skipSep m = skipSep (surf i s)) (hst : m.col = 0 ∨ m.chars = [] ∨ levelsOf s = [])
     (hV : ValStartR) (hY : KeyStop i s s') (hK : KeySavedE i s s') (hL : LevelsCut i s s') (hE : KeysKept i s s') : Cursor i s' := by
   unfold LevelsCut at hL; unfold KeysKept at hE
   have hcm : Hd CP (skipSep m) := hsk ▸ hcp
   rcases tails_key (levelsOf s) hTl hcm with ⟨rfl, -⟩ |
     ⟨pre, l, post, m₁, m₂, k₁, k₂, k₃, hls, hseq, hind, ⟨u, x₁, x₂, hk, -, hcv⟩, hmt, hpost⟩
-  · have h1 := rest_land hR hcm
+  · have h1 := rest_land hR hcm (hsk ▸ hmk)
     rw [skipSep_stop (s := fin) (by simp [SepStop, hfin])] at h1
     obtain ⟨_, _, _, h2, -⟩ := hcm
     rw [h1, h2] at hfin; cases hfin
@@ -118,7 +118,7 @@ lemma next_key_sideR {i : String} {s s' : ScannerState} {m b fin : SurfPos} {e�
 `park_at` (proved) send its head to `Land`'s node side, to `Land`'s `KeyAt` side, or to a stop in front of the
 plain, and `tails_key` (proved) reads the next key off the tails. -/
 lemma cursor_plain_sidesR {i : String} {s s' : ScannerState} (hf : s.flowLevel = 0) (hp : (propsOf s).isEmpty = true)
-    (hC : Cursor i s) (hcp : Hd CP (skipSep (surf i s))) (hF : BareFront i s) (hB : Behind s')
+    (hC : Cursor i s) (hcp : Hd CP (skipSep (surf i s))) (hmk : ¬ SCForbidden (skipSep (surf i s))) (hF : BareFront i s) (hB : Behind s')
     (hPick : Pick i s) (hA : RouteA i s s') (hDone : BlankDone i s') (hV : ValStartR) (hY : KeyStop i s s') (hK : KeySavedE i s s')
     (hL : LevelsCut i s s') (hE : KeysKept i s s') : Cursor i s' := by
   obtain ⟨hv, hi, hD⟩ := hF
@@ -131,7 +131,7 @@ lemma cursor_plain_sidesR {i : String} {s s' : ScannerState} (hf : s.flowLevel =
     · exact node_side hB hH0 hTl hR hfin hn hc hw hPick hA hDone hL hE
     · exact first_key_sideR hB hk hTl hR hfin hw hV hY hK hL hE
   have tail : skipSep m = skipSep (surf i s) → (m.col = 0 ∨ m.chars = [] ∨ levelsOf s = []) → Cursor i s' :=
-    fun hsk hst => next_key_sideR hB hcp hTl hR hfin hsk hst hV hY hK hL hE
+    fun hsk hst => next_key_sideR hB hcp hmk hTl hR hfin hsk hst hV hY hK hL hE
   simp only [OwedStatement.Head, hf, ↓reduceIte, BlockHead, hp] at hH
   by_cases hfinp : parkOf s = .finished
   · simp only [hfinp, ↓reduceIte] at hH
@@ -150,7 +150,7 @@ lemma cursor_plain_sidesR {i : String} {s s' : ScannerState} (hf : s.flowLevel =
     · have hnil : levelsOf s = [] := by
         cases hpk : parkOf s <;> simp_all [Node]
         exact hH.elim
-      rcases park_land hp hH hcp hv hi with ⟨h1, -⟩ | hl
+      rcases park_land hp hH hcp hmk hv hi with ⟨h1, -⟩ | hl
       · exact tail h1 (.inr (.inr hnil))
       · exact land hl (by simp [topWidth, hnil])
 
