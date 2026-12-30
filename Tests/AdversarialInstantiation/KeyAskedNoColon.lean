@@ -1075,4 +1075,261 @@ lemma nodeLineContent (input : String) : NodeLineContent input :=
 lemma nodeLineKeyOn (input : String) : NodeLineKeyOn input :=
   nodeLineKeyOn_of_links (nodeStepKey input) preLineFlag preLineWhites
 
+/-- `SameLineSaved`'s mirror at a state. It asks at MORE steps than the constant: `askedB` only excludes the decided
+refutations of `KeyOwed` and `PropOwed`, and the step's `Depth0`, `TFrames0`, `PropColonKey` are not read. -/
+def sameLineSavedB (s : ScannerState) : Bool :=
+  match scanNextToken_preprocess s, scanNextToken s with
+  | .ok (some (p, c)), .ok (some t) =>
+      !(s.flowLevel == 0 && t.flowLevel == 0 && P287.contentArmB s c && !t.simpleKeyAllowed && askedB s p t c false &&
+        c != '&' && c != '!' && (t.line == p.line || c == '*') && p.simpleKeyAllowed) || decide (NoColon t)
+  | _, _ => true
+
+/-- The tie, the mirror's way: where the mirror asks, it is `NoColon` at the stepped state, both ways. -/
+lemma sameLineSavedB_iff {s p t : ScannerState} {c : Char} (hp : scanNextToken_preprocess s = .ok (some (p, c)))
+    (h_ok : scanNextToken s = .ok (some t)) (h0 : s.flowLevel = 0) (h0' : t.flowLevel = 0) (hc : ContentStep p t c)
+    (ha : t.simpleKeyAllowed = false) (hq : askedB s p t c false = true) (n1 : c ≠ '&') (n2 : c ≠ '!')
+    (hl : t.line = p.line ∨ c = '*') (hs : p.simpleKeyAllowed = true) : sameLineSavedB s = true ↔ NoColon t := by
+  unfold sameLineSavedB
+  rw [hp, h_ok]
+  simp only [h0, h0', (contentArmB_iff h_ok hp h0).2 hc, ha, hq, hs]
+  rcases hl with hl | hl <;> simp [n1, n2, hl]
+
+/-- The tie, the constant's way: the mirror at every state of the scan gives `SameLineSaved`. The converse does not
+hold as stated: `KeyOwed` is not decided, the mirror asks wherever it is not refuted. -/
+lemma sameLineSaved_of_rows {input : String} (h : ∀ s, ScanPrefix input s → sameLineSavedB s = true) :
+    SameLineSaved input := by
+  rintro sc s' s_prep c ⟨h_ok, hf0, path, -⟩ h0 hp hc hta hK hP n1 n2 hl ha
+  obtain ⟨b, fp⟩ := P287.flagPath_of_prefix path
+  have hq := asked_of_premises (b := b) fp hf0 hp hK hP (fun h => (h.elim n1 n2).elim)
+  have hq' : askedB sc s_prep s' c false = true := by
+    simpa [askedB, n1, n2] using hq
+  exact (sameLineSavedB_iff hp h_ok hf0 h0 hc hta hq' n1 n2 hl ha).1 (h sc path)
+
+open L4YAML.Proofs.StreamAccum L4YAML.Proofs.DirectiveRuns L4YAML.Proofs.DirectiveReplay
+open L4YAML.Proofs L4YAML.CharPredicates
+open L4YAML.Proofs.IndentStackCover (FrameLevel)
+
+/-- A COPY of the library's `noColon_saved` at a content character that is no property and no block scalar, on its line: its one new arm, a `:` behind a node on its line, is `FreshNodeArm`. Owed back to the library by the item that moves this chain. -/
+lemma noColon_saved_content {input : String} {s p t : ScannerState} {c : Char} (path : ScanPrefix input s)
+    (h0 : s.flowLevel = 0) (h_ok : scanNextToken s = .ok (some t)) (hp : scanNextToken_preprocess s = .ok (some (p, c)))
+    (hc : ContentStep p t c) (n1 : c ≠ '&') (n2 : c ≠ '!') (n3 : c ≠ '|') (n4 : c ≠ '>') (hln : t.line = p.line) (ha : p.simpleKeyAllowed = true)
+    (hbare : scanNextToken_checkBareDocument p = .ok ()) (hK : KeyOwed ⟨input.toList, 0⟩ s p t c) :
+    NoColon p := by
+  have hB := bundle_of_prefix path
+  have hf : p.inFlow = false := by
+    unfold ScannerState.inFlow; rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hp, h0]; rfl
+  have hin := L4YAML.Proofs.TabIndentBridge.preprocess_input hp
+  have hd := (L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ hp).symm.trans hc.1
+  have hb := L4YAML.Proofs.IndentStackBase.preprocess_base hp hB.base
+  have hm := L4YAML.Proofs.IndentStackMono.preprocess_mono hp hB.mono
+  have hle := (L4YAML.Proofs.ColFloor.preprocess_colfloor hp hB.cf hB.base).floor
+    (L4YAML.Proofs.StreamAccum.preprocess_nic_false_of_noflow _ _ _ hp hf)
+  have hko := preprocess_saved_key_offset_post ha hf hp
+  have hkc := (preprocess_saved_key_post ha hf hp).2.2
+  have hst := stand path h0 hd
+  have tab : ∀ {a b}, ScannerSurfCorr p b → GStar SSWhite a b → a.chars <:+ p.input.toList →
+      (∀ ws, a.chars = ws ++ b.chars → '\t' ∈ ws) → NoColon p := fun h₂ hw hs ht =>
+    .inr (.inr (.inr (by rw [hko]; exact tabLoop_of_whites h₂ hw hs ht)))
+  -- a landing on the top level's column
+  have lev : (p.col : Int) ≤ p.currentIndent →
+      NoColon p ∨ (∃ ks, levelsOf p = FrameLevel.map p.col :: ks) ∨ SeqTop p := fun hl => by
+    have hsz : 1 < p.indents.size := Classical.byContradiction fun h => by
+      have := hb.currentIndent_of_size_le_one (by omega); omega
+    have hbk : p.indents.back? = some p.indents[p.indents.size - 1] := by
+      rw [Array.back?_eq_getElem?, Array.getElem?_eq_getElem]
+    have he := L4YAML.Proofs.IndentStackMono.currentIndent_eq_last (s := p) (by omega)
+    obtain ⟨ks, hk⟩ := levelsOf_top hsz hbk
+    generalize p.indents[p.indents.size - 1] = e at hbk he hk
+    have hec : e.column = (p.col : Int) := by omega
+    cases hq : e.isSequence with
+    | true => exact .inl (.inr (.inr (.inl (by unfold StreamAccum.SeqTopKey; rw [hbk]; simp [hq, hec, hkc]))))
+    | false =>
+      unfold frameOf at hk
+      split at hk
+      · exact .inr (.inr ⟨ks, by rw [hk]; simp [FrameLevel.ofEntry, hq, hec]⟩)
+      · exact .inr (.inl ⟨ks, by rw [hk]; simp [FrameLevel.ofEntry, hq, hec]⟩)
+  -- white space from the park
+  have run : KeyWhiteRun s p → (CompactGuard s p ∨ (p.col : Int) ≤ p.currentIndent) → NoColon p := by
+    rintro ⟨a, b, l, h₁, h₂, hwh, ⟨rfl, hz⟩ | ⟨-, hsf, sa, sb, w1, ht, hh, w2⟩⟩ hg
+    rotate_left
+    · refine tab h₂ hwh (hsf.trans ?_) fun ws hws => ?_
+      · obtain ⟨pre, h, -⟩ := h₁.input_prefix
+        exact ⟨pre, by rw [hin, h]⟩
+      · obtain ⟨u1, e1, -, -⟩ := whites_bytes w1
+        obtain ⟨u2, e2, -, -⟩ := whites_bytes w2
+        have e3 : sa.chars = '\t' :: sb.chars := by
+          cases ht with
+          | space => simp at hh
+          | tab => rfl
+        obtain rfl : ws = u1 ++ '\t' :: u2 := List.append_cancel_right (bs := b.chars) (by rw [← hws, e1, e3, e2]; simp)
+        simp
+    have hl := line_of_whites h₁ h₂ hin hwh
+    have hpk := StreamAccum.preprocess_some_peek hp
+    have hhd := LineOpenGuard.head_of_peek h₂ hpk
+    have hcg := preprocess_col_ge_of_line_eq hp hl
+    rcases hst with ⟨hN, -⟩ | ⟨r, pr, -, hr0, q, d, hq, hs, hdc⟩ | ⟨-, -, ⟨h1, h2, h⟩ | ⟨-, h⟩ | ⟨-, h⟩⟩
+    · obtain ⟨hw', h'⟩ := LineOpenGuard.dispatchContent_ok_charFacts hc.2.2
+      have := h' (((nodeRest_of_prefix path h0 hN h₁).resolve_left hz).across_whites hwh hhd hw')
+      subst this
+      exact PKeyAsked.freshNodeArm_of_nodeLineKeyOn (PKeyAsked.nodeLineKeyOn input) s p t path h0 h_ok hp hc hln ha hbare hK hN hl
+        (by rw [← h₁.col_eq]; exact hz)
+    · obtain ⟨k1, k2, -, k4⟩ := prop_step hr0 hq hs hdc
+      have k5 := (preprocess_of_line_eq hp hl).2 k4
+      obtain ⟨m1, m2, m3⟩ := preprocess_saved_key_post ha hf hp
+      have k6 := LineOpenGuard.dispatchContent_props_col_lt hdc
+        ((adOf_peek q).trans (StreamAccum.preprocess_some_peek hq)) hs.2.2
+      have k7 : (adOf q).col = q.col := by unfold adOf; split <;> rfl
+      have k8 := (ColFloor.preprocess_colfloor hq (bundle_of_prefix pr).cf (base_of_prefix pr)).key
+      rw [← k1, ← k5] at k8
+      rcases k8 m1 with h | h <;> omega
+    · have hn : ¬ (p.col : Int) ≤ p.currentIndent := fun h => by
+        have := PreprocessIndentStable.currentIndent_of_indents_eq ((preprocess_of_line_eq hp hl).1 (by omega)); omega
+      rcases h with h | ⟨hE, had⟩
+      · exact .inl (by rw [StreamAccum.preprocess_preserves_implicitValueLine _ _ _ hp, h, hl])
+      · rcases hg.resolve_right hn had hE (fun ⟨_, h⟩ => hn (by have := levelsOf_head_width hb hm h; simp at this; omega)) with h | h
+        · omega
+        · obtain ⟨pre, ws, rest, hi, hb1, hb2, htb⟩ := h
+          obtain ⟨q1, e1, o1⟩ := h₁.input_prefix
+          obtain ⟨q2, e2, o2⟩ := h₂.input_prefix
+          refine tab h₂ hwh ⟨q1, by rw [hin, e1]⟩ fun v hv => ?_
+          obtain rfl := CursorReplay.prefix_unique ((List.append_assoc ..).symm.trans (hi.symm.trans e1)) (hb1.trans o1.symm)
+          have e3 := CursorReplay.prefix_unique (hi.symm.trans ((congrArg String.toList hin.symm).trans e2)) (hb2.trans o2.symm)
+          obtain rfl : ws = v := List.append_cancel_left (as := pre) (List.append_cancel_right (bs := b.chars) (by
+            rw [e3, ← e2, hin, e1, hv, List.append_assoc]))
+          exact htb
+    · exact .inr (.inl (by rw [StreamAccum.preprocess_preserves_docStartLine _ _ _ hp, h, hl]))
+    · exact (((h _ h₁).resolve_left hz).no_content_across_whites hwh hhd (LineOpenGuard.dispatchContent_ok_charFacts hc.2.2).1
+        (ColFloor.preprocess_not_break hp) (contentStep_ne_hash hc)).elim
+  -- behind a node, a level's column
+  have node : NodeLast s → (p.col : Int) ≤ p.currentIndent := fun hN => by
+    cases hx : p.indents.any fun e => e.column == (p.col : Int) with
+    | true =>
+      obtain ⟨i, hi, h⟩ := Array.any_eq_true.mp hx
+      have := hm.le_currentIndent _ (Array.getElem_mem hi)
+      simp at h; omega
+    | false => exact (StreamAccum.bareDocument_refutes_landing hbare hp
+        (StreamAccum.notBoundary_of_col0 hc.not_boundary) hf ha hB.base hx hN.completedTail.1).elim
+  have top : ∀ {l ks}, levelsOf p = l :: ks → l.width = p.col → (p.col : Int) ≤ p.currentIndent := fun h h' => by
+    have := levelsOf_head_width hb hm h; omega
+
+  rcases hK with h | h | ⟨-, h | ⟨-, ⟨⟨_, h⟩, hw⟩ | ⟨hnm, hns, h⟩ | ⟨⟨_, h⟩, hw⟩⟩⟩
+  · exact absurd h n3
+  · exact absurd h n4
+  · exact absurd hln h
+  · exact run hw (.inr (top h rfl))
+  · have lev' := fun h => (lev h).resolve_right (fun h => h.elim hnm hns)
+    rcases h with (⟨_, _, _, _, _, _, hN | hS⟩ | ⟨a, hca, hz, had⟩ | ⟨hw, hg⟩ | ⟨-, -, h⟩) | h
+    · exact lev' (node hN)
+    · have := dangling_check_of_step h_ok hp
+      unfold scanNextToken_checkDanglingNode at this
+      rw [ha] at this
+      cases hx : danglingNodePos? s with
+      | none => exact absurd hx hS.2.1
+      | some _ => rw [hx] at this; cases this
+    · rcases hst with ⟨hN, -⟩ | ⟨r, -, -, hr0, q, d, hq, hs, hdc⟩ | ⟨-, -, h | h | h⟩
+      · exact lev' (node hN)
+      · have := L4YAML.Proofs.LineOpenGuard.dispatchContent_props_col_lt hdc
+          ((adOf_peek q).trans (L4YAML.Proofs.StreamAccum.preprocess_some_peek hq)) hs.2.2
+        rw [← hca.col_eq, hz] at this; omega
+      · rw [← hca.col_eq] at h; omega
+      · rw [← hca.col_eq] at h; omega
+      · rw [had] at h; cases h.1
+    · exact run hw (.inl hg)
+    · exact absurd h hnm
+    · exact lev' h
+  · exact run hw (.inr (top h rfl))
+/-- `PropLineBody` for every input: behind a property on its line the alias is refused, and the property's follower is a separator the content dispatch does not take. -/
+lemma propLineBody (input : String) : PropLineBody input := by
+  intro r s p t c hS h0 h_ok hp hc ha n1 n2
+  have hdp := fun {s p : ScannerState} {c : Char} => L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent s p c
+  obtain ⟨hln, htk⟩ := land_of_prop hS h0 ((hdp hp).symm.trans hc.1) hp ha
+  obtain ⟨hG, hbi⟩ := content_arm h_ok hp hc h0
+  obtain ⟨pr, h, hr0, q, d, hq, hs, hdc⟩ := hS
+  have path := pr.step h
+  have hpk := L4YAML.Proofs.StreamAccum.preprocess_some_peek hp
+  have hc2 : scanNextToken_dispatchContent (adOf p) c = .ok t := hc.2.2
+  have hatk : (adOf p).tokens = s.tokens := by rw [← htk]; unfold adOf; split <;> rfl
+  have hal : (adOf p).line = s.line := by rw [← hln]; unfold adOf; split <;> rfl
+  obtain ⟨v, hv, hvp⟩ := propLast_of_prop hs.2.2 hdc
+  have hvl := (propPark_of_prefix path h0 hv hvp).1
+  have hlr := L4YAML.Proofs.PropsAdjacent.lastReal_of_back hv (L4YAML.Proofs.StreamAccum.not_placeholder_of_isNodeProperty hvp)
+  refine ⟨?_, ?_⟩
+  · rintro rfl
+    have hg := L4YAML.Proofs.PropsRunLineCoupling.lastTokenIsNodePropertyOnLine_of_last (tokens := (adOf p).tokens) (l := (adOf p).line)
+      (by rw [hatk]; exact hlr) hvp (by rw [hal]; exact hvl)
+    have hf : (adOf p).inFlow = false := by rw [show (adOf p).inFlow = p.inFlow by unfold adOf; split <;> rfl]; unfold ScannerState.inFlow; rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hp, h0]; rfl
+    unfold scanNextToken_dispatchContent at hc2
+    simp [lastTokenIsNodeProperty, hg, hf, bind, Except.bind] at hc2
+  · intro ho
+    obtain ⟨a, hca⟩ := corr_of_prefix path
+    obtain ⟨b, hcb⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr s a hca p c hp
+    have hin := L4YAML.Proofs.TabIndentBridge.preprocess_input hp
+    have he : s.peek? = p.peek? := by unfold ScannerState.peek?; rw [hca.end_eq, hcb.end_eq, hin, ho]
+    have hn : L4YAML.Proofs.StreamAccum.NextIsSep s := by
+      rcases hdc with rfl | rfl
+      · exact L4YAML.Proofs.StreamAccum.dispatchContent_anchor_next hs.2.2
+      · exact L4YAML.Proofs.StreamAccum.dispatchContent_tag_next hs.2.2
+    unfold L4YAML.Proofs.StreamAccum.NextIsSep at hn
+    rw [he, hpk] at hn
+    rcases hn with hn | ⟨rfl, hn⟩
+    · exact dispatchContent_not_sep hn hc2
+    · have hx : (adOf p).peekAt? 1 = s.peekAt? 1 := by
+        have : (adOf p).peekAt? 1 = p.peekAt? 1 := by unfold adOf; split <;> rfl
+        rw [this]; unfold ScannerState.peekAt?; rw [hca.end_eq, hcb.end_eq, hin, ho]
+      have hf : (adOf p).inFlow = false := by rw [show (adOf p).inFlow = p.inFlow by unfold adOf; split <;> rfl]; unfold ScannerState.inFlow; rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hp, h0]; rfl
+      unfold scanNextToken_dispatchContent at hc2
+      simp [bind, Except.bind, pure, Except.pure] at hc2
+      rw [hx, hf] at hc2
+      cases hk : s.peekAt? 1 with
+      | none => rw [hk] at hc2; simp [canStartPlainScalarBool] at hc2
+      | some n =>
+        rw [hk] at hn hc2
+        have hff : s.inFlow = false := by unfold ScannerState.inFlow; rw [h0]; rfl
+        simp only [hff, Bool.false_and, Bool.or_false] at hn
+        have h1 := hn
+        simp only [isBlankBool, Bool.or_eq_true] at h1
+        rcases h1 with h1 | h1 <;> simp [canStartPlainScalarBool, h1] at hc2
+
+/-- `SameLineSaved` for every input: the copy at the preprocessed state, carried over the content step. -/
+lemma sameLineSaved (input : String) : SameLineSaved input := by
+  rintro sc s' s_prep c ⟨h_ok, hf0, path, -⟩ h0 hp hc hta hK - n1 n2 hl ha
+  have n3 : c ≠ '|' := fun h => by rw [StreamAccum.dispatchContent_blockScalar_ska (.inl h) hc.2.2] at hta; cases hta
+  have n4 : c ≠ '>' := fun h => by rw [StreamAccum.dispatchContent_blockScalar_ska (.inr h) hc.2.2] at hta; cases hta
+  have hln : s'.line = s_prep.line := by
+    rcases hl with h | rfl
+    · exact h
+    · exact (PropsRunLineCoupling.dispatchContent_alias_line_nic
+        ((adOf_peek _).trans (StreamAccum.preprocess_some_peek hp)) hc.2.2).1.trans (by unfold adOf; split <;> rfl)
+  obtain ⟨hG, hb⟩ := content_arm h_ok hp hc hf0
+  have h := noColon_saved_content path hf0 h_ok hp hc n1 n2 n3 n4 hln ha (content_step_parts h_ok hp hG hb).1 hK
+  have k1 : s'.simpleKey.pos = s_prep.simpleKey.pos :=
+    (StreamAccum.dispatchContent_value_key_facts hc.2.2 n1 n2 n3 n4).1.2.2.trans (by split <;> rfl)
+  have e1 : s'.implicitValueLine = s_prep.implicitValueLine :=
+    (ScannerCorrectness.dispatchContent_preserves_implicitValueLine _ _ _ hc.2.2).trans (adOf_ivl s_prep)
+  have e2 : s'.docStartLine = s_prep.docStartLine := by
+    rw [ScannerCorrectness.dispatchContent_preserves_docStartLine _ _ _ hc.2.2]; split <;> rfl
+  have e3 : s'.indents = s_prep.indents := by
+    rw [IndentStackBase.dispatchContent_preserves_indents hc.2.2]; split <;> rfl
+  obtain ⟨a, hca⟩ := corr_of_prefix path
+  unfold NoColon at h ⊢
+  rw [e1, e2, hln, scanNextToken_input hca h_ok, k1, ← TabIndentBridge.preprocess_input hp]
+  exact h.imp_right (·.imp_right (·.imp_left (·.of_eq e3 (by rw [k1]))))
+
+/-- **`SideKey` for every input, on the test tree.** Nothing is paid: the dashboard reads the library. -/
+lemma sideKey (input : String) : SideKey input :=
+  sideKey_all_of_residue (fun i => residue_of_arms (sameLineSaved i) (nodeLineContent i) (propLineBody i)) input
+
+/-- The library lemmas whose call-site `native_decide` axioms `sideKey` inherits. -/
+def sideKeyNative : List Lean.Name := [``L4YAML.Proofs.ScalarProduction.consumeNewline_line_succ,
+  ``L4YAML.Proofs.ScalarProduction.isPlainSafe_not_newline, ``L4YAML.Proofs.ScannerPlainContent.getLast_append_space,
+  ``L4YAML.Proofs.ScannerPlainContent.head_space, ``L4YAML.Proofs.ScannerPlainContent.noColonSpaceProp_space,
+  ``L4YAML.Proofs.ScannerPlainContent.noFlowIndicatorsProp_space, ``L4YAML.Proofs.ScannerPlainContent.noSpaceHashProp_space,
+  ``L4YAML.Proofs.ScannerPlainScalar.canStart_not_linebreak, ``L4YAML.Proofs.ScannerPlainScalar.canStart_not_whitespace,
+  ``L4YAML.Proofs.ScannerProofs.isFlowIndicator_implies_isIndicator]
+run_cmd Lean.Elab.Command.liftCoreM do
+  for n in [``propLineBody, ``noColon_saved_content, ``sameLineSaved, ``sideKey] do
+    for a in ← Lean.collectAxioms n do
+      unless [``propext, ``Classical.choice, ``Quot.sound].contains a || sideKeyNative.any (fun n => ((toString a).splitOn (toString n ++ "._native.native_decide")).length > 1) do
+        throwError "{n} depends on {a}"
+
 end Tests.AdversarialInstantiation.PKeyAsked
