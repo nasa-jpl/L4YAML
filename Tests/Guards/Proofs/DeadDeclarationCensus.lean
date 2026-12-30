@@ -608,8 +608,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- perf (site 2): three defs (`scanNextTokenIxImpl`, `scanAtEndIx`, `scanLoopIxImpl`) and four lemmas (`scanNextTokenIx_eq_impl`,
 -- `scanNextTokenIx_preprocess_none_iff`, `scanNextTokenIx_none_iff`, `scanLoopIx_eq_impl`) in `Scanner/IndexedDispatch`:
 -- population +7, all unreached, all C-api (runtime twins and their `@[csimp]` equations; no proof cites them yet).
+-- perf (site 3): four defs (`structuralFiresIx`, `flowFiresIx`, `blockFiresIx`, `scanNextTokenIx_tailImpl`) and four lemmas
+-- (the three dispatchers' `…_none_iff`, `scanNextTokenIx_tail_eq_impl`) in `Scanner/IndexedDispatch`: population +8,
+-- all unreached, all C-api (the runtime twin's parts; no proof cites them yet).
 def expectedDeadCensus : String :=
-  "population=16961 thm=12508 def=3001 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8551 thm=6344 A-campaign=2765 A-orphan=137 C-api=1253 D-test-only=1491 B-roster=3042 thm=2776 cluster-roots=1446"
+  "population=16969 thm=12512 def=3005 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8559 thm=6348 A-campaign=2765 A-orphan=137 C-api=1261 D-test-only=1491 B-roster=3042 thm=2776 cluster-roots=1446"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
