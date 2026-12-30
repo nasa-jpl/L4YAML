@@ -47,11 +47,11 @@ inductive ScalarStyle where
 /--
 Chomping behavior for block scalars.
 
-**YAML 1.2.2**: [160] c-chomping-indicator(t)
+**YAML 1.2.2**: [164] c-chomping-indicator(t)
 (§8.1.1.2, https://yaml.org/spec/1.2.2/#8112-block-chomping-indicator)
 
 - **Strip** (`-`): remove all trailing newlines
-- **Clip** (default): keep one trailing newline
+- **Clip** (default): keep the last content line’s break, if present (none for an empty scalar)
 - **Keep** (`+`): keep all trailing newlines
 
 Canonical definition — imported by both `Grammar.lean` and `Parser/Scalar.lean`.
