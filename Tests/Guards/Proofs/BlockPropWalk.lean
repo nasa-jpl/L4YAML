@@ -127,7 +127,7 @@ lemma tail_opens {i : String} {s : ScannerState} {n : Nat} {ls : List FrameLevel
     (hq : Hd Q (skipSep m)) : Opens n (skipSep m) := by
   have hcp : Hd CP (skipSep m) := hq.mono fun _ _ => q_cp
   rcases tails_land ls hT hcp with ⟨rfl, -⟩ | ⟨pre, l, post, a₀, m₁, m₂, k₁, k₂, k₃, -, -, -, -, -, ⟨u, x₁, x₂, hk, -, -⟩, -⟩
-  · have hr := rest_land hR hcp
+  · have hr := rest_land hR hcp (cp_markerFree hcp)
     obtain ⟨cs, col⟩ := fin
     obtain rfl : cs = [] := hfin
     rw [skipSep_stop (by simp [SepStop])] at hr

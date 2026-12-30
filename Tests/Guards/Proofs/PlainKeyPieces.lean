@@ -22,12 +22,17 @@ def BareSides : Prop := ∀ i s s' p c, (∃ ev, TraceOf i ev) → ScanPrefix i 
   scanNextToken s = .ok (some s') → scanNextToken_preprocess s = .ok (some (p, c)) → Arm.plain.At p c s' →
   Hd CP (skipSep (surf i s)) ∧ Pick i s ∧ RouteA i s s' ∧ BlankDone i s' ∧ KeyStop i s s' ∧ KeySavedE i s s'
 
+/-- The marker premise of the landing lemmas at a member's step.  Its supplier is item 1029's `P1029P.markerFreeAt`,
+which this file cannot import (it is imported there); `P1033.markerSide` exhibits it. -/
+def MarkerSide : Prop := ∀ i s s' p c, ScanPrefix i s → scanNextToken_preprocess s = .ok (some (p, c)) →
+  Arm.plain.At p c s' → ¬ SCForbidden (skipSep (surf i s))
+
 /-- **The bare walk, and no other, from `cursor_plain_sidesR`**: it takes `(propsOf s).isEmpty = true`. -/
-lemma walk_bare_plain_of (h : BareSides) (hV : ValStartR) : WalkM .bare .plain := by
+lemma walk_bare_plain_of (h : BareSides) (hM : MarkerSide) (hV : ValStartR) : WalkM .bare .plain := by
   intro i s s' p c m path hk hC hs hpre ha
   obtain ⟨hcp, hPick, hA, hDone, hY, hK⟩ := h i s s' p c m path hk hC hs hpre ha
   obtain ⟨hB, hE, hL⟩ := plain_shared path hk.1 hpre ha
-  exact cursor_plain_sidesR hk.1 hk.2 hC hcp (bareFront path hk.1 hk.2) hB hPick hA hDone hV hY hK hL hE
+  exact cursor_plain_sidesR hk.1 hk.2 hC hcp (hM i s s' p c path hpre ha) (bareFront path hk.1 hk.2) hB hPick hA hDone hV hY hK hL hE
 
 /-- the three other fronts do not meet its two hypotheses on the state in front -/
 example {s : ScannerState} (hk : Front.prop.At s) : ¬ (propsOf s).isEmpty = true := by simp [hk.2]

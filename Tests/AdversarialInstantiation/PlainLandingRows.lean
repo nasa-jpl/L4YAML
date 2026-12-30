@@ -235,12 +235,34 @@ def rowPairs : Bool := read thePairs == [false, true, true, true, true, true, fa
 #guard rowFlow
 #guard rowPairs
 
+/-! ## The supplier of the premise the landing lemmas now take -/
+
+/-- **`MarkerSide` is item 1029's `markerFreeAt`**: the premise `walk_bare_plain_of` carries has a supplier. -/
+lemma markerSide : L4YAML.Tests.Guards.PlainKeyPieces.MarkerSide := fun i s s' p c path hpre ha =>
+  P1029P.markerFreeAt i s p c s' path hpre ha
+
+/-- the bare walk of the plain arm with the marker premise discharged: `BareSides` and `ValStartR` are what is left -/
+lemma walk_bare_plain (h : L4YAML.Tests.Guards.PlainKeyPieces.BareSides)
+    (hV : L4YAML.Tests.Guards.PlainSidesCorrected.ValStartR) :
+    L4YAML.Tests.Guards.NodeWalkPrice.WalkM .bare .plain :=
+  L4YAML.Tests.Guards.PlainKeyPieces.walk_bare_plain_of h markerSide hV
+
 run_cmd Lean.Elab.Command.liftCoreM do
   let std := [``propext, ``Classical.choice, ``Quot.sound]
   let l ← [``plain_ns, ``question_blank, ``entry_keyP, ``entries_keyP, ``node_landP, ``indented_landP, ``val_landP,
-    ``bare_landP, ``explicit_marker, ``optAnyLandM, ``parkLandM, ``asked_iff].mapM fun n => do
+    ``bare_landP, ``explicit_marker, ``optAnyLandM, ``parkLandM, ``asked_iff, ``markerSide, ``walk_bare_plain,
+    ``follow_marker, ``cp_markerFree, ``optAny_land, ``park_land, ``suffixes_land, ``rest_land,
+    ``L4YAML.Tests.Guards.PlainSides.next_key_side, ``L4YAML.Tests.Guards.PlainSides.cursor_plain_sides,
+    ``L4YAML.Tests.Guards.PlainSidesCorrected.next_key_sideR, ``L4YAML.Tests.Guards.PlainSidesCorrected.cursor_plain_sidesR,
+    ``L4YAML.Tests.Guards.PlainKeyPieces.walk_bare_plain_of].mapM fun n => do
       return (n, (← Lean.collectAxioms n).toList)
   Lean.logInfo m!"ITEM-AXIOMS {l.map fun (n, ax) => (n, ax.length, ax.filter (!std.contains ·))}"
-  unless l.all (fun (_, ax) => ax.all std.contains) do
+  -- the two that cite the library's production of the plain scan inherit its per-call-site `native_decide` axioms
+  let inherits := [``walk_bare_plain, ``L4YAML.Tests.Guards.PlainKeyPieces.walk_bare_plain_of]
+  let native (a : Lean.Name) : Bool :=
+    a.toString.startsWith "_private.L4YAML.Proofs." && (a.toString.splitOn "._native.native_decide.ax_").length == 2
+  unless l.all (fun (n, ax) => ax.all fun a => std.contains a || (inherits.contains n && native a)) do
     throwError "item 1033: a declaration depends on an axiom outside the standard three"
+  unless l.all (fun (n, ax) => !inherits.contains n || (ax.filter (!std.contains ·)).length == 29) do
+    throwError "item 1033: the inherited native_decide sites moved"
 end Tests.AdversarialInstantiation.P1033

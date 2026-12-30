@@ -135,8 +135,25 @@ lemma bare_land {a b : SurfPos} {e : List Event} (h : TLBareDocument a b e) (hq 
   cases h with
   | mk _ _ _ hn _ => exact node_land (Nat.zero_le _) hn hq
 
+/-- A document marker where the grammar reads `---` or `...`: the separations end at it. -/
+lemma follow_marker {P : Char → List Char → Prop} {p : SurfPos} (f : DocFollow p) (hd : Hd P p) :
+    SCForbidden (skipSep p) := by
+  obtain ⟨ch, r, col, rfl, -⟩ := hd
+  rcases f with h | ⟨h0, hf⟩
+  · cases h
+  · simp only at h0; subst h0
+    rw [(follow_self (.inr ⟨rfl, hf⟩)).1]; exact hf
+
+/-- No document marker at a `CP` character: the marker premise where the head is not a plain scalar's. -/
+lemma cp_markerFree {q : SurfPos} (h : Hd CP q) : ¬ SCForbidden q := fun hm => by
+  obtain ⟨_, _, _, heq, hc⟩ := h
+  cases hm <;> cases heq
+  · exact hc.2.2.2.1 rfl
+  · exact hc.2.2.2.2.1 rfl
+
 /-- No explicit or directive document starts where the separations end at a content character. -/
-lemma optAny_land {a b : SurfPos} {e : List Event} (h : TOpt TLAnyDocument a b e) (hq : Hd CP (skipSep a)) :
+lemma optAny_land {a b : SurfPos} {e : List Event} (h : TOpt TLAnyDocument a b e) (hq : Hd CP (skipSep a))
+    (hm : ¬ SCForbidden (skipSep a)) :
     (skipSep b = skipSep a ∧ e = []) ∨ Land a b e := by
   cases h with
   | none => exact .inl ⟨rfl, rfl⟩
@@ -146,10 +163,7 @@ lemma optAny_land {a b : SurfPos} {e : List Event} (h : TOpt TLAnyDocument a b e
       have hd := dirDoc_hd h
       rw [← pct_dash_stop (hd.mono fun _ _ => Or.inl)] at hd
       exact (hq.clash hd fun _ _ p q => p.2.2.2.2.2.1 q).elim
-    | explicit _ _ _ h =>
-      have hd := (explicit_hd h).2
-      rw [← pct_dash_stop (hd.mono fun _ _ => Or.inr)] at hd
-      exact (hq.clash hd fun _ _ p q => p.2.2.2.1 q).elim
+    | explicit _ _ _ h => exact (hm (follow_marker (explicit_hd h).1 (explicit_hd h).2)).elim
     | bare _ _ _ h =>
       rcases bare_land h hq with ⟨hc, rfl⟩ | hl
       · exact .inl ⟨(sslComments_skip hc).symm, rfl⟩
@@ -163,7 +177,7 @@ lemma Land.of_skip {a a' b : SurfPos} {e : List Event} (hs : skipSep a' = skipSe
 `-`, a `?` or a `?` entry's `:` the cursor is one column past the indicator; behind another `:` it is past the
 mapping's column.  The production reads nothing, or lands on a flow node or a mapping's first key. -/
 lemma park_land {i : String} {s : ScannerState} {a b : SurfPos} {e : List Event} (hp : (propsOf s).isEmpty = true)
-    (h : Node i s a b e) (hq : Hd CP (skipSep a))
+    (h : Node i s a b e) (hq : Hd CP (skipSep a)) (hm : ¬ SCForbidden (skipSep a))
     (hv : parkOf s = .value → explicitKey i s (topWidth s) = false → topWidth s + 1 ≤ a.col)
     (hi : parkOf s = .blockEntry ∨ parkOf s = .key ∨ (parkOf s = .value ∧ explicitKey i s (topWidth s) = true) →
       a.col = topWidth s + 1) :
@@ -183,7 +197,7 @@ lemma park_land {i : String} {s : ScannerState} {a b : SurfPos} {e : List Event}
         rw [skipSep_stop (by simp [SepStop])] at hq
         obtain ⟨_, _, _, heq, hcp⟩ := hq
         cases heq; exact absurd rfl hcp.2.2.1
-    rcases optAny_land hdoc (hs ▸ hq) with ⟨h1, rfl⟩ | hl
+    rcases optAny_land hdoc (hs ▸ hq) (hs ▸ hm) with ⟨h1, rfl⟩ | hl
     · exact .inl ⟨h1.trans hs, rfl⟩
     · exact .inr (hl.of_skip hs)
   · rcases body_cases h with hb | hc
@@ -195,23 +209,25 @@ lemma park_land {i : String} {s : ScannerState} {a b : SurfPos} {e : List Event}
     cases h; rename_i a₂ e₂ e₃ hc' hdoc
     obtain ⟨hc', rfl⟩ := hc'
     have hs : skipSep a₂ = skipSep a := ((sslComments_skip hc).trans (gstar_slComment_skip hc')).symm
-    rcases optAny_land hdoc (hs ▸ hq) with ⟨h1, rfl⟩ | hl
+    rcases optAny_land hdoc (hs ▸ hq) (hs ▸ hm) with ⟨h1, rfl⟩ | hl
     · exact .inl ⟨h1.trans hs, rfl⟩
     · exact .inr (hl.of_skip hs)
   · cases h; rename_i a₁ e₁ e₂ hc h
     obtain ⟨hc, rfl⟩ := hc
     cases h; rename_i a₂ e₂ e₃ hd h
-    cases h; rename_i a₃ e₃ e₄ he _
+    cases h; rename_i a₃ e₃ e₄ he hbody
     have hs : skipSep a₁ = skipSep a := by
       rcases hc with hc | hc
       · exact (gstar_slComment_skip hc).symm
       · exact (sslComments_skip hc).symm
-    have hd' := dirs_head hd (by cases he.1; exact ⟨_, _, _, rfl, rfl⟩)
-    rw [← pct_dash_stop hd', hs] at hd'
-    exact (hq.clash hd' fun _ _ p q => by
-      rcases q with q | q
-      · exact p.2.2.2.2.2.1 q
-      · exact p.2.2.2.1 q).elim
+    cases hd with
+    | nil =>
+      have hx := explicit_hd (.withContent _ _ _ _ he.1 hbody)
+      exact (hm (hs ▸ follow_marker hx.1 hx.2)).elim
+    | cons _ _ _ _ _ h _ =>
+      have hd' := directive_head h.1
+      rw [← pct_dash_stop (hd'.mono fun _ _ => Or.inl), hs] at hd'
+      exact (hq.clash hd' fun _ _ p q => p.2.2.2.2.2.1 q).elim
   ·
     split at h
     · rename_i hx; exact fromC (indented_land (hi (.inr (.inr ⟨hpk, hx⟩))) h hq)
@@ -295,23 +311,19 @@ lemma tails_land {i : String} {s : ScannerState} : ∀ (ls : List FrameLevel) {a
       · exact key rfl hl (by simpa using hseq)
 
 /-- No document suffix where the separations end at a content character. -/
-lemma suffixes_land {a b : SurfPos} {e : List Event} (h : TStar TLDocumentSuffix a b e) (hq : Hd CP (skipSep a)) :
+lemma suffixes_land {a b : SurfPos} {e : List Event} (h : TStar TLDocumentSuffix a b e) (_hq : Hd CP (skipSep a))
+    (hm : ¬ SCForbidden (skipSep a)) :
     b = a ∧ e = [] := by
   cases h with
   | nil => exact ⟨rfl, rfl⟩
-  | cons _ _ _ _ _ hs =>
-    have hd := (suffix_hd hs).2
-    have hst : skipSep a = a := by
-      obtain ⟨ch, r, col, rfl, rfl⟩ := hd
-      exact skipSep_stop (by simp [SepStop])
-    rw [hst] at hq
-    exact (hq.clash hd fun _ _ p q => p.2.2.2.2.1 q).elim
+  | cons _ _ _ _ _ hs => exact (hm (follow_marker (suffix_hd hs).1 (suffix_hd hs).2)).elim
 
 /-- **The rest of the stream reads no content character**: behind the open document's node and its levels'
 tails, the separations end at a document marker or at the end. -/
-lemma rest_land {a b : SurfPos} {e : List Event} (h : Rest a b e) (hq : Hd CP (skipSep a)) : skipSep b = skipSep a := by
+lemma rest_land {a b : SurfPos} {e : List Event} (h : Rest a b e) (hq : Hd CP (skipSep a)) (hm : ¬ SCForbidden (skipSep a)) :
+    skipSep b = skipSep a := by
   cases h; rename_i a₁ e₁ e₂ hs ht
-  obtain ⟨rfl, -⟩ := suffixes_land hs hq
+  obtain ⟨rfl, -⟩ := suffixes_land hs hq hm
   clear hs
   induction ht with
   | nil => rfl
@@ -321,12 +333,7 @@ lemma rest_land {a b : SurfPos} {e : List Event} (h : Rest a b e) (hq : Hd CP (s
       | left _ _ _ h =>
         cases h; rename_i hp _
         cases hp; rename_i hs _
-        have hd := (suffix_hd hs).2
-        have hst : skipSep s₁ = s₁ := by
-          obtain ⟨ch, r, col, rfl, rfl⟩ := hd
-          exact skipSep_stop (by simp [SepStop])
-        rw [hst] at hq
-        exact (hq.clash hd fun _ _ p q => p.2.2.2.2.1 q).elim
+        exact (hm (follow_marker (suffix_hd hs).1 (suffix_hd hs).2)).elim
       | right _ _ _ h =>
         cases h; rename_i x _ _ hc h
         cases h; rename_i y _ _ ho hs
@@ -335,11 +342,9 @@ lemma rest_land {a b : SurfPos} {e : List Event} (h : Rest a b e) (hq : Hd CP (s
           cases ho with
           | none => rfl
           | some _ _ _ he =>
-            have hd := (explicit_hd he).2
-            rw [← pct_dash_stop (hd.mono fun _ _ => Or.inr), hx] at hd
-            exact (hq.clash hd fun _ _ p q => p.2.2.2.1 q).elim
+            exact (hm (hx ▸ follow_marker (explicit_hd he).1 (explicit_hd he).2)).elim
         subst hy
-        rw [(suffixes_land hs (hx ▸ hq)).1, hx]
-    rw [ih (h12 ▸ hq), h12]
+        rw [(suffixes_land hs (hx ▸ hq) (hx ▸ hm)).1, hx]
+    rw [ih (h12 ▸ hq) (h12 ▸ hm), h12]
 
 end L4YAML.Tests.Guards.OwedHere
