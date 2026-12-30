@@ -130,10 +130,17 @@ def rowOriginal : Bool := total two directed + total two pairs == 896 &&
 built by hand) -/
 lemma not_indClashP_row : ¬ P1030.IndClashP := not_indClashP_of (n := 0) (d := '-') (a := ⟨['-', 'a'], 0⟩) (.inl rfl) (by decide)
 
+/-! ## The restatement, proved (after the rows) -/
+
+/-- **the restatement holds at `PlainP`, for every input**: `ind_flow_clash` read at the plain head -/
+lemma indClashF : IndClashF := fun _ _ _ _ hi hl hd hq => ind_flow_clash hi hl hd (hq.mono fun _ _ h => h.1)
+
 run_cmd Lean.Elab.Command.liftCoreM do
   let std := [``propext, ``Classical.choice, ``Quot.sound]
   for n in [``ind_iff, ``indP_iff, ``lit_iff, ``side_iff, ``clash_iff, ``orig_iff, ``not_indClashF_of,
-      ``not_indClashP_of, ``not_indClashP_row, ``P1030.not_indClashP] do
+      ``not_indClashP_of, ``not_indClashP_row, ``P1030.not_indClashP, ``indClashF, ``ind_flow_clash, ``ind_clash,
+      ``tails_land, ``tails_key, ``L4YAML.Tests.Guards.QuoteReadingAt.indented_opens,
+      ``L4YAML.Tests.Guards.QuoteReadingAt.blockIndented_opens] do
     unless (← Lean.collectAxioms n).all (std.contains ·) do
       throwError "item 1034: {n} depends on an axiom outside the standard three"
 end Tests.AdversarialInstantiation.P1034

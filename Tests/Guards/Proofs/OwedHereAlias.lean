@@ -240,7 +240,7 @@ lemma tails_key {i : String} {s : ScannerState} : ∀ (ls : List FrameLevel) {a 
         rcases tails_key ls ht hq with h | hk
         · exact .inl (by simpa using h)
         · exact .inr (hk.cons l)
-      | cons _ _ s₁ s₂ _ _ _ _ hi hd => exact (ind_clash hi hd (.inl rfl) hq).elim
+      | cons _ _ s₁ s₂ _ _ _ _ hi hd hn hb => exact (ind_clash hi (dash_dashAt hd hn hb) (.inl rfl) hq).elim
     · rename_i hseq
       split at hl
       · cases hl; rename_i a₂ k₁ k₂ ho hm
@@ -249,8 +249,8 @@ lemma tails_key {i : String} {s : ScannerState} : ∀ (ls : List FrameLevel) {a 
           obtain ⟨rfl, rfl⟩ := hh
           simpa using key rfl hm (by simpa using hseq)
         | right _ _ _ hx =>
-          obtain ⟨x₁, x₂, hi, hd, -⟩ := hx
-          exact (ind_clash hi hd (.inr rfl) hq).elim
+          obtain ⟨x₁, x₂, hi, hd, hb, -⟩ := hx
+          exact (ind_clash hi (colon_ind_blank hd hb) (.inr rfl) hq).elim
       · exact key rfl hl (by simpa using hseq)
 
 /-- A level's tail may read nothing. -/
