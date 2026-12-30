@@ -180,8 +180,11 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- docstring of `Tests/AdversarialInstantiation/KeyReplayCollect.lean` (traced to the line by the gate's `--list`).
 -- 2026-12-29 (the `key` skeleton, branch only): mentions 573 → 576 — three scanner checks named in
 -- `Tests/AdversarialInstantiation/KeyDoomSkeleton.lean` and `KeyDoomSweep.lean` (traced to the two files by the gate before and after; not to the lines).
+-- perf (site 2): names 128 → 129, mentions 576 → 578 — the loop twin's `@[csimp]` equation (it carries a gate prefix and
+-- resolves; it is no gate), named once each in the pin comments of `Tests/Guards/Proofs/NarrowingWorthCensus.lean` and
+-- `Tests/Guards/Proofs/DeadDeclarationCensus.lean` (not spelled here).
 def expectedGateVocab : String :=
-  "names=128 mentions=576 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
+  "names=129 mentions=578 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 
