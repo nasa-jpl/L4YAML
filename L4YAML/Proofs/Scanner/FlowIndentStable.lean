@@ -213,18 +213,20 @@ lemma collectPlainScalarLoop_preserves_indents (s : ScannerState)
       · split at h
         · split at h
           · -- flow break
-            simp only [bind, Except.bind] at h
             split at h
-            · exact absurd h (by simp)
-            · rename_i fold_result hfold
+            · split at h
+              · simp only [Except.ok.injEq] at h; subst h; rfl
+              · cases h
+            · rename_i folded s_fold hfold
               have hf := L4YAML.Proofs.EmitterScannability.foldQuotedNewlines_preserves_indents
-                s fold_result hfold
+                s (folded,s_fold) hfold
               split at h
               · simp only [Except.ok.injEq] at h; subst h; rfl
               · split at h
-                · exact absurd h (by simp)
-                · generalize h_loop : collectPlainScalarLoop fold_result.2
-                      (content ++ fold_result.1) "" f inFlow contentIndent inputEnd = cont at h
+                · cases h
+                · dsimp only [] at h
+                  generalize h_loop : collectPlainScalarLoop s_fold
+                      (content ++ folded) "" f inFlow contentIndent inputEnd = cont at h
                   cases cont with
                   | error e => simp at h
                   | ok inner =>

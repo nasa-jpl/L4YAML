@@ -117,14 +117,17 @@ lemma collectPlainScalarLoop_content_isPrefix
         exact (terminates_preserves_all _ _ _ _ _ _ hterm).1 ▸ List.prefix_rfl
       · rename_i hterm; split at h
         · split at h
-          · simp only [bind, Except.bind] at h; split at h <;> try contradiction
-            rename_i fold_result heq; cases fold_result with
-            | mk folded s_fold =>
+          · split at h
+            · split at h
+              · injection h with h_eq; cases h_eq; exact List.prefix_rfl
+              · contradiction
+            · rename_i folded s_fold heq
               split at h
               · injection h with h_eq; cases h_eq; exact List.prefix_rfl
               · -- item 50: the flow floor's throw contradicts `.ok`
                 split at h
                 · contradiction
+                dsimp only [] at h
                 generalize h_loop : collectPlainScalarLoop s_fold (content ++ folded) "" fuel' inFlow contentIndent inputEnd = cont_result at h
                 cases cont_result with
                 | ok inner_result =>

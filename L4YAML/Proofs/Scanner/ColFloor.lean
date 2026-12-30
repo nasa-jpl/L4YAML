@@ -986,16 +986,15 @@ lemma collectPlainScalarLoop_flow_inv (fuel : Nat) :
         split at hok
         · -- line break, flow context: fold, floor check, recurse
           split at hok
-          · generalize hfold : foldQuotedNewlines s = fr at hok
-            cases fr with
-            | error e => simp [bind, Except.bind] at hok
-            | ok p =>
-              obtain ⟨folded, s_f⟩ := p
-              simp only [bind, Except.bind] at hok
+          · split at hok
+            · split at hok
+              · have h := Except.ok.inj hok; subst h; exact hinv
+              · cases hok
+            · rename_i folded s_f hfold
               split at hok
               · injection hok with h_eq; subst h_eq; exact hinv
               · split at hok
-                · simp [throw, throwThe, MonadExceptOf.throw] at hok
+                · cases hok
                 · rename_i hcheck
                   simp only [Bool.and_eq_true, decide_eq_true_eq, not_and] at hcheck
                   have hlt := L4YAML.Proofs.ScalarProduction.foldQuotedNewlines_line_lt hpk (by assumption) hfold
@@ -1008,6 +1007,7 @@ lemma collectPlainScalarLoop_flow_inv (fuel : Nat) :
                       · have := hcheck h0; omega
                       · have : (0 : Int) ≤ (s_f.col : Int) := Int.natCast_nonneg _
                         omega
+                  dsimp only [] at hok
                   generalize h_loop :
                     collectPlainScalarLoop s_f (content ++ folded) "" fuel true ci ie = cont at hok
                   cases cont with

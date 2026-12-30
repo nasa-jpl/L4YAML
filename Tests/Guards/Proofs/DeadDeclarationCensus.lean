@@ -614,7 +614,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- perf (site 4): one def (`scanValueIxImpl`) and its `@[csimp]` equation `scanValueIx_eq_impl` in `Scanner/IndexedDispatch`:
 -- population +2, both unreached, both C-api.
 def expectedDeadCensus : String :=
-  "population=16971 thm=12513 def=3006 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8561 thm=6349 A-campaign=2765 A-orphan=137 C-api=1263 D-test-only=1491 B-roster=3042 thm=2776 cluster-roots=1446"
+  "population=16973 thm=12513 def=3008 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8561 thm=6349 A-campaign=2765 A-orphan=137 C-api=1263 D-test-only=1491 B-roster=3042 thm=2776 cluster-roots=1446"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
