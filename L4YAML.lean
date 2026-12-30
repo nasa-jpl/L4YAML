@@ -95,6 +95,7 @@ public import L4YAML.Proofs.Scanner.IndentReplay
 public import L4YAML.Proofs.Scanner.AnchorReplay
 public import L4YAML.Proofs.Scanner.DirectiveReplay
 public import L4YAML.Proofs.Serialization.TraceOf.ContentTransports
+public import L4YAML.Proofs.Serialization.TraceOf.KeySide
 public import L4YAML.Proofs.Scanner.CursorReplay
 public import L4YAML.Proofs.Scanner.StepFacts
 public import L4YAML.Proofs.Scanner.KeySlot

@@ -613,8 +613,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- all unreached, all C-api (the runtime twin's parts; no proof cites them yet).
 -- perf (site 4): one def (`scanValueIxImpl`) and its `@[csimp]` equation `scanValueIx_eq_impl` in `Scanner/IndexedDispatch`:
 -- population +2, both unreached, both C-api.
+-- Item 1032: the 48 declarations of `Proofs/Serialization/TraceOf/KeySide` (32 lemmas, 16 defs), moved from the test tree:
+-- population +48 (thm +32, def +16), unreached +48 (thm +32), A-campaign +48: `sideKey` is read by the side census's payer
+-- (`Tests`), not yet by a capstone.
 def expectedDeadCensus : String :=
-  "population=16973 thm=12513 def=3008 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8561 thm=6349 A-campaign=2765 A-orphan=137 C-api=1263 D-test-only=1491 B-roster=3042 thm=2776 cluster-roots=1446"
+  "population=17021 thm=12545 def=3024 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8609 thm=6381 A-campaign=2813 A-orphan=137 C-api=1263 D-test-only=1491 B-roster=3042 thm=2776 cluster-roots=1446"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

@@ -154,6 +154,15 @@ def verdicts (r : String) : List String := Id.run do
       s!"samelineT | {if PKeyAsked.sameLineSavedB s then "holds" else "FAILS"} | {match scanNextToken_preprocess s, scanNextToken s with
         | .ok (some (p, c)), .ok (some t) => if s.flowLevel == 0 && t.flowLevel == 0 && P287.contentArmB s c && !t.simpleKeyAllowed && PKeyAsked.askedB s p t c false && c != '&' && c != '!' && (t.line == p.line || c == '*') && p.simpleKeyAllowed then "asked: " ++ facts t else "not asked"
         | _, _ => "not asked"}",
+      s!"nocolonG | {match scanNextToken_preprocess s, scanNextToken s with
+        | .ok (some (p, c)), .ok (some t) =>
+          let asked := s.flowLevel == 0 && P287.contentArmB s c && c != '|' && c != '>' && t.line == p.line && p.simpleKeyAllowed &&
+            (match scanNextToken_checkBareDocument p with | .ok () => true | _ => false) && PKeyAsked.askedB s p t c false
+          let fresh := c == ':' && PKeyAsked.nodeLastB s && p.line == s.line && s.col != 0
+          let cls := if c == '&' || c == '!' then "prop" else if c == ':' then "colon" else if c == '*' then "alias" else "content"
+          if !asked then "not asked" else if fresh then s!"hF | {cls} | NoColon {decide (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.NoColon p)}"
+          else s!"{if decide (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.NoColon p) then "holds" else "FAILS"} | {cls} | s.col {if s.col == 0 then "0" else "pos"} | {if p.line == s.line then "same" else "next"} line"
+        | _, _ => "not asked"}",
       s!"propbodyT | {if PKeyAsked.propLineBodyB s then "holds" else "FAILS"}"]
     match scanNextToken s with
     | .ok (some t) =>
