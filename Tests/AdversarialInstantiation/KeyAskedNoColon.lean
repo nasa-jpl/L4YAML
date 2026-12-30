@@ -1075,4 +1075,34 @@ lemma nodeLineContent (input : String) : NodeLineContent input :=
 lemma nodeLineKeyOn (input : String) : NodeLineKeyOn input :=
   nodeLineKeyOn_of_links (nodeStepKey input) preLineFlag preLineWhites
 
+/-- `SameLineSaved`'s mirror at a state. It asks at MORE steps than the constant: `askedB` only excludes the decided
+refutations of `KeyOwed` and `PropOwed`, and the step's `Depth0`, `TFrames0`, `PropColonKey` are not read. -/
+def sameLineSavedB (s : ScannerState) : Bool :=
+  match scanNextToken_preprocess s, scanNextToken s with
+  | .ok (some (p, c)), .ok (some t) =>
+      !(s.flowLevel == 0 && t.flowLevel == 0 && P287.contentArmB s c && !t.simpleKeyAllowed && askedB s p t c false &&
+        c != '&' && c != '!' && (t.line == p.line || c == '*') && p.simpleKeyAllowed) || decide (NoColon t)
+  | _, _ => true
+
+/-- The tie, the mirror's way: where the mirror asks, it is `NoColon` at the stepped state, both ways. -/
+lemma sameLineSavedB_iff {s p t : ScannerState} {c : Char} (hp : scanNextToken_preprocess s = .ok (some (p, c)))
+    (h_ok : scanNextToken s = .ok (some t)) (h0 : s.flowLevel = 0) (h0' : t.flowLevel = 0) (hc : ContentStep p t c)
+    (ha : t.simpleKeyAllowed = false) (hq : askedB s p t c false = true) (n1 : c ≠ '&') (n2 : c ≠ '!')
+    (hl : t.line = p.line ∨ c = '*') (hs : p.simpleKeyAllowed = true) : sameLineSavedB s = true ↔ NoColon t := by
+  unfold sameLineSavedB
+  rw [hp, h_ok]
+  simp only [h0, h0', (contentArmB_iff h_ok hp h0).2 hc, ha, hq, hs]
+  rcases hl with hl | hl <;> simp [n1, n2, hl]
+
+/-- The tie, the constant's way: the mirror at every state of the scan gives `SameLineSaved`. The converse does not
+hold as stated: `KeyOwed` is not decided, the mirror asks wherever it is not refuted. -/
+lemma sameLineSaved_of_rows {input : String} (h : ∀ s, ScanPrefix input s → sameLineSavedB s = true) :
+    SameLineSaved input := by
+  rintro sc s' s_prep c ⟨h_ok, hf0, path, -⟩ h0 hp hc hta hK hP n1 n2 hl ha
+  obtain ⟨b, fp⟩ := P287.flagPath_of_prefix path
+  have hq := asked_of_premises (b := b) fp hf0 hp hK hP (fun h => (h.elim n1 n2).elim)
+  have hq' : askedB sc s_prep s' c false = true := by
+    simpa [askedB, n1, n2] using hq
+  exact (sameLineSavedB_iff hp h_ok hf0 h0 hc hta hq' n1 n2 hl ha).1 (h sc path)
+
 end Tests.AdversarialInstantiation.PKeyAsked
