@@ -2,6 +2,7 @@ import Lean
 import Tests.Guards.Proofs.TraceColonRest
 import Tests.Guards.Proofs.IffGapCensus
 import L4YAML.Proofs.Serialization.TraceOf.ContentTransports
+import L4YAML.Proofs.Serialization.TraceOf.KeySide
 
 /-!
 # The sides of the `trace` leaf (item 790)
@@ -26,7 +27,7 @@ split: `open` 8 → 7.
 
 A side's text may narrow with no payer (items 838, 902, 903).  Item 903: `key` is asked of a `&` / `!`
 step behind a clear property run only on `PropRunOwed`; `! &x : b` parses and refuted the text without
-it.  `key` stays open: `? ! ⏎! :` and `a: ! ⏎! :` parse and stop it across a line.
+it.  Item 1032 pays `key` (`KeySide.sideKey`); `indicatorRest` and `closeKeyRest` stay open.
 -/
 
 namespace L4YAML.Tests.Guards.TraceSidesCensus
@@ -133,6 +134,9 @@ lemma contentRest_all : SideAll SideContentRest := fun input _ _ _ => ContentTra
 /-- `SideAheadRest` at every input (item 1017): behind any other property's step the side asks about, no `:` confirms an earlier key. -/
 lemma aheadRest_all : SideAll SideAheadRest := fun input _ _ _ => ContentTransports.sideAheadRest input
 
+/-- `SideKey` at every input. -/
+lemma key_all : SideAll SideKey := fun input _ _ _ => KeySide.sideKey input
+
 /-- `(side, the declaration whose type is `SideAll` of the side's statement)`. -/
 def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all), ("directive", ``directive_all),
   ("closeAhead", ``closeAhead_all), ("closeKeyValue", ``closeKeyValue_all), ("flowOpenProp", ``flowOpenProp_all),
@@ -142,10 +146,11 @@ def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all), ("dir
   ("colonLine", ``colonLine_all), ("colonNoKey", ``colonNoKey_all), ("colonRest", ``colonRest_all),
   ("keyStay", ``keyStay_all), ("aheadValue", ``aheadValue_all), ("aheadSeq", ``aheadSeq_all), ("closeKeySeq", ``closeKeySeq_all),
   ("flowOpenReal", ``flowOpenReal_all), ("flowOpenRest", ``flowOpenRest_all),
-  ("contentRest", ``contentRest_all), ("aheadRest", ``aheadRest_all)]
+  ("contentRest", ``contentRest_all), ("aheadRest", ``aheadRest_all), ("key", ``key_all)]
 
 def expectedSides : String :=
-  "sides=25 paid=22 open=3 [directive,contentNode,contentRest,indicatorNode,indicatorRest,colonNodeBreak,colonKeySide,colonExplicit,colonLine,colonNoKey,colonRest,key,keyStay,aheadValue,aheadSeq,aheadRest,flowOpenProp,flowOpenNode,flowOpenReal,flowOpenRest,closeLine,closeKeyValue,closeKeySeq,closeKeyRest,closeAhead]"
+  "sides=25 paid=23 open=2 \
+[directive,contentNode,contentRest,indicatorNode,indicatorRest,colonNodeBreak,colonKeySide,colonExplicit,colonLine,colonNoKey,colonRest,key,keyStay,aheadValue,aheadSeq,aheadRest,flowOpenProp,flowOpenNode,flowOpenReal,flowOpenRest,closeLine,closeKeyValue,closeKeySeq,closeKeyRest,closeAhead]"
 
 run_cmd do
   let env ← getEnv

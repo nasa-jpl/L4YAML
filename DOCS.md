@@ -75894,6 +75894,57 @@ No row is read on `P868B.cursorB` or on the grammar mirror; none is withdrawn be
 
 **NEXT — item 1032, PRICED FIRST, no move before the price is ruled: the chain moved to the library, which alone may say PAID and move `TraceSidesCensus` 22 → 23.**  By build: the declarations that move, the import cone of the new `TraceOf` module (no test module; the Boolean mirrors stay in `Tests/`), the pins predicted then read (closure censuses, dead census, `NarrowingWorth` population), and the copy `noColon_saved_content` replaced by a generalised `noColon_saved` priced by a flip on its one caller `noColon_of_owed`.
 
+### Item 1032 (2026-12-30)
+
+**Side `key` PAID, 23 of 25 sides; the `trace` leaf stays OPEN, dashboard first line unmoved.  The 48 declarations of item 1031's chain moved to the library (`L4YAML/Proofs/Serialization/TraceOf/KeySide.lean`), the copy `noColon_saved_content` deleted by restating `noColon_saved` (one caller repaired); the Boolean mirrors, their ties, the rows and the axiom guard stay in `Tests/`.  No leaf claimed.**
+
+**The mandate.**  Item 1031's NEXT: the chain moved to the library, priced first.  The price was taken by a trial build before any commit: the 49 declarations compiled as a library module with one name edit (a test namespace qualifier), no test module in the import cone, and `noColon_saved` restated broke one line, its caller `noColon_of_owed`.  Stop: 60 new proof lines; any statement change beyond the restatement stops the item.
+
+**Predictions (written with the price, before the pin read).**
+
+* P1: `TraceSidesCensus` reads `sides=25 paid=23 open=2` off the build with `key_all` in `sidePayers`.
+* P2: one module added: `FreeSurfaceCensus` `modulesSeen` 306 → 307, `DropDependents.expectedClosure` 311 → 312, `ParkBill.expectedClosure` 312 → 313, `check-import-closure` 308 → 309 library modules.
+* P3: `DeadDeclarationCensus` population +48 (thm +32, def +16); the roster sub-fields at low confidence.
+* P4: `NarrowingWorthCensus` `theorems` +32.
+* P5: `IffGapCensus` and the dashboard's first line do not move.
+* P6: the restated `noColon_saved` breaks one line outside its body; new proof lines at or under 60.
+* P7: the restated statement is asked off `&`/`!` (its premises are satisfiable at a content character, an alias and a `:`) and holds at every asked state: 0 FAILS.
+
+**The restatement, read before the move was committed.**  `noColon_saved` (`ContentTransports.lean`) loses `hcc : c = '&' ∨ c = '!'` and takes `c ≠ '|'`, `c ≠ '>'`, `t.line = p.line` and `hF : c = ':' → NodeLast s → p.line = s.line → s.col ≠ 0 → NoColon p`: the one arm its proof does not close, a `:` behind a node on its line.  `noColon_of_owed` supplies the three from `prop_step` and `hF` vacuously (a property is no `:`); `KeySide.sameLineSaved` supplies `hF` from `nodeLineKeyOn` (`freshNodeArm_of_nodeLineKeyOn`).  The row `nocolonG` of `keydoomsweep` asks at every `ScanPrefix` state where the step is a depth-0 content step, `c` no `|` and no `>`, on its line, a key saved at the preprocessed state, the bare-document check passed and `askedB` (no decided refutation of `KeyOwed`); there it is `decide (NoColon p)`, and a state meeting `hF`'s antecedent is labelled apart.  A search, tied to the statement one way only, as `sameLineSavedB` is.
+
+| `nocolonG`, 1,531,445 states | asked | FAILS |
+|---|---:|---:|
+| property (`&`, `!`): `s.col = 0` same line 2,505; `s.col ≠ 0` same line 50,079, next line 4,121 | 56,705 | 0 |
+| content character: `s.col = 0` same line 163; `s.col ≠ 0` same line 402, next line 337 | 902 | 0 |
+| alias: `s.col ≠ 0` same line 22, next line 1,111 | 1,133 | 0 |
+| `:`: `s.col ≠ 0` same line 11, next line 84 | 95 | 0 |
+| at `hF`'s antecedent (a `:` behind a node on its line, `s.col ≠ 0`) | 0 | — |
+| not asked | 1,472,610 | — |
+
+`|` and `>` are excluded by premise, not read.  **`hF` is NOT shown used at a row: no asked state meets its antecedent**, on the populations or on the hand-built inputs aimed at it (`[a]:b`, `"a" :b`, `a :b` and their neighbours in `handNode`).  That is what `nodeLineKeyOn` proves (behind a node on its line off column 0 the key flag is down), so `hF` is a hypothesis of proof order: `noColon_saved` stands before `NodeLineKeyOn` in the import order and takes the refutation of that arm from its caller.  The restatement is not vacuous off `&`/`!`: 2,130 asked states, the figure `samelineT` asks at.
+
+**The move.**  48 declarations (32 lemmas, 16 definitions), verbatim but for: the namespace (`L4YAML.Proofs.Serialization.TraceOf.KeySide`), one test-namespace qualifier dropped, and `sameLineSaved`, which calls `noColon_saved` with `hF` where it called the copy (4 lines for 1).  No statement changed.  `Tests/AdversarialInstantiation/KeyAskedNoColon.lean` imports the module and `export`s the 48 names into `PKeyAsked`, so every mirror, tie (`nodeStepB_iff`, `sameLineSavedB_iff`, `sameLineSaved_of_rows`, …) and the `run_cmd` axiom guard resolve against the library constants.  The test-local `Decidable` instances: the moved proofs never read one.  `Decidable (OffLine c)` (`KeyAskedNoColon.lean`) is used by the mirrors only and stays in `Tests/`; the moved proofs decide `OffLine` at a literal by `unfold …; decide`, as they did on the test tree.  `Decidable (Doom s)` and `Decidable (AtSeqProp s c)` (`KeyDoomSkeleton.lean`) are named by no moved declaration.  The one `by_cases` at an existential (`multiline_of_keyLine`, `∃ l, q.explicitKeyLine = some l ∧ …`) resolves to core's `Option.decidableExistsMem`, read off the constants of the library proof term, which hold no `Classical.propDecidable` and no `Classical.em`; the test tree's term was not read for comparison, so "no change of proof term" is not claimed.  New proof lines: 13 in `ContentTransports.lean` (docstring included), 4 in `sameLineSaved`, 2 for `key_all`: 19 against the stop of 60.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | 25 / 23 / 2 | `sides=25 paid=23 open=2` | HELD |
+| P2 | 307; 312; 313; 309 | 307; 312; 313; 309 | HELD |
+| P3 | population +48, thm +32, def +16 | 16973 → 17021, 12513 → 12545, 3008 → 3024; unreached +48, A-campaign +48, no other sub-field | HELD; all 48 are unreached: the payer is in `Tests/`, no capstone reads `sideKey` yet |
+| P4 | `NarrowingWorthCensus` `theorems` +32 | unmoved (7677) | REFUTED: the tally is not a count of library lemmas; what it counts was not re-read here |
+| P5 | unmoved | unmoved | HELD |
+| P6 | one line broken; 60 or fewer | one (`noColon_of_owed`); 19 | HELD |
+| P7 | asked off `&`/`!`, 0 FAILS | 2,130 asked off `&`/`!`, 0 FAILS | HELD; `hF`'s antecedent is met at 0 states, which P7 did not predict |
+
+Not predicted, read off the build: `DispatchPrice.expectedSteps` `stepHolders` 2748 → 2758, `dispHolders` 573 → 576, and its per-function reading `scanNextToken_dispatchContent` 253 → 254, `scanNextToken_preprocess` 476 → 481; `ParkGapWidth` holders 253 → 254 and 476 → 480; `ProducerDerivation` `corrHyp` 828 → 829; `ExplicitRoutePrice.expectedReach` `payerReach` 21 of 22 → 22 of 23.  Cause of each: the moved lemmas now stand in the library, where these censuses count holders of a scanner step or of a correspondence hypothesis; which lemma is which holder was not read off the censuses.
+
+**Rows, re-read once on this tree** (integration head `de130e87` merged; read before the module docstring of `KeySide.lean` and the docstring of `noColon_saved` were written, which change no term): 1,531,445 states; `samelineT` asked 2,130, FAILS 0; `propbodyT` holds at all; `nocolonG` as above; no FAILS on any row of the sweep.  One reading, not two.
+
+**Gates.**  One battery, on the code commit over integration head `94150639` (item 1033 merged; the rows above were read before that merge, which adds one test module and no `L4YAML/` file).  `lake build`: 3,527 jobs, exit 0, 142 warning lines.  `check-theorem-keyword`, `check-import-closure` (309 library modules), `check-build-closure` (1,355 tracked files, 0 unbuilt), `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `dead-census -- --check`, `check-scripts-lean`: exit 0.  `check-hygiene`: 22,346 theorems, 0 sorries, 0 unvalidated axioms, 733/733 replay-validated.  `run-all-tests`: exit 0.  `adversarialinstantiation`: 66,208 / 66,208.  `suiterunner`: 869 passed, 0 failed, 151 skipped.  `eventscore`: 347/358.  `census-dashboard -- --diff`: 1 directed (`TraceSidesCensus` `open` 3 → 2, toward 0), 13 population, listed above; `ExplicitRoutePrice`, `ParkGapWidth` and `DispatchPrice`'s per-function rows are read off the build, the diff lists `payerReach` only.  Axioms: the `run_cmd` guard in `KeyAskedNoColon.lean` passes on the library constants `propLineBody`, `sameLineSaved`, `sideKey`: `propext`, `Classical.choice`, `Quot.sound` and call-site `native_decide` axioms of the ten library lemmas of `sideKeyNative`, as in item 1031.  The gap row for 1032 is dropped from `declaredGaps`.
+
+**NEXT — two sides are open, `indicatorRest` and `closeKeyRest` (read off `TraceSidesCensus`).**  Price the next one before proving: its residual goals by build against the nearest landed lemma, rows first for any new scanner fact.  `KeySide.sideKey` is not yet read by a capstone; the leaf `trace` closes only when `open` reads 0.
+
 ### Item 1033 (2026-12-30)
 
 **The marker premise `¬ SCForbidden (skipSep ·)` on the four landing lemmas and their 22 call sites, the head still `CP` — PAID for all four (`optAny_land`, `suffixes_land`, `rest_land`, `park_land`): none excluded, none undecided, none refuted; both `optAny_land` and `park_land` read TRUE at `PlainP` under the premise, by compiled proof.  LIMITS: `CP` is NOT flipped to `PlainP`; the premise is supplied by item 1029's `markerFreeAt` only on the plain chain, through the named hypothesis `MarkerSide`; the 9 sites outside the plain chain derive it from `Hd CP` (`cp_markerFree`) and owe another supplier the day their head is cut; `ind_clash` is untouched.  Tests only.**
