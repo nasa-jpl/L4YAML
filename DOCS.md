@@ -75629,7 +75629,7 @@ The directive arm is the one the price did not see: a reserved directive pushes 
 
 ### Item 1029 (2026-12-29)
 
-**`PlainHeadAt` and `MarkerFreeAt` as conclusions of the plain arm: SLOT_HEADLINE.**
+**`PlainHeadAt` and `MarkerFreeAt` as conclusions of the plain arm: PROVED — `MarkerFreeAt i` and `PlainHeadAt i` for every `i`, flow included (the ruled scope `PlainHeadAt` outside flow is `plainHeadAt_outside_flow`, under `s.flowLevel = 0`, unused); 52 proof lines against 90 priced, stop 135; NOT proved: the `CP` → `PlainP` repair and the rest of the leaf.**
 
 **The mandate.**  Item 1023's: "**NEXT — item 1029, `PlainHeadAt` outside flow and `MarkerFreeAt`, proved as conclusions of `Arm.plain.At`, stop 135.**  Then item 1030, pricing only: the 14 restated statements read at `PlainP`; `Hd CP` needed-or-artefact without `cursorB`; `AllowedPlain` and `PossiblePlain` against `AtSave`'s premises and `ScanBundle`.  The `Hd CP` repair (238, stop 360) is not bought before item 1030 reports."  Item 1028 is the trace lane's and is not this item's.
 
@@ -75643,4 +75643,53 @@ The directive arm is the one the price did not see: a reserved directive pushes 
 - **P6 — axioms**: the standard three for the head lemmas; `MarkerFreeAt` and `PlainHeadAt` inherit the library's `native_decide` sites through `corr_of_prefix` or `land_skip` if those carry any (not read yet); none of this item's own.
 - **P7 — gates**: 0 count pins moved, or 1 (the dead-declaration census, if a roster declaration gains a test-tree caller); at most 3 red builds, each in the new proof module; jobs = the base's + 2 or 3; suiterunner triple and event score unchanged.
 
-SLOT_BODY
+**What is proved, and what is not.**  PROVED (`Tests/AdversarialInstantiation/PlainArmConclusions.lean`, namespace `P1029P`): `markerFreeAt : ∀ i, P1023H.MarkerFreeAt i` and `plainHeadAt : ∀ i, P1023H.PlainHeadAt i`, the two statements exactly as item 1023 stated them, no hypothesis added, at every state of a scan prefix that the plain arm takes; and the ruled scope as a named statement, `plainHeadAt_outside_flow`, whose one extra hypothesis is `s.flowLevel = 0` — the projection `PlainLoopFacts.plain_at` and the bare walk hold, read on the state in front of the preprocess (`p.inFlow = false` follows from it by `preprocess_preserves_flowLevel`; the walk does not hold it in that form).  The hypothesis is not used: the unrestricted statement fell out at 2 lines, so the flow half of `PlainHeadAt` is proved here and the flow walks' 15 (stop 25) is not spent.  NOT proved, not touched: the `CP` → `PlainP` repair (`Hd CP`'s callers, the landing family; 238, stop 360, priced by item 1030 first); `AllowedPlain`, `PossiblePlain`, the flow walks, `P1026L.across`; the rest of the leaf `here × plain`, whose lower bound stays item 1023's.  No edit under `L4YAML/`; no landed lemma edited; two docstrings of `PlainHeadRows.lean` corrected where they live ("stated, not proved" now names the proof).
+
+**The rows, before the proof** (`PlainHeadAtCollect.lean`, committed at `049f5e45` before any line of proof; on the twins `armB`, `hdB`, `markB`, tied both ways by `P1023T.arm_iff`, `hd_iff`, `mark_iff`; every state of the scan, the last included).  Per input: states the plain arm takes, `PlainHead` false there, a marker there.
+
+| rows | the arm takes a state | `PlainHead` false | marker |
+|---|---|---|---|
+| margin: `...`, `---` | **none: nothing is asked** | – | – |
+| margin: `--- a` (behind the marker), `.a`, ` ...`, `-a`, `:a`, `?a` | 1 each | 0 | 0 |
+| behind a property: `!t ...`, `\&a ---`, `!t --- a`, `\&a .a`, `!t  ...`, `\&a -a`, `!t :a`, `\&a ?a` | 1 each | 0 | 0 |
+| non-zero column: `- ...`, `  ---`, `- --- a`, `-  ...`, `- -a`, `- ?a` | 1 each | 0 | 0 |
+| non-zero column: `a: .a`, `a: :a` | 2 each | 0 | 0 |
+| flow: `[-a]`, `[:a]`, `[?a]`, `[...]`, `[.a]`; `{a: -b}` | 1 each; 2 | 0 | 0 |
+| flow, a marker at the margin: `[⏎...⏎]`, `[⏎--- a]` | **none** (the structural dispatcher rejects) | – | – |
+| rejected: `- a⏎b`, `a: b: c` (2 each), `a⏎- b`, `-a: [`, `a⏎⇥- b`, `?a: 'b` (1 each) | 8 | 0 | 0 |
+| rejected: `[⏎---⏎]`, `... a⏎%` | **none** | – | – |
+| the pairs: `:` | **none** | – | – |
+| the pairs: `::`, `a⏎a`, `a a`, `a`, `a `, `? : a`, `? ::` | 1 each | 0 | 0 |
+| item 1022's 16 members; 9 non-members | 26; 11 | 0 | 0 |
+| the empty input, ` `, `⏎`, `#` | **none** | – | – |
+| item 1023's 5 flow inputs; 8 extras | 10; 8 | 0 | 0 |
+| the last state of each of the 90 inputs | **none is taken by the arm** | – | – |
+
+101 states over 90 inputs: `PlainHead` false at 0, a marker at 0.  No refutation; nothing weakened.  These are measurements; the statements are the lemmas'.
+
+**The proof, by piece** (52 proof lines against 90 priced, stop 135).
+
+- `plain_land` (8): where the plain arm takes a state of a prefix, `skipSep (surf i s) = ⟨c :: r0, p.col⟩`, `ScannerSurfCorr p` holds there, and `canStartPlainScalarBool c r0.head? (adOf p).inFlow = true`.  It is `plain_at`'s landing without `flowLevel = 0` and with the next character read on the surface (`peekAt_of_corr`): `corr_of_prefix`, `land_skip`, `preprocess_peek_eq`, `peek_some_sp`, `plain_start`, `start_sepStop`, `skipSep_stop`, `surf_of_corr`.  Every index is a surface position or a projection of `p`.
+- `plainP_of_start` (22): `canStartPlainScalarBool c r.head? fl = true → PlainP c r`, for either `fl`.  At `-`, `?`, `:` the next character is no blank, so `blankHead r = false`; elsewhere `isIndicatorBool c = false` excludes `#`, `|`, `>`, `\&`, `!`, `%`.  Item 1023's finding holds by build: the check is the content dispatcher's; the structural conjunct is not used.
+- `plainHeadAt` (2), `plainHeadAt_outside_flow` (1).
+- `structural_at_marker` (17): `ScannerSurfCorr p sp → SCForbidden sp → scanNextToken_dispatchStructural p c ≠ .ok none`.  The surface marker gives `p.col = 0` and `atDocumentStart p = true ∨ atDocumentEnd p = true` (characters to scanner by `peekAt_of_corr`, the direction `atDocumentStart_chars` and `atDocumentEnd_chars` do not have; they are not used), and the dispatcher then errors (in flow, or a failed `scanDocumentEnd`) or returns `some`.
+- `markerFreeAt` (2): the arm's first conjunct against `structural_at_marker`.  Item 1023's finding holds by build: the structural conjunct of item 1024 is the whole of it.
+- Two compiled `example`s take `step_arm`'s output `∃ p c a, … ∧ Arm.At a p c s'` and give `a = .plain → PlainHead i s ∧ MarkerFree i s` (and the ruled scope under `s.flowLevel = 0`).
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | `MarkerFreeAt` for every `i`, 25 to 40 lines, route by `peekAt_of_corr` | proved, 19 + the shared 8 = 27 | HELD |
+| P2 | `PlainHeadAt` outside flow under `s.flowLevel = 0`, 15 to 30 lines | proved; 22 + 2 + 1 = 25 beside the shared 8 | HELD |
+| P3 | the unrestricted `PlainHeadAt` at 5 lines or fewer more | 2 lines; the hypothesis of the ruled scope is unused | HELD |
+| P4 | 55 to 90 lines; 6 to 9 lemmas, 0 definitions, 2 modules | 52 lines; 6 lemmas; 1 definition (the roster of the axiom guard); 2 modules | REFUTED by 3 lines under, and by the guard's roster |
+| P5 | 0 rows false; 8 to 12 checks | 0 false of 101 states; 7 checks.  `a: .a` takes 2 states, not the 1 predicted; `:` none, as predicted | HELD on the rows, REFUTED on the count of checks (7) |
+| P6 | the standard three; `native_decide` sites possibly inherited | `propext`, `Classical.choice`, `Quot.sound` for all six; no `native_decide` site inherited, so none to name | HELD, the inheritance did not occur |
+| P7 | 0 or 1 pins; at most 3 red builds; jobs + 2 or 3 | SLOT_P7 | SLOT_P7S |
+
+What the refutations taught: the landing costs 8 lines once and serves both statements, which is why the total is under the low bound; the price of 90 counted it twice.
+
+**Gates.**  SLOT_GATES
+
+**NEXT — item 1030, pricing only, no proof: the 14 restated statements read at `PlainP` on the exact constants with `-a`, `:a`, `.a` heads; `Hd CP` needed-or-artefact without `cursorB`; `AllowedPlain` and `PossiblePlain` against `AtSave`'s premises and `ScanBundle`.**  `P1029P.plainHeadAt` now supplies `Hd PlainP` at every plain step, flow included, so the question item 1030 prices is only what each consumer of `Hd CP` needs beyond `PlainP`.  The `Hd CP` repair (238, stop 360) is not bought before item 1030 reports.  Queued behind it, each a skeleton-and-price item before any proof: `.prop`, `.flow`, `.flowKey`; `FlowKeySaved` is restated only in the flow walks' item, whose `PlainHeadAt` half is paid here.  Item 1028 is the trace lane's.

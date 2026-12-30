@@ -445,7 +445,7 @@ lean_lib «Tests.PlainArmAudit» where
 @[default_target]
 lean_lib «Tests.PlainPieceAudit» where
   roots := #[`Tests.AdversarialInstantiation.PlainPieceTie, `Tests.Guards.Proofs.PlainKeyPieces,
-    `Tests.AdversarialInstantiation.PlainPieceAudit]
+    `Tests.AdversarialInstantiation.PlainPieceAudit, `Tests.AdversarialInstantiation.PlainArmConclusions]
 
 -- A library of its own: it imports `ScanSweep`, whose root-level `main` keeps it out of the runner.
 @[default_target]
