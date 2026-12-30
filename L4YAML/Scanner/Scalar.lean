@@ -577,6 +577,23 @@ def collectPlainScalar_handleBlockLineBreak (s : ScannerState)
       content ++ " "
     some (content', s_after_sep)
 
+/-- Probe a possible separator after a flow plain scalar without applying
+the continuation-line indentation check. A comment or closing indicator
+belongs to the enclosing flow collection, not to the scalar. The probe
+never advances the returned scanner cursor. -/
+def flowPlainSeparatorAhead (s : ScannerState) : Nat → Bool
+  | 0 => false
+  | fuel + 1 =>
+    let probe := skipWhitespace s
+    match probe.peek? with
+    | some c =>
+      if isLineBreakBool c then
+        flowPlainSeparatorAhead (consumeNewline probe) fuel
+      else if c == '#' || c == ',' || c == ']' || c == '}' then true
+      else if c == ':' then (collectPlainScalar_terminates? c probe "" "" true).isSome
+      else false
+    | none => false
+
 -- Helper: Collect plain scalar content using structural recursion
 @[yaml_spec "7.3.3" 132 "nb-ns-plain-in-line(c)",
   yaml_spec "7.3.3" 133 "ns-plain-one-line(c)",
@@ -595,25 +612,32 @@ def collectPlainScalarLoop (s : ScannerState) (content : String) (spaces : Strin
       | some result => .ok result
       | none =>
         if isLineBreakBool c then
-          if inFlow then do
-            let (folded, s_after_fold) ← foldQuotedNewlines s
-            match s_after_fold.peek? with
-            | some '#' =>
-              .ok { content, spaces, state := s, terminated := true }
-            | _ => do
-              -- Item 50 §8.1: a flow plain continuation line must clear the
-              -- enclosing block floor (`[69] s-flow-line-prefix(n)`).
-              if s_after_fold.currentIndent ≥ 0
-                  && (s_after_fold.col : Int) ≤ s_after_fold.currentIndent then
-                throw (.underIndentedScalar .plain s_after_fold.line)
-              let content' := content ++ folded
-              let prevLen := content'.length
-              match collectPlainScalarLoop s_after_fold content' "" fuel' inFlow contentIndent inputEnd with
-              | .ok result =>
-                if result.content.length ≤ prevLen then
-                  .ok { content, spaces, state := s, terminated := true }
-                else .ok result
-              | .error e => .error e
+          if inFlow then
+            match foldQuotedNewlines s with
+            | .error e =>
+              -- A failed speculative fold can still be a valid separator.
+              -- Leave its whitespace and comments for scanner preprocessing.
+              if flowPlainSeparatorAhead (consumeNewline s) (inputEnd - s.offset + 1) then
+                .ok { content, spaces, state := s, terminated := true }
+              else .error e
+            | .ok (folded, s_after_fold) =>
+              match s_after_fold.peek? with
+              | some '#' =>
+                .ok { content, spaces, state := s, terminated := true }
+              | _ => do
+                -- Item 50 §8.1: a flow plain continuation line must clear the
+                -- enclosing block floor (`[69] s-flow-line-prefix(n)`).
+                if s_after_fold.currentIndent ≥ 0
+                    && (s_after_fold.col : Int) ≤ s_after_fold.currentIndent then
+                  throw (.underIndentedScalar .plain s_after_fold.line)
+                let content' := content ++ folded
+                let prevLen := content'.length
+                match collectPlainScalarLoop s_after_fold content' "" fuel' inFlow contentIndent inputEnd with
+                | .ok result =>
+                  if result.content.length ≤ prevLen then
+                    .ok { content, spaces, state := s, terminated := true }
+                  else .ok result
+                | .error e => .error e
           else
             match collectPlainScalar_handleBlockLineBreak s content contentIndent inputEnd with
             | none =>

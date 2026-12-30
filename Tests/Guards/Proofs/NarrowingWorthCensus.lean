@@ -966,7 +966,9 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
 -- Both readings still select the same 14 conclusions.
 -- perf (site 4): theorems 7674 → 7675 — `scanValueIx_eq_impl`, the `@[csimp]` equation of the runtime twin
 -- `scanValueIxImpl`; no no-op conclusion.
-def expectedNoopTally : String := "theorems=7675 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+-- flow plain separators (#893): theorems 7675 → 7677 — two theorems Lean generates for the changed
+-- `collectPlainScalarLoop` and `flowPlainSeparatorAhead` (the PR counted +2 on its base).
+def expectedNoopTally : String := "theorems=7677 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
 -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
 -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
 -- grew and the predicate gained its tools.  What is new in kind: `AG` carries

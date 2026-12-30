@@ -1059,6 +1059,15 @@ def quotedScalarErrLoopIx {input : String} (c : IxCursor input)
   quotedScalarErrLoopIx c.advance isDouble c.pos.line inFlow currentIndent
     (input.utf8ByteSize + 1)
 
+/-- Ungated separator probe corresponding to legacy flowPlainSeparatorAhead.
+The pure collector already rolls back on these boundaries. -/
+def flowPlainSeparatorAheadIx {input : String} (c : IxCursor input) : Bool :=
+  let probe := skipWhitespace (skipBlankLinesLoopIx (consumeLineBreak c) 0 input.utf8ByteSize).1
+  match probe.peek? with
+  | some ch => ch == '#' || ch == ',' || ch == ']' || ch == '}' ||
+      (ch == ':' && colonTerminatesPlain probe true)
+  | none => false
+
 /-- Strictness walker for a FLOW plain scalar (item 50): reruns
     `collectPlainScalarLoopIx`'s flow walk and reports the legacy fold
     errors in legacy order — a tab in the continuation line's indentation
@@ -1085,14 +1094,14 @@ def plainScalarErrLoopIx {input : String} (c : IxCursor input)
         -- `quotedScalarErrLoopIx`); legacy's fold stops at such a line.
         if let some ct :=
             blankRunTabIx (consumeLineBreak c) currentIndent input.utf8ByteSize then
-          some (.tabInIndentation ct.pos.line ct.pos.col)
+          if flowPlainSeparatorAheadIx c then none else some (.tabInIndentation ct.pos.line ct.pos.col)
         else if (((skipSpaces (skipBlankLinesLoopIx (consumeLineBreak c) 0
               input.utf8ByteSize).1).1.pos.col : Int) ≤ currentIndent)
             && (match (skipSpaces (skipBlankLinesLoopIx (consumeLineBreak c) 0
                   input.utf8ByteSize).1).1.peek? with
                 | some '\t' => true
                 | _ => false) then
-          some (.tabInIndentation
+          if flowPlainSeparatorAheadIx c then none else some (.tabInIndentation
             (skipSpaces (skipBlankLinesLoopIx (consumeLineBreak c) 0
               input.utf8ByteSize).1).1.pos.line
             (skipSpaces (skipBlankLinesLoopIx (consumeLineBreak c) 0

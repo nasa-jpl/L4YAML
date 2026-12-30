@@ -194,24 +194,29 @@ def collectPlainScalarLoopFast (s : ScannerState) (content : String) (spaces : S
       | some result => .ok result
       | none =>
         if isLineBreakBool c then
-          if inFlow then do
-            let (folded, s_after_fold) ← foldQuotedNewlines s
-            match s_after_fold.peek? with
-            | some '#' =>
-              .ok { content, spaces, state := s, terminated := true }
-            | _ => do
-              if s_after_fold.currentIndent ≥ 0
-                  && (s_after_fold.col : Int) ≤ s_after_fold.currentIndent then
-                throw (.underIndentedScalar .plain s_after_fold.line)
-              let baseLen := content.length
-              let content' := content ++ folded
-              let prevLen := content'.length
-              match collectPlainScalarLoopFast s_after_fold content' "" fuel' inFlow contentIndent inputEnd with
-              | .ok result =>
-                if result.content.length ≤ prevLen then
-                  .ok { content := String.ofList (result.content.toList.take baseLen), spaces, state := s, terminated := true }
-                else .ok result
-              | .error e => .error e
+          if inFlow then
+            match foldQuotedNewlines s with
+            | .error e =>
+              if flowPlainSeparatorAhead (consumeNewline s) (inputEnd - s.offset + 1) then
+                .ok { content, spaces, state := s, terminated := true }
+              else .error e
+            | .ok (folded, s_after_fold) =>
+              match s_after_fold.peek? with
+              | some '#' =>
+                .ok { content, spaces, state := s, terminated := true }
+              | _ => do
+                if s_after_fold.currentIndent ≥ 0
+                    && (s_after_fold.col : Int) ≤ s_after_fold.currentIndent then
+                  throw (.underIndentedScalar .plain s_after_fold.line)
+                let baseLen := content.length
+                let content' := content ++ folded
+                let prevLen := content'.length
+                match collectPlainScalarLoopFast s_after_fold content' "" fuel' inFlow contentIndent inputEnd with
+                | .ok result =>
+                  if result.content.length ≤ prevLen then
+                    .ok { content := String.ofList (result.content.toList.take baseLen), spaces, state := s, terminated := true }
+                  else .ok result
+                | .error e => .error e
           else
             let baseLen := content.length
             match collectPlainScalar_handleBlockLineBreakFast s content contentIndent inputEnd with
@@ -491,13 +496,16 @@ lemma collectPlainScalarLoop_prefix (fuel : Nat) :
         exact (terminates_content _ _ _ _ _ _ hterm) ▸ List.prefix_rfl
       · rename_i hterm; split at h
         · split at h
-          · simp only [bind, Except.bind] at h; split at h <;> try contradiction
-            rename_i fold_result heq; cases fold_result with
-            | mk folded s_fold =>
+          · split at h
+            · split at h
+              · injection h with h_eq; cases h_eq; exact List.prefix_rfl
+              · contradiction
+            · rename_i folded s_fold heq
               split at h
               · injection h with h_eq; cases h_eq; exact List.prefix_rfl
               · split at h
                 · contradiction
+                dsimp only [] at h
                 generalize h_loop : collectPlainScalarLoop s_fold (content ++ folded) "" fuel' inFlow contentIndent inputEnd = cont_result at h
                 cases cont_result with
                 | ok inner_result =>

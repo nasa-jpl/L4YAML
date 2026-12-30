@@ -149,6 +149,7 @@ instance scanSingleQuoted_ok : ok_type% scanSingleQuoted := by
   intros; unfold scanSingleQuoted; okw
 instance collectPlainScalarLoop_ok : ok_type% collectPlainScalarLoop := by
   intros; fun_induction collectPlainScalarLoop <;> okw
+  all_goals simp (config := { zetaDelta := true }) only [] at * <;> okw
 instance scanPlainScalar_ok : ok_type% scanPlainScalar := by
   intros; unfold scanPlainScalar; okw
 instance scanBlockScalarConsumeNewline_ok : ok_type% scanBlockScalarConsumeNewline := by
