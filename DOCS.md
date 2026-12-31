@@ -77306,7 +77306,7 @@ Three lemmas restate library lemmas whose conclusions are too narrow here, and s
 
 ### Item 1064 (2026-12-31)
 
-**`closed_final` on rows, then the sorried price of `closed_sound` and `closed_final` (in progress).**
+**`closed_final` on rows (A to C, pinned) and the pair `closed_sound`, `closed_final` PRICED by a sorried build: STOPPED, no proof.  The skeleton elaborates in one pass, but `closed_final` takes a premise it did not have (the library's `DirInv` of the last state), and the estimate for the pair, 605 to 1,310 lines, passes the stop of 600.  Nothing paid, no leaf touched.**
 
 **The mandate.**  Item 1063 ends: "NEXT — in the ruled order, each priced by its own sorried build on the phase without the uniqueness test, with a stop the coordinator sets: `closed_sound` and `closed_final`; …".  The coordinator's words: "GO for the sorried-build price of item 1064 = `closed_sound` + `closed_final` (with `Open` strengthened by the frames), stop 600 measured for the pair; if the sorried fixpoint is at or under it with no restatement, proceed to proof; otherwise stop.  Rows first on `closed_final` at the last state of every checked scan (frames empty/closed at end of stream), pinned."
 
@@ -77317,3 +77317,42 @@ Three lemmas restate library lemmas whose conclusions are too narrow here, and s
 - **P4** on arrays the step is false: of the arrays over row N's nine kinds, without the stream's end, open with no flow frame, some do not close when one `blockEnd` per block frame and the stream's end are appended; every one of them ends inside a directive run with no `---` (the scanner refuses those by its own flag), and no other kind fails.
 - **P5** rows under 80 lines; no pin moves but `GateVocabulary`.
 - **P6** the sorried price: `closed_sound` 150 to 300 lines, `closed_final` 150 to 300, the pair under the stop of 600.
+
+**Rows A to C** (`Tests/AdversarialInstantiation/PhaseFinalRows.lean`, namespace `P1064`; each read under the interpreter, then on the runner).
+
+- **Row A, the last state.**  At the state `scanNextToken` answers `none` at, of every checked scan: the dropped reading is open with the state's frames (553 scans with it alone and 1,560 with both of 2,113; 1,127 and 4,496 of 5,623; 228 and 346 of 574), never the saved key's alone; the flow frames are empty; the scan's array is the dropped array followed by one `blockEnd` per block frame and the stream's end, and it is closed.  0 exceptions.  The same at all 870 scans of the directive sweep, its 296 unchecked ones included (304 and 566).
+- **Row B, on arrays the closing is false in one shape.**  Of the arrays of at most five tokens over row N's nine kinds, without the stream's end, 1,495 are open with no flow frame and 1,081 of them do not close when a `blockEnd` per block frame and the stream's end are appended: 1,080 end in a directive, the other is the empty array.  Over nineteen kinds (row Q's eleven and eight more) behind the stream's start, at most four tokens: 896 of 3,335 do not close, every one ending in a directive.
+- **Row C, the scanner's side of that shape.**  The last token of a state is a directive only with `directivesPresent` set: 0 of the 2,269 such states of the directive sweep have it off (refused inputs included; the other two lists hold no such state, 14,443 and 72,641 states).  The loop refuses a last state with the flag set, and the library holds the fact as `DirInv` (`L4YAML/Proofs/Scanner/DirectiveRuns.lean`: `DirInv.closed`, `DirInv_scanNextToken` under `AllKeysValid`, `DirInv_init`).
+- **Read once, not pinned.**  The positions of the appended tokens do not matter: with the `blockEnd` run and the stream's end placed at line 0 column 0, at line and column 10^6, and at line 10^6 column 0, the final array is closed at every last state (0 of 2,113, 5,623 and 870).
+
+**The sorried skeleton** (scratch, not on the tree; 70 nonblank lines, 8 `sorry`, one pass; `#print axioms`: `propext`, `Classical.choice`, `Quot.sound`, `sorryAx`).
+
+- `closed_sound` is proved from one sorried lemma: `checkN_done`, where the phase without the test is done the grammar's checker answers the same position, the handles being unique.  No restatement.
+- `closed_final` is proved from six sorried lemmas and one sorried side fact (the last state's array is not empty), with `Open` as the disjunction of the two readings with the frames, and **one premise added: `DirInv s`**.  The lemmas: `final_tokens` (the loop's last branch: flow level 0, flag off, the array's shape); `last_dropped` (at the last state the dropped reading is the open one); `last_noDir` (flag off, so the last token is no directive, from `DirInv.closed`); `flow_empty` (flow level 0, so `flowReplay` is empty); `framesOk_iff`; `close_of_open` (row B's statement on arrays).
+- **What the premise costs above it.**  `loop_closed` carries `AllKeysValid s` and `DirInv s` beside `Open s`; both have a start lemma and a step lemma in the library (`AllKeysValid_init`, `scanNextToken_preserves_AllKeysValid`, `DirInv_init`, `DirInv_scanNextToken`), so `open_step` is not restated.  Not built.
+
+**The price** (the first column by build, the rest by reading).
+
+| Part | Lines | Kind |
+|---|---|---|
+| skeleton: statements and proved glue | 70 | measured |
+| `checkN_done` (eighteen symbols, beside the library's `check_sound`, 280 lines) | 150 to 280 | estimated |
+| `close_of_open` (the spine's step on `blockEnd` and the stream's end; an induction on the checker's fuel) | 250 to 500 | estimated |
+| `last_dropped` (needs the loop's end checks; no row says which) | 100 to 300 | estimated |
+| `final_tokens`, `last_noDir`, `flow_empty`, `framesOk_iff`, the non-empty array | 105 to 230 | estimated |
+
+`close_of_open` is `spine_append` restricted to two token kinds, and the least supported figure; `last_dropped` is the second: the saved key's reading alone occurs inside scans (4 states, item 1062 row J) and no row yet says which of the loop's checks excludes it at the end.
+
+**Predictions, scored.**
+
+| | Prediction | Reading | |
+|---|---|---|---|
+| P1 | dropped reading open with the frames at every last state | 0 exceptions on the three lists | HELD |
+| P2 | flow frames empty; never the saved key's alone | 0 and 0 | HELD |
+| P3 | every scan's array closed, the 26 included | 0 exceptions at 870 | HELD |
+| P4 | on arrays false exactly inside a directive run | 1,080 of 1,081 and 896 of 896; the other is the empty array | REFUTED on "no other kind": the empty array, which no state holds |
+| P5 | rows under 80 lines; no pin but `GateVocabulary` | 81 lines; no pin moved (`GateVocabulary` `mentions` stays 595) | REFUTED on size by one line; HELD on the pins |
+| P6 | 150 to 300 each, the pair under 600 | `closed_sound` 150 to 280; `closed_final` 455 to 1,030 | REFUTED on `closed_final`: the array lemma and the last state's reading were not in the estimate |
+
+**Gates.**  Scratch tree (item 1063's local branch, plus this item): full build 3,640 jobs, exit 0, 142 warning lines; adversarial 66,294 / 66,294 (66,291 + 3 rows), 0 `index out of bounds`, 9 min 11 s.  The closure log and the gate vocabulary were read; the rest of the battery is run on the head the coordinator announces.  No lemma added, so no axiom census.
+**NEXT —** the coordinator's ruling on the stop.  Candidates: `closed_sound` alone to proof (150 to 280, no restatement); rows on `last_dropped` (which end check excludes the saved key's reading alone) before `closed_final` is priced again; `close_of_open` priced with `spine_append`, whose restriction it is.
