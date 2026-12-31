@@ -77135,7 +77135,7 @@ Three lemmas restate library lemmas whose conclusions are too narrow here, and s
 
 ### Item 1060 (2026-12-31)
 
-**The `Phase` mirror across the overwriting step and behind directives, rows only.  This commit holds the predictions only; nothing of this item has been run.**
+**The `Phase` mirror across the overwriting step and behind directives, rows only, no proof, nothing paid: the overwriting step is an append under the reading of its pair (0 exceptions at 1,485 steps), and a `%TAG` handle declared twice scans, so the phase FAILS in an input that scans (26 scans, refused by the parser with 11).**
 
 **The mandate.**  Item 1059's NEXT, as ruled by the coordinator: rows first, predictions before them, on the spine rewrite across the overwriting step (the third clause of item 1059's P6) and on `DirectiveHandlesUnique` with a sweep that holds directive pieces; no `Phase` statement is priced before those are read; stop and report after the rows.  The number 1060 is provisional until the coordinator confirms it.
 
@@ -77151,3 +77151,30 @@ Three lemmas restate library lemmas whose conclusions are too narrow here, and s
 - **P6** with unique handles: in the scans of the directive sweep whose handles are unique in every document, 0 states fail under every reading, and the phase is done at the last position exactly where `checkTokenGrammar` holds (0 differences); every such scan the parser accepts has `checkTokenGrammar`.
 - **P7** pins: none moves but the adversarial count (this entry names no gate); no `index out of bounds`.
 - **P8** size and time: under 150 lines of rows; share of the adversarial exe under two minutes.
+
+**The reading.**  Rows G to K in `Tests/AdversarialInstantiation/PhaseStepRows.lean`, on the runner by `P1060.collect` (`PhaseStepRowsCollect.lean`, behind `P1059.collect`).
+
+- **G, the step on item 1059's sweeps.**  7,742 steps, 285 overwriting.  At all 285 the old array with the overwritten pair read as the key, followed by `value`, is the new array (kinds).  The spine of that reading and the spine of the new array are both open, have the same flow frames and the same block frames, and differ by tails of at most two symbols (compared by constructor); they are equal at 158.  At 4 steps the overwritten pair is not the last reserved pair (`[]: `, `{}: `: the pair saved in front of the collection is written while a later pair, saved inside it, is still reserved).
+- **H, the same on the larger list** (fourth-length words over item 1059's third alphabet, and 16 inputs with flow collections as keys): 41,684 steps, 1,485 overwriting, 0 exceptions on the append, the open spines, the frames and the tails; 704 equal spines; 71 pairs not the last.
+- **I, the directive sweep.**  2,801 inputs, 870 scans.  26 scans declare a handle twice in one document: none has `checkTokenGrammar`, the parser refuses all 26 with constructor 11 (`duplicateTagDirective`, the leaf `shape.11`, already paid; by which premise was not read here), each has a scan state failing under every reading, and the first such state is the one ending in `documentStart`.  In the 844 scans with unique handles: 0 states fail under every reading, 0 differences between the phase done at the end and `checkTokenGrammar`, 0 accepted by the parser without it.
+- **J, every pair.**  With any one reserved pair read as the key (not only the last): in the scanning inputs of the larger list 2 states fail with the placeholders dropped and 0 under every reading of the last pair; in its refused inputs 111, 20 and 20.  In the directive sweep 34 states of scanning inputs fail under every reading of any pair (they are the states of row I), 6 in refused inputs.
+- **K, the witnesses, compiled:** `[]: ` and `%TAG !a! x⏎%TAG !a! x⏎---⏎a`.
+
+**Predictions, scored.**
+
+| | Prediction | Verdict | What it taught |
+|---|---|---|---|
+| P1 | the step is an append under the reading of its pair | HELD (0 of 285, 0 of 1,485) | the overwriting step needs no rewrite of the spine beyond the choice of reading |
+| P2 | pair is the last on item 1059's sweeps; not always on the larger list | REFUTED on the first clause (4 of 285, `[]: `), HELD on the second (71 of 1,485) | the pair is not the last even at length three; yet row J finds the last pair's reading enough for "no fail", since the array with the placeholders dropped does not fail there |
+| P3 | both open, frames equal, tails of at most two, equal at more than half | HELD on the first three; the fourth HELD on item 1059's sweeps (158 of 285) and REFUTED on the larger list (704 of 1,485) | the frames are untouched by the step; only the innermost symbols move |
+| P4 | a repeated handle scans, has no grammar, is refused with none of 27, 30, 36 | HELD (26 scans, constructor 11) | the scanner has no refusal for it |
+| P5 | such a scan has a state failing under every reading, first at `documentStart` | HELD (26 of 26) | "no state of an input that scans fails" is false without the handles' uniqueness |
+| P6 | with unique handles 0 failing states, 0 differences | HELD | |
+| P7 | no pin moves but the adversarial count | see Gates | |
+| P8 | under 150 lines, under two minutes | see Gates | |
+
+**What a `Phase` statement must be, after these rows** (none is priced here): (i) on the reading of a reserved pair, where the last pair is enough for "not fail" on these rows although the step may write an earlier one; (ii) kept by the overwriting step as an append under that reading, the frames unchanged; (iii) with the scanner's later refusal excluded (item 1059); (iv) with the uniqueness of the `%TAG` handles of each document as a premise, or behind the refusal with 11 that `shape.11` pays, since the scanner does not refuse a repeated handle.
+
+**Gates.**  Scratch tree (item 1059's branch on the integration head `184f2cc3`, plus this item): full build 3,626 jobs, exit 0, 142 warning lines; adversarial 66,273 / 66,273 (66,268 + 5 rows), 0 `index out of bounds`.  P7: no guard pin was reported moved by that build; the text gates other than the closure log and the gate vocabulary, hygiene, the suiterunner and the eventscore were not run on this tree, the battery being run on the head the coordinator announces.  P8: REFUTED on size (161 lines, not under 150), HELD on time (the adversarial exe took 11 min 7 s, one reading, against 11 min 44 s and 11 min 48 s read for item 1059; the rows' share is not separable at that precision; the rows read alone under the interpreter took 14 s).  No lemma added, so no axiom census.
+
+**NEXT —** stop and report to the coordinator, as ruled; no `Phase` statement is priced or proved before a ruling on (i) to (iv).
