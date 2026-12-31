@@ -78023,6 +78023,6 @@ Total: 195 measured plus 2,185 to 4,870 estimated.  Least supported: `between_st
 | P5 | skeleton under 150 lines; total over 600 | REFUTED on the skeleton (195, the case split of the step is in it); HELD on the total |
 | P6 | rows module under 90 lines | REFUTED on size (110 nonblank lines); no pin moved |
 
-GATES_1081
+**Gates.**  Full build 3,751 jobs, exit 0, 149 warning lines.  Adversarial runner 66,329 / 66,329, 0 `index out of bounds`; `P1081.collect` behind `P1080.collect`, its three rows passing on the runner (the second reading).  The nine text gates and `lake run dead-census -- --check` exit 0.  Suite runner 869 / 0 / 151; event score 347/358.  `check-hygiene` after `collect-stats --emit-lean`: 22,435 theorems, 0 sorries, 0 unvalidated axioms, 733/733.  No pin moved; no library declaration added; the skeleton is not on the tree.
 
 **NEXT —** a ruling on the split.  If accepted, the first item is the invariants (part 1): rows are pinned here, so it goes to a sorried price of its own, then proof under the stop set from that price; nothing in it touches the phase.
