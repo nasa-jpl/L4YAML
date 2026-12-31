@@ -451,7 +451,9 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.PhaseFinalRows,
     `Tests.AdversarialInstantiation.PhaseFinalRowsCollect,
     `Tests.AdversarialInstantiation.PhaseEndRows,
-    `Tests.AdversarialInstantiation.PhaseEndRowsCollect]
+    `Tests.AdversarialInstantiation.PhaseEndRowsCollect,
+    `Tests.AdversarialInstantiation.PlainGlueInputs,
+    `Tests.AdversarialInstantiation.PlainGlueCollect]
 
 -- A library of its own: the audit imports `Tests.Guards`, which no executable should link for it.
 @[default_target]
@@ -501,7 +503,7 @@ lean_lib «Tests.PlainPieceAudit» where
 lean_lib «Tests.PlainHeadRepair» where
   roots := #[`Tests.AdversarialInstantiation.PlainHeadRepair, `Tests.AdversarialInstantiation.PlainLandingRows,
     `Tests.AdversarialInstantiation.IndClashRows, `Tests.AdversarialInstantiation.PlainLeafReprice,
-    `Tests.AdversarialInstantiation.ValStartRows]
+    `Tests.AdversarialInstantiation.ValStartRows, `Tests.AdversarialInstantiation.PlainGlueRows]
 
 -- A library of its own: the readings import `Tests.Guards` and `Lean`, which no executable should link.
 @[default_target]
