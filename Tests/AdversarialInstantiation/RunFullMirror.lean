@@ -214,7 +214,7 @@ public def staleRunB (s : ScannerState) : Bool :=
 
 /-- 49 heads × 20 property runs × 2 flow keys × 5 tails: a flow key behind a property run, the run
 behind every landing the heads leave (a property across a break among them). -/
-def aim : List String :=
+public def aim : List String :=
   ["", "- ", "? ", "a: b\n", "a:\n  ", "a:\n- ", "- a\n- ", "- - ", "- ? ", "? - ", "--- ", "---\n", "...\n", "a\n...\n", "[a]\n", "\"a\"\n", "\"a\" ", "[a] ", "*a ", "a ", "- a\n  ", "- a: b\n  ", "a:\n  b: c\n  ", "a:\n  - b\n  ", "? a\n: ", "? a\n:\n  ", "- &y\n", "- &y\n  ", "- !u\n", "a: &y\n", "a: &y\n  ", "a:\n  - &y\n  ", "a:\n- &y\n", "- - &y\n  ", "- a: &y\n  ", "&y\n", "&y !u\n", "# c\n", " ", "\n", "- # c\n  ", "-\n  ", "-\n", "a: # c\n  ", "- b: &y\n  ", "- &y\n\n", "- &y # c\n", "- |\n a\n", "\ufeff"].flatMap fun h =>
   ["&x ", "!t ", "&x !t ", "!t &x ", "&x", "!t", "&x !t", "&x &z ", "!t !u ", "&x !t &z ", "&x  ", "&x !<t> ", "! ", "&x ! ", "!!t ", "&x\n", "&x !t\n", "&x # c\n", "&x\n ", "&x\n  "].flatMap fun p =>
   ["[a]", "{a: b}"].flatMap fun k => [": b", ":", " : b", "", ":\n  b"].map fun t => h ++ p ++ k ++ t
