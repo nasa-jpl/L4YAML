@@ -77753,7 +77753,7 @@ On the integration head `6bc7a8f0`, items 1060 to 1065 merged, one battery: full
 
 ### Item 1066 (2026-12-31)
 
-**The dangling node at the preprocessed states and across the four arms that leave the saved key's reading alone: rows (in progress).**
+**The carried `Open` is REFUTED in scans that succeed: a flow collection in a key's place behind the saved key's reading alone has neither reading open.  The reading that holds on rows takes a set of the saved keys, `simpleKeyStack` included.  Rows A to D; no proof, nothing paid, `closed_final` not priced.**
 
 **The mandate.**  Item 1065's NEXT: "Rows first, predictions before: the dangling node at the preprocessed states of the four arms (`!`, `&`, `*`, a scalar) that leave the saved key's reading alone, with the four-way table of readings by arm."  Rows only; no proof, nothing paid, no leaf touched.
 
@@ -77767,3 +77767,27 @@ On the integration head `6bc7a8f0`, items 1060 to 1065 merged, one battery: full
 - **P4.**  A state with the saved key's reading alone is left only by a `:` arm, into the dropped reading, or by a refusal; the preprocessing in front of it keeps the class.
 - **P5.**  A named node is not the saved key's reading alone: some states with the dropped reading open name one.
 - **P6.**  The rows take under 70 lines; no pin moves.
+
+**Rows A to D** (`Tests/AdversarialInstantiation/PhaseDanglingRows.lean`, namespace `P1066`; each read under the interpreter first, then on the runner).  A state's class is item 1062's `disjN` (0 neither reading open with the state's frames, 1 the dropped one, 2 the saved key's, 3 both), plus 4 when `danglingNodePos?` names a node.  The carried statement fails at classes 0, 2 and 4.
+
+- **Row A, the carried statement on the three sweeps.**  Checked scans: 0 failures at 7,322, 20,734 and 2,744 step ends and at 3,661, 10,367 and 1,372 preprocessed states.  Refused inputs included: 10, 40 and 0 failures of 15,484, 83,368 and 11,430 step ends, every one the last state of its input; 0 at 7,742, 41,684 and 5,715 preprocessed states and at 3,807, 21,028 and 1,734 preprocessed last states.
+- **Row B, the table by arm** (checked scans of the sweeps; the steps with the saved key's reading alone on a side, or moving the node).  Class 3 to 6 once at each of `!`, `&`, `*` and a scalar; 3 to 7 at 2, 2 and 3 of `!`, `&` and a scalar; 6 to 1 at 4 `:` arms and 7 to 1 at 7; the preprocessing in front of those 4 keeps class 6.  Nothing else.  So on the sweeps the arm names the node and the preprocessing does not.
+- **Row C, the refutation.**  `&a \n&a [a]: b` scans, and its states behind the steps are 3, 6, 0, 0, 6, 1, 1: behind `[` neither reading is open with the state's frames, until `]` restores class 6 and `:` uses the key.  The same for `!t \n!t {a: b}: c` (four states of class 0).  A quoted scalar keeps class 6 (`&a \n&a "x": b`).  Over 9,828 generated inputs (four property prefixes, bodies of at most three pieces of nine, three endings), 540 scan; in those the statement fails at 424 of 5,736 step ends and 212 of 2,868 preprocessed states.  Their table: `[` and `{` take class 6 to 0 at 55 each and 7 to 0 at 19 each, `]` and `}` take 0 to 6 at 74 each, a scalar keeps 6 at 180, `&` at 18.  The sweeps hold no checked scan with a flow collection in that place.
+- **Row D, the reading that holds.**  The saved keys a reading may use are the possible entries of `simpleKeyStack`, outermost first, then `simpleKey`; each is read as `key`, the outermost as `blockMappingStart` `key` when its column passes the indentation.  Some set of them reads open with the state's frames at every state and preprocessed state: 0 of 9,435, 26,357 and 3,318 on the sweeps' checked scans, 0 of 6,276 on the 540 scans of row C.  Refused inputs included: 6 of 25,992 (first sweep, all last states), 0 of 15,965 (directive sweep), 0 of 80,797 (row C's inputs).  The stack's size is the flow level at every one, and at flow level 0 with no node named the empty set (the dropped reading) is open at every one.  The second sweep with refused inputs was not read for this row.
+
+**What this changes.**  The disjunction of two readings is short by the saved keys of the enclosing flow levels: the scanner pushes `simpleKey` on `simpleKeyStack` at `[` and `{` and restores it at `]` and `}`, and the reading of the array must do the same.  The candidate `Open` is "some set of the possible saved keys, the stack's included, reads open with the state's frames"; the end fact `last_dropped` needs is row D's last column.  It is a search over sets, not a determined reading: which set is open is not read.  `closed_final` is not priced: its statement rests on the refuted `Open`.
+
+**Predictions, scored.**
+
+| | Prediction | Scored |
+|---|---|---|
+| P1 | the carried statement holds in checked scans | HELD on the sweeps, REFUTED outside them (row C: 424 states of 540 scans) |
+| P2 | it holds on refused inputs up to the refusal | REFUTED: 10, 40, 0 failures, all last states |
+| P3 | only `!`, `&`, `*`, a scalar leave the saved reading alone, from both readings and no node | HELD on checked sweeps; REFUTED on row C's scans (a scalar and `&` keep class 6, `]` `}` restore it) |
+| P4 | that class is left only by `:` or a refusal | REFUTED: `[` and `{` leave it, into neither reading |
+| P5 | some states with the dropped reading open name a node | HELD (classes 5 and 7) |
+| P6 | under 70 lines, no pin moves | REFUTED on size (137 nonblank lines); pins: see Gates |
+
+GATES_1066
+
+**NEXT —** a ruling on the carried statement: `Open` as "some set of the possible saved keys, `simpleKeyStack` included, reads open with the state's frames", or another component.  Before it is carried: rows on which set is open (whether it is determined by the state), and on that statement across each arm.  `closed_final` is priced by sorried build only after that ruling (stop 260 measured, `close_of_open` a named premise, `DirInv` and `AllKeysValid` carried by the loop).
