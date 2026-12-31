@@ -78154,3 +78154,31 @@ Total: 195 measured plus 2,185 to 4,870 estimated.  Least supported: `between_st
 **Gates.**  Full build 3,751 jobs, exit 0, 149 warning lines.  Adversarial runner 66,329 / 66,329, 0 `index out of bounds`; `P1081.collect` behind `P1080.collect`, its three rows passing on the runner (the second reading).  The nine text gates and `lake run dead-census -- --check` exit 0.  Suite runner 869 / 0 / 151; event score 347/358.  `check-hygiene` after `collect-stats --emit-lean`: 22,435 theorems, 0 sorries, 0 unvalidated axioms, 733/733.  No pin moved; no library declaration added; the skeleton is not on the tree.
 
 **NEXT —** a ruling on the split.  If accepted, the first item is the invariants (part 1): rows are pinned here, so it goes to a sorried price of its own, then proof under the stop set from that price; nothing in it touches the phase.
+
+### Item 1100 (2026-12-31)
+
+**`KeyStop`, the determinism lemma under it: statement, rows with a two-way tie, the 107 "not refuted" steps re-read, the glue PRICED by a sorried build.  NO PROOF in this item; nothing is paid.**  (Entry so far: the predictions.  The readings follow in later commits.)
+
+**The mandate.**  On a ruling, in front of item 1050's NEXT ("prove the three parts as priced"): item 1050 priced `KeyStop` and its evidence is weak.  Its Boolean twin is tied one way (false is `¬ KeyStop`); of 264 plain steps outside flow, 157 hold asking nothing and 107 read "not refuted by any key the reader builds"; about 80 of its 120 estimated lines are a determinism lemma the tree lacks, described from source and never stated or tested.  This item states that lemma on the grammar's own relations, reads it on rows tied both ways, re-reads the 107 steps with a twin that can say yes, and prices the glue alone by a sorried build.  Capstone served: `parse_iff_grammar`, through the `Owed` `here × plain` leaf.  Numbers 1082 to 1099 are other lanes' and are declared, not used.
+
+**Predictions, written from the source alone on `9d4ca281`, before any build or instrument of this item.**
+
+| | prediction | number |
+|---|---|---|
+| P1 | the determinism lemma as it will be stated: for contexts `c₁`, `c₂` outside flow (neither `flowIn` nor `flowKey`), a position `x` and ends `g₁`, `g₂`: `SNsPlainOneLine c₁ x g₁`, `SNsPlainOneLine c₂ x g₂`, no `SNbNsPlainInLineEntry c₁` leaves `g₁`, none of `c₂` leaves `g₂` ⟹ `g₁ = g₂` | HOLDS on every row: 0 false.  Read in the source: `SNsPlainFirst` and `SNbNsPlainInLineEntry` are each a function of the position (the blanks of an entry end at a character that is no blank; `safe`, `colonSafe` and `hash` exclude one another by the character), and outside flow `isNsPlainSafe` does not depend on the context |
+| P2 | rows where it could fail | none found by reading.  Looked at hardest: `a#b` and `a #b` (the `hash` entry), `a:b` against `a: b` (`colonSafe`), `a\t b` (blanks of two kinds), the indicator heads `-a`, `?a`, `:a`, CR (no `ns-char`) |
+| P3 | the same statement WITHOUT the hypothesis on the contexts | FALSE: compiled `example : ¬ …` at `a,b`, where `flowOut` reads `a,b` and `flowIn` reads `a`, both ends maximal.  With one context on both sides it holds inside flow too (not asked by this item) |
+| P4 | rows inside flow (`[a b]`, `{a b: c}`, `[:a]`) on the statement | not asked (the hypothesis fails for `flowIn`, `flowKey`); 0 asked, 0 false |
+| P5 | without the two "no entry leaves" hypotheses | FALSE at `a b` (ends behind `a` and behind `a b`): the grammar's one-line plain is not maximal by itself.  A compiled `example` |
+| P6 | `KeyStop` at the 107 steps, by a twin tied both ways | yes at 107, no at 0, undecided at 0.  The count 107 itself is item 1050's on its base; on `9d4ca281` with the copied input lists it is predicted the same |
+| P7 | the two-way twin of `KeyStop` needs | one inversion not in the tree as a lemma: an implicit key read at a character `PlainP` admits is a one-line `blockKey` plain and an optional separation (the `jsonKey` alternative reads the same plain; an alias, a property, a quoted scalar or a flow collection cannot start there) |
+| P8 | size of the glue alone, the determinism lemma taken as given (from `key_end` to `KeyStop` at a plain step outside flow from a scan prefix) | 60 lines: the inversion of P7 (25), "no entry leaves the grammar's key end" (20), the separation from the scanner's stop to the `:` (15) |
+| P9 | size of the determinism lemma | 50 lines, not 80: the two functions of P1 (25), the transport between two contexts outside flow (15), the star (`star_det`, in the tree: 10 to apply) |
+| P10 | sorried build | 2 sorries (the determinism lemma; one inside `keyStop`), 1 new file in scratch, 0 files changed, 0 sites broken, 0 callers patched, 1 build to the fixpoint |
+| P11 | axiom guards that stop the sorried build | 0 |
+| P12 | declarations that gain, lose or weaken a premise | none.  No existing statement changes |
+| P13 | pins moved | 0 in `Tests/Guards/Proofs/*`, 0 on the dashboard |
+| P14 | lemmas of the tree the proof would use | `key_end`, `plain_at`, `key_mid` or its inversion, `star_det`, `char_not_white`; the structural premise of `key_end` (`scanNextToken_dispatchStructural p c = .ok none`) is NOT given by the glue's hypotheses as item 1050 listed them and has to come from the plain arm |
+| P15 | full build of what is committed | 3,769 jobs (3,757 + 12: five modules, two of them `module` files), exit 0, the head's warning count |
+| P16 | adversarial checks | 66,339 / 66,339 (66,333 + 6) |
+| P17 | rows | at least 45 named inputs, every position of each as a start; false: none on the statement, the two of P3 and P5 on the weaker wordings |
