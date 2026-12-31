@@ -149,7 +149,9 @@ run_cmd Elab.Command.liftTermElabM do
   let leaves ← closedAt [``L4YAML.Tests.Guards.PerSitePrice.HereLeaf, ``Leaf]
   let walks ← closedAt [``Walk, ``WalkM]
   logInfo m!"ITEM-1048-HERE leaves {leaves}\nwalks {walks}"
-  unless leaves == [``start_directive, ``L4YAML.Tests.Guards.PerSitePrice.hereLeaf_directive,
+  -- the seven `paid_start_*` are item 1054's `start` leaves, not `here` leaves
+  unless leaves == [``paid_start_alias, ``paid_start_anchor, ``paid_start_blockScalar, ``paid_start_doubleQuoted,
+      ``paid_start_plain, ``paid_start_singleQuoted, ``paid_start_tag, ``start_directive, ``L4YAML.Tests.Guards.PerSitePrice.hereLeaf_directive,
       ``L4YAML.Tests.Guards.PerSitePrice.hereLeaf_docEnd, ``L4YAML.Tests.Guards.PerSitePrice.hereLeaf_docStart,
       ``L4YAML.Tests.Guards.PerSitePrice.here_directive, ``L4YAML.Tests.Guards.ScalarReadSkeleton.here_blockScalar] &&
       walks == [``L4YAML.Tests.Guards.DoubleQuotedBare.walk_bare_doubleQuoted, ``walk_bare_alias,
