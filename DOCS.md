@@ -43893,7 +43893,7 @@ Item 334 (PR #34, docs-only, not yet on this branch — declared gap) found step
 | P1 | both pipelines byte-identical on the 43 reference inputs and the 351 test-suite inputs | 0 pipeline differences on the 13-input probe; suiterunner and eventscore unchanged | HELD |
 | P2 | `ctrl_kc` and `ctrl_kc2` accepted | accepted, both pipelines | HELD |
 | P3 | suiterunner 869/0/151 or +1..+2 | 869/0/151 | HELD |
-| P4 | GhostIndexCensus pins unchanged | unchanged (no invariant index retired yet) | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | GhostIndexCensus pins unchanged | unchanged (no invariant index retired yet) | HELD |
 | P5 | NarrowingWorth moves; FreeSurface/DropDependents/ParkBill unchanged | NarrowingWorth 5520 → 5580 (+60: `PendingKeys.*`, `scanValueKeySurvives(Ix)`, restated lemmas), no closure census moved; **also** `nodes` 103335 → 103679 in CloseStackCover/PuntCoverInputs/PaidLeafDelta and `liteNodes` 529617 → 540245 in ValueLineOrigins (the lemma statements grew) | HELD (incomplete) |
 | P6 | frags³ movement confined to `:`/`-`/`?` strictly left of a stale `?`; direction: more acceptances | movement confined as predicted; **direction REFUTED**: 8648 → 8344 accepted — 306 refusals, 2 acceptances | REFUTED |
 
@@ -50662,7 +50662,7 @@ Six `PackAlt` positions have no supply row at all (`ImplicitKeyPack.body`, `Prop
 | P1 `decline` | 89 | **84** | REFUTED — the census counts decline SITES, and the four declines land at sites it already counted (each replaced an `Or.inl` fabrication or an existing decline arm); PACK-FLIP unchanged |
 | P2 `inrTrivial` | 516 | **513** | REFUTED — two of the four declines sit where a `trivial` writer already stood (the ks twin's `[]` arm; the `pendingMapValue` arm's refused branch); the new writers are the resumed-landing pair and the props pair |
 | P3 classes | unchanged | ns **33**, ks **23**, pack **0**, none **5** | REFUTED — re-indexing, not a pay: `FlowBaseRoutes.key` left the ns class (its `∃ ns` is gone), the flow face's `pack`-class edge is gone, one bare-binder edge re-reads as ks |
-| P4 ghost | 72 | 72 (`FlowBaseRoutes.mk[8].key ns` row removed) | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 ghost | 72 | 72 (`FlowBaseRoutes.mk[8].key ns` row removed) | HELD |
 | P5 Priority 72 | 0 | 0 / 59 / 13 | HELD |
 
 **Instruments, before → after (re-measured, §10).**  PACK-RESIDUE `decline` 84 → 84 (sites 88, leaf 68, uncond 16, promised 6); `OrTrueAudit` positions 267 → 267, `inrTrivial` 511 → **513** (`ceilingWrites` raised with its two writers named; WRITERS `accum_flow_open_depth0` ×66 → ×67, `flowKeyRoute_of_open` ×7 → ×8); `RESIDUE-CLASSES` ns 34 → 33, ks 22 → 23, pack 1 → 0, scalar 3, none 4 → 5 (72 positions, 65 fields, 64 decline edges); `GhostIndexCensus` ghost 73 → **72**.  **The first strict pay-retirement has still not happened** — 409 is where both `:` births pay from the domained flow face.  `[211]` 414 ± 2 (unchanged: no pay, no new obligation).
@@ -50831,7 +50831,7 @@ P2 HELD in kind (a statement change) and REFUTED in size (9 declarations, not 3�
 | P2 price | 1 decl / 2 sites, projection form | 1 / 2 (flip: 0 broken, 3 `sorry`) | HELD |
 | P3 `decline` / uncond | 85 / 14 | 85 / 14 | HELD |
 | P3 positions / inrTrivial | 270 / 514 | 270 / 514 (writers 39) | HELD |
-| P4 Priority 77 | cover = pauses, `-` adds 0, routed all | 17 / 17, 13 add 0, 8 / 8 | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 Priority 77 | cover = pauses, `-` adds 0, routed all | 17 / 17, 13 add 0, 8 / 8 | HELD |
 | P5 rounds | ≤ 12 | 21 | REFUTED — four guard families surface one pin per round |
 
 **Gates.**  Full build 1342 jobs, exit 0 at round 21 (P5 REFUTED: ≤ 12 predicted — the `RelaySupplyCensus`, `CloseLandingWidth`, `NarrowingWorthCensus` and `ValueLine*` families each surface their pins one guard at a time, 3–6 rounds apiece); 195 distinct warnings (item 412's 196, one fewer).  Pins moved, each caused by the two premises or the two relays: `RelaySupplyCensus` edges 652 → 654 / SPLIT 163 → 165 (the callers' `match` relays), SPLIT landing survived 163 → 165, BRANCH PREMISES `h_kslotUp` 7 → 8, SPLIT BRANCH splits 163 → 165, DECLINE REACH liveSplits 102 → 103 (declineWriters 19 unchanged: the relays write nothing), BRANCH SUPPLY `h_kslotUp@accum_block_on_pendingBlock#30` splits 5 → 6; `RouteShapes` routeArgs 160 → 162 / routeCarry 60 → 62; `OpenEntryRoute` the `compact_open_map` avail row (`h_chainUp:var/blockOut` behind); `CloseLandingWidth` the `h_vslot` site row handoffs 3 → 4, spends 25 → 27 (`handoff→relay.hP`, `relay untyped`), edges 2 → 3, summary handoffs 4 → 5 / untyped 0 → 1; `CloseSplitFrames` the `pendingBlock` `Or.elim` decision row `E:prem` 1 → 2, decisions 130 → 133 / apps 48 → 50; `OrTrueAudit` positions 269 → 270 (`compact_open_map[30].h_chainUp top ∨ PackAlt`; supply `relayed [SPLIT=2]`, consumer `spent [cased=1 passed=0]`; `ceilingPositions` 270 on the owner's "(ii)" word, `ceilingWrites` 514 unchanged); `HypothesisReaderCensus` module READ 1400 → 1405 / decls 1374 → 1375, optional READ 91 → 92; `PremiseNecessityCensus` the same three tallies; `CloseStackCover` / `PuntCoverInputs` / `PaidLeafDelta` nodes 123884 → 123886 (`floorNodes` 31535 → 31537), the `compact_open_map #1` bottom row's resume list gains `h_chainUp:frames(map(…) :: [])`; `NarrowingWorthCensus` binders 161 → 162, heads `ResumeFrames` 15 → 16, worth splits 108 → 109; `ValueLinePacks` params 31 → 32 / writers 159 → 161 (two `paid:chain` relays; the five `compact_open_map` rows' holds gain `h_chainUp` — the instrument still classes the opener's `h_expl` as `relay:chain` off `hc`, a syntactic reading of `h_expl105`'s head) / perPos 43 → 44; `ValueLineOrigins` positions 50 → 51 / rows 188 → 190 / perPos 50 → 51 (`setrepin.py` by row set), summary liteNodes 676859 → 677986; `GhostIndexCensus` UNCHANGED (ghost 72, `or` 108 — the premise is on the projection).  check-theorem-keyword / import-closure / reflection-index / closure-log / serialization-proofs / gate_vocab green; run-all-tests exit 0; suiterunner 869 / 0 / 151; eventscore 347 / 358; Adversarial 12776 → 12777; `#print axioms` on `compact_open_map`, `accum_block_on_closeThenBlock`, `accum_block_on_pendingBlock`: the standard three plus per-call-site `native_decide` (`dispatchBlock{Key,Value,Entry}_full_prod`) only.  The price instrument `scripts/flip_compact_chain.py` refuses on this (paid) tree.
@@ -51667,7 +51667,7 @@ What the refutations teach: the owner's framing is sharper than the audit's — 
 | P1 unmarked ≥ 60 %, fails exactly at `?` parks | ≥ 60 % | 97 / 131 = 74 %; marked ⇔ `?` line open (0 exceptions either way) | HELD for the arm — and beside the point: the DISJUNCTION is a tautology (not predicted, found by review) |
 | P2 one anchor, ≈ 45 / 15, one round | ≈ 45 / 15 | (a) ≥ 101 / 26 at the cap; (b) 81 / 23, one round | REFUTED upward ×1.8: the alternative is written at 23 declarations, not the chain's 7 positions |
 | P3 free 10 / owed ≈ 20–25 of 41 births | ≈ 20–25 owed | not classable from the flip: `content_dispatch_routed`'s 23 are one `step_dispatch` site; every site pays by `by_cases` on `markedCols` | REFUTED in shape — there are no births under a tautology, and no payment either |
-| P4 no pin moves, Adversarial +1 | 0 / +1 | 0 pins moved; 15266 → 15267 | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 no pin moves, Adversarial +1 | 0 / +1 | 0 pins moved; 15266 → 15267 | HELD |
 | P5 the `_` arms still defer | yes | `_h_park` is the register live = marked: the projection holds at the deferral, pays nothing there | HELD |
 
 **Gates.**  Full `lake build` exit 0 (1536 jobs, 201 pre-existing warning lines; the flips' restored tree rebuilt `L4YAML` exit 0 both times, hash `a610526ce696f1f4` identical); `check-theorem-keyword` / `check-import-closure` / `check-reflection-index` / `check-closure-log` (11..441) / `check-serialization-proofs` / `check-gate-vocab` / `check-pack-births` / `check-scripts-lean` all exit 0; `adversarialinstantiation` 15267 / 15267 (P90 new); `suiterunner` 869 / 0 / 151 (1020); `eventscore` CORRECT 347 / 358 (96 %), unchanged.  Not re-run: `collect-stats` / `check-hygiene` (no compiled declaration changed outside the test exe)..  No pin moved; OrTrueAudit 269, `capstone-path` ON = 7 unchanged (no library change); `expectedPackBirths` unchanged.
@@ -51695,7 +51695,7 @@ What the refutations teach: the owner's framing is sharper than the audit's — 
 | P1 | `a: 1⏎%YAML 1.2⏎---⏎b: 2` refused `directiveAfterContent 1` | HELD |
 | P2 | `a⏎%YAML 1.2⏎---⏎b` = 2 documents, first the plain `a %YAML 1.2` | HELD (events `=VAL :a %YAML 1.2`, `+DOC ---`, `=VAL :b`) |
 | P3 | `[a⏎%b]` folds; `[a,⏎%b]` refused `directiveAfterContent`; `"a⏎%b"` text; `a:⏎  %x` refused as a character | HELD, all four |
-| P4 | the two "second `%`" rows: 2 documents each, first folded | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | the two "second `%`" rows: 2 documents each, first folded | HELD |
 | P5 | no library change: instruments and pins unchanged | HELD (full build, no pin moved) |
 | P6 | Priority 68 broad 3 / explicit-only 2 at the `%` row | HELD (`#guard`) |
 
@@ -51897,7 +51897,7 @@ What the refutations teach: the owner's framing is sharper than the audit's — 
 | P1 | every scanned row's output is `TagUsesShaped`; every reached state `TagInv`, every step `TagExt` | 50 outputs, 244 states, 176 steps, 0 violations | HELD |
 | P2 | all four handle kinds appear (verbatim `""`, primary `!`, secondary `!!`, named) | 2 / 25 / 9 / 20 | HELD |
 | P3 | the four unshaped `%TAG` rows are refused as `invalidTagHandle`; an unshaped *use* (`!e_1!x`, `!é!x`) becomes handle `"!"` + suffix | 3 of 4 `invalidTagHandle`, `%TAG !é!` is `directiveTrailingContent`; the uses are REFUSED (`invalidNodeProperties`), not re-shaped — 9 such rows | REFUTED in the error kind, held in substance: nothing unshaped reaches a token |
-| P4 | `isWordCharBool` agrees with `isAlphanum ∨ '-'` on all ASCII; `isTagHandleShaped` agrees with the parser's `builtin ∨ isNamedHandle` on every handle ≤ 5 over `! a 1 - _ ␠` except `""` | 134 chars, 0 disagreements; 9331 handles, 0 mismatches | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | `isWordCharBool` agrees with `isAlphanum ∨ '-'` on all ASCII; `isTagHandleShaped` agrees with the parser's `builtin ∨ isNamedHandle` on every handle ≤ 5 over `! a 1 - _ ␠` except `""` | 134 chars, 0 disagreements; 9331 handles, 0 mismatches | HELD |
 | P5 | the carried-not-repaired control: a seeded `.tag "!bad" ""` survives a step (`TagExt` holds, `TagInv` still fails) | held | HELD |
 
 **Census** (`Tests/Guards/Proofs/TagShapeAxioms.lean`, new, imported from `Tests/Guards.lean`; `ScannerShapeAxioms.lean` extended).  `wordChar_alnum`, `shaped_named`, `collectTagHandleLoop_chars`, `scanTag_pushTag`, `TagExt_scanNextToken`, `TagInv_scanLoop`, `TagInv_init`, `scan_tagOk`, `scanFiltered_tagOk`, `tagOk_shaped`, `scanFiltered_TagUsesShaped`: `[propext, Classical.choice, Quot.sound]`.  No `native_decide`, no `sorry`, no custom axiom.
@@ -52067,7 +52067,7 @@ What the refutations teach: the owner's framing is sharper than the audit's — 
 | P1 | (A) empty, 0 / ≥ 40 | 0 / 89 at the stack top — the wrong measure (see P7 / P8) | HELD as stated, superseded |
 | P2 | depth 1 ≥ 8, depth 2+ ≥ 2 | 5, 2 | REFUTED on depth 1 (5 — the grid's `-` pauses under a `?` are fewer than guessed; every one is the sibling-mapping shape), HELD on depth 2+ |
 | P3 | 0 rejects (≤ 3) | 0 / 104 with the landing CUT — the wrong probe (see P9) | HELD as stated, superseded |
-| P4 | sibling-`?` on a mapping entry ≥ 2 | 5 / 5 of depth 1 | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | sibling-`?` on a mapping entry ≥ 2 | 5 / 5 of depth 1 | HELD |
 | P5 | CTB 5 A + 5 B + 3 C, PBC 2 C + 2 D, PB 2 A + 2 C; ≤ 7 payable, ≥ 14 owed | classes as read; payable 3, owed 18 after P9 | HELD on the classes, REFUTED on the payable count |
 | P6 | no pin moves, +1 test | ON 7 / 269 / 485 / 70 / 12 unchanged; 62003 → 62004 (62023 on the merged #262 base) | HELD |
 | P7 | non-strict `nv ≤ k` fails at 0 `-` pauses | 0 / 19 | HELD |
@@ -52221,7 +52221,7 @@ What the refutations teach: the owner's framing is sharper than the audit's — 
 | P1' (review): P1 over the production `TokenEvents.goOut` (the grid had run a local copy — a review finding), every split started from pending `[]` / `[!a!]` / `[!b!, !a!]`, against `go l p` itself | 3 × 3436 = 10308 splits, 0 bad | 10308 splits, 0 bad; `tokenEvents ts = go l []` on every row | HELD |
 | P2 `tokenEvents = goOut ++ flush`, no pending at end | 0 pending | 0 bad, 0 pending | HELD |
 | P3 `---` flushes the named handles, in order, after `beginDocument` | all | 101 / 101 | HELD |
-| P4 marker tokens = marker events | all | 101 = 101 starts, 93 = 93 ends | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 marker tokens = marker events | all | 101 = 101 starts, 93 = 93 ends | HELD |
 | P5 `TLDirective` payload = scanner's named handle | all | **1 bad: `%TAG!e! tag:x:`** — then 40 directives / 32 named, 0 bad after α | **REFUTED → fixed** |
 | P6 `scanDocumentStart` direct | all | 101 runs, 101 with the token / span / col+3 / resets | HELD |
 | P7 `scanDocumentEnd` direct; `directivesPresent` refused | all / all | 93 / 93; refused 93 / 93 | HELD |
@@ -52291,7 +52291,7 @@ What the refutations teach: the owner's framing is sharper than the audit's — 
 | P1 | frames / depth / nested | ≥ 150 / 4 / ≥ 40 | 183 / 4 / **36** | REFUTED on the nested floor (36 < 40; the grid has 16 nested rows) — floor set to 30, frames and depth as predicted |
 | P2 | close tails | sep / value / colon, never question | exactly those three; the one `colon` close is `{a:}` — shape `midColon`, NOT `midEmptyColon` as first written (P103 (v)) | HELD |
 | P3 | `.value` after key-shaped tails | 0 bad | 0 bad | HELD |
-| P4 | frame traces leaf-only, pending kept | 0 bad | 0 bad | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | frame traces leaf-only, pending kept | 0 bad | 0 bad | HELD |
 | P5 | base opens = base closes | equal | 147 = 147 | HELD |
 | P6 | closes by shape | partition, 0 bad; midColon ≥ 1, midEmptyColon 0, midNode+midKey ≥ 40, betweenEntries ≥ 40, betweenEmpty ≥ 5, betweenHeld ≥ 5 | 0 bad; 1 / 0 / 99 / 67 / 11 / **4** | REFUTED on the held floor (the grid has 4 trailing-comma rows; floor set to 4); the rest HELD |  The reading is pinned EXACTLY in P103 (v) (every shape's count, the four zeros included, and the whole 21-entry (depth : kind/shape) table as a set — review: a predicted zero never asserted, or a depth split only quoted in a label, is no pin). |
 
@@ -52352,7 +52352,7 @@ Lemmas (22, all `lemma`): §4 `TFlowSeqEntries_extendSep` / `_addTrailingComma` 
 | P1 | all 10 receive arms reached ≥ 1 | 10/10: `receiveNode` 365, `receiveNodeColon` 101, `receivePropsContent` 38, `receiveQuestion` 27, `receiveColonSep` 8, `receivePropsNodeColon` 7, `receivePropsEmpty` 6, `receiveColonPropsSep` 4, `receiveColonQuestion` 4, `receiveColonPropsQuestion` 2 | HELD (pinned exactly) |
 | P2 | premise violations 0 on all four tallies | 0 / 0 / 0 / 0 | HELD |
 | P3 | conclusion twins 0 bad over ≥ 300 steps; `aliasOutside` exactly 4 | 0 / 0 over 556 steps (562 after the round-1 fix below); `aliasOutside` **3** | twins HELD; alias count **REFUTED** — `[&x [*x]]`'s outer cut `[&x [*x]` carries its anchor, so only the three cuts that start after their anchor are scanner-refused (`&x {a: *x}`, `&x [*x]`, the inner `[*x`); pinned at 3 |
-| P4 | 693 rows, no own row refused | 693 rows, 540 scanned, refused own 0 | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | 693 rows, no own row refused | 693 rows, 540 scanned, refused own 0 | HELD |
 | P5 | `receivePropsEmpty` ≥ 3, `receivePropsContent` ≥ 4, `receiveColonPropsSep` ≥ 3, `receiveColonPropsQuestion` = 2, `receivePropsNodeColon` ≥ 1 | 6 / 38 / 4 / 2 / 7 | HELD |
 
 **Review, round 1 (prediction before the run).**  Finding: `receivePropsEmpty` was COUNTED at the `,` / closer that decides a held run empty, but its conclusion had no twin read — the six counted cases never met the scanner.  Fix: the receive twin at that step is the span through the run (the deciding token's start), closed.  P6: those 6 steps read 0 / 0 bad under `scanFiltered` and `refLex`, steps 556 → 562, nothing else moves.  P6 HELD: 6 / 6 read, 0 / 0 bad, steps 562, the arm table and every other reading unmoved; adversarial 62134/62134 (the check count is unchanged — the twin feeds P105 (iii)).
@@ -52410,7 +52410,7 @@ P106 (v): seven hand-built chains, one per §7 lemma (`[a,`, `{a: [`, `[{`, `[[a
 | P1 | 547 / 587; the nine arms as above | first run 558 / 593 (baseOpen 125 / 80, closeBase 123); after the fix 547 / 587, nine arms exactly as predicted | REFUTED then HELD: stepping by hand accepted 11 rows `scanLoop` refuses at end of input (an unclosed flow — the `.ok none` branch checks `flowLevel > 0`); `scanFiltered` is the acceptance oracle, the manual loop only supplies the per-step states |
 | P2 | 0 bad | 0 bad over 587 | HELD |
 | P3 | 0 bad | first run 7 bad, all `,` on a `.sep` tail — exactly P106 (ii)'s 7 held-run commas (`[&a, &b]`, `[&a !t, b]`, …); 0 after | REFUTED on the statement: the premise is on `h_tuple`'s POST-gap tail `tl₂` (`.value false` after a held run), not on `tailOf sc.tokens` — so `FlowArm` carries `(tl₂, sp_flow₂)` with `GapRead`; the nested-open premise stays on the pre-gap tail, as `inject` has it |
-| P4 | 0 / 0 | 0 / 0 | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | 0 / 0 | 0 / 0 | HELD |
 | P5 | `{&a: &b}` | `{&a: &b}` | HELD |
 | P6 | 16 by arm, closes at depth 1 | baseOpen seq 3 / map 3, closeBase seq 4 / map 2, closeNested seq 1, `,` 7, nestOpen seq 2 | REFUTED twice: six DEPTH-0 opens hold a run (`&a [b]` — `accum_flow_open_depth0`'s `resume`/`propsContent` domain, which P106 (ii) read only through `InteriorGap.props` at depth ≥ 1), and P106's 5 held `close/seq` split 4 base + 1 nested; the depth-≥1 rows still sum to 16 — pinned as read |
 
@@ -53017,7 +53017,7 @@ P1 — P118's hypotheses hold at all 525 in-flow content steps (P115's count).  
 | P1 pre-preprocess mark right of the `-` (pauses / inputs) | ≥ 2 / ≥ 2 | 12 / 12 | HELD |
 | P2 post-preprocess mark right of the `-` | 0 | 0 | HELD |
 | P3 P1 inputs parsing whole | 12 / 12 | 10 / 12 | REFUTED (outer-shape rejects) |
-| P4 P1 marks surviving the unwind | 0 | 0 | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 P1 marks surviving the unwind | 0 | 0 | HELD |
 | P5 sites refuted by the lemma | 0 of 3 | 0 of 3 | HELD |
 | P6 P1 marks surviving the step | 0 | 0 | HELD |
 
@@ -53921,7 +53921,7 @@ P2's `.question` 0 and P6's 0 (as then read) meant the lemma's `.question` case 
 | P1 steps | ≈ 214 | 215 (21 behind a non-root run) | HELD |
 | P2 lines | ≈ 185 / ≈ 29, ≈ 10 block | 200 / 15, 8 block, 7 plain | REFUTED on the split — the corpus folds few values behind a park; block scalars HELD |
 | P3 floor ≥ 1 | every step | 215 / 215 | HELD |
-| P4 continuation lines clear the floor | all | 16 / 16 (after the instrument's fix), 3 tight | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 continuation lines clear the floor | all | 16 / 16 (after the instrument's fix), 3 tight | HELD |
 | P5 corrHyp | 638 | 638 | HELD |
 | P6 `DispatchPrice` / `ParkGapWidth` | 2111 / 432 / 37, edge 29, decls 192, holders 192 | 2111 / 432 / 37, edge 28, decls 192, holders 192 | REFUTED on the edge — the leaf's output correspondence is its CONCLUSION, and an edge is a hypothesis at the step's output |
 | P7 dead census, gate vocabulary | + 2 each; unmoved | + 2 each; unmoved | HELD |
@@ -53951,7 +53951,7 @@ P2's `.question` 0 and P6's 0 (as then read) meant the lemma's `.question` case 
 | P1 | `A-campaign` 1,343 → 1,171 | 1,171 | HELD |
 | P2 | `B-roster` 3,533 → 3,308 | 3,308 | HELD |
 | P3 | unreached 6,558 → 6,156 | 6,156 | HELD |
-| P4 | axiom profile `pure` (the standard three, as `ScannerShapeAxioms` pins) | `pure` | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | axiom profile `pure` (the standard three, as `ScannerShapeAxioms` pins) | `pure` | HELD |
 | P5 | population unmoved | 14,262 | HELD |
 | P6 | `D-test-only` unmoved (not predicted to move) | 277 → 272 | REFUTED — five declarations only tests referenced are on the capstone's closure; they change class with it |
 
@@ -53978,7 +53978,7 @@ P2's `.question` 0 and P6's 0 (as then read) meant the lemma's `.question` case 
 | P1 steps | 229 | 229 | HELD |
 | P2 parks | ≈ 125 / ≈ 85 / ≈ 19 | 133 / 77 / 19 | HELD within the ≈ (8 off on each of `:` / `-`, exact on `?`) |
 | P3 arms | ≈ 150 / 30 / 14 / 15 / 12 / 8 | 177 / 10 / 7 / 13 / 14 / 8 | REFUTED on plain, quoted and block scalar — the corpus's values behind a park are plain far more often than P140's all-parks mix suggested; properties and aliases HELD |
-| P4 lines | ≈ 205 / ≈ 24 | 208 / 21 | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 lines | ≈ 205 / ≈ 24 | 208 / 21 | HELD |
 | P5 closing first | ≈ 5 | 0 | REFUTED — a step that closes a block lands on a different park, so it is not "behind" this one; the closing landings are their own population |
 | P6 floor ≥ 1 | every non-closing step | 229 / 229 | HELD |
 
@@ -54039,7 +54039,7 @@ Kept, 103, by reason:
 | P1 `A-orphan` | 143 → 101 (about 3 freed) | 143 → 108 (10 freed) | REFUTED — the five `FlowBridge` leaves had no consumer but the deleted `ScannerShape` faces, and the probe did not look for what the cut itself consumed |
 | P2 population / thm / def | 14,042 / 10,166 / 2,514 | 14,042 / 10,166 / 2,514 | HELD |
 | P3 unreached / `A-campaign`; `C-api`, `D-test-only`, `B-roster`, cluster-roots | 5,940 / 1,116; unmoved | 5,940 / 1,116; unmoved | HELD |
-| P4 proof repairs; guard files besides the dead census | 0; at most 4 | 0; 3 | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 proof repairs; guard files besides the dead census | 0; at most 4 | 0; 3 | HELD |
 | P5 `check-serialization-proofs` profiles | 48 | 48 | HELD |
 
 **Gates** (the tree with item 534 merged).  Pins moved, each by the deletion and nothing else:
@@ -54303,7 +54303,7 @@ Full `lake build` 2,645 jobs, exit 0, 3 modules with warnings (the base's).  `ch
 | P1 | `item375_flip211_stage1.json` (S narrowing): 25 sites / 10 declarations | 25 / 10, the same ten declarations | HELD |
 | P2 | `item494_res_land_price.json` (the openers' `h_res_land` `∨ True` → `∨ False`): 13 / 4 | 13 / 4 — `accum_block_on_noPending` 1, `_closeThenBlock` 1, `_pendingBlockContent` 5, `_pendingBlock` 6 | HELD — items 500–541 paid packs and slots, not the resume fact |
 | P3 | the T narrowing on the library: 2 / 2, both in DocBridge, none in StreamBridge, no `.bare` spend | 2 / 2: `explicitRoute` 1, `directiveRoute` 1 | HELD |
-| P4 | nothing downstream reads more than `directiveRoute`'s conclusion | the one caller, `docStart_step_run`, reads the conclusion only | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | nothing downstream reads more than `directiveRoute`'s conclusion | the one caller, `docStart_step_run`, reads the conclusion only | HELD |
 | P5 | (before the pay's build) restating `directiveRoute` breaks exactly one library caller, paid by one premise; one adversarial example restated | `docStart_step_run` gains `h_ready`; two adversarial examples restated (the route's and `docStart_step_run`'s own row) | HELD on the library; the second adversarial row was not counted |
 | P6 | the T flip after the pay: 1 / 1 (`explicitRoute`) | 1 / 1 | HELD |
 | P7 | at most 2 pins move | 0 | HELD |
@@ -54430,7 +54430,7 @@ Full `lake build` 2,645 jobs, exit 0, 3 modules with warnings (the base's).  `ch
 | P1 | 65 `%` steps = 48 seed + 12 docEnd + 5 run, 0 other | 65 = 48 + 12 + 5, none other; the six rows: docEnd, seed, seed, docEnd + run, docEnd, docEnd ×2 | HELD |
 | P2 | two constructions break, no other library file | the library built at the first run after the edit, StreamBridge alone changed | HELD |
 | P3 | three adversarial examples restated | three (`noPending`'s close, `directive_step_noPending`, `directive_step_run`); six added (`directive_step_docEnd`, `---` and `%` from the park, the two produced `TDirReady`) | HELD |
-| P4 | T flip 1 / 1 | 1 / 1 (`explicitRoute`), file restored | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | T flip 1 / 1 | 1 / 1 (`explicitRoute`), file restored | HELD |
 | P5 | dead census +1, at most two others | dead census +1 in four fields (population, unreached, A-campaign, A-orphan), roster unmoved; two others: `ProducerDerivation` `corrHyp` 639 → 640, `DispatchPrice` `stepHolders` 2113 → 2114, both `directive_step_docEnd` | HELD |
 | P6 | the standard three | `propext`, `Classical.choice`, `Quot.sound` | HELD |
 
@@ -56680,7 +56680,7 @@ In `Tests/AdversarialInstantiation.lean` (`P200`): the frames' state behind the 
 | P1 | 4 sites / 2 declarations | HELD |
 | P2 | `inrTrivial` 451 → 449 | HELD — but the `positions` rise was not predicted: the item-601 NEXT named the shape and not its census cost |
 | P3 | writers 14 → 12, 38 / 14 | sites HELD (38); declarations REFUTED (13: the lemma had no other cover error); the writer count is read off the two edited sites, not re-classified |
-| P4 | 9 / 3 | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | 9 / 3 | HELD |
 | P5 | nothing new; maybe a shape change | HELD, no shape change needed (`∃ lo n` on both sides) |
 
 **Gates.**  Full `lake build` 2671 jobs, 12 warnings.  `check-theorem-keyword`, `check-import-closure`, `check-closure-log`, `check-gate-vocab`, `check-pack-births`, `check-serialization-proofs`, `check-scripts-lean`, `census-dashboard -- --check` green.  `run-all-tests` green (adversarial 65359 / 65359), `suiterunner` 869 / 0 / 151, `eventscore` 347 / 358, all before this entry was written.  Axioms of `accum_block_on_pendingContent` and `accum_block_pending`: the standard three and the `native_decide` call sites of `consumeNewline_line_succ` and the three `dispatchBlock*_full_prod`.
@@ -59658,7 +59658,7 @@ One build round each (floors); the flip restored its file identically before the
 | P1 | 122, all `:` | HELD — 122 of 1260, content / `-` / `?` 0 |
 | P2 | 116 scalar, 6 flow close | HELD — 6 behind a flow close, 116 behind a node body |
 | P3 | exactly the inherited-key `:` | HELD one way — all 122 have the key not saved at the `:`; whether every such `:` is among them was not counted (item 663 counts 125 off `LineStartLanding`) |
-| P4 | `a: b`: before the `:` only | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | `a: b`: before the `:` only | HELD |
 | P5 | no directed pin; population +2 | REFUTED on the count — +3 (`NodeLast` was not counted); no directed pin by this item; a first version's tactic macro was an orphan and was removed |
 
 **Not done.**  The 122 are not refuted.  `KeyResidue`'s white-run side is as it was (vacuous off column 0).  No count by producer of the steps left on a side.  `LineStartLanding` has no library consumer; `KR`, `KS` and a `FramesColonGap` for `a: b` are untouched.  No flip spec was written.  `NodeLast` is not shown false at a concrete scan state other than through `P269.nodeLastB` on the corpus.
@@ -60180,7 +60180,7 @@ No row has the parser accept and the checker refuse.  The run is 65534 / 65534 o
 | P1 | 39 sites / 10 declarations, then ≥ 19 / 5 | not re-counted on the final tree; the diff is 345 lines of `StreamBridge.lean`, 4 of `FlowWalk.lean`, 10 of `UniqueFlow.lean` |
 | P2 | the armed check at the step, not on a park | REFUTED in part — one park carries it (`noPending`, the seed, where it is a fact of the state); no other park needs it |
 | P3 | local to the route lemmas | REFUTED — the property park carries the premise for the separation before the run, and four `content_step_*` lemmas take `TopTabOk` or the park's `currentIndent` |
-| P4 | the trace of `⇥a` stops type-checking | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | the trace of `⇥a` stops type-checking | HELD |
 | P5 | no edit of `StreamAccum.lean` | HELD |
 
 **Not done.**  `⇥a` is not proved outside `ExactSurfaceLanguage`: one trace is refuted, not every trace.  The tab after `?` and after an explicit `:`, and the second byte order mark, stand.  The surface grammar does not carry the premise.
@@ -60223,7 +60223,7 @@ The walk takes two arms only; the flow, marker, directive and `-` / `?` rows are
 | P1 | 4 states, then `.ok none` | HELD — `walk 4` true, `walk 3` false |
 | P2 | one residue refuted per step, no library edit | HELD |
 | P3 | the key's side as listed | HELD — the hand-built instance took those three routes before the walk replaced it; `keyOkB` holds all three |
-| P4 | flow fields vacuous | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | flow fields vacuous | HELD |
 | P5 | 0 library declarations, 0 pins | HELD |
 | P6 | the trace with no premise | HELD — `traceAB` |
 
@@ -60658,7 +60658,7 @@ Of the 11: 10 clear to the end, 1 walks on to a later content step and stops on 
 | P1 | 2 declarations, 1 field, 14 or fewer sites | HELD — 2 declarations, 1 field; 13 hunks of the library diff (a count of hunks, not of sites) |
 | P2 | 8 or fewer test sites | HELD — 5: the `&x [a]` park, `colonClearB`, `colonClear_sound`, `owedClearB`, `owedClear_sound` |
 | P3 | separator 4 to 2; clear 213 | HELD |
-| P4 | `--- - a` leaves the stop | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | `--- - a` leaves the stop | HELD |
 | P5 | dead census +2, at most 3 other fields | REFUTED in part — dead census +2 and no directed pin as predicted, but 4 other population fields moved, not 3: `DispatchPrice` +1 in three fields, `ParkGapWidth` +1.  `propLast_of_prop` holds the content dispatch, which three censuses count; the prediction counted two |
 | P6 | no other row | HELD |
 
@@ -60736,7 +60736,7 @@ Of the 11: 10 clear to the end, 1 walks on to a later content step and stops on 
 | P1 | 4 declarations, none new | HELD |
 | P2 | 4 or fewer broken | HELD — 3: `qAColonB_stay`, `colonClear_sound`, `owedClear_sound` |
 | P3 | 2 to 0; clear 215 to 217 | HELD — 217 |
-| P4 | the 4 do not move; no other row loses | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | the 4 do not move; no other row loses | HELD |
 | P5 | no pin moves | HELD |
 | P6 | `?⏎? a` clears | HELD |
 
@@ -60791,7 +60791,7 @@ Of the 11: 10 clear to the end, 1 walks on to a later content step and stops on 
 | P1 | 15 to 40 sites, `StreamBridge.lean` only | REFUTED on the count — 97 hunks; HELD on the file |
 | P2 | paid off the step held; 6 or fewer lemmas gain a hypothesis | REFUTED on the count — 17 lemmas; HELD at the gaps, which gain none |
 | P3 | 10 or fewer test sites | REFUTED — 64 hunks in the test file, 20 examples gain the hypothesis; 5 sites in `Tests/Guards/Proofs/FrameSource.lean` |
-| P4 | `g1` does not move | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | `g1` does not move | HELD |
 | P5 | population only, 0 to 3 new declarations | REFUTED on the count — 7 new lemmas; population only HELD |
 | P6 | no scanner change, no index | HELD |
 
@@ -61221,7 +61221,7 @@ The rows: later entries, an empty entry, a later key, nesting on both sides, a d
 | P1 | on only at a `-` | HELD — 4 / 0 and 14 / 0 |
 | P2 | off only at a `:` | HELD — 0 / 0 and 2 / 0 |
 | P3 | 8 to 40 inputs | REFUTED — 4: the corpus holds no such sequence beyond the 4 that stop; the price rests on my rows |
-| P4 | both > 0; neither = 0 | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | both > 0; neither = 0 | HELD |
 | P5 | (awaited, open) > 0 | HELD on my rows (1); 0 on the corpus |
 | P6 | test file only; no pin | HELD |
 
@@ -61306,7 +61306,7 @@ So the stream derivation ends `In` (`stuck`), and no `In` position is the end of
 | P1 | 120 to 200 of 232 clear | REFUTED, low — 206 |
 | P2 | the park's line the largest row, ≥ 20; a second row behind the close | HELD in part — 26, and it is the only row: no block step behind a base close stops |
 | P3 | no stop at a flow step or the close's check | HELD |
-| P4 | no library edit; no pin | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | no library edit; no pin | HELD |
 | P5 | no new library lemma | HELD |
 
 **Not done.**  The 26 on their park's line: there `KeyWhiteRun` holds, so `KS` is owed and `False` will not do; the gap needs a `KS` that the open pays on that side (what `flowKeyOn_open` leaves), or the side refuted where the park is a `-` / `?` (`CompactGuard`).  Every one of the 206 has its FIRST flow open cleared and no later stop; nothing here says a base open cannot stop behind a property or a directive, which the walk does not reach.  The property side (109), the directive arm (53), the 4 `-` at a key's column.  No statement over all inputs.
@@ -62041,7 +62041,7 @@ Rows of mine: clear behind a `key:` park on a later line, nested (`a:⏎  b:⏎ 
 | P1 | both hold at every flow step instantiated | HELD — 0 of 59867 |
 | P2 | 20 to 30 new declarations, one module | HELD — 22 (population), one module |
 | P3 | `flowKept` leaves all three gaps, no premise added | HELD |
-| P4 | 620 clear | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | 620 clear | HELD |
 | P5 | dead census, `DispatchPrice`, `ParkGapWidth`, three closure censuses | REFUTED in part — also `CarrierArmPrice` (mentions 62 → 64: the two fold steps now destructure `FlowInvR`), and `Tests/Guards/Proofs/FrameSource.lean` needed two edits (the bundle's new field, the fold step's arity) |
 
 **Gates.**  `lake build` exit 0, 2676 jobs.  Pins: `DeadDeclarationCensus` population 14834 → 14856 (thm +20, def +2), unreached 6471 → 6493, A-campaign 1645 → 1652, D-test-only 511 → 526, A-orphan 88 unchanged.  `DispatchPrice` stepHolders 2368 → 2380, dispHolders 481 → 490, `scanNextToken_dispatchContent` decls 221 → 222, `scanNextToken_preprocess` decls 372 → 373.  `ParkGapWidth` block-indicator holders 163 → 165, content 221 → 222, preprocess 372 → 373.  `CarrierArmPrice` mentions 62 → 64.  Closure censuses for the new module: `FreeSurfaceCensus` modulesSeen 285 → 286, `DropDependents` closure 290 → 291, `ParkBill` closure 291 → 292.  Axioms: `FlowKeyRight.step`, `walkKept_of_flow_step`, `flowFrames_fold_step`, `flowKeyOn_fold_step`, `ScanBundle.step`, `scanSeed_depth0` depend on `propext`, `Classical.choice`, `Quot.sound` only.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
@@ -62301,7 +62301,7 @@ The corpus's 627 undercount what is left.  By label at length 4, second alphabet
 | P1 | the park side of `ColonOpenResidue` | HELD |
 | P2 | generalize over the entries' route; one new lemma | HELD (`colon_of_landing` replaces the root's proof, `colonOpen_of_park` is new) |
 | P3 | `? :` is not that side | HELD: the checker's |
-| P4 | 12 / 26 / 1 / 6 clear, corpus 622 | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | 12 / 26 / 1 / 6 clear, corpus 622 | HELD |
 | P5 | dead census +2 | HELD; three other guards moved, not predicted |
 
 **Gates.**  `lake build` exit 0, 2676 jobs.  Pins, all population counts: `DeadDeclarationCensus` population 14860 → 14862 (thm +2), unreached +2, A-campaign 1656 → 1658, A-orphan 88 unchanged (P5 HELD).  Not predicted: `ProducerDerivation` corrHyp 773 → 775; `DispatchPrice` stepHolders 2381 → 2383, TYPED edge 48 → 49, SURF edge 33 → 34, preprocess decls 373 → 375; `ParkGapWidth` preprocess holders 373 → 375, edge 30 → 31 — the two new lemmas hold the preprocess step, `colonOpen_of_park` with both correspondences.  Axioms: `colon_of_landing`, `colonOpen_of_park`, `rootColon_of_landing`, `colonOpen_of_frames0`: `propext`, `Classical.choice`, `Quot.sound` and the `native_decide` axioms of the dispatchers' `_full_prod` lemmas (`dispatchBlockValue_full_prod`; for `colonOpen_of_frames0` also the `-` and `?` ones), as before.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
@@ -62362,7 +62362,7 @@ The corpus's 627 undercount what is left.  By label at length 4, second alphabet
 | P1 | the stay lemmas ask the mapping level on top | HELD |
 | P2 | no new lemma for `:`; one or two for `?` | HELD: `walkShut_question`, `levelsOf_stayTop`, and the definition `StayTop` |
 | P3 | `:⏎- :` is another cause | HELD: `ColonOwed` lost `h_behind` |
-| P4 | corpus 622; my rows clear | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | corpus 622; my rows clear | HELD |
 | P5 | dead census +2 or +3 | HELD: +3 |
 
 **Gates.**  `lake build` exit 0, 2676 jobs.  Pin: `DeadDeclarationCensus` population 14862 → 14865 (thm +2, def +1), unreached +3, A-campaign 1658 → 1661, A-orphan 88 unchanged (P5 HELD); no other pin moved.  Length 5 (item 743: 16 / 4 / 13 / 5197): 11 / 2 / 8 / 5195, of which 5192 behind a tab; the 24 that are not: `?⏎ a:` and its like (9), `?⏎: :` / `?⏎: -` / `?⏎: ?` (6), the flow collection as a key (6), `: !⏎-`, `- ! :`, `- !⇥:`.  Axioms: `walkShut_question`, `levelsOf_stayTop`: `propext`, `Classical.choice`, `Quot.sound`; `stay_of_landing`, `colonStay_of_landing`, `keyColon_of_colonKey`, `indicator_of_frames0`: those and the `native_decide` axioms they carried.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
@@ -62426,7 +62426,7 @@ The corpus's 627 undercount what is left.  By label at length 4, second alphabet
 | P1 | `h_nek` only feeds `scanValueClearKey s = s` | HELD (seven statements) |
 | P2 | the weaker premise suffices | HELD (`KeyKept.clearKey`) |
 | P3 | `ColonKey`'s `?` escape is the cause | HELD |
-| P4 | the 9 clear; corpus 622 | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | the 9 clear; corpus 622 | HELD |
 | P5 | dead census +2, no other pin | HELD |
 
 **Gates.**  `lake build` exit 0, 2676 jobs.  Pin: `DeadDeclarationCensus` population 14865 → 14867 (thm +1, def +1), unreached +2, A-campaign 1661 → 1663, A-orphan 88 unchanged; no other pin moved (P5 HELD).  Generated strings, length 5, once, in a scratch file (item 745: 11 / 2 / 8 / 5195): 7 / 2 / 3 / 5195, of which 5192 behind a tab (P4 HELD: the 9 clear); the 15 that are not: the flow collection as a key (6), the indicator on a `:` park's line (6), `: !⏎-`, `- ! :`, `- !⇥:`.  Length 4 unchanged.  Axioms: `KeyKept.clearKey`: `propext`, `Quot.sound`; `colon_key_line`: the standard three; `keyColon_of_colonKey`, `keyColon_of_keyFrames0`, `keyColon_of_keyStay0`, `flowKeyOn_fold_step`: those and the `native_decide` axioms they carried.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
@@ -62543,7 +62543,7 @@ The corpus's 627 undercount what is left.  By label at length 4, second alphabet
 | P1 | `¬ RealLast sc` | HELD |
 | P2 | the dangler fires all the same | HELD |
 | P3 | `runLineCrossDanglingPos?` | HELD |
-| P4 | three lemmas, one split | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | three lemmas, one split | HELD |
 | P5 | corpus 624; the run across its own line stays | HELD |
 | P6 | dead census +4; `DispatchPrice` may move | HELD (`DispatchPrice` and `ParkGapWidth` moved) |
 
@@ -62679,7 +62679,7 @@ The last row is the unsized part: 21 refutations that today are `Bool`s the walk
 | P1 | from `preprocess_indents_or_underIndent` alone | HELD |
 | P2 | one or two lemmas, under 25 lines | HELD (one, 10 lines) |
 | P3 | three `Bool`s lose it, `flowOpenClearB` keeps it | HELD |
-| P4 | no reading moves | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | no reading moves | HELD |
 | P5 | dead census +1 or +2 | HELD (+1) |
 
 **Gates.**  `lake build` exit 0, 2676 jobs.  No reading moved: `P287.g1`, `P739.tally`'s five rows and every row guard hold as they stood (P4 HELD).  Pins, population counts: `DeadDeclarationCensus` population 14871 → 14872 (thm +1), unreached +1, A-campaign 1667 → 1668, A-orphan 88 unchanged (P5 HELD); `DispatchPrice` stepHolders 2384 → 2385, `scanNextToken_preprocess` decls 375 → 376; `ParkGapWidth` `scanNextToken_preprocess` holders 375 → 376 — `floor_of_right` holds a preprocess.  Axioms: `floor_of_right`, `not_keyOwed`: `propext`, `Classical.choice`, `Quot.sound`.  adversarialinstantiation 65607/65607, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
@@ -62817,7 +62817,7 @@ What the refutations taught: item 756's chain went through the plain scalar firs
 | P1 | `ColonKey` with no premise on the rest of the scan | HELD |
 | P2 | one new scanner fact | HELD (`dispatchContent_key_pos`) |
 | P3 | `KeyOwed` restated | HELD |
-| P4 | about half, not 0 | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | about half, not 0 | HELD |
 | P5 | dead census +5 or +6; `DispatchPrice` moves | HELD (+5; `ProducerDerivation` and `ParkGapWidth` moved too) |
 
 **Gates.**  `lake build` exit 0, 2676 jobs.  Pins, population counts: `DeadDeclarationCensus` population 14872 → 14877 (thm +4, def +1), unreached +5, A-campaign 1668 → 1673, A-orphan 88 unchanged (P5 HELD); `ProducerDerivation` corrHyp 775 → 777 (`line_le_of_corr`, `colonKey_of_multiline`); `DispatchPrice` stepHolders 2385 → 2387, dispHolders 491 → 492, `scanNextToken_dispatchContent` decls 223 → 224, `scanNextToken_preprocess` decls 376 → 377; `ParkGapWidth` the same two holders +1 each.  Axioms: `colonKey_of_multiline`, `dispatchContent_key_pos`, `line_le_of_corr`, `MultiLineBody.not_keyOwed`: `propext`, `Classical.choice`, `Quot.sound`; `keyAt_of_content`, `propColonKey_of_content`: those and the `native_decide` axioms they carried.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
@@ -63000,7 +63000,7 @@ What the refutations taught: the bare `:` is the larger half of the class, not t
 | P1 | not an equality | HELD (the mark) |
 | P2 | `ColAt` kept with no premise | HELD |
 | P3 | about 7 sites | HELD (7) |
-| P4 | "no smaller" is enough | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | "no smaller" is enough | HELD |
 | P5 | the label leaves the tally | HELD |
 | P6 | dead census +8 to +10; correspondence pins move | REFUTED: +13; `NarrowingWorthCensus` moved too |
 
@@ -63118,7 +63118,7 @@ What the refutations taught: the bare `:` is the larger half of the class, not t
 | P1 | a shape, not a refutation | HELD |
 | P2 | the scanner's dangling node, at both steps | HELD |
 | P3 | no new park | HELD |
-| P4 | the key's side needs nothing | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | the key's side needs nothing | HELD |
 | P5 | the label leaves the tally | HELD at one alphabet; REFUTED at the fourth (`!⏎!`, 24) |
 | P6 | dead census +6 to +8 | HELD (+8) |
 
@@ -63336,7 +63336,7 @@ The stops left there: `?⏎: :`, `?⏎: -`, `?⏎: ?` (the indicator on a value 
 | P1 | the trivial route's open facts off `Depth0` | HELD |
 | P2 | the mandate's opens are `SlotOpen` | HELD |
 | P3 | `:⏎[]:` clears on the open alone | REFUTED: the key's side was stated too wide (`FlowKeyResidue`) |
-| P4 | corpus 624 | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | corpus 624 | HELD |
 | P5 | `DropDependents` T moves | HELD (+2) |
 
 **Gates.**  `lake build` exit 0, 2676 jobs.  Pins.  **Shrink-only, awaiting the owner:** `DropDependents` T 51 → 53 and `ParkBill` Tp 66 → 68, T 51 → 53, shared 44 → 46 (`flowKeyOnly_open` calls `flow_open_step`, `flowKeyOnly_fold_step` calls `flow_fold_step`: the key-only collection is carried by the fold's own step, so `dropClose`'s drop reaches it).  Population counts: `DeadDeclarationCensus` population 14910 → 14919 (thm +5, def +4), unreached +9, A-campaign 1697 → 1706, A-orphan 90 → 88 (item 773's two orphans are called by the fold); `DropFalsity` other 17 → 19, total 51 → 53; `RepairChoice` thread 38 → 40, prodThread 35 → 36, shared 26 → 27, discriminator total and threadInT 38 → 40; `ParkGapCensus` T 52 → 54; `ProducerDerivation` prodThread 35 → 36, prodInT 26 → 27, union 47 → 49; `DispatchPrice` stepHolders 2399 → 2402, `scanNextToken_preprocess` decls 384 → 386; `ParkGapWidth` `scanNextToken_preprocess` holders 384 → 386; `CarrierArmPrice` mentions 64 → 66.  `Tests/Guards/Proofs/FrameSource.lean`: `FlowProducer` takes the open off a slot (`¬ SlotOpen`), decided on its two sources.  Axioms: `slotHeld_of_open` on `propext`, `Classical.choice`, `Quot.sound`; `flowKeyOnly_open`, `flowKeyOnly_fold_step`, `scanLoop_trace_of_gap`, `FramesFlowGap.framesGap`, `flowKeyOn_open` on those and the per-call-site `native_decide` axioms `flow_open_step` / `flow_fold_step` already carry.  adversarialinstantiation 65646/65646, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
@@ -64972,7 +64972,7 @@ The first two rows repeat item 824's counts.  `--shape-at` on fifteen named inpu
 | P1 | 7 library files, no module | REFUTED by one: 8.  `ForbiddenFree.hexEscape_inline` destructures `parseHexEscape_prod`; the count was taken from the constructors' users, not the lemma's |
 | P2 | one producer, one constructing consumer | HELD |
 | P3 | roster −2, no other pin | HELD: `DeadDeclarationCensus` `unreached` 7779 → 7777, `B-roster` 3058 → 3056 (against the base at item 843 with items 826, 838 and 839 in), the two defs off `DeadDeclarationRoster` |
-| P4 | no scanner edit | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | no scanner edit | HELD |
 | P5 | `expectedLeaves` stands | HELD: `leaves=97 paid=50 open=47 refuted=0 scans=8/47 shape=42/49 trace=0/1`, the base's reading after items 833, 836 and 841, not moved here |
 
 **Gates.**  `lake build` exit 0, 2745 jobs, 111 warnings (0 in `P835`), with items 823, 826, 832, 833, 834, 836, 837, 838, 839, 840, 841 and 843 merged in (item 834 edits `SNbDoubleChar.plain`, this item the two escape constructors; the merge is textual in the docstrings only).  Pins: `DeadDeclarationCensus` only, `B-roster` −2 (directed, toward its goal) and `unreached` −2 (above; cause: the two defs are reached from the grammar).  Axioms: `collectHexDigitsLoop_prod`, `parseHexEscape_prod`, `processEscape_prod`, `hexEscape_inline`, the five `P835.member_*` the standard three; the five `P835.no_char_*` `propext`; `DQCharOk.toSNbDoubleChar`, `snbDoubleChar_suffix` none; `snbDoubleChar_cut`, `dqChar_scan` `propext`, `Quot.sound`; `parse_iff_grammar_of_gap` the standard three and the library's per-call-site `native_decide` axioms, as before; no `sorryAx`.  `adversarialinstantiation` 65718 / 65718 (the four `P835Test` checks included); `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `run-all-tests` exit 0, `adversarialinstantiation` among its suites (after `lake build tests demo limittests`, three executables the default build leaves out); `check-hygiene` (after `lake exe collect-stats`: 0 sorries, 0 unvalidated axioms), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.  `declaredGaps`: the row for 835 is dropped (this is the entry).
@@ -65157,7 +65157,7 @@ Three runs were taken before the proof and read 68,032, 5,836 and 888 raises of 
 | P1 | 11 raised ≥ 10,000 times, no member reaches it | 55,576 raises in the table, 0 members | HELD |
 | P2 | the grammar's check holds on none | 0 of 55,576 | HELD |
 | P3 | only `prepareDocumentState` returns 11 | `Node.all_ok`, `document_refused` | HELD |
-| P4 | the refusal needs no `ExactSurfaceLanguage` | `refused` takes the two token shapes only; `shapeAt_11` ignores the membership premise | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | the refusal needs no `ExactSurfaceLanguage` | `refused` takes the two token shapes only; `shapeAt_11` ignores the membership premise | HELD |
 | P5 | pin to `paid=50 open=47 shape=42/49`, nothing else; 300 to 500 lines | that string off the build; no other pin; 466 lines in the proof file, 25 in the census | HELD |
 
 **Gates.**  One pin moved, `IffGapCensus.expectedLeaves`, by `("shape.11", shapeAt_11)` entering `leafPayers`.  Base merged at item 834 and the re-pin of the 60 runtime rows.  `lake build` exit 0, 2743 jobs, 110 warnings.  The eleven `lake run` gates of AGENTS.md §3 and `run-all-tests` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `lake exe adversarialinstantiation` 65714 / 65714.  `lake run dead-census -- --check` is red on the starting base and stays red by the same two declarations (`FlowSync.skipToContentLoop_simpleKeyAllowed_mono`, `skipToContent_simpleKeyAllowed_mono`, `D-test-only` 862 → 864, `B-roster` 3060 → 3058); not re-pinned here.  Axioms: every declaration of `DuplicateTagDirectiveRefused` has the standard three or fewer; `shapeAt_11` adds the library's existing per-call-site `native_decide` axioms (through `scan_trace_of_gap` and the scanner's two shapes), none of its own; the `P841` instances are `native_decide` examples.  Items 826, 835, 838 and 839 are reserved for other branches and absent from the base (`declaredGaps`, the base's rows).
@@ -65735,7 +65735,7 @@ Merged with item 857 (the tab under the indentation): `P287`'s corpus reads `[("
 | P1 | the mirror is the parser on 27, 30 (stream loop), 36 and accepted | HELD on every array ≤ 5 and every scan; off only where the parser reads state the mirror omits (31, 39, 41) |
 | P2 | four witnesses for 36 | REFUTED: W5, a node start behind a block start; with it, zero arrays without a witness |
 | P3, P10, P13 | zero scans off K, A, A', E, N | HELD on every run |
-| P4, P6, P7 | the flat facts do not pay 36, 27, 30 alone | HELD (the four that `advance` unread, at their states with a token left) |
+| P4, P6, P7 | the flat facts do not pay 36, 27, 30 alone | HELD |
 | P5 | the follow sets | REFUTED in four: `bmap.key` also stops at `.blockEnd` and `.key`, `bmap.value` at `.value`, `iseq.entry` and its loop at `.value`, flow keys at the close |
 | P8, P14 | 28 and 41 are not stop facts; no scan reaches them | HELD |
 | P9 | sizes | REFUTED for B (see (d)); the fact for W4 is not item 855's (b) alone, it needs the phase |
@@ -65997,7 +65997,7 @@ The parser half is shared by the four sites and is not in the table: a walk of t
 | P1 | some scan is refused at S1 | REFUTED: the six named inputs are refused by the scanner (`invalidBareDocument`); no scan reaches S1.  S1 is a scanner fact like the others, not a membership question |
 | P2 | no input refused at S1 has a well-formed trace | void: nothing is refused there |
 | P3 | no scan reaches S2 | HELD.  One named reason was wrong: `a: b: c` is refused with `nestedMappingOnLine`, not `sameLineBlockCollection` |
-| P4 | no scan reaches S3 | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | no scan reaches S3 | HELD |
 | P5 | no scan reaches S0 | HELD |
 | P6 | S2 400 to 700 plus a parser half of 100 to 200; S3 100 to 250; S1 unpriced | S2 kept.  S3 REFUTED on reading: the scanner side is not a small fact about one token, it is where a document ends.  S1 priced, on P1's refutation.  The parser half is one shared walk, not per site |
 | P7, P8, P9 | zero scans off the three facts | HELD on every row |
@@ -66424,7 +66424,7 @@ For item 828's reduction the sides are needed at members only (`SideMember`), an
 | P1 | step from the loop's branch, 0 private, ≤ 60 lines | proved, 55 lines, 0 private | HELD |
 | P2 | prefix form ≤ 15 lines | 14 lines with the seed | HELD |
 | P3 | 19 payers read no premise | `paid_every` | HELD |
-| P4 | cursor yes, levels no | `cursor_of_tied`; `blockStack_eq` and no conjunct on `indents` (a reading of the definitions for the second half) | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | cursor yes, levels no | `cursor_of_tied`; `blockStack_eq` and no conjunct on `indents` (a reading of the definitions for the second half) | HELD |
 | P5 | a scanned non-member stops a side | 0 of 246 scanned, unparsed strings | REFUTED: the stops are at parsed inputs or refused ones, so no side is priced by "scans but is no member" |
 | P6 | ≥ 3 of 8 constructors stop before the refusal | 0 of 39 constructors | REFUTED: the scanner lane's cursor relation fails before those refusals; the sides' decider does not, so the two are different facts and item 868 cannot take its relation from the sides |
 | P7 | 0 directed pins 0 directed, 1 population (the gate vocabulary's mentions) | HELD |
@@ -66533,7 +66533,7 @@ Each row compares, on both pipelines, the verdict (scanner or parser constructor
 | P1 | one guard in each scanner, ≤ 6 lines | 2 code lines and 3 comment lines | HELD |
 | P2 | the rows at 27 accepted; `bad` moves only at `[?⏎a b: c]`, still refused | 24 of 26 accepted; `[?⏎"a":b]`, `{?⏎"a":b}` go to the scanner's 34 as `[? "a":b]` does; `[?⏎a b: c]` is accepted as `[? a b: c]` is; `near` unmoved | REFUTED in two clauses: I had not run the one-line twins |
 | P3 | no accepted input refused; changed rows were refused and hold a flow `?` with a line break | so on 27,084,164 inputs; false of the indexed scanner on `{? "a"⏎:b}` and its kin, which those inputs do not hold (`P871.adjacent`) | HELD on the sets measured, REFUTED as stated: a sweep that lacks a class says nothing of it (score corrected at item 884) |
-| P4 | no member refused with 27 on the sweep | 0 at ≤ 8 | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | no member refused with 27 on the sweep | 0 at ≤ 8 | HELD |
 | P5 | the pipelines agree on `{?⏎a⏎: b}` | both accept | HELD |
 | P6 | ≤ 8 files, ≤ 150 lines | 3 files, 5 lines | HELD |
 | P7 | `expectedLeaves`, `expectedSides` unmoved, 0 directed pins; `P856.qRefused` moves | so; `P856.g2` now states the nine rows accepted, on Q and on B | HELD |
@@ -66852,7 +66852,7 @@ It reads `flowStack`, `flowLevel`, `tokens`, `simpleKey` and `simpleKeyStack`, a
 | P1 | 400 lines, stop at 800 | 780 lines | REFUTED, under the stop: the content walk (about 180 lines) was not in the price, and item 868's 150–300 read the four arms only |
 | P2 | bare step false off the scan, true on it | `P877.g3`; `flowReplay_of_prefix` | HELD |
 | P3 | no index beyond the key fields and the tokens | `KeyInv` and `FlowSync`'s size equation | HELD, with one field more than predicted (`simpleKeyStack.size = flowStack.size`) |
-| P4 | 0 steps lose it, 0 pre-states off it | G5–G7 | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | 0 steps lose it, 0 pre-states off it | G5–G7 | HELD |
 | P5 | closure counts and the vocabulary, 0 directed | 5 closure and holder counts and the dead census; the vocabulary did not move; 0 directed | REFUTED in part: the holder counts of `DispatchPrice` / `ParkGapWidth` and the dead census were not predicted; 0 directed HELD |
 | P6 | standard three | `propext`, `Classical.choice`, `Quot.sound` | HELD |
 | P7 | the entry phase is not free | read off `flowStep` and `Keep_scanValuePrepare` (a reading, not an instrument) | HELD |
@@ -66915,7 +66915,7 @@ lemma indentReplay_of_prefix {input : String} {s : ScannerState} (path : ScanPre
 | P1 | no instance refutes | 0 states off over G2 to G7 | HELD |
 | P2 | three side facts, all projections | `KeyClean`, `StackClean`, `CheckArmed`; each reads `tokens`, `simpleKey`, `simpleKeyStack` and four flags | HELD |
 | P3 | 900 lines (700 to 1,100) | 979 lines, the definitions and the `pendingKeys` lemma included | HELD |
-| P4 | `stepFacts` not needed | not imported; the prefix lemmas of `ScannerCorrectness` and the value lists of `DirectiveRuns` and `BlockBalance` | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | `stepFacts` not needed | not imported; the prefix lemmas of `ScannerCorrectness` and the value lists of `DirectiveRuns` and `BlockBalance` | HELD |
 | P5 | the entry phase is not free | see above | HELD |
 | P6 | module censuses only | the three closure pins, and the step population of `DispatchPrice` and the ladder of `ParkGapWidth`; no directed pin | REFUTED: a lemma whose statement holds a step equation is a holder, so the two population censuses count the new step lemmas; neither has a goal |
 | P7 | standard axioms | `propext`, `Classical.choice`, `Quot.sound` for the fold, the step and the seed | HELD |
@@ -67066,7 +67066,7 @@ Reading on this tree, after the deletion and over the base through item 883: 113
 | P1 | `g3` stays `true` in bounds | `true` | HELD |
 | P2 | 0 `index out of bounds` lines in the build log and the suites' output | 0 and 0 | HELD |
 | P3 | (a reading) the old runner never names the binary | `exit 255` | as read |
-| P4 | the instance fails before, passes after | `exit 255`, then `binary missing` | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | the instance fails before, passes after | `exit 255`, then `binary missing` | HELD |
 | P5 | the suite's count does not move for `g3` | 65774/65774, `g3` one row | HELD |
 | P6 | `lake build` gains 3 jobs | 2772; the base's count at item 875 was not read | NOT SCORED |
 
@@ -67115,7 +67115,7 @@ No row accepted before is refused after, on either pipeline.  The 46 newly accep
 | P1 | 144 rows of the grid move to accepted, 216 stay | so | HELD |
 | P2 | 22 of `around` move; three non-members stay at 34; `[? "a":*x]` 41 | so | HELD |
 | P3 | no row of `near` moves | `[? "a⏎b":c]` and `[? [a,⏎b]:c]` move to accepted | REFUTED: a key spanning a line break is a row of the class, misfiled as a neighbour; both are mirror members |
-| P4 | the pipelines agree as before | so on the pinned rows; 96 rows of D disagree in constructor before and after | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | the pipelines agree as before | so on the pinned rows; 96 rows of D disagree in constructor before and after | HELD |
 | P5 | 14 of `P871.adjacent` move; no other pinned row of `P871` or `P875` | 14 move; so do `P871.broken`'s `[?⏎"a":b]`, `{?⏎"a":b}` and `P871.near`'s `[? "a":b]` | REFUTED in its second half: three rows of the class pinned elsewhere in `P871` were not read before predicting |
 | P6 | no accepted input refused; the newly accepted are mirror members | so on 73,732,388 inputs | HELD |
 | P7 | edit ≤ 20 code lines; proofs ≤ 600 lines, ≤ 12 files; no statement weakened | 8 code lines; 45 lines, 3 files; two statements restated | REFUTED in its last clause (the stop above) |
@@ -67201,7 +67201,7 @@ Per arm, paid of 4: `docStart`, `docEnd`, `seqStart`, `mapStart`, `flowEntry`, `
 | P1 | the twin holds at every state of the three inputs | 23 states, all four fields | HELD |
 | P2 | 72 leaves | 72 | HELD |
 | P3 | 36 closed by the replays | 36 | HELD |
-| P4 | positional facts close 0 | 0 | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | positional facts close 0 | 0 | HELD |
 | P5 | `start` closed at up to 8 arms, each under 15 lines | 8 arms, one proof of 16 lines over `arm_last` (16) and `not_pending_of_last` (10) | HELD |
 | P6 | under 300 lines; no leaf refuted; every arm reached by a member | 337 lines with the refutation and `armOf` (291 before them); 1 leaf refuted, 6 read false; every arm reached | REFUTED on the second clause, and on the first by 36 lines |
 | P7 | no pin moves; 1 job group | no existing pin moved (one new pin, `expectedLeaves`); 6 jobs (2886 to 2892) | HELD on the pins; the job count was not predicted as a number |
@@ -67420,7 +67420,7 @@ The six sweeps are item 885's (same alphabets, lengths and input counts: 11 690,
 | P1 | `.directive` at the 8 states, cursor 1 there, park unchanged elsewhere | `P885.g6` with the same 8 positions; twin 1 at each (directive arm, 16 steps, 0 false) | HELD |
 | P2 | directive `here` 8 → 0; off-`Owed` steps behind directives → 0 | 0 and 0 | HELD |
 | P3 | flow arms' `here` → 0; 14 off-`Owed` steps → 0 | 0 and 0 | HELD |
-| P4 | 44 paid, 0 refuted, 28 open, 0 twin-false | the pin | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | 44 paid, 0 refuted, 28 open, 0 twin-false | the pin | HELD |
 | P5 | no field newly false | none in 167 512 + 489 steps | HELD |
 | P6 | the two refutations fail to build; one more hypothesis gives a wrong-state instance | the directive lemma failed (`parkOf dirState = Park.other` is false) and was deleted; the flow lemma's `simp` no longer closed; `cursor_fails_behind_wrong_key` | HELD |
 | P7 | membership of `%YAML 1.2⏎---⏎a` in under 60 lines | not attempted | NOT TESTED |
@@ -67529,7 +67529,7 @@ Both are proved in Lean, not left to the mirror: `Tests/Guards/Proofs/TagPrefixC
 | P1 | no member refused; at least 30 of 39 reached by a sweep, all 39 by `named` or its neighbours | two leaves refuted (9 and 38), found by the neighbours of `named`, not by the six alphabets; all 39 reached | REFUTED on the members: no alphabet held `T`, `A`, `G` together with `#`, so only the edits around a named row could see it |
 | P2 | 90 to 110 raise sites of the 39; the sweeps reach at most 80% | 89 sites; 81 reached, 91% | REFUTED twice, by one site and by eleven points: the one-character edits reach more than predicted |
 | P3 | (a) at most 3; (b) at least 30; (c) holds 41 and the directive leaves | (a) 0; (b) 33; (c) 41, 10, 12, 13; 37 is (b), 9 and 38 are refuted | HELD on the counts; the directive leaves split three ways, and the reason given for them was wrong (it is the flags, not the cursor) |
-| P4 | the escape leaves are not (a) | (b), `here` | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | the escape leaves are not (a) | (b), `here` | HELD |
 | P5 | the cheapest five under 150 lines each | 150 each by the rate, from reading | not scored: no estimate here is a measurement |
 
 **Gates.**  `lake build` exit 0, 2894 jobs, 111 warnings.  One pin moved: `IffGapCensus.expectedLeaves`, `refuted` 0 → 2, cause the two refuters above (the dashboard's `--diff` reads it AWAY from its goal 0, shrink-only: the move is the finding, taken on the owner's relayed word, and item 890 returns it to 0); `scripts-repin --check`: no other moved pin.  `check-theorem-keyword`, `check-import-closure` (302 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (863 entries, 16 gaps declared, 888 among them), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure` (1136 tracked files, one more), `census-dashboard -- --check`, `check-hygiene`, `dead-census -- --check` (agrees, nothing moved: no library declaration added), `run-all-tests`: exit 0.  Adversarial instantiation 65829 / 65829; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms: `member_9`, `member_38` the standard three; `not_scansAt_9`, `not_scansAt_38` the three and one `native_decide` site each (the refusal read by evaluation); no `sorryAx`.
@@ -67578,7 +67578,7 @@ S1 to S6 keep item 889's row fingerprints (8757993067692600214, 4100757021547875
 | P1 | the scanner's counts do not move | the same per constructor on every set, both pipelines | HELD |
 | P2 | aimed set 21,974 → 19,760, no member refused after | 19,760; 0 | HELD |
 | P3 | N loses 1; S1 to S6 none | 4,188; counts and fingerprints unchanged | HELD |
-| P4 | three of the 23 rows leave; the fourteen accepted stay | so read by the mirror; `#c`, `a#b`, `a` the prefixes | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | three of the 23 rows leave; the fourteen accepted stay | so read by the mirror; `#c`, `a#b`, `a` the prefixes | HELD |
 | P5 | library under 150 lines in 5 files; no statement outside the four | 102 changed lines, 5 files; the four | HELD, with the flip's count of sites refuted (1 priced, 2 broken) |
 
 **Gates.**  On the base through item 893: `lake build` exit 0, 2894 jobs, 111 warnings.  Item 879 merged after that and moved three of the same pins; they were re-pinned by a build of the merged tree (`corrHyp` 820 → 822, `theorems` 7645 → 7649, `population` 16450 → 16454, `thm` 12071 → 12075: the same +2, +4, +4, +4 over item 879's readings), `lake build` exit 0, 2894 jobs, 130 warnings.  Pins moved, as read on the base through item 893: `IffGapCensus.expectedLeaves` `refuted` 2 → 0 (the two refuters are false and deleted); `ProducerDerivation.expectedCensus` `corrHyp` 819 → 821 (`gnot_white_of_skipWhitespace`, `gnot_uri_of_collectTagPrefixLoop` take a correspondence); `NarrowingWorthCensus.expectedNoopTally` `theorems` 7627 → 7631 and `DeadDeclarationCensus` `population` 16378 → 16382, `thm` 12010 → 12014 (the four new lemmas, all reached).  `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure`, `census-dashboard -- --check`, `dead-census -- --check`, `check-hygiene`, `run-all-tests`: exit 0.  `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms of `P890.not_member_38`, `P890.emptyPrefix_member`, `scanTagDirective_prod`, `scanDirective_prod`, `scannedDirective_toSL`, `collectTagPrefixLoop_stop`: the standard three.
@@ -68373,7 +68373,7 @@ G2: behind a property the start is the one the state in front already had.  G3: 
 | P1 | no member refused with 10 | none; proved | HELD |
 | P2 | the leaf 60 to 110 lines | 84 in the module, 11 net in `DirectiveWithoutDocument` (42 added, 31 removed), 5 in the census | HELD on the module; the 42 added lines of the moved proof were not priced |
 | P3 | no clause in the walk | `DirectiveSites.lean` untouched | HELD |
-| P4 | name `YAML` iff `yamlHead` | 0 of 67,433 differ; the direction used is proved | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | name `YAML` iff `yamlHead` | 0 of 67,433 differ; the direction used is proved | HELD |
 | P5 | tests 60 to 80 | 69 | HELD |
 | P6 | 55, 42, 11/47; dead census and gate vocabulary may move | the leaf as predicted; neither of the others moved | HELD |
 | P7 | the standard three, no library declaration | so | HELD |
@@ -68798,7 +68798,7 @@ Item 906 said 250, item 910 over 300; neither was measured.
 | P1 | no failure | none of 2,233,034 | HELD |
 | P2 | the second disjunct alone at more than half; behind a flow key the first at none | 73,845 of 82,443 in the grid, but 14,136 of 50,050, 14,122 of 41,927 and 4,924 of 17,878 in the three word sweeps; behind a flow key none in the grid | REFUTED on the share: short words make empty keys, where both hold |
 | P3 | both only at an empty key | 10 states of the grid at a plain key, `? a: b⏎  :` | REFUTED: the last `.key` at the column is then the entry before |
-| P4 | 0 with the disjunct, more than 0 without | 0; 16,878 in the grid | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | 0 with the disjunct, more than 0 without | 0; 16,878 in the grid | HELD |
 | P5 | the step false without the stack's half | 12,482 steps from a bad stacked slot to a bad state (row J); in 3,733 the saved key's own half is the one lost (a side count, no row) | HELD |
 | P6 | five of six | five, the block scalar's not | HELD |
 | P7 | 340, band 260 to 450 | 390, band 290 to 535 | estimate against estimate, not measured |
@@ -69407,7 +69407,7 @@ Neither is refuted behind the premises; both fail off them.  The sites behind th
 | P1 | nine sites raised, the fuel's arm never | HELD |
 | P2 | no raise at a member's state | HELD |
 | P3 | 2, 3, 5, 6, 23 never where the mirror reads; 14 and 20 do | HELD |
-| P4 | at n = `currentIndent` + 1, 20 clean and 14 not | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | at n = `currentIndent` + 1, 20 clean and 14 not | HELD |
 | P5 | rows at most 110 lines | HELD for step (0) (96); the rows of the two named facts add 57 |
 | P6 | the walk 240 (200 to 300) | REFUTED: 358; the grammar's side and the fuel's arm are in it |
 | P7 | C294 45, C81 55, C100 40, C331 and C351 at most 30 | 14, 62, 68, 14, 33: two below, two above, C351 over by 3 |
@@ -70721,7 +70721,7 @@ Calibration: cost over price was 0.56 (`FlowWalk`, 140 / 250), 0.89 (item 936, 1
 | P1 | 0 payers reach it | 0 of 57 | HELD |
 | P2 | 6 proved and 2 stated; 10 of 18 sites | 6 and 2; 12 of 18 | REFUTED on the count: the fuel's arm of 2 and `processEscape`'s site of 3 are sites of the census too |
 | P3 | four leaves double-quoted only | 3, 4, 5, 6 | HELD |
-| P4 | `Owed` not available, 0 pins | `OwedSeed` named by nothing; 24 open | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | `Owed` not available, 0 pins | `OwedSeed` named by nothing; 24 open | HELD |
 | P5 | the standard three only | `quoteReadingAt` has 20 `native_decide` sites more | REFUTED: item 936's entry says so (inherited from `blockBare` and `blockProp`), and it was not read first; the six sites and `QuoteReadingAt.reading` have the standard three |
 | P6 | 40 lines or fewer, 0 new open `Prop`s | 2 statements, under 40 lines; 1 new open `Prop` | REFUTED on the count: a leaf asks of all its sites, and nothing said where a refused scan stopped |
 | P7 | baseline build exit 0 | exit 0, 3027 jobs | HELD |
@@ -70961,7 +70961,7 @@ The four node arms share walks priced once: outside flow with no property in fro
 | P1 | no refuter; 30 new inputs or more | HELD: 36, and 36 behind a mark |
 | P2 | 14, 14, 12; 40 | REFUTED at `SeedSurf`: 23, one over its range.  `SeedHead` and `SeedMark` HELD at 11 and 11; the sum, 46, is in its range |
 | P3 | library 0, statements 0, `Prop`s 0 | HELD |
-| P4 | no membership beyond the text | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | no membership beyond the text | HELD |
 | P5 | not `.documentEnd`, not the flow tail | HELD, read off the proof's text |
 | P6 | the standard three | HELD |
 | P7 | no pin | HELD |
@@ -72072,7 +72072,7 @@ The arm's own token lemma (`dq_token`, 21 lines) stays in either case.  Item 956
 | P1 | no refuter at a member | HELD: 0 of 1,683 on every column; a measurement |
 | P2 | the grammar stops in front of a `'` somewhere, never on `ReadStop`'s two sides | a reading, not scored: 687 of 1,683, and 0 on either side; then proved |
 | P3 | under 250 net lines, about 100 under item 956 | HELD: 196 |
-| P4 | no library line | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | no library line | HELD |
 | P5 | standard three and inherited `native_decide` | HELD: `bareRead_singleQuoted` the standard three alone |
 
 **Gates.**  Full `lake build` on Lean v4.37.1, from an empty build directory (`lake clean` first), on the base at `ef9b512f` (items 952 and 957 on it) merged once: exit 0 read off the command itself, 3124 jobs, 118 lines beginning `warning`, none from the new files.  `census-dashboard -- --diff`: 0 directed, 0 population; `-- --check` agrees.  No pin of another file moved; no library line, so the closure pins are unmoved.  New pins, population, in `SingleQuotedBareRows.lean`: `expected`, `expectedQuote`.  `adversarialinstantiation` 66039/66039 (two new rows); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `run-all-tests` exit 0.  Green: `check-theorem-keyword` (27 sites), `check-import-closure` (308 modules), `check-build-closure` (1218 files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (gap 954 declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` off a fresh `lake exe collect-stats` (0 sorries, 0 unvalidated axioms).  Axioms (`#print axioms`): `bareRead_singleQuoted` and the seven helper lemmas (`sq_step`, `sq_read`, `sq_of_node`, `sq_of_key`, `sq_comments_notQuote`, `sq_colon_notQuote`, `key_span`) the standard three; `bareFacts_singleQuoted` and `walk_bare_singleQuoted` the standard three and the call-site `native_decide` axioms of the proved lemmas they call; no `sorryAx`.  `OwedStepSplit.lean` is not edited by this item.  The runner chain: `P959.collect` reads `P952.collect`; `nodewalksweep` gains the `quote` reading.  This paragraph was written after the build; `check-closure-log` and `check-gate-vocab` were run again after it, the build was not.
@@ -72520,7 +72520,7 @@ The finished-node, line-start and at-or-left sides are read only at opens the wa
 | P1 | on `two`: `SavedOnLine` asked, accepted 0, refused under 60 | HELD only vacuously: (0, 0); the population does not reach the fact; not evidence for it |
 | P2 | no mirror stop on `two`, `pop`, `unsaved` | HELD |
 | P3 | on-line rows refused by `tabInIndentation` or `contentOnDocumentStartLine` only | HELD |
-| P4 | two open classes, tab and `---` | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | two open classes, tab and `---` | HELD |
 | P5 | two readings identical | HELD |
 | Q1 | `saved` reaches the fact: accepted above 50, refused above 300 | HELD: (378, 1701) |
 | Q2 | no mirror stop on `saved` | HELD |
@@ -72943,7 +72943,7 @@ So these populations no longer refute `Walk .prop` without membership at the quo
 | P1 | no member lost | HELD |
 | P2 | no non-member admitted | HELD |
 | P3 | 5,000 to 50,000 non-member states dropped, 0 on `Owed`'s twin | HELD: 9,737, 0 |
-| P4 | failures where the blanks differ, at other arms than `anchor` and `tag` too | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | failures where the blanks differ, at other arms than `anchor` and `tag` too | HELD |
 | P5 | none of this cause in flow | HELD; flow has 1,008 of another cause, not predicted |
 | P6 | `anchor` and `tag` alike | HELD |
 | P7 | 0 failures left at every position | REFUTED: the flow sequence's 1,008 |
@@ -74609,7 +74609,7 @@ Beside the leaf: the quantifier lemma, 55, stop 82.  Recommended split: (a) the 
 | P1 | `¬ ValStart` in 5 lines or fewer, through the comments alternative | HELD: 2 lines |
 | P2 | `¬ KeySaved` at `a:b⏎c` in 40 lines or fewer, no `native_decide` | HELD |
 | P3 | item 1009's instrument: column 15 0 at both, column 9 1 at `a:b⏎c` | HELD |
-| P4 | `sides w 3`: 26,232 / 13,097 / 248 and column 9 0 | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | `sides w 3`: 26,232 / 13,097 / 248 and column 9 0 | HELD |
 | P5 | skeleton reassembles, no new hypothesis, 8 changed lines or fewer | HELD: 4 |
 | P6 | corrected statements false at 0 of 2,573,356 and 0 of 4,497; one direction of a tie | HELD |
 | P7 | the two facts false at 0 rows; 90 and 70 lines; `RouteA` needs the second | REFUTED in three places: the first wording of the first fact is false, the second at the stop is false on the node side, and the prices are 130 and 110.  `RouteA` does need the second, and a third.  A fact about the scanner's stop must say which stop: the end of the content or the blanks behind it |
@@ -75240,7 +75240,7 @@ def MarkerFreeAt (i : String) : Prop := ∀ s p c s', ScanPrefix i s → scanNex
 | P1 | 1 definition and 1 lemma restated | the same | HELD |
 | P2 | 9 declarations, 5 files, 18 lines within 2 | 9, 5, 19 | HELD |
 | P3 | `sel_of_at` and `LoopFactAudit.lean`'s examples unchanged | unchanged, compile | HELD |
-| P4 | no line of `L4YAML/` | none | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | no line of `L4YAML/` | none | HELD |
 | P5 | 0 false at the plain steps listed; false at 2 of 3 at `--- a⏎...` | the same | HELD |
 | P6 | the twin both ways, the arm one way | `structB_iff`, `asked_of_at`, `structB_of_at` | HELD |
 | P7 | 0 `expected…` pins move; paid=49 open=23 | 0 moved; `expectedLeaves` reads paid=50 open=22 on the base and on `cc01f5fd` | HELD on the first; REFUTED on the value: 49 and 23 were copied from an earlier entry, not read off the pin in `OwedLeafPaid.lean` |
@@ -75355,7 +75355,7 @@ No slice short of the cursor's tie reads any of the 7 structural cases: each con
 | P1 | typechecks; `tImplicitKey` opaque; 15 partial within 2; 45 others within 10 | typechecks; `tImplicitKey` is a definition whose callees are opaque; 14; 66 | REFUTED in two parts: the function on no cycle is compiled as a definition, and the mirror's leaf layer is larger than I counted.  The conclusion stands: nothing is provable of it |
 | P2 | 50 relations within 15; 170 constructors within 50 | 45; 117 | relations HELD; constructors REFUTED, 3 under the range: the grammar is smaller than its text suggests |
 | P3 | 0, 1, 1, 3, 1, 2, 0, 0 and 0; 8 derivations, each listed; one in front of a `:` and the end | the same | HELD |
-| P4 | 4, 4, 19, 0, 405; no key listed at any of the 432; 25 or more of 30 non-members' | the same; 432 of 432; 30 of 30 | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | 4, 4, 19, 0, 405; no key listed at any of the 432; 25 or more of 30 non-members' | the same; 432 of 432; 30 of 30 | HELD |
 | P5 | 3 bound sites, none reached; fuel is the bound | 3; 0 reached; no fuelled twin built, so the bound is not read | HELD for what was read |
 | P6 | 12 relations within 5; closure 110 within 30 and 400 within 120 | 32 beside `TImplicitKey`; 71 and 168 | REFUTED: the sides unfold to the cursor's pieces, which name most of the grammar, and the whole grammar is 71 relations |
 | P7 | 900 lines within 300 | 916 by the analogue's rates | HELD, as an estimate; the plain-key variant at 305 was not predicted |
@@ -76051,7 +76051,7 @@ The pairs read as they should: `:` has the indicator side and no head, `::` has 
 | P1 | one new lemma on the follower, head `Hd FlowP`, 3 indicators; 0 new definitions | `ind_flow_clash`, as predicted; 0 definitions | HELD |
 | P2 | `ind_clash` at `CP` a corollary, body 1 line; the bare-`GLit` form not kept | 1 line; not kept | HELD |
 | P3 | the restatement false at 0 of 1,344 | 0 of 1,344 | HELD |
-| P4 | indicator side 23 of 1,344 | 23 | HELD (the four that `advance` unread, at their states with a token left) |
+| P4 | indicator side 23 of 1,344 | 23 | HELD |
 | P5 | head side 59 of 112 | 59 | HELD |
 | P6 | the original false at 16 of 896, in 9 inputs (1, 1, 2, 3, 3, 2, 1, 1, 2) | 16, in 9 (1, 1, 2, 3, 3, 2, 1, 1, 2) | HELD |
 | P7 | 6 call sites in 4 files (2, 2, 1, 1) | 6 in 4 (2, 2, 1, 1) | HELD |
