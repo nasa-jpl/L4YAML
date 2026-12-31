@@ -77945,3 +77945,20 @@ On the integration head `6bc7a8f0`, items 1060 to 1065 merged, one battery: full
 **Gates** (once, on this tree: integration head 37148fe5 with items 1066 and 1071 under it).  Full build 3,745 jobs, exit 0, 149 warning lines.  Adversarial runner 66,326 / 66,326, 0 `index out of bounds`, 13 min 15 s; the collector is `P1080.collect`, chained behind `P1071.collect`.  The nine text gates and `lake run dead-census -- --check` exit 0.  Suite runner 869 / 0 / 151; event score 347/358.  `check-hygiene` after `collect-stats --emit-lean`: 22,435 theorems, 0 sorries, 0 unvalidated axioms, 733/733.  Pins: `declaredGaps` gains 1072 to 1079 (another lane's block); nothing else moved.  No declaration with a proof is added, so there is no axiom census.
 
 **NEXT —** a ruling on whether `behind (simpleKeyStack[0])` is a projection of the state under Rule 8.  If it is: the sorried-build price of `closed_final` on `Doomed s ∨ PickOpen s` with that index, to fixpoint, reported before any proof, split by arm class if over 600 lines.  If it is not: the library change (a saved opening index) is ruled on separately, and nothing is priced before it.
+
+### Item 1081 (2026-12-31)
+
+**`closed_final` on `Doomed s ∨ PickOpen s` with the opening's index as a function of the state: rows on the two scanner facts, then the sorried price (in progress).**
+
+**The mandate.**  Item 1080's NEXT, as ruled: the index is a projection of the state under Rule 8 (a total function of the state, read from the field `simpleKeyStack[0].tokenIndex`, bounded), no scanner field is added; it is defined once as a named function on the state and everything is stated through it.  Then the sorried-build price of `closed_final` on `Doomed s ∨ PickOpen s` with that function, to fixpoint, reported before any proof.  The two scanner facts (the placeholder pair at a possible saved key's `tokenIndex`; only property tokens between the pair and the opening) enter as named premises, each priced as its own lemma in the same report, with rows for each on the four sweeps before the price: which arms write the pair and which can add a token behind it, by build.  `simpleKeyStack.size = flowLevel`: a library lemma or a third named premise.  Over 600 lines, a split along item 1071's table (c) is proposed.
+
+**Predictions** (written before any reading).
+
+| | Prediction |
+|---|---|
+| P1 | the pair: at every state and preprocessed state of the four sweeps, refused inputs included, the two tokens at the `tokenIndex` of every possible saved key (`simpleKey` and each stack entry) are placeholders: 0 exceptions |
+| P2 | between: inside a flow collection the tokens from the outermost entry's pair to the opening are at most two, all properties: 0 exceptions (item 1080 read it as an index equation only) |
+| P3 | the pair is written only at the arms that save a key (`!`, `&`, `*`, scalar, `[`, `{`), never at a preprocessing; a step from flow level 0 that keeps the same possible `simpleKey` and adds a token behind a pair followed by properties only is `!` or `&` and nothing else |
+| P4 | `simpleKeyStack.size = flowLevel` needs no premise of its own: the library's `FlowSync` has start, step and loop lemmas (`FlowSync_scanNextToken`), read by build |
+| P5 | the sorried skeleton's measured part is under 150 lines and elaborates with exactly `ShapeAt`'s premises above it; the total with estimates is over 600, so a split along table (c) is proposed |
+| P6 | the rows module is under 90 nonblank lines; no pin moves |
