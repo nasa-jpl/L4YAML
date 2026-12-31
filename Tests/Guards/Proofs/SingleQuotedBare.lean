@@ -212,7 +212,7 @@ lemma bareFacts_singleQuoted : BareFacts .singleQuoted := by
         rw [hin, hpre', List.append_assoc]; exact congrArg _ hmid)).2.2.2.1, lineBreaks_span pre mid hnb]
     have ha := content_allowed path hf hp hC hpre (content_no_directive hs hpre (by decide) fun t ht => by
       obtain rfl : YamlToken.scalar n .singleQuoted = t := by simpa [vals, toks, hn] using ht
-      exact ⟨nofun, nofun⟩) hland fun _ => L4YAML.Tests.Guards.QuoteReadingAt.q_cp (.inr rfl)
+      exact ⟨nofun, nofun⟩) hland fun _ => (L4YAML.Tests.Guards.QuoteReadingAt.q_cp (.inr rfl)).plain
     obtain ⟨u₀, w, -, hsave, -⟩ := L4YAML.Proofs.EntryBoundaryLayout.preprocess_save_elim hpre
     have hfu : u₀.inFlow = false := by
       rw [← L4YAML.Proofs.EntryBoundaryLayout.saveSimpleKey_inFlow u₀,

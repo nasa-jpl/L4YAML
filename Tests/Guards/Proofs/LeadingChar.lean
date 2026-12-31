@@ -18,7 +18,7 @@ open L4YAML.Proofs StepFacts
 open L4YAML.Proofs.DirectiveRuns (vals toks)
 open L4YAML.Proofs.CouplingBridge
 open L4YAML.Proofs.Serialization.TraceOf
-open L4YAML.Tests.Guards.OwedHere (CP)
+open L4YAML.Tests.Guards.OwedHere (CP PlainP)
 
 /-! ## The statements at `*`, `"`, `'`, and where a hypothesis fails
 
@@ -47,7 +47,7 @@ example {i : String} {s p : ScannerState} (path : ScanPrefix i s) (hf : s.flowLe
     (hpre : scanNextToken_preprocess s = .ok (some (p, '*'))) (hdp : p.directivesPresent = false) :
     p.simpleKeyAllowed = true := by
   exact content_allowed path hf hp hC hpre hdp (surf_preprocess path hpre) fun r => by
-    simp [CP, FlowP, PropP, isNsChar] <;> decide
+    simp [PlainP, FlowP, PropP, isNsChar] <;> decide
 
 /-- at either quote: the landing and `CP` are proved, for any state -/
 example {c : Char} {i : String} {s p : ScannerState} (path : ScanPrefix i s) (hf : s.flowLevel = 0)
@@ -55,7 +55,7 @@ example {c : Char} {i : String} {s p : ScannerState} (path : ScanPrefix i s) (hf
     (hdp : p.directivesPresent = false) (hc : c = '"' ∨ c = '\'') {q : SurfPos} (hq : ScannerSurfCorr p q) :
     p.simpleKeyAllowed = true := by
   obtain ⟨h1, -⟩ := L4YAML.Tests.Guards.QuoteReadingAt.landing path hpre hq hc
-  refine content_allowed path hf hp hC hpre hdp ?_ fun r => L4YAML.Tests.Guards.QuoteReadingAt.q_cp hc
+  refine content_allowed path hf hp hC hpre hdp ?_ fun r => (L4YAML.Tests.Guards.QuoteReadingAt.q_cp hc).plain
   rw [h1]
   exact L4YAML.Tests.Guards.OwedHere.surf_of_corr ((L4YAML.Proofs.TabIndentBridge.preprocess_input hpre).trans
     (L4YAML.Tests.Guards.OwedHere.input_of_prefix path)) hq
