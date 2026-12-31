@@ -2,6 +2,8 @@ module
 
 public import Tests.AdversarialInstantiation.PhaseRows
 public meta import Tests.AdversarialInstantiation.PhaseRows
+public import L4YAML.Proofs.Serialization.TokenEvents
+public meta import L4YAML.Proofs.Serialization.TokenEvents
 
 /-!
 # Item 1060 — the `Phase` mirror across the overwriting step and behind directives, rows
@@ -150,12 +152,24 @@ def rowWitness : Bool :=
     | .error _ => false) &&
   ((states "%TAG !a! x\n%TAG !a! x\n---\na\n").any fun s => (variantsAll s.tokens).all fun v => isFail (phase v))
 
-/-- the rows G to K; collected behind the chain's last link in `PhaseStepRowsCollect` -/
+/-- the state check against the handles: (scans, a handle repeated, of those passing the state check, handles
+unique, of those passing the state check) -/
+def atCheck (l : List String) : Nat × Nat × Nat × Nat × Nat := l.foldl (fun (sc, du, dc, uq, uc) i =>
+  match scanFiltered i with
+  | .error _ => (sc, du, dc, uq, uc)
+  | .ok ts =>
+    let c := L4YAML.Proofs.Serialization.SerializationWellFormed.checkFrom {}
+      (L4YAML.Proofs.Serialization.TokenEvents.tokenEvents ts)
+    if handlesUnique ts then (sc + 1, du, dc, uq + 1, uc + c.toNat) else (sc + 1, du + 1, dc + c.toNat, uq, uc)) (0, 0, 0, 0, 0)
+def rowCheck : Bool := atCheck insD == (870, 26, 0, 844, 574)
+
+/-- the rows G to L; collected behind the chain's last link in `PhaseStepRowsCollect` -/
 def checks (state : IO.Ref Tests.TestCollector) : IO Unit := do
   check state "P1060 G at the 285 overwriting steps of item 1059's sweeps the old array, its overwritten pair read as the key, followed by `value` is the new array; both spines open, same flow and block frames, tails of at most two symbols, 158 equal; 4 steps overwrite a pair that is not the last" rowOver3
   check state "P1060 H the same at 1,485 overwriting steps of the fourth-length sweep and the flow keys: 0 exceptions, 704 equal spines, 71 pairs not the last" rowOver4
   check state "P1060 I directive sweep: 870 scans of 2,801, 26 with a handle declared twice, none with `checkTokenGrammar`, all refused by the parser with 11, each with a state failing under every reading, first at `documentStart`; with unique handles 0 failing states and 0 differences" rowDirs
   check state "P1060 J failing states under every reading of any reserved pair: 0 in the scanning inputs of the fourth-length sweep (20 in refused ones), 34 in the scanning inputs of the directive sweep" rowFailAll
   check state "P1060 K the two witnesses, compiled: `[]: ` (overwritten pair not the last) and `%TAG !a! x⏎%TAG !a! x⏎---⏎a` (scans, refused by the parser with 11, failing under every reading)" rowWitness
+  check state "P1060 L the state check refuses the repeated handle: of the 26 scans with a handle declared twice 0 pass `checkFrom {} (tokenEvents ts)`; of the 844 with unique handles 574 pass" rowCheck
 
 end Tests.AdversarialInstantiation.P1060
