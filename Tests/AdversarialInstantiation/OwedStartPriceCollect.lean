@@ -25,7 +25,7 @@ def rowCloseOut : Bool := ((startRow false closeOthers).take 2).map (·.take 4) 
 def collect : IO Tests.VerifiedSuiteResult := do
   let r ← P1038.collect
   let state ← IO.mkRef ({ category := "P1040" } : Tests.TestCollector)
-  check state "P1040 L the open `start` cases off `payment`: the two close arms and the seven content arms, each with no last token" (rowList && openStart.all fun a => a.last.isNone)
+  check state "P1040 L the `start` cases open at item 1040, the two close arms and the seven content arms, each with no last token; off `payment` the close arms are open and the content arms paid (item 1054)" (rowList && openStart.all fun a => a.last.isNone)
   check state "P1040 S members, a content step behind a finished node: 16 steps, 6 behind a flow closer; the five parts of `StartBehindNode` false at none but the line premise as first stated" rowSkel
   check state "P1040 R REFUTED at members, `s.line < p.line` behind a block scalar; the restated premise is not false there" rowLine
   check state "P1040 O non-members: the cursor twin at the start of the node's line is false at the three steps taken" rowOut

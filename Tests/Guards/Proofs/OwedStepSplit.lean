@@ -312,6 +312,9 @@ inductive Payment where
   | directiveLine
   /-- `here_blockScalar`: `ScalarRead` with no hypothesis left (items 1014, 1018). -/
   | scalarRead
+  /-- `startBehindNode` with `startAtStream`: behind a content step the pending node's start is the start of the
+  step's line or the state in front of the closer's opener (items 1007, 1041 to 1057). -/
+  | behindNode
   | «open»
 deriving DecidableEq, Repr
 
@@ -326,6 +329,8 @@ def payment : Field → Arm → Payment
   | .here, .blockScalar => .scalarRead
   | .here, _ => .open
   | .start, .directive => .directive
+  | .start, .anchor | .start, .alias | .start, .tag | .start, .blockScalar | .start, .doubleQuoted
+  | .start, .singleQuoted | .start, .plain => .behindNode
   | .start, a => if a.last.isSome then .notPending else .open
 
 /-- The open leaves the item 894 reading finds no proof for from their own premises: behind a closing bracket the

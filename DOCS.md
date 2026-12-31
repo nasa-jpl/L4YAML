@@ -77123,6 +77123,59 @@ Three lemmas restate library lemmas whose conclusions are too narrow here, and s
 
 **NEXT — item 1056, `CommentBlank` on one named premise for the plain kind (`PlainBack`)**: behind a quoted scalar the closing quote stands behind the cursor, behind an alias or a block scalar the library's lemmas say what does; with the two byte order mark witnesses of the refuted "no state off column 0 has a byte order mark behind" pinned.  Then 1057 (the plain kind) and 1054 (the grammar half, the assembly and the payment).
 
+### Item 1054 (2026-12-31)
+
+**`StartBehindNode` BUILT with no premise (`startBehindNode`), and seven `start` cases of `Owed` PAID: behind a finished node every content arm has its start.  `start=9/18 → 16/18`, `paid=50 → 57`, `open=22 → 15`; the two close arms (`seqEnd`, `mapEnd`) stay open.**
+
+**The mandate.**  Item 1057's NEXT: "item 1054, the grammar half, the assembly and the payment.  `head_done`, `done_stop`, `tails_nil`, `tails_skip`, `rest_skip` and the glue `cursor_line`; then `startBehindNode` … and the payment of the `start` cases it closes, the cases named before the flip and the pins read off the build."  The number is below 1055 because the item was priced before the items it needed (1055, 1053, 1056, 1057) were cut off it; it lands last of the five.
+
+**Predictions** (written before the readings they score).
+
+- G1 — the instances of the five grammar sides compile at the shapes named below, and no instance is false.
+- G2 — sizes by reading: `head_done` 20 to 35 lines, `done_stop` 90 to 140, `tails_nil` 10 to 15, `tails_skip` 40 to 65, `rest_skip` 60 to 100, the glue 15; 235 to 370 in all, stop 450.
+- G3 — the flip, stated before it: the seven content cases of `start` move (`anchor`, `alias`, `tag`, `blockScalar`, `doubleQuoted`, `singleQuoted`, `plain`), `seqEnd` and `mapEnd` stay open; `start` 9/18 → 16/18, paid 50 → 57, open 22 → 15.
+- G4 — `startBehindNode` reads the standard three axioms and the four `native_decide` sites inherited through item 1052, and so does each newly paid row.
+
+**The instances** (`Tests/AdversarialInstantiation/StartBehindAllRows.lean`, 24 `example`s, compiled before the proof).  The sides are statements about the grammar's relations, so an instance is a term or a refutation, not a row of a scan; a term of a `Prop` pins that the instance is inhabited and nothing about which side was taken.
+
+| side | shapes | result |
+|---|---|---|
+| `done_stop` | from a cursor off column 0: a rest-of-line comment, a blank line, an indented comment line, then `x` | `Done` holds at each of the three ends, and the two that are not the stop line reach it by comment lines; `Done` staying at the cursor off column 0 is refuted |
+| `done_stop` | `\r\n` then `x` | the grammar's break also reads the `\r` alone, so the line has two ends; both hold and the nearer reaches the stop line |
+| `done_stop` | `\r` alone at the end of the input | `Done` holds, and no end of it is a stop line |
+| `Done`'s `blank` | `#` at the cursor off column 0 | holds with `blank`, refuted without |
+| `tails_skip` | the sequence tail and the mapping tail at widths 0 and 2, a `?` level's `:` at width 2, on an indented comment line | read nothing |
+| `rest_skip` | a blank line then `...` | the same `endDocument` from the comment line and from the stop line |
+| `rest_skip` without `fin.chars = []` | a blank line then `x` | false: `Rest` reads nothing at the comment line, and no `Rest` from the stop line ends there |
+
+The `\r\n` instance moved the price of `done_stop`: a comment line has no unique end, so the proof joins two ends (`diamond`) where it was priced on uniqueness.
+
+**What was proved** (`Tests/Guards/Proofs/StartBehindAll.lean`, 447 physical lines, stop 450).
+
+- `head_done`: behind a body, the head reads `Done` at the cursor with the state's own `blank` (item 1053's `blankOf`, the same expression).
+- `done_stop` (with `LineR`, `OnLine`, `line_end`, `diamond`, `line_col0`, `done_norm`, `join`): two `Done`s from one cursor, the second ending at a stop line, differ by comment lines.
+- `tails_nil`, `tails_skip` (with `CLine` and its five lemmas): on a comment line the tails of the open levels read nothing.
+- `rest_skip` (with `cline_marker`, `star_skip`): at the end of the input, `Rest` from a comment line is `Rest` from the stop line behind it.
+- `cursor_line`: the glue, from `gap` (item 1053) on `comment_blank_all` (item 1057) and `cursor_startAt` (item 1055).
+- `startBehindNode (hm : a ∈ OwedStart.content) : StartBehindNode a`, from items 1041, 1042, 1051, 1052 and `cursor_line`.
+
+**The payment.**  `Payment` has one constructor more, `behindNode`, and `payment .start` returns it at the seven content arms (`Tests/Guards/Proofs/OwedStepSplit.lean`).  The `start` case of `leaf_of_paid` (`Tests/Guards/Proofs/OwedLeafPaid.lean`) proves each by `leaf_start_content_of` on `startRest_of_split (startAtStream hm) (startBehindNode hm)`.  Both files are the coordinator's; the edit is by the ruling that put the payment in this item.  Read off the build: `leaves=72 paid=57 refuted=0 open=15`, `start=16/18`; `anchor`, `alias`, `tag`, `doubleQuoted`, `singleQuoted`, `plain` 2/4 → 3/4 and `blockScalar` 3/4 → 4/4.  All seven cases moved and no other.  `seqEnd` and `mapEnd` are not content arms and `startBehindNode` says nothing of them.
+
+Axioms of each newly paid row.  The seven are named in `OwedLeafPaid.lean` (`paid_start_anchor` … `paid_start_plain`) and guarded there with `leaf_of_paid`; through `leaf_of_paid` each reads its whole profile (the standard three and 33 `native_decide` sites of the library, the same list as before this item).  Read by the direct term in a scratch file, on this tree, each of the seven reads the standard three and four sites: `consumeNewline_line_succ` ×2 and `isPlainSafe_not_newline` ×2, inherited through item 1052's `behind_body`.  No `sorryAx`.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| G1 | HELD | 24 instances compile, none false; the `\r\n` instance changed the proof, not the statement |
+| G2 | REFUTED on size | 447 lines against 235 to 370: `done_stop` with its lemmas 178 against 90 to 140, `tails_skip` with `CLine` 95 against 40 to 65; under the stop |
+| G3 | HELD | 16/18, 57, 15, the seven cases named |
+| G4 | HELD | the standard three and the four sites, on `startBehindNode` (guarded) and on each row's direct term |
+
+**Gates.**  Pins moved, all by the payment: `expectedLeaves` (`OwedLeafPaid.lean`) as above; `openLeaves` (`Tests/Guards/Proofs/OwedLeafOrder.lean`) 22 → 15 entries, the `start` ones 9 → 2; item 1040's guards on the open `start` cases (`Tests/AdversarialInstantiation/OwedStartPrice.lean`): `openStart` is now the list item 1040 priced, kept as a literal for the instruments that read it, and `openNow`, off `payment`, is the two close arms, with 16 of 18 paid.  The dashboard reads `expectedLeaves`: "57 step cases of `Owed` proved, 15 open of 72"; its `--diff` against the integration head shows `OwedLeafPaid` `open` 22 → 15, toward its goal, and the two population moves (paid, `start`).  New: `StartBehindAll.lean` (imported by `Tests/Guards.lean`), `StartBehindAllRows.lean` and `StartBehindAllRowsCollect.lean` (`P1054.collect`, two checks off `payment`, on `P1057.collect`).  `declaredGaps` drops 1054.  Battery on this head, the top of the five stacked items (1055, 1053, 1056, 1057, 1054): full build 3,666 jobs, exit 0, 142 `warning:` lines, none in a file of these five items; the eleven text gates exit 0 (`check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`); `dead-census --check` agrees; `check-hygiene` 22,346 theorems, 0 sorries, 0 unvalidated axioms, 733/733; `suiterunner` 869 / 0 / 151; `eventscore` 347/358.  `run-all-tests` failed once on this head, at one check of `adversarialinstantiation` (66,273 / 66,274): item 941's row `P941 T` (`Tests/AdversarialInstantiation/OwedLeafCensus.lean`, `rowStart`) reads the open `start` cases off `payment` and expected nine; it is a runtime check with no `#guard`, so the build did not show it.  Re-pinned to the two close arms' rows (`[953, 953, 0]`, `[585, 585, 0]`, unchanged), the seven paid rows kept in a comment; no row is false.  After it: `run-all-tests` exit 0, `adversarialinstantiation` 66,274 / 66,274.
+
+**NEXT — the two close arms of `start` (`seqEnd`, `mapEnd`), the last open `start` cases.**  They are not content arms: the step emits a closer from the indentation stack and `StartRest` does not apply as stated.  Price the close family by a sorried build of the shape ruled for it before any proof, rows first.  Clean-up, separately: the restated copies of library lemmas (three in `StartBehindLine.lean`, `dq_close`, `sq_close` and `content_cases` in `StartBehindHash.lean`, `loop_back` in `StartBehindPlain.lean`) can go once the library exports the originals.
+
 ### Item 1055 (2026-12-31)
 
 **Two more parts of `StartBehindNode` BUILT: behind blanks only, the byte `offset - col` replays to column 0 (`white_col`), and the state `rewind` builds at such a byte holds `Cursor` once the tails and the rest of the stream are read from it (`cursor_startAt`).  The first, as priced (`lineStart_col`, for every landing), is REFUTED and restated.  `StartBehindNode` is not proved, nothing is paid, `start=9/18`.**
