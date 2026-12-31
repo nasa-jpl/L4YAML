@@ -189,8 +189,11 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- (traced to the two names by the gate's `--list` before and after; not to the lines).
 -- Item 1056 (2026-12-31): mentions 584 → 585 — `content_cases` of `Tests/Guards/Proofs/StartBehindHash.lean` names in its
 -- docstring the content dispatcher whose split it restates (read off the item's diff: the one new backticked gate name).
+-- Item 1050 (2026-12-31): names 129 → 130, mentions 596 → 597, refuted 9 → 10 — the one-way refutation lemma for `KeyStop` in
+-- `Tests/AdversarialInstantiation/PlainGlueRows.lean`, named once in that module's docstring (traced to the name by the gate's
+-- `--list`; not spelled here).
 def expectedGateVocab : String :=
-  "names=129 mentions=596 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
+  "names=130 mentions=597 families=14 refuted=10 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 
