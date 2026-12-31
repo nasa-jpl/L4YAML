@@ -77154,14 +77154,16 @@ Each guard lost the deleted names or their count and nothing else; none was weak
 | P4 | HELD | `[not_valStart]`; the rest unchanged |
 | P5 | HELD as worded, and it missed the point | 0 pins moved under `Tests/Guards/Proofs/*`; 3 count pins moved under `Tests/AdversarialInstantiation/` (table above) |
 | P6 | HELD on the two lists; REFUTED on the replay | 66 and 8; 317, not 319: 6 fewer, not 4.  The 4 named lemmas are among them; that the other 2 are auxiliary theorems of their proofs is an inference |
-| P7 | HELD | 5 fewer, by build; hygiene below |
+| P7 | HELD on both halves; its figure was stale | 5 fewer on the test tree, by build; the hygiene count does not move, at 22,435 and not the 22,346 the prediction quoted |
 | P8 | REFUTED on one place | 5 of the 6, and the docstring of `expectedTakers`; the header of `ValStartRows.lean` names no deleted lemma |
 | P9 | HELD on the base it was written on | 3,689 jobs and 142 warning lines on `a537692e`; 3,717 after the merge, the head's own figure |
-| P10, P11 | see the gates | |
+| P10 | HELD against the head | 66,313 / 66,313 on `e652da1a` (66,283 on the base the prediction was written on, and no row added or removed by this item); 869 / 0 / 151; 347/358 |
+| P11 | HELD | agrees, no pin moved |
 | P12 | HELD | `ITEM-1047-AXIOMS` and `ITEM-1048-AXIOMS` guards green: nothing outside the standard three but the 29 inherited `native_decide` sites |
 | P13 | HELD | 0 leaves paid; `BareSides` and `MarkerSide` open |
 
-**Gates.**  No edit under `L4YAML/`, of `OwedLeafPaid.lean` or of `StartBehindNode.lean`; no `sorry`, no axiom, no hypothesis added; no collector added.  `declaredGaps` drops 1049 and keeps 1050; also declared on this head near the end of the log, other lanes' rows left alone: 1045 and 1061.  BATTERY-FIGURES
+**Gates.**  No edit under `L4YAML/`, of `OwedLeafPaid.lean` or of `StartBehindNode.lean`; no `sorry`, no axiom, no hypothesis added; no collector added.  `declaredGaps` drops 1049 and keeps 1050; also declared on this head near the end of the log, other lanes' rows left alone: 1045 and 1061.  Figures on pushed A (`d1ad1627`), clean tree, one run, on base `e652da1a` (the coordinator's battery there: 3,717 jobs; 142 warning lines; adversarial 66,313 / 66,313; suiterunner 869 / 0 / 151; eventscore 347/358; dashboard 59/97; hygiene 22,435 / 0 / 0 with 733/733 by the corrected reading on `37148fe5`): full build `lake -d suite build` exit 0, 3,717 jobs, 142 `warning:` lines; `check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (1,019 entries, items 11 to 1065, 36 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard --check`: exit 0 each; `collect-stats --emit-lean` then `check-hygiene`: 22,435 theorems, 0 sorries, 0 unvalidated axioms, 733/733 replayed; `dead-census --check`: agrees, no pin moved; `run-all-tests` exit 0, adversarial 66,313 / 66,313; suiterunner 869 / 0 / 151; eventscore 347/358; `census-dashboard --diff`: 0 directed, 0 population, dashboard 59 of 97 leaves paid.  Every figure equals the head's.  **The hygiene count does not drop**: `collect-stats` loads the compiled `L4YAML` library alone (`tools/CollectStats.lean`), and the five are test-tree declarations; the drop of 5 is read on the test tree, above.  The head moved to `37148fe5` (item 1061) after A was pushed; it is not merged here.
+
 
 **NEXT — item 1050: `AllowedPlain`, `MarkerSide` on the closed path, and the `KeyStop` glue, for the bare plain walk.**  The rows of the `:` head come first, and predictions before them; the price of the proof is read off a sorried build and reported before any proof line is written.  `BareSides` and `MarkerSide` are the open hypotheses it starts from.
 
