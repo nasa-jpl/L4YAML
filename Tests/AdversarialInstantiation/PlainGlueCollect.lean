@@ -58,6 +58,29 @@ def rowFamilies : Bool := inputs.map tot ==
    [76, 1, 0, 0]]
 #guard rowFamilies
 
+/-- the restated `AllowedPlain` (bare walk) and the supplier `content_allowed_hd`, with their controls: behind a
+property (`!t a`, `&x a`, `!t :a`) the step is not bare, neither is asked, and no key is allowed (NEGATIVE: the
+restatement does not cover them); the head `:` in front of CR, CRLF, the end of input, a break -/
+def rowRestated : Bool :=
+  ["!t a", "&x a", "!t :a", ":a", ":a\r", ":a\r\nb", ":a\n", "::", ":a: b", "- :a", "a: :b", ":\r", ":\r\n", ":"].map rs ==
+  [[(1, 'a', [false, false, true, true, true])], [(1, 'a', [false, false, true, true, true])],
+   [(1, ':', [false, false, true, true, true])], [(0, ':', [true, true, true, true, true])],
+   [(0, ':', [true, true, true, true, true])], [(0, ':', [true, true, true, true, true])],
+   [(0, ':', [true, true, true, true, true])], [(0, ':', [true, true, true, true, true])],
+   [(0, ':', [true, true, true, true, true]), (2, 'b', [true, true, true, true, true])],
+   [(1, ':', [true, true, true, true, true])],
+   [(0, 'a', [true, true, true, true, true]), (2, ':', [true, true, true, true, true])], [], [], []]
+#guard rowRestated
+/-- over the 224 inputs: `[plain steps, bare, bare with a key allowed, bare with the supplier's three premises, bare
+at the head `:`, the same with a key allowed, not bare, not bare with no key allowed]` -/
+def rowRestatedAll : Bool :=
+  (let r := all.flatMap rs
+   let n (f : List Bool → Bool) := (r.filter fun x => f x.2.2).length
+   let col (c : Char) (f : List Bool → Bool) := (r.filter fun x => x.2.1 == c && f x.2.2).length
+   [r.length, n (·[0]!), n fun b => b[0]! && b[1]!, n fun b => b[0]! && b[2]! && b[3]! && b[4]!,
+    col ':' (·[0]!), col ':' fun b => b[0]! && b[1]!, n (!·[0]!), n fun b => !b[0]! && !b[1]!]) == [320, 244, 244, 244, 43, 43, 76, 20]
+#guard rowRestatedAll
+
 def collect : IO Tests.VerifiedSuiteResult := do
   let r ← P1065.collect
   let state ← IO.mkRef ({ category := "P1050" } : Tests.TestCollector)
@@ -65,6 +88,8 @@ def collect : IO Tests.VerifiedSuiteResult := do
   check state "P1050 W `AllowedPlain` as stated is false at `!t a`; no other statement has a witness" rowWitness
   check state "P1050 C the `:` head, 20 named inputs: allowed wherever bare, no marker, no key refutes `KeyStop`; no plain step at `:` alone" rowColon
   check state "P1050 F the nine families: plain steps, not allowed, marker, refuted" rowFamilies
+  check state "P1050 R the restated `AllowedPlain` and `content_allowed_hd`, 14 named inputs: behind a property not asked and no key allowed; the head `:` before CR, CRLF, the end: asked, allowed" rowRestated
+  check state "P1050 S the same over 224 inputs: 244 bare plain steps, a key allowed and the supplier's premises at 244, 43 at the head `:`; 76 not bare, 20 of them with no key allowed" rowRestatedAll
   return { r with tests := r.tests ++ (← Tests.finish state) }
 
 end Tests.AdversarialInstantiation.P1050

@@ -104,6 +104,17 @@ def rd (i : String) : List (Nat × Char × List Bool) :=
         some (n, c, [p.simpleKeyAllowed, !P1023H.markB (at_ i s), stopB i s s', noKey (at_ i s).chars]) else none
     | _ => none
 
+/-- the restated `AllowedPlain` and the supplier `content_allowed_hd` at the plain steps of one input: `(step,
+content character, [bare (the restatement and the supplier ask), a key allowed, no directive pending, the
+preprocessed state at the content character, the head `PlainP`'s])`.  Where `bare` is false neither is asked. -/
+def rs (i : String) : List (Nat × Char × List Bool) :=
+  ((steps i).1.zip (List.range (steps i).1.length)).filterMap fun ((s, s'), n) =>
+    match scanNextToken_preprocess s with
+    | .ok (some (p, c)) => if plainAtB p c then
+        some (n, c, [s.flowLevel == 0 && (propsOf s).isEmpty, p.simpleKeyAllowed, !p.directivesPresent,
+          surfBarB i s p, P1023H.hdB (at_ i s)]) else none
+    | _ => none
+
 /-- what refutes `AllowedPlain` as stated at a state: the plain arm takes the preprocessed state, no key allowed -/
 def refutes (s : ScannerState) : Bool :=
   match scanNextToken_preprocess s with
