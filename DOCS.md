@@ -77086,6 +77086,30 @@ Twenty statements of the adversarial tree differ only in where `PlainP` is defin
 
 **NEXT — item 1049: `AllowedPlain`, `MarkerSide` and `KeyStop`, glued for the bare plain walk.**  With the head at `PlainP`, `P1029P.plainHeadAt` gives the first conjunct of `BareSides` at every plain step (compiled in `PlainFlipRows.lean`).  Item 1049 supplies `KeyStop` and, from `AllowedPlain`, `KeySavedE`, and discharges `MarkerSide` by `P1029P.markerFreeAt` where the imports allow it; rows first.  `Pick` is item 1050; `RouteA` and `BlankDone` follow.  None of these moves a `here` leaf by itself: `here × plain` also needs its walks behind a property, inside flow and behind a flow `?`.
 
+### Item 1049 (2026-12-31)
+
+**The five lemmas that take the refuted `ValStart` DELETED: `PlainSides.first_key_side`, `next_key_side`, `cursor_plain_sides`, `PlainSidesCorrected.valStartR_of`, `P1047.at0_of_valStart`.  Deletion only: no proof, no statement of a surviving declaration changed, no edit under `L4YAML/`.  NO leaf is paid: `BareSides` and `MarkerSide` stay open hypotheses.**
+
+**The mandate.**  Item 1048's NEXT named item 1049 "`AllowedPlain`, `MarkerSide` and `KeyStop`, glued for the bare plain walk".  DEPARTURE, as ruled by the coordinator: that work is item 1050, and item 1049 is put in front of it: "The unrestricted hypothesis `PlainSides.ValStart` is refuted (`PlainSidesCorrected.not_valStart`; compiled refutation in `Tests/AdversarialInstantiation/ValStartRows.lean`).  Five lemmas take it as a premise and are therefore vacuous.  Delete exactly these five, nothing else."  Kept: the definition `ValStart`, `not_valStart`, the compiled `example : ¬ ValStart` (its one step through `at0_of_valStart` inlined), `ValStartR`, `valStartR` and every `…R` lemma.
+
+**Predictions, written from the source alone on `a537692e`, before any build or instrument of this item.**
+
+| | prediction | number |
+|---|---|---|
+| P1 | declarations of the project that depend on one of the five, by build, the five apart | 0.  Among the five: `cursor_plain_sides` depends on `first_key_side` and on `next_key_side`; nothing depends on `cursor_plain_sides`, `valStartR_of` or `at0_of_valStart` (the `example : ¬ ValStart` leaves no declaration).  No PROVED declaration depends on any of them |
+| P2 | compiled sites that name one of the five, the five apart | 6, in 5 files: `ValStartRows.lean` 2 (the `example`, the axiom list), `ValStartRoster.lean` 1 (`expectedTakers`, 5 names), `PlainLandingRows.lean` 1 (item 1033's axiom list, 2 names), `PlainFlipRows.lean` 1 (item 1048's axiom list, 2 names), `PlainSidesSkeleton.lean` 1 (`#print axioms cursor_plain_sides`) |
+| P3 | modules red after the deletion, before any list is edited | 4, all under `Tests/AdversarialInstantiation`: `ValStartRows`, `ValStartRoster`, `PlainLandingRows`, `PlainFlipRows`; none under `Tests/Guards/Proofs` once the `#print axioms` line goes with its lemma.  Fixpoint in 5 builds or fewer |
+| P4 | `ValStartRoster.expectedTakers` | 6 names to 1: `PlainSidesCorrected.not_valStart`.  `behind a definition`, `dependents` and `of the flip` stay empty; the six controls stay found |
+| P5 | pins moved in `Tests/Guards/Proofs/*` | 0.  `census-dashboard --diff`: 0 directed, 0 population; dashboard 59/97 |
+| P6 | counts the build logs without pinning | `ITEM-1048-AXIOMS` 68 declarations to 66; `ITEM-1048-KERNEL` 323 theorems to 319 (three of `PlainSidesSkeleton`, one of `PlainSidesCorrected`); `ITEM-1047-AXIOMS` 9 entries to 8 |
+| P7 | theorems of the test tree, by build | 5 fewer.  The hygiene count (`collect-stats`, which imports `L4YAML` alone) does NOT move: 22,346 / 0 / 0, 733/733 |
+| P8 | prose that names a deleted lemma, corrected where it lives | 6 places: `PlainSidesSkeleton.lean` (the docstring of `key_pieces_of_bare`), `PlainSidesCorrected.lean` (the docstring over `valStartR_of` and `keySavedE_of`), `ValStartRows.lean` and `ValStartRoster.lean` (headers), `PlainSidesCollect.lean` (the label of row C), `PlainKeySharedCollect.lean` (P6 of item 1015) |
+| P9 | full build | 3,689 jobs (no module added or removed), exit 0, 142 `warning:` lines |
+| P10 | adversarial; suiterunner; eventscore | 66,283 / 66,283 (no row added or removed; a label reworded); 869 / 0 / 151; 347/358 |
+| P11 | `dead-census --check` | agrees, pin unmoved: its population is the library's, and the five are test-tree declarations |
+| P12 | axioms of the inlined `example : ¬ ValStart` and of what the axiom lists keep | `propext`, `Classical.choice`, `Quot.sound` or fewer; the inherited `native_decide` sites unmoved (29 at `walk_bare_plain_right`) |
+| P13 | leaves paid; open hypotheses of the bare plain walk | 0; `BareSides` and `MarkerSide`, as before |
+
 ### Item 1051 (2026-12-31)
 
 **One more part of `StartBehindNode` BUILT: outside flow, behind a closed flow collection, all seven content arms have their start with no premise beyond the leaf's (`behind_closer_all`); the plain scalar at `:` is refused by the scanner there (`no_colon_fin`).  `last_real` as item 1042 priced it is REFUTED by a compiled `Prop` (`P1051.not_lastRealPriced`) and restated on a key saved on the line (`last_real_key`).  `StartBehindNode` is not proved, nothing is paid, `start=9/18`.**
