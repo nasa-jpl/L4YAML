@@ -78026,3 +78026,21 @@ Total: 195 measured plus 2,185 to 4,870 estimated.  Least supported: `between_st
 **Gates.**  Full build 3,751 jobs, exit 0, 149 warning lines.  Adversarial runner 66,329 / 66,329, 0 `index out of bounds`; `P1081.collect` behind `P1080.collect`, its three rows passing on the runner (the second reading).  The nine text gates and `lake run dead-census -- --check` exit 0.  Suite runner 869 / 0 / 151; event score 347/358.  `check-hygiene` after `collect-stats --emit-lean`: 22,435 theorems, 0 sorries, 0 unvalidated axioms, 733/733.  No pin moved; no library declaration added; the skeleton is not on the tree.
 
 **NEXT —** a ruling on the split.  If accepted, the first item is the invariants (part 1): rows are pinned here, so it goes to a sorried price of its own, then proof under the stop set from that price; nothing in it touches the phase.
+
+### Item 1082 (2026-12-31)
+
+**`spine_append`: rows on the append at each arm class, then the sorried price (in progress).**
+
+**The mandate.**  Item 1081's NEXT, as ruled: the split is accepted along table (c) with the risk first.  Every arm is an append on the phase and `spine_append` is unproved, so no arm is priced before it: rows first (the append at each arm class on the four sweeps and refused inputs, a negative control), then the sorried price, reported before proof.  The 35-sorry skeleton stays scratch.
+
+**Vocabulary.**  The *reading taken* at a state is the array item 1081's function reads: the placeholders dropped, but for the pair of the key taken, read as `key` or `blockMappingStart` `key`.  A *half* is a preprocessing (state to preprocessed state) or an arm (preprocessed state to next state).  The *indexed spine* is item 1062's (`checkI`): each symbol of an open spine with the position it is read from.
+
+**Predictions (before any row or build of this item; from items 1062 row B, 1071 table (c) and 1081 row C).**
+
+- **P1** over the halves between two states that are not doomed, on the four sweeps and all inputs up to refusal, the reading taken after is the reading taken before with tokens added at its end, except at halves that leave class 1 other than by `:` (the pair stops being read: `-`, `%`, `---`, `...`).  More than 0 exceptions there, 0 elsewhere.
+- **P2** the number added: 0 at every preprocessing; 1 at an arm that stays in its class, at `:` from class 1, at `[` `{` `]` `}`; 2 or 3 at an arm from class 0 to 1 (the pair's reading and the token); 2 at a `:` or `?` with no key taken.  No other count.
+- **P3** where more than one token is added, every intermediate array is open: 0 exceptions.
+- **P4** keyed by the indexed spine with two tokens at each frame's position and by the token added, the phase behind a one-token append (open with its indexed spine, done, or failed) is one for each key: 0 appends differ from the first with their key, on the readings taken at the states of the four sweeps, refused inputs included.
+- **P5** negative control: the same keyed without the frames' tokens: more than 0 differ.
+- **P6** keyed by the flow frames, the block frames and the kind of the token added only, the frames behind the append: more than 0 differ, so the frames alone are not what an arm can append on.
+- **P7** the rows module is under 120 nonblank lines; no pin moves but the adversarial count.
