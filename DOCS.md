@@ -76067,3 +76067,62 @@ The pairs read as they should: `:` has the indicator side and no head, `::` has 
 **Gates.**  Axioms: the `run_cmd` of `IndClashRows.lean` fails the build unless its 17 declarations (`ind_iff`, `indP_iff`, `lit_iff`, `side_iff`, `clash_iff`, `orig_iff`, `not_indClashF_of`, `not_indClashP_of`, `not_indClashP_row`, `P1030.not_indClashP`, `indClashF`, `ind_flow_clash`, `ind_clash`, `tails_land`, `tails_key`, `indented_opens`, `blockIndented_opens`) depend only on `propext`, `Classical.choice`, `Quot.sound`; no `native_decide` site inherited, before or after.  The declared gap `(1032, …)` is another lane's number, not landed.  Figures, on A: `b7c720c6` (this branch; the one merge of the integration head `94150639` was a no-op, the head had not moved): full build 3,526 jobs, exit 0, 142 `warning:` lines; the eleven text gates exit 0 (`check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard --diff`; `check-gate-vocab` after the stale root outputs `Tests`, `Scripts`, `Demo`, `Emit*` under `.lake/build/lib/lean` were moved aside: `unresolved=0`, pin agrees); `check-hygiene` 22,307 theorems, 0 sorries, 0 unvalidated axioms, 733/733; `run-all-tests` exit 0; `adversarialinstantiation` 66,208 / 66,208; `suiterunner` 869 / 0 / 151; `eventscore` 347/358; `census-dashboard --diff` 0 / 0.  No pin moved: no statement a census reads changed.
 
 **NEXT — no numbered proof: the remaining pieces of the plain leaf are to be RE-PRICED, by build, before any of them gets a number.**  (a) The flip `CP` → `PlainP`: its brief must price the 9 `cp_markerFree` supplier sites explicitly, one line each, and drop the unread `_hq` of `suffixes_land`.  (b) `AllowedPlain` at bare steps, after naming who supplies "no property" at the bare walk.  (c) `KeyStop` glue and `ValStartR`.  (d) `Pick` / `RouteA` / `BlankDone`, to be split before numbering.  `MarkerSide` stays one named open hypothesis of the leaf until one of these pays it.
+
+### Item 1036 (2026-12-30)
+
+**The two open sides PRICED, no proof; nothing paid, `TraceSidesCensus` stays 23 of 25.  `SideIndicatorRest` is REFUTED at accepted inputs (`P1036.not_sides_propSeq` at `a: &x !t⏎- b`, `P1036.not_sides_bareSeq` at `: !⏎-`): its statement must change before it can be paid, and it is not edited here.  The `trace` leaf's own reading holds at the refuters (one well-formed trace, equal to the scan's events, by the enumerator): the falsity is the side's.  `closeKeyRest` is the cheaper side: no stop at any row, it owes `UnsavedOnLine` only.  Tests and docs only.**
+
+**The mandate.**  Item 1032's NEXT: "two sides are open, `indicatorRest` and `closeKeyRest` (read off `TraceSidesCensus`).  Price the next one before proving: its residual goals by build against the nearest landed lemma, rows first for any new scanner fact."  Both are priced here, by build and rows, on integration head `6cef4996`.  Item 1034's NEXT (the plain leaf) is another lane's.
+
+**Predictions.**  P1 and P2 are item 957's table, written 79 items before this reading.  P3 to P6 were written after a first reading of the rows and before the second; they are not blind.
+
+* P1: `indicatorRest` asked / stops as item 957 read them: `pop2` (3053, 7141) / (63, 0); `pop3` (2629, 2039) / (80, 0); `two` (26656, 20192) / (704, 0); `p901` (3980, 2603) / (18, 0); no stop on `p926`, `flow`, `deep`, `p901f`.
+* P2: `closeKeyRest` asked only on `two` (48, 315), `opens` (5, 8), `named` (0, 5); no stop anywhere.
+* P3: the stops of `indicatorRest` fall in one class of state.
+* P4: a step of that class refutes `TraceSides` at its input, by item 874's route through `P869.foldPrefix`.
+* P5: at the refuters the enumerator derives one trace, well formed, equal to the scan's events.
+* P6: every open that `UnsavedOnLine` asks stands behind a property whose key is possible on the open's line; `ColonReads` holds there at every accepted row.
+
+**The reading: `indicatorRest`.**  `tracesidesweep reading POP` on 11 populations (`lake -d suite build tracesidesweep`, exit 0), read once; the figures of P1 and P2 repeat item 957's, so each has two readings 79 items apart.  Not in P1: `named` (27, 1) / (6, 0), `opens` (6, 8) / (0, 0).
+
+`P1036.stopClasses` groups the mirror's stops by the state in front.  On `shapes ++ named ++ opens`, `pop2`, `P901.pop 5`, `pop3`, `two`: 14, 63, 18, 80, 704 stops, 879 in all, every one at an accepted input and every one in ONE class: the character is `-`, at or left of the level, the last token is a property (`PropLast`), the top level is a mapping at the `-`'s column, the level in front is not above the preprocessed one, the `-` is on a later line than the property, and no entry is last.  Read twice, identical; pinned by a `#guard`.
+
+That class satisfies `IndicatorOwed`: its third left disjunct is `SeqAt ∧ SeqAtResidue`, and `SeqAtResidue` holds by its bare disjunct `PropLast sc`.  So `SideIndicatorRest` asks `¬ IndicatorOwed` at a step where it holds.  `P1036.not_sides_of_arm : armB r k = true → ¬ TraceSides r` proves it for any input with such a step; `armB` reads `[4]`, `[4]`, `[2]`, `[4]` at `a: &x !t⏎- b`, `a: &x⏎  !t⏎- b`, `: !⏎-`, `&a a:⏎  &a⏎-`, all four parsed.  Two are closed as lemmas (`not_sides_propSeq`, `not_sides_bareSeq`; `native_decide` on the arm).  The four parse, so `SideAll SideIndicatorRest` is false too.
+
+**The leaf at the refuters.**  `P1036.leafRow` at the four refuters: `Tests.TraceEnum.traces` gives one trace, `wf` holds of it, it equals `tokenEvents` of the scan, `wellFormedB` holds.  The grammar and the scanner agree there; what fails is the side as a route to the leaf.  This is a search over the grammar's mirror at four inputs, not a proof of `ScanTraceGap` there.
+
+**What `indicatorRest` owes.**  In order: (a) a producer: the `-` at its key's column, on a later line than a property run, opens the sequence over the park (`seqAtOpen_of_park` serves the value and key parks only).  Not built and not flipped: the property park's route closes on a node in `.blockIn`, and a mapping's value is read in `.blockOut` by the surface grammar, so the route may need its context carried; that is a risk read off the constructor, not a measurement.  (b) `SeqAtResidue` restated so that `PropLast` is asked on the `-`'s own line, which changes `IndicatorOwed`.  (c) The side off `¬ NodeLast` on what remains.  No line price is given: none is honest before (a) is flipped.
+
+**The reading: `closeKeyRest`.**  No stop on any population (P2).  The route `SavedOnLineRows.closeKeyRest_of_unsaved` compiles (item 990): `UnsavedOnLine input → SideCloseKeyRest input`.  `P1036.uHist` reads every open that `UnsavedOnLine` asks (no key saved, off a value's line):
+
+| population | class | `ColonReads` | accepted | refused |
+|---|---|---|---:|---:|
+| `P960.unsaved` | property last, its key possible on the open's line | marker | 92 | 460 |
+| `P960.unsaved` | same | neither | 0 | 1,104 |
+| `P960.pop` | no row | | | |
+| `shapes ++ named ++ opens` | same | marker | 0 | 1 |
+| `shapes ++ named ++ opens` | same | neither | 0 | 3 |
+| `two` | same | neither | 0 | 45 |
+
+Read twice, identical; pinned.  One class of open.  Where the marker reads, `colonRefused` (item 979) applies as it stands and a producer for "the open behind `---` and a property reads the marker" is owed.  Where neither reads, every input is refused (`- &x b: &y⏎  !u [c]: d`): no library lemma states that refusal for a key restored by a close behind a property.  That is the new scanner fact; it needs a statement, a mirror and rows before a proof.  Then the chain of items 960, 967 and 979 to 990 moves to the library.  Neither is measured in lines here; item 957's extrapolation for this fact (120 lines, 60 to 300) is neither confirmed nor refuted.
+
+**Which is cheaper.**  `closeKeyRest`: true at every row, no restatement, one new refusal fact and a library move.  `indicatorRest` is false as stated and needs a producer whose cost is unpriced.
+
+**Between `TraceSides` and the `trace` leaf.**  `TraceSidesCensus.traceAll_of_sides` takes the 25 `SideAll` and returns `TraceAll`: with 25 payers the leaf is one registration.  Nothing else stands between them.  The legs `scans` and `shape` of `IffGap` are separate and stay open.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | item 957's table | identical | HELD |
+| P2 | asked on three populations, no stop | identical | HELD |
+| P3 | one class | one class, 879 of 879 | HELD |
+| P4 | refutes `TraceSides` | `not_sides_of_arm`, two inputs closed | HELD; item 957 had left the stops "unconfirmed at the `Prop`" |
+| P5 | one trace, well formed, the scan's | so at all four | HELD |
+| P6 | one class; `ColonReads` at every accepted row | one class; marker at 92 of 92 accepted | HELD |
+
+**Limits.**  The sweep's rows were read once here.  The refutation is two inputs.  The classes and the `UnsavedOnLine` rows are Boolean mirrors, not tied to their `Prop`s.  The context risk of (a) is not built.  No line count is measured for either side.
+
+**Gates.**  One battery, on integration head `6cef4996`.  `lake -d suite build`: 3,532 jobs, exit 0, 142 warning lines.  `check-theorem-keyword`, `check-import-closure` (309 library modules), `check-build-closure` (1,357 tracked files, 0 unbuilt), `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `dead-census -- --check`, `check-scripts-lean`: exit 0.  `check-hygiene`: 22,346 theorems, 0 sorries, 0 unvalidated axioms, 733 of 733 replayed.  `run-all-tests` exit 0; `adversarialinstantiation` 66,208 of 66,208; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 of 358.  No pin moved: one test module added (`Tests/AdversarialInstantiation/OpenSidesPrice.lean`), no `L4YAML/` file touched.  Axioms: `P1036.not_sides_of_arm` the standard three and 75 inherited `native_decide` sites; `not_sides_propSeq` and `not_sides_bareSeq` one more each (the arm).  `declaredGaps` gains 1035, another lane's.
+
+**NEXT — `closeKeyRest` first, priced before proved: the statement, a mirror and rows for the refusal of a `:` behind a key restored by a close behind a property (where `ColonReads` reads neither), then its residual goals by a build with the open goals left as hypotheses, and a move trial of the chain of items 960, 967 and 979 to 990, so that the library move has a measured price.**  Then `indicatorRest`: a flip pricing the producer (a) with its context risk, and the restatement (b) priced by build over `indicator_of_frames0` and its statement sites.  No library restatement before both prices are read.
