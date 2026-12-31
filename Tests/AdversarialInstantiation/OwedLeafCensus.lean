@@ -225,8 +225,8 @@ def rowHere : Bool := (openAt .here).map (fun a => (armSum (census (sweep 2)) ((
    [201, 0], [217, 0], [3672, 0]]  -- item 1018: less the block scalar row `[231, 0]`, paid
 def rowStart : Bool := (openAt .start).map (fun a =>
     let r := armSum (census (sweep 2)) ((Arm.all.idxOf? a).getD 0); [r.getD 0 0, r.getD 2 0, r.getD 3 0]) ==
-  [[953, 953, 0], [585, 585, 0], [1130, 1130, 0], [16, 16, 0], [305, 305, 0], [231, 231, 0], [201, 201, 0],
-   [217, 217, 0], [3672, 3672, 0]]
+  [[953, 953, 0], [585, 585, 0]]  -- item 1054: less the seven content rows `[1130, 1130, 0]`, `[16, 16, 0]`,
+  -- `[305, 305, 0]`, `[231, 231, 0]`, `[201, 201, 0]`, `[217, 217, 0]`, `[3672, 3672, 0]`, paid
 def rowStartRest : Bool := startRestRow (sweep 2) == [[664, 664, 0, 0, 0, 664, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0],
   [32, 32, 0, 0, 0, 32, 0, 0, 0], [52, 52, 0, 0, 0, 52, 0, 0, 0], [16, 16, 0, 0, 0, 16, 0, 0, 0],
   [18, 18, 0, 0, 0, 18, 0, 0, 0], [986, 986, 0, 0, 0, 983, 3, 0, 0]]
@@ -267,7 +267,7 @@ def collect : IO Tests.VerifiedSuiteResult := do
   let state ← IO.mkRef ({ category := "P941" } : Tests.TestCollector)
   check state "P941 S the sweep: 12719 inputs, every concatenation of up to 2 of 23 words behind 17 fronts, the flow fronts also closed" rowSize
   check state "P941 H the 13 open `here` leaves (15 at item 941; `directive`, 304/0, is paid by item 952 and rowed there; `blockScalar`, 231/0, by item 1018), member steps from a state on `Owed`'s twin and the cursor twin false behind: seqStart 1059/0, seqEnd 953/0, mapStart 645/0, mapEnd 585/0, blockEntry 1394/0, key 564/0, value 1753/0, anchor 1130/0, alias 16/0, tag 305/0, doubleQuoted 201/0, singleQuoted 217/0, plain 3672/0" rowHere
-  check state "P941 T the 9 open `start` leaves: a node pending behind every such step, the start twin false behind none" rowStart
+  check state "P941 T the open `start` leaves (9 at item 941, the two close arms since item 1054): a node pending behind every such step, the start twin false behind none" rowStart
   check state "P941 R `StartRest` by its text, per content arm: its hypotheses hold at 664, 0, 32, 52, 16, 18 and 986 member steps, behind the stream's start, a marker or a directive at all but 3 (a finished node); the start twin false behind none; the alias arm is empty" rowStartRest
   check state "P941 N `cursor_node`'s `hN` and `hY` by the enumerator, outside flow with no property in front: alias no step, doubleQuoted 103 and no failure, singleQuoted 113 with 10 and 10 failures, plain 1911 with 1200 and 896: the premises are false at a plain scalar" rowNode
   check state "P941 P item 941's refuter of `here` at `anchor` and `tag`, a property behind `...` with a block scalar on its line (`a⏎...⏎&x |⏎ b`), a member: on the cursor twin behind since item 943; kept behind the stream's start, `---`, `-`, `?`, `:` and with a flow node" rowLostProp

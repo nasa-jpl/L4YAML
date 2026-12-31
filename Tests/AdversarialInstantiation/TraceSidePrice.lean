@@ -1,5 +1,6 @@
 module
 
+public import L4YAML.Proofs.Serialization.TraceOf.CloseKeySide
 public import Tests.AdversarialInstantiation.AboveLeftRows
 public meta import Tests.AdversarialInstantiation.AboveLeftRows
 public import Tests.AdversarialInstantiation.AboveLeftPrice
@@ -17,12 +18,14 @@ public meta import Tests.AdversarialInstantiation.ContentRestClassesPrice
 `indicatorRest`, `colonRest`, `key`, `aheadRest`, `closeKeyRest`: every step a side asks about, by
 the walk's decider (`P757.openSideArmsP`; `STOP`: no decider clears the step, which is not a refutation), on the populations of
 items 901, 918, 926, 928, 948 and a directed one of multi-line inputs with two properties.  A search
-over these populations, not a proof; nothing here is claimed paid.
+over these populations, not a proof; nothing here is claimed paid.  `Owed`, `CloseLine` and
+`sides_of_goals` moved to `L4YAML.Proofs.Serialization.TraceOf.CloseKeySide` (item 1058).
 -/
 
 namespace Tests.AdversarialInstantiation.P957
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.Serialization.TraceOf.CloseKeySide
 
 def sides : List String := ["indicatorRest", "colonRest", "key", "aheadRest", "closeKeyRest"]
 
@@ -399,12 +402,6 @@ def aheadCleared : List String :=
 `SideCloseKeyRest` off three named OPEN facts.  Nothing here is a payer: `TraceSidesCensus` reads
 none of it. -/
 
-/-- A landing a base open owed the key's state at: `KeyOpenPathOn.opened`'s premises, the open's
-own step among them. -/
-def Owed (input : String) (p : ScannerState) : Prop :=
-  ∃ sc0 c, ScanPrefix input sc0 ∧ sc0.flowLevel = 0 ∧
-    scanNextToken_preprocess sc0 = .ok (some (p, c)) ∧ KeyOpenOwed input sc0 p ∧
-    ∃ s1, scanNextToken sc0 = .ok (some s1) ∧ 1 ≤ s1.flowLevel
 
 /-- The path keeps what its open owed (`KeyOpenPathOn.base` drops it). -/
 lemma owed_of_path {P : ScannerState → Prop} {input : String} {sc : ScannerState}
@@ -421,93 +418,10 @@ lemma close_owed {P : ScannerState → Prop} {input : String} {sc s' : ScannerSt
   obtain ⟨_, p, _, _, _, ⟨hP, hO⟩, he, hiv, hin⟩ := (owed_of_path hk).close C.1 C.2.2.1
   exact ⟨p, hO, hP, he, hiv, hin⟩
 
-/-- OPEN.  `close_owed`, the open's landing is not on a later line than the close, and the close reads
-the `---` line the landing read (item 960's restatement: `contentOnDocumentStartLine` reads it). -/
-def CloseLine (input : String) : Prop :=
-  ∀ (P : ScannerState → Prop) sc s', CloseStep input sc s' → KeyOpenPathOn P input sc →
-    ∃ p, Owed input p ∧ P p ∧ s'.simpleKey = p.simpleKey ∧
-      s'.implicitValueLine = p.implicitValueLine ∧ s'.indents = p.indents ∧ p.line ≤ s'.line ∧
-      s'.docStartLine = p.docStartLine
 
-/-- The scanner refuses the `:` that would read the key a close restored, at the opens on `P`. -/
-def RefusedOn (P : ScannerState → Prop) (input : String) : Prop :=
-  ∀ p s' q s'', Owed input p → P p → ScanPrefix input s' → s'.flowLevel = 0 →
-    s'.simpleKey = p.simpleKey → s'.implicitValueLine = p.implicitValueLine → s'.indents = p.indents →
-    p.line ≤ s'.line → s'.docStartLine = p.docStartLine →
-    scanNextToken_preprocess s' = .ok (some (q, ':')) → IndicatorStep q s'' ':' →
-    q.simpleKey = s'.simpleKey → q.simpleKey.possible = true → q.simpleKey.pos.line = q.line →
-    KeyKept q → False
 
-/-- OPEN.  The open saved its own key, off an implicit value's line and off a sequence level's column
-(`--- [a]: b`, `⇥[a]: b`). -/
-def SavedOff (input : String) : Prop :=
-  RefusedOn (fun p => p.simpleKeyAllowed = true ∧ ¬ ValueLineOpen p ∧ ¬ SeqLevelOpen p) input
 
-/-- OPEN.  The open saved no key and stands on no implicit value's line (`- &x b: &y⏎  !u [c]: d`). -/
-def UnsavedOff (input : String) : Prop :=
-  RefusedOn (fun p => p.simpleKeyAllowed = false ∧ p.implicitValueLine ≠ some p.line) input
 
-/-- Route compiles, not a payment.  On an implicit value's line the restored key is on the open's
-line, so is the `:`, and the scanner refuses a second block `:` there (`a: &x [b]: c`; item 803's
-argument without the key saved at the open). -/
-lemma refused_valueLine (input : String) :
-    RefusedOn (fun p => p.implicitValueLine = some p.line) input := by
-  intro p s' q s'' ⟨sc0, c, path0, h00, hp0, _⟩ hv _ h0' he hiv _ hline _ hq hi hqk hposs h_cl h_kk
-  have h_nfq : q.inFlow = false := by
-    unfold ScannerState.inFlow
-    rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hq, h0']; rfl
-  have h_kp : p.simpleKey.pos.line ≤ p.line := by
-    rcases L4YAML.Proofs.StreamAccum.preprocess_some_savedKey_shape hp0 with h | h
-    · rw [h.2]; exact Nat.le_refl _
-    · have hb := (bundle_of_prefix path0).cf.key (by rw [← h, ← he, ← hqk]; exact hposs)
-      unfold L4YAML.Proofs.ColFloor.Behind at hb
-      have := preprocess_line_ge hp0
-      rw [h]; omega
-  have h_ql := preprocess_line_ge hq
-  rw [hqk, he] at h_cl
-  have h1 : q.implicitValueLine = some q.line := by
-    rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_implicitValueLine _ _ _ hq, hiv, hv]
-    congr 1; omega
-  have hmain : ∀ sd : ScannerState, sd.implicitValueLine = q.implicitValueLine → sd.line = q.line →
-      sd.inFlow = false → scanNextToken_dispatchBlockIndicators sd ':' = .ok (some s'') → False := by
-    intro sd h_i h_l h_f hdd
-    have := (L4YAML.Proofs.StreamAccum.scanValue_ok_sameLine_false
-      (L4YAML.Proofs.StreamAccum.dispatchBlock_colon_scanValue hdd) h_f).1
-    rw [h_i, h_l, h1] at this
-    simp at this
-  exact hmain _ (by split <;> rfl) (by split <;> rfl)
-    (by unfold ScannerState.inFlow at h_nfq ⊢; split <;> exact h_nfq) hi.2
 
-/-- **The skeleton**: `SideCloseKeyRest` off `CloseLine`, `SavedOff` and `UnsavedOff`.  A reduction;
-none of the three is proved. -/
-lemma sides_of_goals {input : String} (L : CloseLine input) (S : SavedOff input)
-    (U : UnsavedOff input) : SideCloseKeyRest input := by
-  intro sc s' C hk
-  obtain ⟨p, hO, ⟨hnv, hns⟩, he, hiv, hind, hline, hdoc⟩ := L _ sc s' C hk
-  have path' : ScanPrefix input s' := C.2.2.2.1.step C.1
-  refine .inr fun q s'' hq hi => ?_
-  have h_nfq : q.inFlow = false := by
-    unfold ScannerState.inFlow
-    rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hq, C.2.2.1]; rfl
-  rcases L4YAML.Proofs.StreamAccum.preprocess_some_savedKey_shape hq with h | h
-  · exact .inr (.inr (.inl (by rw [h.2]; rfl)))
-  by_cases hposs : q.simpleKey.possible = false
-  · exact .inr (.inr (.inr (.inl hposs)))
-  replace hposs : q.simpleKey.possible = true := by simpa using hposs
-  by_cases h_beh : q.simpleKey.pos.offset = q.offset
-  · exact .inr (.inr (.inl h_beh))
-  by_cases h_ek : ∃ l, q.explicitKeyLine = some l ∧ l ≠ q.line ∧ q.simpleKey.pos.line = l
-  · exact .inr (.inr (.inr (.inr h_ek)))
-  exfalso
-  have h_kk : KeyKept q := fun l hl =>
-    Classical.byContradiction fun hn => h_ek ⟨l, hl, fun h => hn (.inl h),
-      Classical.byContradiction fun h => hn (.inr ⟨h_beh, h⟩)⟩
-  have h_cl := colon_key_line hi h_nfq hposs h_kk
-  by_cases ha : p.simpleKeyAllowed = true
-  · exact S p s' q s'' hO ⟨ha, hnv, hns⟩ path' C.2.2.1 he hiv hind hline hdoc hq hi h hposs h_cl h_kk
-  · replace ha : p.simpleKeyAllowed = false := by simpa using ha
-    by_cases hv : p.implicitValueLine = some p.line
-    · exact refused_valueLine input p s' q s'' hO hv path' C.2.2.1 he hiv hind hline hdoc hq hi h hposs h_cl h_kk
-    · exact U p s' q s'' hO ⟨ha, hv⟩ path' C.2.2.1 he hiv hind hline hdoc hq hi h hposs h_cl h_kk
 
 end Tests.AdversarialInstantiation.P957
