@@ -76666,6 +76666,6 @@ Each fall of `key` equals the fall of `aheadRest` on the same population, and on
 * `AheadRestClasses.lean`: the `aheadRest` stop class on the pinned population (4, 0) → none.
 * `PropRunFullCollect.lean`: `notAsked false` [(4, 5)] → [(8, 5)]; the collector's line on the default reading now expects no `aheadRest` stop.
 
-New: `Tests/AdversarialInstantiation/RunFullMirror.lean` (one root in `suite/lakefile.lean`).  No `L4YAML/` file, no census pin, `TraceSidesCensus` 23 / 2.
+New: `Tests/AdversarialInstantiation/RunFullMirror.lean` and its collector `RunFullMirrorCollect.lean` (`P1043.collect`, two rows, now the adversarial chain's last link; two roots in `suite/lakefile.lean`).  No `L4YAML/` file, no census pin (`census-dashboard -- --diff`: 0 directed, 0 population), `TraceSidesCensus` 23 / 2.  On the tree merged with `31b61301`: full build 3,564 jobs, 142 warning lines; the text gates 0; hygiene 22,346 theorems, 0 sorries, 0 unvalidated axioms (733/733); adversarial 66,236 / 66,236; `suiterunner` 869 / 0 / 151; `eventscore` 347/358.
 
 **NEXT — item 1044, `UnsavedReads`: statement, mirror and rows on every population including `aim`, the producer priced by a sorried build, a move trial for the chain 960 / 967 / 979–990, then a line price and a stop for a ruling.**  After it: item 1045, the adversarial-instantiation skill gains the three-properties-across-a-break shape and "check a stop at the proposition before believing it"; item 1046, `indicatorRest`'s flip pricing.
