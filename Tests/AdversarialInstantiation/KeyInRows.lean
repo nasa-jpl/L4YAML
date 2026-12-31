@@ -4,7 +4,7 @@ public import Tests.AdversarialInstantiation.OpensFrameRows
 public meta import Tests.AdversarialInstantiation.OpensFrameRows
 
 /-!
-# Item 1066 — the negative control of the `KeyIn` twin
+# Item 1069 — the negative control of the `KeyIn` twin
 
 Rows only, on every state of every input.  The control mutates the state (the live key set possible at slot 0) and
 weakens the predicate (a stacked key walked one level too shallow); the twin `P1061.keyInB` must read false on both.
@@ -15,7 +15,7 @@ The sweeps are read by `lake -d suite exe startrestsweep keyctl POP`.
 
 open L4YAML L4YAML.Scanner
 
-namespace Tests.AdversarialInstantiation.P1066
+namespace Tests.AdversarialInstantiation.P1069
 open P1061 (walk realFrom keyInB directed)
 open P930 (steps)
 
@@ -74,4 +74,10 @@ def sideRow (rows : List String) : List Nat := Id.run do
 preprocessing `keyInB` is false at 0 of 310. -/
 #guard sideRow directed == [218, 0, 0, 0, 0, 0, 0, 0, 310, 0]
 
-end Tests.AdversarialInstantiation.P1066
+/-!
+**The sweeps, read twice, identical** (`lake -d suite exe startrestsweep keyctl|sides f2|a2`):
+`keyctl f2 [19977, 7193, 2992, 7193, 0, 7193, 0, 7193, 0]`, `keyctl a2 [22582, 5810, 3158, 5810, 0, 5810, 0, 5810, 0]`,
+`sides f2 [15080, 0, 0, 0, 0, 0, 0, 0, 19977, 0]`, `sides a2 [19555, 0, 0, 0, 0, 0, 0, 0, 22582, 0]`.
+-/
+
+end Tests.AdversarialInstantiation.P1069
