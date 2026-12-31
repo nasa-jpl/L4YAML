@@ -78217,3 +78217,26 @@ Total: 47 measured plus 1,170 to 2,500 estimated.  Item 1081's table had no line
 **Gates.**  On the integration head with item 1081 merged.  Full build 3,763 jobs, exit 0, 149 warning lines.  Adversarial runner 66,338 / 66,338, 0 `index out of bounds`; `P1082.collect` behind `P1081.collect`, its five rows passing on the runner (the second reading).  The nine text gates and `lake run dead-census -- --check` exit 0.  Suite runner 869 / 0 / 151; event score 347/358.  `check-hygiene` after `collect-stats --emit-lean`: 22,435 theorems, 0 sorries, 0 unvalidated axioms, 733/733.  No pin moved; no library declaration added; the skeleton is not on the tree.
 
 **NEXT —** a ruling on the four parts: whether `spine_append` proper (part 3) is proved, or dropped for arms that prove their append open from their own guards on `frames_of_open` and `open_prefix`; and whether `colon_insert` goes with the `:` arm's item.  Then, as ruled, the invariant at flow level 0 behind `between_step`, stated and read, and the price of part 1.
+
+### Item 1083 (2026-12-31)
+
+**The invariant at flow level 0 behind `between_step`: stated, rows (in progress).**
+
+**The mandate.**  Item 1081's ruling, second point: before `between_step` is priced, state the invariant at flow level 0 that makes "only properties behind the pair of the key pushed at `[` / `{`" true, and read rows on it including `%`, `*`, `-` and a scalar, the four arms that leave something else behind a kept key: show why they never precede an opening with a kept possible key, or find the input where they do.  Then the sorried price with `pair_step`, `inv_pre`, `inv_ad`, `outerIdx_eq`.
+
+**The statement** (from the scanner's text, before any row).  `Level0 s`: at flow level 0 with `simpleKey.possible`, one of
+
+- (a) every token behind the key's pair is a property;
+- (b) `simpleKeyAllowed`: the next preprocessing saves a fresh key at the array's end;
+- (c) from the cursor, past blanks, the line holds nothing, a comment, or `:`: no opening can be the next arm without a break, and a break raises `simpleKeyAllowed`.
+
+(c) is a fact of the surface position, (a) and (b) of the state.
+
+**Predictions (before any row or build of this item).**
+
+- **P1** `Level0` at every state of the four sweeps, all inputs up to refusal: 0 exceptions.
+- **P2** where a kept key has something other than properties behind it, by the arm that made the state: a scalar and `*` hold by (c) or (b) and never by neither; `-` by (b) at every one; `%` by (b) or (c).
+- **P3** negative controls: without (c), more than 0 exceptions, all behind a scalar or `*`; without (b), more than 0, `-` among them.
+- **P4** at the preprocessed states at flow level 0 in front of a `[` or `{` arm (16,684 by item 1081 row C) the key is fresh, with nothing behind its pair, or kept under (a): kept with a non-property behind, 0.
+- **P5** a hunt: each of the four arms with an opening behind it on the same line or the next, blanks, a tab or a comment between (a new sweep): 0 inputs, scanned or refused, reach an opening arm with a kept possible key that has a non-property behind its pair; more than 0 of them are refused in front of the opening.
+- **P6** the rows module is under 110 nonblank lines; no pin moves but the adversarial count.
