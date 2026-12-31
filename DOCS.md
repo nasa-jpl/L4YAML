@@ -77167,6 +77167,33 @@ Each guard lost the deleted names or their count and nothing else; none was weak
 
 **NEXT — item 1050: `AllowedPlain`, `MarkerSide` on the closed path, and the `KeyStop` glue, for the bare plain walk.**  The rows of the `:` head come first, and predictions before them; the price of the proof is read off a sorried build and reported before any proof line is written.  `BareSides` and `MarkerSide` are the open hypotheses it starts from.
 
+### Item 1050 (2026-12-31)
+
+**The plain leaf, next three parts — `AllowedPlain`, `MarkerSide` on the closed path, the `KeyStop` glue: PREDICTIONS ONLY so far.  This item stops at the price; no part is proved, NO leaf is paid, `BareSides` and `MarkerSide` are still the open hypotheses of `walk_bare_plain_of`.**
+
+**The mandate.**  Item 1049's NEXT: "item 1050: `AllowedPlain`, `MarkerSide` on the closed path, and the `KeyStop` glue, for the bare plain walk.  The rows of the `:` head come first, and predictions before them; the price of the proof is read off a sorried build and reported before any proof line is written."  Capstone served: `parse_iff_grammar`, through the `Owed` `here × plain` leaf (`OwedLeafPaid`, `here` at 5/18).  Not in this item: `Pick`, `RouteA`, `BlankDone`, `KeySaved`, `LevelsCut`, `KeysKept`.
+
+**Predictions, written from the source alone on `2a3b2e60`, before any build or instrument of this item.**
+
+| | prediction | number |
+|---|---|---|
+| P1 | `P1023R.AllowedPlain s s'` as stated (no hypothesis on `s`) | FALSE as stated: item 1030's `!t a` (a property in front) is the witness, and it compiles as an `example : ¬ …`.  RESTATED on the bare walk — `∀ i s s' p c`, a trace of `i`, `ScanPrefix i s`, `Front.bare.At s`, `Cursor i s`, the step, the preprocess, `Arm.plain.At p c s'` ⟹ `p.simpleKeyAllowed = true` — it holds on every row, the `:` heads included: 0 false rows |
+| P2 | `MarkerSide` as stated | holds on every row, 0 false; it is already a proved lemma of an adversarial module (`P1033.markerSide`, from `P1029P.markerFreeAt`), not of `Tests/Guards/Proofs` |
+| P3 | `KeyStop i s s'` at a plain step outside flow from a scan prefix (the glue's statement: `ScanPrefix i s`, `s.flowLevel = 0`, the preprocess, `Arm.plain.At p c s'` ⟹ `KeyStop i s s'`) | holds on every row, 0 false; vacuous where the scan leaves the line (`a⏎a`, `no_key_of_line`) and at every `:` head whose key does not end at a `:` in front of a blank, a break or the end |
+| P4 | the saved-key supplier at the `:` head, by build | none exists: `content_allowed_ns` asks `c ≠ ':'` and nothing else concludes `p.simpleKeyAllowed = true` there.  The lemma that would supply it: `content_allowed_ns` with `hcol` replaced by `Hd PlainP (skipSep (surf i s))`; its one use of `hcol` is the `ColonVal` arm of the cursor's head, which `colonVal_clash` closes at a `PlainP` head.  It holds on every `:` row |
+| P5 | proof size, `AllowedPlain` restated (the `:` head included, plus the two premises `hdp`, `hland` of `content_allowed_ns`) | 70 lines (item 1035: 40 for `hdp`/`hland`, 40 guessed for `:`; here 15 for `:` because only one arm changes) |
+| P6 | proof size, `MarkerSide` in `Tests/Guards/Proofs` | 8 lines if the guards module may import `PlainLandingRows`; 45 if `structural_at_marker` and `markerFreeAt` are moved |
+| P7 | proof size, the `KeyStop` glue | 45 lines: `key_end` gives the scanner's stop; what is new is that the grammar's key ends its one line at the same place, and the optional separation to the `:` |
+| P8 | sorries of the price | 3 (one per part), plus 1 if the `:` supplier is stated apart |
+| P9 | sites and lemmas the sorried build breaks | 0 sites, 0 lemmas: the three are stated as new lemmas of one new guards module and wired into a NEW lemma above `walk_bare_plain_of`; no existing statement changes, so no caller is patched |
+| P10 | declarations that gain, lose or weaken a premise | none gains one.  One new declaration, the bare plain walk on what is left: it takes `Pick`, `RouteA`, `BlankDone` at each step in place of `BareSides` and `MarkerSide` (the head conjunct by `P1029P.plainHeadAt`, `KeySavedE` by `keySavedE_of_possible` with `P1030.possiblePlain`).  `walk_bare_plain_of`, `P1033.walk_bare_plain`, `P1047.walk_bare_plain_right` unchanged |
+| P11 | conjuncts of `BareSides` open after the item | `Pick`, `RouteA`, `BlankDone`.  Paid by it: `KeyStop`; with `AllowedPlain`: `KeySavedE`; already paid: `Hd PlainP` |
+| P12 | pins that move | 0 on the dashboard (59/97 stays); no `here` case of `OwedLeafPaid` moves, `here` stays 5/18 |
+| P13 | axiom guards that stop the sorried build | 0 (a new module is under no item's axiom list); the hygiene gate would, and is not run on the scratch tree |
+| P14 | full build of what this session commits (inputs, rows, collector) | 3,725 jobs (3,717 + 8), 142 `warning:` lines |
+| P15 | adversarial checks | 66,317 / 66,317 (66,313 + 4); suiterunner 869 / 0 / 151; eventscore 347/358; hygiene 0 sorries, 0 custom axioms |
+| P16 | rows | at least 60 directed inputs; every scanner step of each read on the three statements through twins tied both ways; false rows: only those of P1 as stated |
+
 ### Item 1051 (2026-12-31)
 
 **One more part of `StartBehindNode` BUILT: outside flow, behind a closed flow collection, all seven content arms have their start with no premise beyond the leaf's (`behind_closer_all`); the plain scalar at `:` is refused by the scanner there (`no_colon_fin`).  `last_real` as item 1042 priced it is REFUTED by a compiled `Prop` (`P1051.not_lastRealPriced`) and restated on a key saved on the line (`last_real_key`).  `StartBehindNode` is not proved, nothing is paid, `start=9/18`.**
