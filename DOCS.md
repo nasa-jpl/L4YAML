@@ -78157,7 +78157,7 @@ Total: 195 measured plus 2,185 to 4,870 estimated.  Least supported: `between_st
 
 ### Item 1100 (2026-12-31)
 
-**`KeyStop`, the determinism lemma under it: statement, rows with a two-way tie, the 107 "not refuted" steps re-read, the glue PRICED by a sorried build.  NO PROOF in this item; nothing is paid.**  (Entry so far: the predictions.  The readings follow in later commits.)
+**`KeyStop`, the determinism lemma under it: statement, rows with a two-way tie, the 107 "not refuted" steps re-read, the glue PRICED by a sorried build.  NO PROOF in this item; nothing is paid.**  (Predictions first, then the readings, the price, the gates and the proposed stop.)
 
 **The mandate.**  On a ruling, in front of item 1050's NEXT ("prove the three parts as priced"): item 1050 priced `KeyStop` and its evidence is weak.  Its Boolean twin is tied one way (false is `¬ KeyStop`); of 264 plain steps outside flow, 157 hold asking nothing and 107 read "not refuted by any key the reader builds"; about 80 of its 120 estimated lines are a determinism lemma the tree lacks, described from source and never stated or tested.  This item states that lemma on the grammar's own relations, reads it on rows tied both ways, re-reads the 107 steps with a twin that can say yes, and prices the glue alone by a sorried build.  Capstone served: `parse_iff_grammar`, through the `Owed` `here × plain` leaf.  Numbers 1082 to 1099 are other lanes' and are declared, not used.
 
@@ -78182,3 +78182,88 @@ Total: 195 measured plus 2,185 to 4,870 estimated.  Least supported: `between_st
 | P15 | full build of what is committed | 3,769 jobs (3,757 + 12: five modules, two of them `module` files), exit 0, the head's warning count |
 | P16 | adversarial checks | 66,339 / 66,339 (66,333 + 6) |
 | P17 | rows | at least 45 named inputs, every position of each as a start; false: none on the statement, the two of P3 and P5 on the weaker wordings |
+
+**The statement** (`Tests/AdversarialInstantiation/KeyStopDetRows.lean`, a `def … : Prop`, unproved; surface positions only):
+
+```lean
+def OutsideFlow (c : YamlContext) : Prop := c ≠ .flowIn ∧ c ≠ .flowKey
+def NoEntry (c : YamlContext) (g : SurfPos) : Prop := ∀ z, ¬ SNbNsPlainInLineEntry c g z
+def EndsAgree (c₁ c₂ : YamlContext) (x : SurfPos) : Prop := ∀ g₁ g₂, SNsPlainOneLine c₁ x g₁ →
+  SNsPlainOneLine c₂ x g₂ → NoEntry c₁ g₁ → NoEntry c₂ g₂ → g₁ = g₂
+def PlainEndDetAt (c₁ c₂ : YamlContext) (x : SurfPos) : Prop := OutsideFlow c₁ → OutsideFlow c₂ → EndsAgree c₁ c₂ x
+def PlainEndDet : Prop := ∀ c₁ c₂ x, PlainEndDetAt c₁ c₂ x
+```
+
+Plains inside flow are excluded by `OutsideFlow`, a hypothesis that is part of the definition.  The statement was not refuted and was not restated.
+
+**The ties** (same file; each `#print axioms` reads the standard three, no `sorryAx`): `det_iff : detB c₁ c₂ x.chars = true ↔ PlainEndDetAt c₁ c₂ x` (through `oneLine_iff`, `noEntry_iff`, `core_iff`, `out_iff`), `sep_iff : sepB a u = true ↔ GOpt SSeparateInLine a u`, and `keyStop_iff : keyStopB i s s' = true ↔ KeyStop i s s'` at a `plain` step outside flow from a scan prefix.  These are ties of an instance to its decidable twin; `PlainEndDet` and `KeyStop` for all inputs stay unproved.  Sweeps are measurements.
+
+**The reading: the determinism statement** (collector `P1100`, rows A to C; item 1050's 224 inputs COPIED into `KeyStopDetInputs.lean`, plus 81 of this item, 280 distinct; every position of every input as a start, the 36 pairs of contexts):
+
+| | instances |
+|---|---|
+| read | 68,724 |
+| not asked: a context inside flow | 38,180 |
+| asked, no plain or no maximal end on a side (true, nothing to compare) | 18,528 |
+| asked, both sides have an end, TRUE | 12,016 |
+| asked, FALSE | 0 (no witness) |
+| not asked, and the conclusion alone is false | 1,488 (shortest witness `[a]`, position 1) |
+
+The 42 named inputs of the mandate (`a b`, `a  b`, `a\tb`, `a #b`, `a # b`, `a: b`, `a:b`, `a :b`, `a : b`, `a:`, trailing blanks and tabs, `a,b`, `a]b`, `a[b`, `a{b`, `a}b`, `-a`, `?a`, `:a`, `a\nb`, `a\n b`, the end of input, CR, CRLF, `- a: b`, `? a`, nested mappings, columns 0, 1 and deeper, the two property rows) and 33 harder ones read, at each position where a plain starts, ONE end that no entry leaves, the same in the four contexts outside flow; the ends are pinned per input (`expectedNamed`, `expectedHard`).  Inside flow (`[a b]`, `{a b: c}`, `[:a]`, `[a,b]`, `{a: b}`, `[a: b]`): not asked; the ends of the flow contexts differ from the others' (`expectedInFlow`), and at `a,b`, `a]b`, `a[b`, `a{b`, `a}b` outside flow the four contexts agree while the two flow contexts stop at the indicator (`expectedIndicators`).
+
+**The weaker wordings are false**, each a compiled `example : ¬ …`: without the hypothesis on the contexts, at `a,b` (`flowOut` ends behind `b`, `flowIn` behind `a`); `blockKey` against `flowKey` at `a]`; without the two "no entry leaves", at `a b` (ends behind `a` and behind `b`); with one of the two only, at `a b`.
+
+**The reading: `KeyStop` at the 107 steps, by the twin tied both ways** (rows D to F).  Columns: plain steps outside flow, a key asks, YES, NO, hold asking nothing.
+
+| class | steps | asks | yes | no | nothing |
+|---|---|---|---|---|---|
+| member, bare, head `:` | 39 | 23 | 23 | 0 | 16 |
+| member, bare, other head | 174 | 63 | 63 | 0 | 111 |
+| member, behind a property, head `:` | 3 | 1 | 1 | 0 | 2 |
+| member, behind a property, other head | 16 | 3 | 3 | 0 | 13 |
+| non-member, bare, head `:` | 4 | 3 | 3 | 0 | 1 |
+| non-member, bare, other head | 27 | 14 | 14 | 0 | 13 |
+| non-member, behind a property | 1 | 0 | 0 | 0 | 1 |
+| **item 1050's 224 inputs** | **264** | **107** | **107** | **0** | **157** |
+| the 280 inputs | 330 | 132 | 132 | 0 | 198 |
+
+Undecided: 0.  At all 107 (and all 132) the scanner's stop is the `:` itself: the `some` side of `GOpt SSeparateInLine` is never the one used.  A sweep reading yes at 107 steps is not a proof of `KeyStop`.
+
+**The price, by a sorried build in an uncommitted tree** (scratch `Tests/Guards/Proofs/KeyStopGlue.lean`, one root added to `suite/lakefile.lean`; removed after; `HEAD`, `git status`, the index hash and the two files' sha256 equal before and after).
+
+| | build 1: both sorried | build 2: `keyStop` written from the determinism lemma |
+|---|---|---|
+| exit, jobs | 0, 3,769 | 0, 3,769 |
+| sorries | 2 (`plain_end_det`, `keyStop`) | 1 (`plain_end_det`) |
+| builds to the fixpoint | 1 | 1 |
+| axiom guards that stopped it | 0 | 0 |
+| files changed, callers patched | 0, 0 (wired by `bareSides_of : BareSidesK → BareSides`, additive) | 0, 0 |
+| pins moved | 0 | 0 |
+| premises gained, lost or weakened | none | none |
+
+MEASURED by build 2: the glue from `plain_end_det` to `keyStop` is 60 lines without blanks in 7 lemmas (`white_fun`, `sep_star`, `star_sep`, `star_tail`, `colon_not_white`, `colon_no_entry`, `keyStop` itself 15), kernel-checked up to the one `sorry`; the wiring into `BareSides` is 10 more.  `keyStop` takes `ScanPrefix i s`, `s.flowLevel = 0`, the preprocess equation and `Arm.plain.At p c s'`, all hypotheses `BareSides` already has; the structural premise of `key_end` is the first conjunct of `Arm.plain.At`.  Lemmas of the tree used, checked by that build: `key_end`, `plain_at`, `node_plain`, `char_not_white` (`PlainLoopFacts`), `star_det` (`UniqueFlow`).  ESTIMATED, not measured: the proof of `plain_end_det`, 30 to 50 lines (the first character and the entry are functions of the position, the same in the four contexts outside flow; then `star_det`).  No library fact is missing.  The scratch body of `keyStop` is not committed.
+
+**Gates** (on the committed tree): `lake -d suite build` exit 0, 3,767 jobs (3,757 + 10), 18 warnings as on the base; adversarial 66,339 / 66,339 (66,333 + 6); `check-closure-log` green (1,026 entries, 64 gaps); `check-theorem-keyword` green (27).  No pin of `Tests/Guards/Proofs/*` moved.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| P1, P2 | HELD | 0 false in 12,016 asked with two ends |
+| P3 | HELD | `a,b`, compiled |
+| P4 | HELD | 38,180 not asked |
+| P5 | HELD | `a b`, compiled |
+| P6 | HELD | 107 yes, 0 no, 0 undecided |
+| P7 | HELD | `key_plain`, by `node_plain` of the tree |
+| P8 | HELD | 60 measured; the split differs: the inversion is 6 lines inside `keyStop`, the star lemmas take the rest |
+| P9 | NOT SCORED | the lemma is not written; still an estimate |
+| P10 | HELD | 2 sorries, 1 file, 0 broken, 1 build |
+| P11, P12, P13 | HELD | 0 |
+| P14 | HELD in part | `key_mid` is not used, `node_plain` is; the structural premise comes from `Arm.plain.At` |
+| P15 | REFUTED | 3,767, not 3,769: three modules, not five.  The price build is the one that reads 3,769 |
+| P16 | HELD | 66,339 |
+| P17 | REFUTED in part | 42 named inputs, not 45; with the 33 hard ones, 75 |
+
+**Measured by build against read in source.**  By build or `#guard`: every count above, the ties, the four refutations of the weaker wordings, the two sorried builds, the 60 lines, the names of the tree's lemmas.  From source only: the size of the proof of `plain_end_det` and that its three steps suffice.
+
+**NEXT —** a ruling.  Proposed stop: `KeyStop` is worth proving and is small: one lemma `plain_end_det` (estimated 30 to 50 lines, its statement read true on 12,016 instances with none false) and 60 measured lines of glue that already compile from it, with no premise added anywhere and no pin moved.  Proposed as ONE item after the ruling, in a new module beside item 1050's, proving `PlainEndDet` first and stopping if it costs more than 80 lines.
