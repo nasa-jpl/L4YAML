@@ -76879,6 +76879,75 @@ The first three are `#guard`s of `UnsavedReads.lean`; the last two lines are scr
 
 **NEXT — the library move: `closeKeyRest_of_unsaved`'s chain (95 declarations, 1,085 lines, measured) and this item's proof (about 150 lines) move to `L4YAML/`, and the side `closeKeyRest` is paid, 24 of 25.**  `SideIndicatorRest` remains refuted as stated (item 1036), so the `trace` leaf does not move with it.  Before it, as numbered: item 1045, the adversarial-instantiation skill gains the three-properties-across-a-break shape and "check a stop at the proposition before believing it"; item 1046, `indicatorRest`'s flip pricing.
 
+### Item 1046 (2026-12-31)
+
+**Leaf `shape.41` (`undefinedAlias`) PAID: a scan whose trace passes the state check is not refused with `undefinedAlias` (`UndefinedAliasUnraised.scan_unraised`), registered as `shapeAt_41` with the premises of leaf 39's payer and no other.  `shape` 45/49 → 46/49, paid 58 → 59.**
+
+**The mandate.**  Item 1039's NEXT, as ruled by the coordinator: the document, the loop, the capstone, the scanner half under the trace, the payer of `shape.41`, stop 450; predictions, rows, the sorried price, then the proof; the payer has exactly the premises of leaf 39's (`shapeAt_of_refusal`, the two shapes discharged from the scan); and what `StepsPrefixAudit` counts, established by reading the instrument and by build, with a dated correction of the cause item 1038 gave.  Numbers 1042 to 1045 are other lanes' or free and are declared as gaps.  **Departure from the mandate:** the ruled order was predictions, rows, the sorried price, then the proof; no sorried build was made, the proof was written whole after the rows and built, and its price is its own size (see *Departures*).
+
+**Vocabulary.**  As item 1039: the *replay*, *guarded*, the *table*, `Tab ts ps`.  A state is *fresh* when its table is empty.  A token is *inert* (`UndeclaredTagHandleRefused.inert`) when the stream loop admits it behind a document with no `...` and it starts no node; it *opens* when it is `---` or a directive.
+
+**Predictions (before any row or build of this item; from reading `parseDocument`, `prepareDocumentState`, `parseStreamLoop`, `checkFrom` and item 844's `UndeclaredTagHandleRefused`).**
+
+- **P1** the document line: from a fresh state on a guarded array of both shapes where the replay at the position is empty, or the token opens, or the token is inert, `parseDocument` raises no 41.  Holds at every such state of the rows' lists.  With none of the three the line fails (a witness exists among the arrays of row I of item 1039).
+- **P2** the loop line: from a fresh state where the stream state is `afterDocument` or the replay at the position is empty, `parseStreamLoop` raises no 41, at fuel 0, 1, 2 and at the fuel `parseStream` gives.  Holds.  Every state the loop itself reaches is fresh and has one of the two.
+- **P3** `prepareDocumentState` keeps the array and the table, and ends where it started or directly behind a `---`.  Holds under `DirectivesClosed`; off it the second half fails.
+- **P4** the scanner half under the trace: an array whose trace passes `checkFrom {}` is guarded, on arrays, not only on scans.  Holds on every list read.  The converse fails (the checker asks more than anchors).
+- **P5** at an inert token `parseNode` raises no error at all, so no 41, with no premise on the table.
+- **P6** the sorried price: 250 to 400 lines (item 844's file is 430 with the checker carried; here only the replay is), under the stop of 450.  One file in `Tests/Guards/Proofs/`, the payer in `IffGapCensus.lean`; no library edit.
+- **P7** pins: `IffGapCensus.expectedLeaves` paid 58 → 59, open 39 → 38, `shape` 45/49 → 46/49; `QuoteSitesPrice` `payers=58` → `59`.  No other pin; `StepsPrefixAudit` does not move if the rows of this item go into `AliasRows.lean`.  `suiterunner` 869 / 0 / 151, `eventscore` 347/358, no `index out of bounds`.  Axioms of the payer: the standard three and whatever call-site `native_decide` `shapeAt_39` already carries through `shapeAt_of_refusal`, no more.
+- **P8** `StepsPrefixAudit`: from reading, it counts the modules under `Tests` in its own import closure that hold a definition which is not a lemma; a rows module only the runner imports is not counted.  Predicted by build: `ShapeFuelRows` is not among its 140, and the move 139 → 140 recorded in item 1038 was another module's (which one is not predicted).
+
+**Departures.**  (1) No sorried skeleton was built for this item: the proof file was written whole from item 844's stream proof and built at the first clean pass, so the price is the proof's own size (422 lines, 384 without comments and blanks, under the stop of 450); the ruled order "sorried price, then proof" was not kept and P6 is scored on the proof.  (2) The statement read on rows and proved is not P1/P2's wording: the guard is said forward (*marked*: each alias stands behind an anchor of its name with no document marker between; equal to the replay's guard on the 567,586 arrays of row J) and the loop carries `Start ts p` (each alias at or behind `p` stands behind an anchor of its name at or behind `p`) in place of "fresh and the replay empty"; no premise on the table is left anywhere.
+
+**The reading (rows, `Tests/AdversarialInstantiation/AliasRows.lean`, `P1046 J` to `O`; collected in `AliasRowsCollect.lean` behind `P1044.collect`, the chain's last link on head `cf021914`).**
+
+| Row | Reading |
+|---|---|
+| J | `marked` = `aliasGuarded` on 54,241 + 402,234 + 111,111 arrays, 0 differences |
+| K | the document line, marked arrays of both shapes, an empty table and a table with a foreign name: 420,346 + 1,961,068 states on the line, 0 raise 41; off the line 4,320 + 21,694 states, 3,716 + 19,750 raise 41 |
+| L | the loop line, every position, three stream states, fuel 0, 1, 2 and the size: 2,527,036 states on the line, 0 raise 41; off it 20,960, of them 11,148 raise 41 (the larger list, 11,777,116 states on the line and 0 raising 41, was read once, by hand, in one run of the exe; it is **not a pinned reading** and no row repeats it; the row pins the smaller list only, for run time) |
+| M | `prepareDocumentState`: array and table kept at every accepted state; at a token that does not open it stays (1,352,475, 0 moved); at one that opens, directives closed, it ends directly behind `---` (108,867, 0 exceptions); directives not closed, 273,420 of 335,290 do not |
+| N | an array whose trace passes `checkFrom {}` is marked: 0 exceptions on the three lists (32,853 + 271,449 + 72,758 passing); the converse fails on 15,500 arrays |
+| O | `parseNode` at each of the eight inert tokens, fuel 1, 2, 16, an unanchored alias behind: 0 errors |
+
+Both refuting arrays of item 1039 (`&a &b { *a`, `&a s %YAML *a`) stay compiled in rows D and E.  Run time of the adversarial exe: 10 min 54 s before these rows, 11 min 48 s with them (one reading each), a share under one minute, so nothing was cut beyond row L's list.
+
+**The proof (`Tests/Guards/Proofs/UndefinedAliasUnraised.lean`).**  `start_behind`: on a marked array `Start` holds directly behind a document marker and behind `streamStart`.  `prepare_behind`: at a token that opens, directives closed, an accepted `prepareDocumentState` ends directly behind `---`.  `document_ok`: where `Start` holds or the token opens or is inert, `parseDocument` raises no 41 (the node by item 1039's `node_unraised` from `Start.tab`, or `node_inert`) and keeps the array.  `loop_unraised`: the loop carries "`afterDocument`, or `Start` at the position".  `unraised`: the capstone, under `PropsShaped`, `DirectivesClosed`, `Marked`.  `run_anchors` / `marked_of_check`: along the checker's run each anchor held is behind with no marker since, so a passing trace gives `Marked`.  `scan_unraised` discharges both shapes from the scan.  Payer `IffGapCensus.shapeAt_41`, through `shapeAt_of_refusal` as `shapeAt_39`.
+
+**The payer's premises beside leaf 39's.**  Both payers are stated as `ShapeAt k`, one definition (`IffGapCensus.ShapeAt`) at two constructors, and both go through `shapeAt_of_refusal`:
+
+| | `shapeAt_39 : ShapeAt 39` | `shapeAt_41 : ShapeAt 41` |
+|---|---|---|
+| 1 | `scanFiltered input = .ok tokens` | the same |
+| 2 | `parseStream tokens = .error e` | the same |
+| 3 | `e.ctorIdx = 39` | `e.ctorIdx = 41` |
+| 4 | `∃ B BF, ScanTraceGap B BF input` | the same |
+| 5 | `ExactSurfaceLanguage input` (not read) | the same (not read) |
+| 6 | `TraceWellFormed input` | the same |
+| shapes | `TagUsesShaped`, `DirectivesClosed` from premise 1 | `PropsShaped`, `DirectivesClosed` from premise 1 |
+
+A guard in `IffGapCensus.lean` (this item) checks that the type of each of the two is literally `ShapeAt 39` / `ShapeAt 41`, and unfolds `ShapeAt 41` by `rfl`.  `Marked` is not a premise of the payer or of `scan_unraised`: it is derived inside the payer, from premises 4 and 6 (`scan_trace_of_gap` gives the scan's trace, `serializationWellFormed_iff_check` its passing the state check, `tokenEvents_filter_placeholder` the same on the filtered array) and then `marked_of_check`.  Only `unraised`, the statement on arbitrary arrays, takes `Marked` as a hypothesis.
+
+**Correction, dated 2026-12-30, of the cause item 1038 gave for `StepsPrefixAudit`.**  Item 1038's entry says the pin moved `(139, 52, 36, 51)` → `(140, 52, 36, 52)` because the audit "counts the adversarial modules" and `ShapeFuelRows.lean` is one more.  That is wrong.  By reading: `audit` lists every module whose name is under `Tests` (not only `Tests.AdversarialInstantiation`) that is in the audit file's own import closure and holds a constant that is not a lemma and not a compiler-made name; the fourth figure is those reaching neither `P930.steps` nor a source.  By build on this tree: `ShapeFuelRows`, `ShapeLeafRows` and `AliasRows` are not in the list (only the runner imports them); `Tests.Guards.Proofs.NestingDepthUnraised` is, through `IffGapCensus`, which the closure reaches.  The module item 1038 added to the count was its proof file.  This item adds two the same way (`UndefinedAliasUnraised` with `Marked` and `Start`, `UndefinedAliasUnraisedNode` with `Tab`, now imported by `IffGapCensus`): `(140, 52, 36, 52)` → `(142, 52, 36, 54)`.  Item 1039 did not move it because its file was imported by `Tests/Guards.lean` only.
+
+**Predictions, scored.**
+
+| | Scored | Taught |
+|---|---|---|
+| P1 | HELD in substance, reworded | no table premise is needed; `Start` replaces "fresh, replay empty" |
+| P2 | HELD, reworded likewise | the loop's states need not be fresh |
+| P3 | HELD | off `DirectivesClosed` 273,420 states end elsewhere |
+| P4 | HELD | converse fails on 15,500 |
+| P5 | HELD | |
+| P6 | HELD on the size (384), not measured as predicted | no sorried build was made |
+| P7 | REFUTED on "no other pin": `StepsPrefixAudit` moved, by the proof files, not the rows; the rest held | the audit follows `IffGapCensus`'s imports |
+| P8 | HELD | the module of 1038 was `NestingDepthUnraised` |
+
+**Gates.**  Pins moved: `IffGapCensus.expectedLeaves` (paid 58 → 59, open 39 → 38, `shape` 45/49 → 46/49: the payer); `QuoteSitesPrice` `payers=58` → `59` (the length of `leafPayers`); `StepsPrefixAudit` as above.  Read once on the merge of this item with integration head `cf021914` (the scratch tree's figures, 3,565 jobs and 66,249, are superseded): full build 3,606 jobs, exit 0, 142 `warning:` lines; the ten text gates exit 0 (`check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard --check`, `check-scripts-lean`); hygiene 22,346 theorems, 0 sorries, 0 unvalidated axioms (733/733); `run-all-tests` exit 0, 0 `index out of bounds`; adversarial 66,260 / 66,260 (66,254 + 6 rows); suiterunner 869 / 0 / 151; eventscore 347/358; dashboard diff against the head 1 directed (`IffGapCensus` `open` 39 → 38), 2 population.  Axioms: `unraised`, `marked_of_check` the standard three (read on the scratch tree); `shapeAt_41` the same 78 as `shapeAt_39` (the three and 75 call-site `native_decide`), no `sorryAx`, read on the merged tree.  Gap rows: 1046 dropped; 1045 and 1048 to 1050 stay declared.
+
+**NEXT —** `Phase` as a Boolean mirror with rows, nothing more (the coordinator's ruling on route G), for the three leaves left in `shape`: 27, 30, 36.
+
 ### Item 1047 (2026-12-31)
 
 **`ValStartR`, the open grammar hypothesis of the leaf `here × plain`: PROVED (`ValStartRight.valStartR`, 7 proof lines, the standard three axioms), rows first on the exact constant, price first by sorried fixpoint.  NOT done: the hypothesis is NOT removed from the signature of any user (each still takes `hV : ValStartR`; two are shown fed by the lemma); no leaf is paid, `IffGapCensus` stays 58/97 and `OwedLeafPaid.lean` is untouched; the `CP` → `PlainP` flip, `AllowedPlain`, `MarkerSide`, `KeyStop`, `Pick`, `RouteA` and `BlankDone` are not started.**
