@@ -77899,3 +77899,22 @@ On the integration head `6bc7a8f0`, items 1060 to 1065 merged, one battery: full
 **Gates.**  On this tree (integration head `37148fe5`, item 1066 merged with it, plus this item): full build 3,739 jobs, exit 0, 149 warning lines (142 before item 1061 landed; none in this item's files); adversarial 66,324 / 66,324 (the four rows of `P1071` behind `P1066.collect`, itself behind `P1061.collect`), 0 `index out of bounds`, 10 min 13 s; the nine text gates exit 0; `lake run dead-census -- --check` exit 0 (no library declaration added); suite runner 869 passed, 0 failed, 151 skipped; event score 347/358; `check-hygiene` after `collect-stats --emit-lean`: 22,435 theorems, 0 sorries, 0 unvalidated axioms, 733/733.  One pin edited: `declaredGaps` (`Scripts/Docs/ClosureLog.lean`) gains 1067 to 1070, numbers of other lanes that are not landed; this item was drafted as 1067 and renumbered.  No declaration proved, so no axiom census.  An earlier reading of the same rows on `6bc7a8f0` with items 1060 to 1066: 66,318 / 66,318.
 
 **NEXT —** a ruling on `Doomed s ∨ PickOpen s` as the carried statement.  If carried: the sorried-build price of `closed_final` on it (stop to be set; `close_of_open` a named premise, `DirInv` and `AllKeysValid` carried by the loop), then the arms in the ruled order, where the `!`, `&`, `*`, scalar, `[`, `{`, `]`, `}` and `:` arms are the ones row C shows moving the class.
+
+### Item 1080 (2026-12-31)
+
+**The index the function of item 1071 reads back, against the scanner state: rows (in progress).**
+
+**The mandate.**  Item 1071's NEXT, as ruled: `Doomed s ∨ PickOpen s` is a candidate only, and stands or falls on the read-back.  The function reads the token index of the outermost unmatched flow opening, and by Rule 8 that index must be a surface position, an obligation, or a projection of the scanner state.  Rows only, predictions first, each read twice, on the four sweeps (`insK` included) and on refused inputs up to the refusal: whether that index equals a named projection of the state at every state where the function reads it, the count of disagreements, a negative control; that every doomed state, last or not, is of a refused input; that no scan that succeeds ends doomed.  If no existing field equals the index, the field that would be needed is named and the item stops: no scanner field and no ghost index is added.  Items 1072 to 1079 are another lane's block.
+
+**Predictions** (written before any reading).
+
+| | Prediction |
+|---|---|
+| P1 | at every state `simpleKeyStack.size = flowLevel`, and inside a flow collection the outermost unmatched opening exists: 0 exceptions |
+| P2 | the index does NOT equal the outermost stack entry's `tokenIndex` everywhere: they differ wherever a property stands in front of the opening (`&a [a]: b`), in checked scans too; no other field of the state holds a token index of that opening |
+| P3 | where the outermost entry is possible its `tokenIndex` is at most the index, and every token between the two is an anchor or a tag: 0 exceptions |
+| P4 | the function restated to cut at the outermost entry's `tokenIndex` (a projection of the state) agrees with the pinned one on node-named, key taken and doomed at every state where that entry is possible: 0 disagreements; states inside a flow collection where the entry is not possible exist, and there the restated function has no index to read |
+| P5 | negative control: the innermost entry's `tokenIndex` and `simpleKey.tokenIndex` disagree with the index at more than 0 states |
+| P6 | every doomed state is of an input that does not scan (0 in scans, checked or not; 14, 182, 0 and 2,798 on all inputs as in item 1071), and no scan ends doomed |
+| P7 | under 80 lines, no pin moves except `declaredGaps` (1072 to 1079) |
+
