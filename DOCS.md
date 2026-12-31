@@ -78154,3 +78154,126 @@ Total: 195 measured plus 2,185 to 4,870 estimated.  Least supported: `between_st
 **Gates.**  Full build 3,751 jobs, exit 0, 149 warning lines.  Adversarial runner 66,329 / 66,329, 0 `index out of bounds`; `P1081.collect` behind `P1080.collect`, its three rows passing on the runner (the second reading).  The nine text gates and `lake run dead-census -- --check` exit 0.  Suite runner 869 / 0 / 151; event score 347/358.  `check-hygiene` after `collect-stats --emit-lean`: 22,435 theorems, 0 sorries, 0 unvalidated axioms, 733/733.  No pin moved; no library declaration added; the skeleton is not on the tree.
 
 **NEXT —** a ruling on the split.  If accepted, the first item is the invariants (part 1): rows are pinned here, so it goes to a sorried price of its own, then proof under the stop set from that price; nothing in it touches the phase.
+
+### Item 1082 (2026-12-31)
+
+**`spine_append` PRICED in four parts, rows A to E on the append at each arm class: the `:` arm that uses a saved key not taken is an insertion, not an append; no proof, nothing paid.**
+
+**The mandate.**  Item 1081's NEXT, as ruled: the split is accepted along table (c) with the risk first.  Every arm is an append on the phase and `spine_append` is unproved, so no arm is priced before it: rows first (the append at each arm class on the four sweeps and refused inputs, a negative control), then the sorried price, reported before proof.  The 35-sorry skeleton stays scratch.
+
+**Vocabulary.**  The *reading taken* at a state is the array item 1081's function reads: the placeholders dropped, but for the pair of the key taken, read as `key` or `blockMappingStart` `key`.  A *half* is a preprocessing (state to preprocessed state) or an arm (preprocessed state to next state).  The *indexed spine* is item 1062's (`checkI`): each symbol of an open spine with the position it is read from.
+
+**Predictions (before any row or build of this item; from items 1062 row B, 1071 table (c) and 1081 row C).**
+
+- **P1** over the halves between two states that are not doomed, on the four sweeps and all inputs up to refusal, the reading taken after is the reading taken before with tokens added at its end, except at halves that leave class 1 other than by `:` (the pair stops being read: `-`, `%`, `---`, `...`).  More than 0 exceptions there, 0 elsewhere.
+- **P2** the number added: 0 at every preprocessing; 1 at an arm that stays in its class, at `:` from class 1, at `[` `{` `]` `}`; 2 or 3 at an arm from class 0 to 1 (the pair's reading and the token); 2 at a `:` or `?` with no key taken.  No other count.
+- **P3** where more than one token is added, every intermediate array is open: 0 exceptions.
+- **P4** keyed by the indexed spine with two tokens at each frame's position and by the token added, the phase behind a one-token append (open with its indexed spine, done, or failed) is one for each key: 0 appends differ from the first with their key, on the readings taken at the states of the four sweeps, refused inputs included.
+- **P5** negative control: the same keyed without the frames' tokens: more than 0 differ.
+- **P6** keyed by the flow frames, the block frames and the kind of the token added only, the frames behind the append: more than 0 differ, so the frames alone are not what an arm can append on.
+- **P7** the rows module is under 120 nonblank lines; no pin moves but the adversarial count.
+
+**The reading** (`Tests/AdversarialInstantiation/PhaseSpineRows.lean`, namespace `P1082`; the four sweeps `ins3`, `piecesC4`, `insD`, `insK`, every input up to refusal; read twice, the interpreter then the runner).
+
+- **Row A, how the reading taken moves at each half.**  A preprocessing adds 0 tokens (1 at 39 preprocessings, all at class 0).  An arm adds 1, 2 or 3 tokens at the end, except: 8,645 `:` arms whose saved key was not taken (8,061 at class 0, 560 inside a flow collection, 24 at class 3 to 3), one `!` and one `&` from class 0 to 1 (the key's tokens go in one token back), and four closings (`]`, `}` twice each, class 2 to 0).  The whole table by half, arm and class is pinned (`expectedMoves`).
+- **Row B, the insertion.**  Each of those `:` arms puts `key` or `blockMappingStart` `key` 1 to 8 tokens back from the end and `value` at the end (`expectedInserts`).  Replayed from the part in front (the key's tokens, then the old tokens behind, then `value`), of 8,627 insertions between states not doomed: the part in front is not open at 0; some array of the replay is not open at 0; the old tokens behind are not one node of the old reading at 4, and of the new reading at 0.
+- **Row C, the scanner's appends.**  16,814 distinct one-token appends (2,183, 7,509, 1,066, 6,056).  An intermediate array not open: 0.  Keyed by the indexed spine with two tokens at each frame and the token: 0 differ from the first with their key.  The control, keyed without the frames' tokens: 8, 65, 11 and 0 differ.  Keyed by the frames and the token's kind only: 0 differ, and the move of the frames is fixed by the kind (`expectedDeltas`: the four flow tokens push or pop a flow frame, the two block starts push and `blockEnd` pops a block frame, every other kind leaves both).  Second control: each of 19 kinds appended at three positions to every reached reading, 280,440 appends the scanner did not choose; 141,468 are open, and 0 of them move the frames other than the table says.
+- **Row D, what decides openness.**  On the same 280,440 appends, keyed by the kind, the position's variant and the innermost 1, 2, 3, 4 symbols of the spine or the whole spine: 45,031, 23,096, 19,439, 18,760 and 17,830 differ in whether the append is open.  Keyed by the indexed spine with two tokens a frame and the last token: 0.
+- **Row E, the frames of an open array.**  At 146,388 open arrays (the reached readings and the control's open appends) the flow frames are `flowReplay` of the array and the block frames are the array's block starts less its `blockEnd`s: 0 exceptions.
+
+**What it means.**  "Every arm is an append on the phase" is false as item 1081 said it, and too coarse.  It comes apart into four statements:
+
+1. `frames_of_open` (row E): the frames of an open array are a fold over the array.  The frames half of every arm is then a scanner fact about the tokens appended and needs no fact of the spine.
+2. `open_prefix` (row B): the part in front of an array that does not fail is open.
+3. `spine_append` proper (rows C and D): whether an append is open is read off the indexed spine with two tokens a frame and the last token.  The spine without positions does not decide it, so an arm cannot be stated on `Sym`s alone.
+4. `colon_insert` (row B): the `:` that uses a saved key not taken is a replay from the part in front; the old tokens behind are one node and stay one behind `key` (`node_shift`).
+
+**The price** (scratch skeleton, one pass, not on the tree): 47 nonblank lines, 7 sorries, `frames_append` closed from `frames_of_open` by build (axioms: the standard three and `sorryAx`).  `close_of_open` is stated in it as ruled: the reading open with no flow frame and no directive last, then as many `blockEnd`s as block frames and the stream's end, is closed.  Only the 47 lines are measured.
+
+| Part | Sorries | Lines | |
+|---|---|---|---|
+| `frames_of_open` | 1 | 150–300 | estimated |
+| `open_prefix` | 1 | 100–200 | estimated |
+| the indexed `checkN` and `Alike` (definitions, with the lemma that forgets the positions) | 1 | 120–200 | estimated |
+| `spine_append` | 1 | 400–900 | estimated |
+| `node_shift` | 1 | 150–350 | estimated |
+| `colon_insert` | 1 | 100–250 | estimated |
+| `close_of_open` | 1 | 150–300 | estimated |
+
+Total: 47 measured plus 1,170 to 2,500 estimated.  Item 1081's table had no line for any of these but `close_of_open`, so the family estimate rises from 2,400–5,100 to about 3,600–7,400 if all four parts are needed.  Least supported: `spine_append`, because `checkN` runs on fuel over the whole array and a statement local to the spine's frames has no library precedent; and whether it is needed at all, since an arm may prove its append open directly from the arm's own guards with `open_prefix` and `frames_of_open` only.
+
+**Predictions, scored.**
+
+| | Prediction | Scored |
+|---|---|---|
+| P1 | an append but where class 1 is left other than by `:` | REFUTED: the non-appends are the `:` arms with a saved key not taken, six others |
+| P2 | the numbers added | REFUTED in part: 39 preprocessings add one; the arms add 1, 2 or 3 |
+| P3 | intermediate arrays open | HELD |
+| P4 | one phase for each indexed spine with two tokens a frame | HELD (0 of 16,814) |
+| P5 | the control without the tokens differs | HELD on three sweeps (8, 65, 11), 0 on `insK` |
+| P6 | the frames and the kind do not fix the frames behind | REFUTED: 0 differ; row E says why |
+| P7 | under 120 lines | REFUTED on size (313 nonblank lines) |
+
+**Gates.**  On the integration head with item 1081 merged.  Full build 3,763 jobs, exit 0, 149 warning lines.  Adversarial runner 66,338 / 66,338, 0 `index out of bounds`; `P1082.collect` behind `P1081.collect`, its five rows passing on the runner (the second reading).  The nine text gates and `lake run dead-census -- --check` exit 0.  Suite runner 869 / 0 / 151; event score 347/358.  `check-hygiene` after `collect-stats --emit-lean`: 22,435 theorems, 0 sorries, 0 unvalidated axioms, 733/733.  No pin moved; no library declaration added; the skeleton is not on the tree.
+
+**NEXT —** a ruling on the four parts: whether `spine_append` proper (part 3) is proved, or dropped for arms that prove their append open from their own guards on `frames_of_open` and `open_prefix`; and whether `colon_insert` goes with the `:` arm's item.  Then, as ruled, the invariant at flow level 0 behind `between_step`, stated and read, and the price of part 1.
+
+### Item 1083 (2026-12-31)
+
+**`Level0`, the invariant at flow level 0 behind `between_step`, stated and read (rows A to D, 0 exceptions); part 1 PRICED; no proof, nothing paid.**
+
+**The mandate.**  Item 1081's ruling, second point: before `between_step` is priced, state the invariant at flow level 0 that makes "only properties behind the pair of the key pushed at `[` / `{`" true, and read rows on it including `%`, `*`, `-` and a scalar, the four arms that leave something else behind a kept key: show why they never precede an opening with a kept possible key, or find the input where they do.  Then the sorried price with `pair_step`, `inv_pre`, `inv_ad`, `outerIdx_eq`.
+
+**The statement** (from the scanner's text, before any row).  `Level0 s`: at flow level 0 with `simpleKey.possible`, one of
+
+- (a) every token behind the key's pair is a property;
+- (b) `simpleKeyAllowed`: the next preprocessing saves a fresh key at the array's end;
+- (c) from the cursor, past blanks, the line holds nothing, a comment, or `:`: no opening can be the next arm without a break, and a break raises `simpleKeyAllowed`.
+
+(c) is a fact of the surface position, (a) and (b) of the state.
+
+**Predictions (before any row or build of this item).**
+
+- **P1** `Level0` at every state of the four sweeps, all inputs up to refusal: 0 exceptions.
+- **P2** where a kept key has something other than properties behind it, by the arm that made the state: a scalar and `*` hold by (c) or (b) and never by neither; `-` by (b) at every one; `%` by (b) or (c).
+- **P3** negative controls: without (c), more than 0 exceptions, all behind a scalar or `*`; without (b), more than 0, `-` among them.
+- **P4** at the preprocessed states at flow level 0 in front of a `[` or `{` arm (16,684 by item 1081 row C) the key is fresh, with nothing behind its pair, or kept under (a): kept with a non-property behind, 0.
+- **P5** a hunt: each of the four arms with an opening behind it on the same line or the next, blanks, a tab or a comment between (a new sweep): 0 inputs, scanned or refused, reach an opening arm with a kept possible key that has a non-property behind its pair; more than 0 of them are refused in front of the opening.
+- **P6** the rows module is under 110 nonblank lines; no pin moves but the adversarial count.
+
+**The reading** (`Tests/AdversarialInstantiation/Level0Rows.lean`, namespace `P1083`; the four sweeps, every input up to refusal, states and preprocessed states; read twice, the interpreter then the runner).
+
+- **Row A, the statement.**  `Level0` fails at 0 of 398,163 states (238,553 of them at flow level 0 with a possible key: 13,747, 66,671, 11,230, 146,905).  Controls: without (b) it fails at 398, 2,771, 0 and 7,372; without (c) at 1,830, 5,701, 879 and 29,943.
+- **Row B, by arm.**  A non-property behind a kept key at a step's end, by the arm and the disjunct that holds: a scalar 26,908, `*` 24, `]` 527, `}` 507, all by (c) and not (b); `-` 13,834 by (b), 3,293 of them by (c) as well; `%` 2,269 by both.  `]` and `}` are two arms item 1081's row C did not list: they restore the stack's key with the collection behind it.  At the 16,684 openings from flow level 0 the key in front is fresh (11,473) or kept with properties only (5,211); kept with anything else, 0.
+- **Row C, the hunt.**  2,600 inputs: five contexts, thirteen heads (the scalars, `*a`, `-`, the directives, a block scalar, properties), eight separations on the same line or the next, five openings.  `Level0` fails at 0 of 21,387 states.  2,054 are refused, 1,463 of them with no opening scanned; 546 scan.  Every opening scanned from flow level 0 has a fresh key (680); kept with a non-property behind, 0.
+- **Row D, the preprocessed state.**  At 120,717 preprocessed states at flow level 0 with a possible key the key is fresh (103,688), kept with properties only (9,102), or `:` is the character in front (7,927); 0 others.  In the hunt: 7,561 = 5,894 + 820 + 847, 0 others.
+
+**Why the four arms never precede an opening with a kept key.**  Behind a scalar, `*`, `]` or `}` the line is done: the arm's own validator admits only blanks, a comment, a break or `:` behind the node, and refuses the input otherwise (row C's 1,463).  A break raises `simpleKeyAllowed`, and the next preprocessing then saves a fresh key at the array's end; `:` is not an opening.  `-` and `%` raise `simpleKeyAllowed` themselves.  So a preprocessed state in front of `[` or `{` holds a fresh key or a key kept under (a) (row D), and the opening pushes that.
+
+**The price of part 1** (scratch skeleton, one pass, not on the tree): 100 nonblank lines, 11 sorries; `inv_step`, `inv_pre` and `between_step` close by build from the pieces (`between_step` from `step_opens`, `level0_pre`, `between_open`, `between_keep`).  `Inv` carries `FlowSync`, `PairInv`, `Level0`, `Between`, `AllKeysValid`, `DirInv`.  The preprocessing's `FlowSync`, `AllKeysValid` and `DirInv` are library lemmas (`FlowSync_preprocess`, `preprocess_preserves_AllKeysValid`, `DirInv_preprocess`), applied by build.  Only the 100 lines are measured; `inv_ad` is not in the skeleton.
+
+| Lemma | Sorries | Lines | |
+|---|---|---|---|
+| `pair_pre`, `pair_step` | 2 | 150–300 | estimated |
+| `level0_pre` and the line done at `:` | 2 | 120–250 | estimated |
+| `level0_step`, by arm (the validators behind a scalar, `*`, `]`, `}`) | 1 | 300–650 | estimated |
+| `step_opens`, `between_open` | 2 | 120–240 | estimated |
+| `between_pre`, `between_keep` | 2 | 150–300 | estimated |
+| `outerIdx_eq`, `inv_start`, `inv_ad` | 2 | 80–180 | estimated |
+
+Total: 100 measured plus 920 to 1,920 estimated.  Item 1081's table priced part 1 (`pair_step`, `between_step`, `inv_pre`, `inv_ad`, `outerIdx_eq`) at 460 to 1,010: the estimate about doubles, and `level0_step` is the reason, an arm-by-arm lemma that item 1081 did not have.  With item 1082's parts the family estimate goes from 2,400–5,100 to about 4,100–8,300.  No measured proof line exists yet, so the 1.5× test on measured over estimated cannot be read; on estimate over estimate, part 1 alone is over it.
+
+**Predictions, scored.**
+
+| | Prediction | Scored |
+|---|---|---|
+| P1 | `Level0` everywhere | HELD (0 of 398,163; 0 of 21,387 in the hunt) |
+| P2 | the disjunct by arm | HELD, with two arms more: `]` and `}`, by (c) |
+| P3 | the controls | HELD (10,541 without (b); 38,353 without (c)) |
+| P4 | the key at an opening fresh or kept under (a) | HELD (11,473 and 5,211 of 16,684) |
+| P5 | the hunt | HELD (0; 1,463 refused with no opening) |
+| P6 | under 110 lines | HELD (97) |
+
+**Gates.**  No pin moved.  Full build 3,769 jobs, exit 0, 149 warning lines.  Adversarial runner 66,342 / 66,342, 0 `index out of bounds`; `P1083.collect` chained behind `P1082.collect`.  The nine text gates and `lake run dead-census -- --check` exit 0.  Suite runner 869 / 0 / 151; event score 347/358.  `check-hygiene` after `collect-stats --emit-lean`: 22,435 theorems, 0 sorries, 0 unvalidated axioms, 733/733.  Axioms of the scratch skeleton's `inv_step` and `inv_pre`: the standard three and `sorryAx`; nothing of it is on the tree.
+
+**NEXT —** a ruling on part 1's price and its stop, and on item 1082's four parts.  If part 1 is proved first: `pair_pre` / `pair_step`, then `level0_step`, then the `between` lemmas, each under the stop set from this table.
