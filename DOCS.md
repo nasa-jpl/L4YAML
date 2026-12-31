@@ -78280,7 +78280,7 @@ Total: 100 measured plus 920 to 1,920 estimated.  Item 1081's table priced part 
 
 ### Item 1084 (2026-12-31)
 
-**Calibration: `frames_of_open`, `open_prefix` and the `&` arm of class 0 → 1 (in progress).**
+**Calibration: `frames_of_open` BUILT on the test tree (404 lines against 150–300 estimated); the stop of 500 is reached with `open_prefix` on three lemmas not proved; the `&` arm not started.  Nothing paid.**
 
 **The mandate.**  Item 1083's NEXT asked for a ruling.  The ruling: `spine_append` proper is dropped for now, and before anything else is funded three pieces are measured on the test tree, with no library declaration: `frames_of_open` and `open_prefix` (sorried price each, then proof; stop 500 measured lines for the two), and one arm end to end on them and on part 1's named premises, the `&` arm of class 0 → 1 with its `Level0`, pair and between cases (no sorry in the arm; stop 250).  The measured lines against the estimates are the ratio that orders the rest.
 
@@ -78298,3 +78298,42 @@ Total: 100 measured plus 920 to 1,920 estimated.  Item 1081's table priced part 
 | P6 | The `&` arm: 150 to 250 lines against 60–150 (a seventh of 420–1,050), ratio above 1.5; the stop of 250 is at risk. |
 | P7 | The instrument: under 90 nonblank lines. |
 
+**The reading** (`Tests/AdversarialInstantiation/PhaseCalibRows.lean`, namespace `P1084`; the distinct arrays of every state of the four sweeps, refused inputs included: the tokens less the placeholders, the reading taken, and the tokens of a scan; 29,307 arrays; read twice, the interpreter then the runner).
+
+- **Row A, every symbol and position.**  24 symbols at every position of every array: 2,810,719 answers of `checkN` are not failed.  The frames statement of P1 fails at 0 with a collection symbol inside the array, and at 117,228 without that proviso (four an array: the four collection symbols at the array's end, which answer open with a frame and no token).  The fuel `enough ts s i = 8·(ts.size − i) + rank s + 1` differs from a larger fuel at 0; half of it differs at 175,842.
+- **Row B, the prefixes.**  Of 26,817 arrays not failed, 171,003 prefixes are read under the restated bound (every `k ≤ ts.size` of an open array, every `k ≤ j` of an array done at `j`): 0 not open.  The 9,156 done arrays are not open as their own prefix, so item 1082's statement (`phaseN ts ≠ .fail`, `k ≤ ts.size`) is false.  The 2,490 failed arrays each have a prefix not open; the control is weak, that prefix may be the array itself.
+
+**The price, then the proof.**
+
+- **Price** (one pass, by build): 96 nonblank lines, 6 sorries (`checkN_frames`, `seg_full`, `seg_first`, `checkN_fuel`, `checkN_prefix`, `stream_done_lt`); `frames_of_open` and `open_prefix` close from them.  `open_prefix` is restated with the bound of row B.
+- **`frames_of_open`, proved:** `Tests/Guards/Proofs/FramesOfOpen.lean`, 404 nonblank lines, no sorry, axioms the standard three (guarded in the file).  `checkN_frames` is P1's statement by induction on the fuel, one case a symbol, on eleven lemmas of the predicate `Fr` (a read, a bind, a guard, a token that moves nothing, a collection).  The four collection cases are one argument written four times (about 35 lines could be shared); the number reported is as written.
+- **`open_prefix`, not proved:** 59 nonblank lines of scratch on three sorries, not on the tree.  What remains: `checkN_fuel` (the fuel `enough` gives the answer of any larger fuel; the prefix is read at its own fuel, so there is no way round it), `checkN_prefix` (on the part in front the answer is the same end, or open), `stream_done_lt` (a stream is done at a token it has read).  Estimated 100–200, 100–180 and 10–20 lines.
+- **The stop.**  404 + 59 = 463 measured, and the three lemmas left cannot fit in 37 lines: the stop of 500 for the two is reached.  Stopped as ruled; nothing trimmed, the `&` arm not started.
+
+**The ratio.**
+
+| Piece | Estimated (item 1082 / 1081) | Measured | Ratio |
+|---|---|---|---|
+| `frames_of_open` | 150–300 | 404 | 1.3 to 2.7 (1.8 on the midpoint) |
+| `open_prefix` | 100–200 | 59, plus 210–400 estimated | 1.3 to 4.6 (about 2.4 on the midpoints), not measured to the end |
+| the `&` arm | 60–150 | not started | |
+
+The fuel lemma is the part item 1082 did not see: `phaseN` reads a prefix at the prefix's own fuel.
+
+**A caution for the arm, not read.**  With `spine_append` dropped, an arm must prove its append open from its own guards.  The carried statement says the reading is open with the state's frames; item 1082's row D says the frames do not decide whether an append is open (the indexed spine with two tokens a frame and the last token do).  The `&` arm appends an anchor, or `key` and an anchor behind a `blockMappingStart`: which fact of the scanner state says the spine accepts them is not named anywhere yet.
+
+**Predictions, scored.**
+
+| | Prediction | Scored |
+|---|---|---|
+| P1 | the frames statement at every symbol and position, with the proviso | HELD (0 of 2,810,719; 117,228 without), and proved |
+| P2 | item 1082's `open_prefix` false, the restated one 0 | HELD (9,156 done arrays; 0 of 171,003) |
+| P3 | the controls above 0 | HELD, the failed-array control weakly |
+| P4 | the fuel `enough` | HELD (0 differences; 175,842 at half) |
+| P5 | 150–250 and 200–300 lines, under 500 together | REFUTED: 404 for `frames_of_open` alone; the stop is reached before `open_prefix`'s lemmas |
+| P6 | the `&` arm 150–250 | not read |
+| P7 | the instrument under 90 lines | REFUTED (101) |
+
+**Gates.**  GATES
+
+**NEXT —** a ruling: whether `open_prefix`'s three lemmas are funded past the stop (210–400 lines estimated), and whether the `&` arm is started before or after the fact tying the spine to the scanner state is named and read.

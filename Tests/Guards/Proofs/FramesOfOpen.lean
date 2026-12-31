@@ -2,11 +2,11 @@ import Tests.AdversarialInstantiation.PhaseCalibRows
 import Tests.Guards.Proofs.ClosedSound
 
 /-!
-# The frames of an open array and the prefixes of an array not failed (item 1084)
+# The frames of an open array are the array's replays (item 1084)
 
-`frames_of_open`: the flow and block frames of an open phase are the array's replays.  `open_prefix`: the part in
-front of an array whose phase is not failed is open.  Capstone: `parse_iff_grammar`, leaves `shape.27`, `shape.30`,
-`shape.36`; nothing is paid here.
+`frames_of_open`: the flow and block frames of an open phase are `flowReplay` and `blockReplay` of the array.
+`checkN_frames` is the statement at every symbol and position.  Capstone: `parse_iff_grammar`, leaves `shape.27`,
+`shape.30`, `shape.36`; nothing is paid here.
 -/
 
 namespace L4YAML.Tests.Guards.FramesOfOpen
@@ -426,62 +426,8 @@ lemma frames_of_open {ts : Array PT} {sp : List Sym} (h : phaseN ts = .opn sp) :
       exact ⟨this.1.symm, this.2.symm⟩
     · cases h
 
-/-- the fuel `enough` gives the answer of any larger fuel -/
-lemma checkN_fuel (ts : Array PT) : ∀ f f' s i, i ≤ ts.size → enough ts s i ≤ f → enough ts s i ≤ f' →
-    checkN ts f s i = checkN ts f' s i := sorry
-
-/-- `ts'` is the part of `ts` in front of `k` -/
-def Pre (ts ts' : Array PT) (k : Nat) : Prop := ts'.size = k ∧ k ≤ ts.size ∧ ∀ p < k, ts'[p]? = ts[p]?
-
-/-- the answer on the part in front: the same end, or open -/
-def Rp : Res → Res → Prop
-  | .done j, r' => r' = .done j ∨ ∃ sp, r' = .opn sp
-  | .opn _, r' => ∃ sp, r' = .opn sp
-  | .fail, _ => True
-
-lemma checkN_prefix {ts ts' : Array PT} {k : Nat} (h : Pre ts ts' k) : ∀ f s i,
-    Rp (checkN ts f s i) (checkN ts' f s i) := sorry
-
-/-- a stream is done at a token it has read -/
-lemma stream_done_lt (ts : Array PT) : ∀ f st i j, checkN ts f (.stream st) i = .done j → j < ts.size := sorry
-
-lemma open_prefix {ts : Array PT} {k : Nat} (hk : k ≤ ts.size) (h : phaseN ts ≠ .fail)
-    (hj : ∀ j, phaseN ts = .done j → k ≤ j) : ∃ sp, phaseN (ts.extract 0 k) = .opn sp := by
-  have hpre : Pre ts (ts.extract 0 k) k := by
-    refine ⟨by simp; omega, hk, fun p hp => ?_⟩
-    simp [Array.getElem?_extract]
-    omega
-  by_cases hk0 : k = 0
-  · subst hk0
-    exact ⟨[], by simp [phaseN]⟩
-  have hs : (ts.extract 0 k).size = k := hpre.1
-  have h0 : (ts.size == 0) = false := by
-    have : 0 < k := Nat.pos_of_ne_zero hk0
-    simp only [beq_eq_false_iff_ne, ne_eq]
-    exact fun h => absurd (h ▸ hk) (by omega)
-  have h0' : ((ts.extract 0 k).size == 0) = false := by rw [hs]; simpa using hk0
-  have ht : tok (ts.extract 0 k) 0 = tok ts 0 := by
-    simp only [tok, hpre.2.2 0 (by omega)]
-  unfold phaseN at h hj ⊢
-  rw [ht]
-  simp only [h0, h0', Bool.false_eq_true, ite_false] at h hj ⊢
-  split at h
-  · rename_i hst
-    simp only [hst] at hj ⊢
-    rw [checkN_fuel _ _ (8 * ts.size + 8) _ _ (by omega) (by simp only [enough, rank, hs]; omega)
-      (by simp only [enough, rank, hs]; omega)]
-    have hr := checkN_prefix hpre (8 * ts.size + 8) (.stream .initial) 1
-    generalize checkN ts (8 * ts.size + 8) (.stream .initial) 1 = r at h hj hr
-    cases r with
-    | fail => exact absurd rfl h
-    | opn sp => exact hr
-    | done j =>
-      rcases hr with hr | hr
-      · have := stream_done_lt _ _ _ _ _ hr
-        have := hj j rfl
-        omega
-      · exact hr
-  · exact absurd rfl h
+/-- info: 'L4YAML.Tests.Guards.FramesOfOpen.frames_of_open' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms frames_of_open
 
 end L4YAML.Tests.Guards.FramesOfOpen
-#print axioms L4YAML.Tests.Guards.FramesOfOpen.frames_of_open
