@@ -5,7 +5,7 @@ public meta import Tests.AdversarialInstantiation.PhaseStepRows
 public import Tests.AdversarialInstantiation.PhaseRowsCollect
 public meta import Tests.AdversarialInstantiation.PhaseRowsCollect
 
-/-! Item 1060: rows G to N of `PhaseStepRows` on the runner, chained behind `P1059.collect`. -/
+/-! Item 1060: rows G to P of `PhaseStepRows` on the runner, chained behind `P1059.collect`. -/
 
 @[expose] public section
 

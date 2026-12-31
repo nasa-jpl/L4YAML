@@ -202,7 +202,20 @@ def atUnique (n : Nat) : Nat × Nat × Nat × Nat :=
     (a + 1, c + k.toNat, d + (!u).toNat, x + (k && !u).toNat)) (0, 0, 0, 0)
 def rowUnique : Bool := atUnique 5 == (66430, 25545, 10794, 0)
 
-/-- the rows G to N; collected behind the chain's last link in `PhaseStepRowsCollect` -/
+/-- in refused inputs, the distance from a state failing under every reading to the last state, counted -/
+def dist (l : List String) : List (Nat × Nat) :=
+  let ds := l.flatMap fun i => if (scanFiltered i) matches .ok _ then [] else
+    let st := states i
+    (List.range st.length).filterMap fun k => if allFail st[k]! then some (st.length - 1 - k) else none
+  ds.eraseDups.map fun d => (d, ds.count d)
+/-- (scans, passing the state check, of those with `checkTokenGrammar`, of those `closed`) -/
+def fin (l : List String) : Nat × Nat × Nat × Nat := l.foldl (fun (a, c, g, d) i => match scanFiltered i with
+  | .ok ts => let k := chk ts; (a + 1, c + k.toNat, g + (k && checkTokenGrammar ts).toNat, d + (k && closed ts).toNat)
+  | .error _ => (a, c, g, d)) (0, 0, 0, 0)
+def rowDist : Bool := dist ins3 == [(0, 6)] && dist piecesC4 == [(0, 20)] && dist insD == [(0, 6)]
+def rowFin : Bool := fin ins3 == (2113, 2113, 2113, 2113) && fin piecesC4 == (5623, 5623, 5623, 5623) && fin insD == (870, 574, 574, 574)
+
+/-- the rows G to P; collected behind the chain's last link in `PhaseStepRowsCollect` -/
 def checks (state : IO.Ref Tests.TestCollector) : IO Unit := do
   check state "P1060 G at the 285 overwriting steps of item 1059's sweeps the old array, its overwritten pair read as the key, followed by `value` is the new array; both spines open, same flow and block frames, tails of at most two symbols, 158 equal; 4 steps overwrite a pair that is not the last" rowOver3
   check state "P1060 H the same at 1,485 overwriting steps of the fourth-length sweep and the flow keys: 0 exceptions, 704 equal spines, 71 pairs not the last" rowOver4
@@ -212,5 +225,7 @@ def checks (state : IO.Ref Tests.TestCollector) : IO Unit := do
   check state "P1060 L the state check refuses the repeated handle: of the 26 scans with a handle declared twice 0 pass `checkFrom {} (tokenEvents ts)`; of the 844 with unique handles 574 pass" rowCheck
   check state "P1060 M thirteen hand-built arrays that are not scans (empty, lone `documentStart`, directives in two documents, `%TAG` behind content with no `---`, a handle repeated in the second document only, `%YAML` between two `%TAG`, the built-in handles): the state check and the handles' uniqueness as pinned, and no array passes the check with a handle repeated" rowHand
   check state "P1060 N every array of at most five tokens over nine kinds: 66,430 arrays, 25,545 pass the state check, 10,794 repeat a handle in a directive run, 0 do both" rowUnique
+  check state "P1060 O behind the refusal: in refused inputs every state failing under every reading is the last state the scanner reaches (6, 20 and 6 states on the three lists, all at distance 0)" rowDist
+  check state "P1060 P every scan passing the state check has `checkTokenGrammar` and a closed phase: 2,113 of 2,113, 5,623 of 5,623, 574 of 574 (870 scans on the directive sweep)" rowFin
 
 end Tests.AdversarialInstantiation.P1060
