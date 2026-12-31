@@ -77750,3 +77750,50 @@ All population moves are a move of existing proof text into the censuses' scope,
 **Gates.**  Scratch tree (item 1064's local branch, plus this item): full build 3,648 jobs, exit 0, 142 warning lines; adversarial 66,298 / 66,298 (66,295 + 3 rows), 0 `index out of bounds`, 10 min 47 s.  No lemma added.
 On the integration head `6bc7a8f0`, items 1060 to 1065 merged, one battery: full build 3,703 jobs, exit 0, 142 warning lines; adversarial 66,310 / 66,310, 0 `index out of bounds`, 9 min 54 s; the nine text gates exit 0; the dead-declaration census check exit 0, agreeing with both of its pins (no library declaration added).  Suite runner, first run: 867 passed, 2 failed, 151 skipped, exit 1, the two failures being timeouts ("possible infinite loop") on the first two cases of the scalar stage, 2EBW and 2G84; second run, same tree, nothing rebuilt: 869 / 0 / 151, exit 0.  Two readings that disagree: the cause of the first is not established.  Event score 347/358.
 **NEXT —** by the coordinator's ruling, `Open` with the dangling node in the saved key's disjunct is the statement carried forward.  Rows first, predictions before: the dangling node at the preprocessed states of the four arms (`!`, `&`, `*`, a scalar) that leave the saved key's reading alone, with the four-way table of readings by arm.  Then `closed_final` priced by a sorried build (stop 260 measured lines, `close_of_open` a named premise until the `spine_append` item, `DirInv` and `AllKeysValid` carried by the loop, no new leaf premise), reported before any proof.
+
+### Item 1067 (2026-12-31)
+
+**`indicatorRest` restated, PRICED, no proof, nothing paid, `TraceSidesCensus` 24 of 25 unchanged: the candidate keeps `SideIndicatorRest`'s text and drops `PropLast` from `SeqAtResidue`; under its Boolean mirror the 879 stops of item 1036 and the 4,283 + 27 of a new aimed list are 0 (rows `P1067` A to D on the runner).  Two flips, not committed: the library and the suite build with one `sorry` (`seqAt_of_frames0`), the `trace` leaf's assembly unchanged; a route field on `TPendingNodeF.pendingProps` costs about 16 library lines and moves no pin.  The producer behind the `sorry` is not priced.  Tests and docs only.**
+
+**The mandate.**  Item 1058's NEXT: "the next trace item restates it before any proof: … rows first on item 1036's 879 stops and on `P1043.aim`, then a line price and a stop for a ruling."  Done in that order, with one aimed list added (`P1067.fresh`, 19,584 strings: a head, a property run, a separation, an indicator).  The restated definition does not land here: it may land only with its proof (Rule 3), which is the next trace item.
+
+**The candidate.**  `SeqAtResidue sc s_prep` is `NodeLast sc ∨ PropLast sc ∨ (a `-` left of the cursor) ∨ (white space off column 0)`.  At `a: &x !t⏎- b` the `-` stands at its key's column behind a property run, `PropLast` holds, and the side asks `¬ IndicatorOwed` of a step whose residue is exactly that disjunct: the refutation of item 1036.  The candidate is the same definition without `PropLast sc`; the side's own text does not change.  Three Boolean forms of `P287.owedClearB` were compiled (`P1067.clearB`): 0 as it stands, 1 the disjunct dropped, 2 the disjunct kept on the indicator's own line only.
+
+**Predictions.**  The first reading (forms 0, 1, 2 on the seven lists) was taken before any prediction was written and is UNSCORED; it is recorded as such.  P1 to P6 were written before the readings they predict.
+
+| P | said | result |
+|---|---|---|
+| — | forms 0 / 1 / 2 on seven lists | unscored: read before predicted.  Forms 1 and 2 read the same on every list |
+| P1 | none of the 879 stops is at the content park behind a property (`stayPropB`) | HELD: 0 of 879 |
+| P2 | none of the aimed list's 4,283 stops at accepted inputs is | HELD: 0 of 4,283 |
+| P3 | all 27 stops at refused inputs are | REFUTED: 0 of 27.  The refused stops are property runs like the accepted ones, refused later for another reason |
+| P4 | the route flip: at most 6 declarations sorried, at most 4 restated | HELD: 1 sorried, 3 restated (the constructor, `content_step_at`, `props_step_props`) |
+| P5 | the route flip moves at least 3 pins of its own | REFUTED: none.  The field is appended behind the constructor's last one and `h_route` stays, so no reader and no census of the park's fields moves |
+| P6 | the route flip is 60 to 100 library lines | REFUTED: about 16 of the 42 changed library lines; the rest is the definition, three re-indexed injections and the `sorry` |
+
+**The reading.**  Per list, `(asked at accepted, asked at refused, stops at accepted, stops at refused)`, each read twice in scratch, identical, and now by the runner:
+
+| list | size | as it stands | candidate (forms 1 and 2) |
+|---|---|---|---|
+| shapes, named, opens | 108 | 47, 16, 14, 0 | 47, 16, 0, 0 |
+| `P918.pop2` | 10,752 | 3,053, 7,141, 63, 0 | 3,053, 7,141, 0, 0 |
+| `P901.pop 5` | 23,405 | 3,980, 2,603, 18, 0 | 3,980, 2,603, 0, 0 |
+| `P918.pop 3` | 19,998 | 2,629, 2,039, 80, 0 | 2,629, 2,039, 0, 0 |
+| `P957.two` | 40,704 | 26,656, 20,192, 704, 0 | 26,656, 20,192, 0, 0 |
+| `P1043.aim` | 9,800 | 1,619, 4,381, 0, 0 | 1,619, 4,381, 0, 0 |
+| `P1067.fresh` | 19,584 | 17,394, 6,129, 4,283, 27 | 17,394, 6,129, 0, 0 |
+
+`P1043.aim` asks the side and stops nowhere in any form: it tests nothing about this restatement (row D).  The mirror is a search on Booleans, not the proposition: no stop is the most it says.
+
+**Arm (b).**  `seqAt_of_frames0` supplies `PropLast` from two parks: `pendingProps` (its `h_pl`) and `pendingContent` whose `FinishedLast` is `StayProp`.  `P1067.stayPropB` mirrors `StayProp` on the state.  At every stop of form 0, on every list, it is false (0 of 879, 0 of 4,283, 0 of 27): the content park behind a property is not reached under `SeqAt` in these lists, and every stop is the `pendingProps` arm.  Unreached, not refuted: the arm still owes a proof or a refutation from the park's own hypotheses.
+
+**Flip 1, the statement (not committed).**  `PropLast` dropped from `SeqAtResidue`, the two arms of `seqAt_of_frames0` sorried, three injections re-indexed.  `lake build` 989 jobs and `lake -d suite build` 3,617 jobs exit 0 with one `sorry` warning.  `indicator_of_frames0`, the payers and the `trace` leaf's assembly build unchanged: no consumer of `SideIndicatorRest` restates.  Test side, measured: 26 lines added and 54 removed in 4 files — `P287.owedClear_sound` loses its `PropLast` arm and `owedClearB` its `!P278.propB` conjunct; the pinned `indicatorRest | STOP` rows of `Tests/AdversarialInstantiation.lean` and `TraceSidePrice` read none; `OpenSidesPrice`'s 879 reads empty and `P1036.not_sides_of_arm`, `not_sides_propSeq`, `not_sides_bareSeq` no longer state a truth.
+
+**Flip 2, the route (not committed).**  On top of flip 1, `TPendingNodeF.pendingProps` gains, behind its last field, `(ctx : YamlContext) (h_routeC : ∀ sp_m ev_n, TBlockNode n ctx sp_node sp_m ev_n → P sp_m (ev_c ++ ev_o ++ ev_n))`.  `content_step_at` and `props_step_props` take it; `content_step_routed` and `content_step_block` feed `.blockIn` with the route they have, `content_step_mapValue` feeds its `.blockOut` close as it is (the one place a context other than `.blockIn` enters), `TPendingNodeF.imp` maps it.  Built to a fixpoint in two suite builds (the first stopped at three sites of `Tests/AdversarialInstantiation.lean`: two callers and flip 1's mirror): library 989 jobs, suite 3,617 jobs, exit 0, the same one `sorry`.  Measured over both flips: library 23 lines added and 19 removed in `StreamBridge.lean`; tests 45 added and 69 removed in the same 4 files, the route's share 2 lines.  No pin moved beyond flip 1's.  Not run on either flip tree: `dead-census`, `check-serialization-proofs`, `check-hygiene`.
+
+**What is not priced.**  The `sorry` hides the producer: from `h_routeC` at `.blockOut` behind a `:` to `TFrames0At` for a `-` at the key's column, the property run folded into the node; and what the park concludes when `ctx = .blockIn` (an entry's or the root's run).  `seqAtOpen_of_park` is its twin for the content park.  An estimate, not a measurement: 110 to 250 library lines.
+
+**Gates.**  GATES_PLACEHOLDER
+
+**NEXT — item 1068, `indicatorRest` paid by the restatement** (1066 is another lane's).  In order: (1) rows, predictions first, read twice, on the producer's two unverified points — what a `.blockIn` park (an entry's or the root's property run) concludes at a `-` at the key's column, and the folded run `a: &x !t⏎- b`; (2) the sorried-build price of `seqAtOpen_of_props` with `P` instantiated as in `seqAtOpen_of_park`, stop and report; (3) the proof under 320 measured library lines, the route field included, arm (b) closed by a proof or a refutation from the park's hypotheses; (4) `SeqAtResidue` restated together with its proof, the payer in `TraceSidesCensus` with an axiom pin, and `P1036.not_sides_*` replaced by pinned rows saying the old statement was false.  If the census then reads 25 of 25, the `trace` leaf is not paid in the same item: what its assembly still owes is reported first.
+
