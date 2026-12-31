@@ -8,6 +8,8 @@ public import Tests.AdversarialInstantiation.OpensFrameRows
 public meta import Tests.AdversarialInstantiation.OpensFrameRows
 public import Tests.AdversarialInstantiation.KeyInRows
 public meta import Tests.AdversarialInstantiation.KeyInRows
+public import Tests.AdversarialInstantiation.OpenStartRows
+public meta import Tests.AdversarialInstantiation.OpenStartRows
 public meta import Tests.AdversarialInstantiation.OwedStartPrice
 open Tests.AdversarialInstantiation Tests.AdversarialInstantiation.P1000 L4YAML
 open L4YAML.Tests.Guards.OwedStepSplit
@@ -75,4 +77,6 @@ public def main (args : List String) : IO Unit := do
     IO.println s!"sides {pop} {(par (popOf pop) P1069.sideRow).foldl (fun x y => x.zipWith (· + ·) y) (List.replicate 10 0)}"
   | ["twinopen", pop] =>
     IO.println s!"twinopen {pop} {(par (popOf pop) P1061.twinOpenRow).foldl (fun x y => x.zipWith (· + ·) y) [0, 0, 0]}"
+  | ["openstart", pop, mem, own] =>
+    IO.println s!"openstart {pop} mem={mem} own={own} {(par (popOf pop) (P1072.openRow (mem == "1") (own == "1"))).foldl (fun x y => x.zipWith (· + ·) y) (List.replicate 8 0)}"
   | _ => IO.println "usage"
