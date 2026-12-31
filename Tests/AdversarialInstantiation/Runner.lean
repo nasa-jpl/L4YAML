@@ -84,13 +84,13 @@ public import Tests.AdversarialInstantiation.StartBehindAllRowsCollect
 public import Tests.AdversarialInstantiation.StartBehindLineRowsCollect
 public import Tests.AdversarialInstantiation.PhaseRowsCollect
 public import Tests.AdversarialInstantiation.PlainFlipCollect
-public import Tests.AdversarialInstantiation.PhaseOuterRowsCollect
+public import Tests.AdversarialInstantiation.PhasePairRowsCollect
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P1080.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P1081.collect >>= reportSuite
 
 end Blanket

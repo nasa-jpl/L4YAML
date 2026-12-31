@@ -78073,3 +78073,84 @@ On the integration head `6bc7a8f0`, items 1060 to 1065 merged, one battery: full
 **Gates** (once, on this tree: integration head 37148fe5 with items 1066 and 1071 under it).  Full build 3,745 jobs, exit 0, 149 warning lines.  Adversarial runner 66,326 / 66,326, 0 `index out of bounds`, 13 min 15 s; the collector is `P1080.collect`, chained behind `P1071.collect`.  The nine text gates and `lake run dead-census -- --check` exit 0.  Suite runner 869 / 0 / 151; event score 347/358.  `check-hygiene` after `collect-stats --emit-lean`: 22,435 theorems, 0 sorries, 0 unvalidated axioms, 733/733.  Pins: `declaredGaps` gains 1072 to 1079 (another lane's block); nothing else moved.  No declaration with a proof is added, so there is no axiom census.
 
 **NEXT —** a ruling on whether `behind (simpleKeyStack[0])` is a projection of the state under Rule 8.  If it is: the sorried-build price of `closed_final` on `Doomed s ∨ PickOpen s` with that index, to fixpoint, reported before any proof, split by arm class if over 600 lines.  If it is not: the library change (a saved opening index) is ruled on separately, and nothing is priced before it.
+
+### Item 1081 (2026-12-31)
+
+**`closed_final` on `Doomed s ∨ PickOpen s` PRICED through `outerIdx`, no proof: the skeleton elaborates in one pass at 195 lines with 35 sorries and exactly `ShapeAt`'s premises; with estimates the total is far over 600, so a split along item 1071's table (c) is proposed.  The two scanner facts hold on rows with 0 exceptions; the pair is written by the preprocessing, not by an arm.  Rows A to C; nothing paid.**
+
+**The mandate.**  Item 1080's NEXT, as ruled: the index is a projection of the state under Rule 8 (a total function of the state, read from the field `simpleKeyStack[0].tokenIndex`, bounded), no scanner field is added; it is defined once as a named function on the state and everything is stated through it.  Then the sorried-build price of `closed_final` on `Doomed s ∨ PickOpen s` with that function, to fixpoint, reported before any proof.  The two scanner facts (the placeholder pair at a possible saved key's `tokenIndex`; only property tokens between the pair and the opening) enter as named premises, each priced as its own lemma in the same report, with rows for each on the four sweeps before the price: which arms write the pair and which can add a token behind it, by build.  `simpleKeyStack.size = flowLevel`: a library lemma or a third named premise.  Over 600 lines, a split along item 1071's table (c) is proposed.
+
+**Predictions** (written before any reading).
+
+| | Prediction |
+|---|---|
+| P1 | the pair: at every state and preprocessed state of the four sweeps, refused inputs included, the two tokens at the `tokenIndex` of every possible saved key (`simpleKey` and each stack entry) are placeholders: 0 exceptions |
+| P2 | between: inside a flow collection the tokens from the outermost entry's pair to the opening are at most two, all properties: 0 exceptions (item 1080 read it as an index equation only) |
+| P3 | the pair is written only at the arms that save a key (`!`, `&`, `*`, scalar, `[`, `{`), never at a preprocessing; a step from flow level 0 that keeps the same possible `simpleKey` and adds a token behind a pair followed by properties only is `!` or `&` and nothing else |
+| P4 | `simpleKeyStack.size = flowLevel` needs no premise of its own: the library's `FlowSync` has start, step and loop lemmas (`FlowSync_scanNextToken`), read by build |
+| P5 | the sorried skeleton's measured part is under 150 lines and elaborates with exactly `ShapeAt`'s premises above it; the total with estimates is over 600, so a split along table (c) is proposed |
+| P6 | the rows module is under 90 nonblank lines; no pin moves |
+
+**The function.**  `P1081.outerIdx s`: at flow level 0 none; otherwise `behind` of `simpleKeyStack[0]` (from its `tokenIndex + 2`, at most two property tokens skipped).  `cutS`, `namedS`, `pickS`, `pickOpenS` and `doomedS` are item 1071's `cut`, `named`, `pick 2`, `pickOpen 2` and `doomed` stated through it.
+
+**Rows A to C** (`Tests/AdversarialInstantiation/PhasePairRows.lean`, namespace `P1081`; each read under the interpreter first, then on the runner).  The four sweeps, all inputs up to the refusal: 398,163 states and preprocessed states.
+
+- **Row A, the function through `outerIdx`.**  `namedS`, `pickS` and `doomedS` differ from item 1071's at 0 states; "doomed, or the reading taken is open with the state's frames" has 0 exceptions.
+- **Row B, the two facts.**
+  - *The pair.*  The two tokens at the `tokenIndex` of a possible saved key are placeholders: 0 exceptions at 272,169 possible `simpleKey`s and 72,280 possible stack entries.
+  - *Between.*  Inside a flow collection, from the outermost entry's pair to the opening stand at most two tokens, all properties: 0 exceptions of 60,815.
+- **Row C, which half of a step does what** (every step of every input, by arm).
+  - *Who writes the pair.*  The preprocessing only (`saveSimpleKey`), always at the array's end: 118,949.  No arm writes one.  `]` and `}` put the stack's entry back in `simpleKey` (660 and 633), which is not a write.
+  - *Who adds a token behind a pair, the key kept, at flow level 0.*  `!` and `&` (9,671 and 22,484), leaving properties only; `%`, `*`, `-` and a scalar (2,269, 24, 13,834 and 26,908), leaving something else.  Before every such step the pair had properties only behind it.
+  - *The opening.*  `[` and `{` from flow level 0 (8,358 and 8,326): the key is possible, has properties only behind its pair (0, 1 or 2: 11,473, 5,111 and 100), and is the entry pushed, at every one.
+  - *Inside a flow collection.*  Neither half of a step moves the outermost entry or the array up to the opening: 18,398 preprocessings and 17,364 arms.
+
+**`simpleKeyStack.size = flowLevel`.**  A library fact, no premise: `FlowSync` (`L4YAML/Proofs/Scanner/FlowSync.lean`) is both stack-synchrony clauses, with `FlowSync_mk'` for the start and `FlowSync_scanNextToken` for the step; the skeleton's `sync_step` is that lemma applied, by build.
+
+**The sorried skeleton** (scratch, not on the tree; one pass, no restatement between passes because there was one pass).  `Carried s := doomedS s = true ∨ pickOpenS s = true`; the loop carries `Inv s` = `FlowSync`, `PairInv` (premise 1), `Between` (premise 2), `AllKeysValid`, `DirInv`.  `shapeAt_all : ∀ k, ShapeAt k` elaborates with exactly `ShapeAt`'s premises; no leaf premise is added.  195 nonblank lines, 35 sorries.  Axioms of `shapeAt_all`: `propext`, `Classical.choice`, `Quot.sound`, `sorryAx`, and the library's call-site `native_decide` axioms under `scan_trace_of_gap`.  `closed_final` itself is proved from six sorried facts; `last_dropped` is no longer four lines, since the carried statement is Boolean and must be unfolded at flow level 0.
+
+**The price.**  Measured: 195 lines.  Everything else is an estimate, not a measurement; no arm was attempted.
+
+| Part | Sorries | Lines | Kind |
+|---|---|---|---|
+| Statements, the step's case split, the loop, the top, `closed_final` | 0 | 195 | measured |
+| Premise 1, `pair_step` | 1 | 150–300 | estimated |
+| Premise 2, `between_step` | 1 | 200–450 | estimated |
+| Premise 3, `simpleKeyStack.size = flowLevel` | 0 | 0 | library |
+| `inv_pre`, `inv_ad`, `outerIdx_eq` | 3 | 110–260 | estimated |
+| Class 0 → 1: `!`, `&`, `*`, plain, double, single, block scalar | 7 | 420–1,050 | estimated |
+| Class 1 → 0: `:` | 1 | 200–400 | estimated |
+| Class 1 ↔ 2: `[`, `{`, `]`, `}` | 4 | 320–720 | estimated |
+| Stay in 2: `,` and the in-flow half of the arms above | 1 | 210–420 | estimated |
+| Doomed entered and left | in the arms | 100–250 | estimated |
+| The other arms: preprocessing, `%`, `---`, `...`, `-`, `?`, the two rosters, `open_ad` | 9 | 300–650 | estimated |
+| The end: `final_tokens`, `last_noDir`, `framesOk_iff`, `flow_empty`, `last_dropped`, non-empty | 6 | 135–290 | estimated |
+| `scan_start` | 1 | 40–80 | estimated |
+| `close_of_open` | 1 | with `spine_append` | not here |
+
+Total: 195 measured plus 2,185 to 4,870 estimated.  Least supported: `between_step`, because why the key at `[` has properties only behind its pair is an arm fact with no stated invariant at flow level 0 (row C reads it, nothing names it); and every arm, because each is an append on the phase and `spine_append` is not proved.
+
+**The split proposed** (over 600), along table (c), each its own item with a sorried price of its own before proof:
+
+1. the invariants: `pair_step`, `between_step`, `inv_pre`, `outerIdx_eq` (no phase in them; scanner facts only);
+2. class 0 → 1, the seven content arms at flow level 0;
+3. class 1 → 0, the `:` arm;
+4. class 1 ↔ 2, the four bracket arms;
+5. stay in 2, with the in-flow half of the content arms and `:`;
+6. doomed entered and left;
+7. the other arms and the end, with `scan_start`.
+
+**Predictions, scored.**
+
+| | Prediction | Scored |
+|---|---|---|
+| P1 | the pair at every possible saved key | HELD |
+| P2 | at most two properties between | HELD |
+| P3 | the pair written at the arms that save a key, never at a preprocessing; only `!` and `&` add behind it | REFUTED twice: the preprocessing writes every pair and no arm does; `%`, `*`, `-` and a scalar add behind a kept key as well (and leave more than properties) |
+| P4 | no third premise | HELD |
+| P5 | skeleton under 150 lines; total over 600 | REFUTED on the skeleton (195, the case split of the step is in it); HELD on the total |
+| P6 | rows module under 90 lines | REFUTED on size (110 nonblank lines); no pin moved |
+
+**Gates.**  Full build 3,751 jobs, exit 0, 149 warning lines.  Adversarial runner 66,329 / 66,329, 0 `index out of bounds`; `P1081.collect` behind `P1080.collect`, its three rows passing on the runner (the second reading).  The nine text gates and `lake run dead-census -- --check` exit 0.  Suite runner 869 / 0 / 151; event score 347/358.  `check-hygiene` after `collect-stats --emit-lean`: 22,435 theorems, 0 sorries, 0 unvalidated axioms, 733/733.  No pin moved; no library declaration added; the skeleton is not on the tree.
+
+**NEXT —** a ruling on the split.  If accepted, the first item is the invariants (part 1): rows are pinned here, so it goes to a sorried price of its own, then proof under the stop set from that price; nothing in it touches the phase.
