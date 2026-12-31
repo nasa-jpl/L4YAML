@@ -329,6 +329,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.SavedOnLineRows,
     `Tests.AdversarialInstantiation.OpenSidesPrice,
     `Tests.AdversarialInstantiation.RunFullMirror,
+    `Tests.AdversarialInstantiation.UnsavedReads,
     `Tests.AdversarialInstantiation.KeyAtSavedRows,
     `Tests.AdversarialInstantiation.PropKeyRows,
     `Tests.AdversarialInstantiation.KeyRestateRows,
@@ -419,7 +420,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.OwedStartPriceCollect,
     `Tests.AdversarialInstantiation.StartBehindRowsCollect,
     `Tests.AdversarialInstantiation.StartBehindScanRowsCollect,
-    `Tests.AdversarialInstantiation.RunFullMirrorCollect]
+    `Tests.AdversarialInstantiation.RunFullMirrorCollect,
+    `Tests.AdversarialInstantiation.UnsavedReadsCollect]
 
 -- A library of its own: the audit imports `Tests.Guards`, which no executable should link for it.
 @[default_target]

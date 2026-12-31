@@ -75,12 +75,13 @@ public import Tests.AdversarialInstantiation.OwedStartPriceCollect
 public import Tests.AdversarialInstantiation.StartBehindRowsCollect
 public import Tests.AdversarialInstantiation.StartBehindScanRowsCollect
 public import Tests.AdversarialInstantiation.RunFullMirrorCollect
+public import Tests.AdversarialInstantiation.UnsavedReadsCollect
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P1043.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P1044.collect >>= reportSuite
 
 end Blanket

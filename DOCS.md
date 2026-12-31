@@ -76772,3 +76772,53 @@ Each fall of `key` equals the fall of `aheadRest` on the same population, and on
 New: `Tests/AdversarialInstantiation/RunFullMirror.lean` and its collector `RunFullMirrorCollect.lean` (`P1043.collect`, two rows, now the adversarial chain's last link; two roots in `suite/lakefile.lean`).  No `L4YAML/` file, no census pin (`census-dashboard -- --diff`: 0 directed, 0 population), `TraceSidesCensus` 23 / 2.  On the tree merged with `31b61301`: full build 3,564 jobs, 142 warning lines; the text gates 0; hygiene 22,346 theorems, 0 sorries, 0 unvalidated axioms (733/733); adversarial 66,236 / 66,236; `suiterunner` 869 / 0 / 151; `eventscore` 347/358.
 
 **NEXT — item 1044, `UnsavedReads`: statement, mirror and rows on every population including `aim`, the producer priced by a sorried build, a move trial for the chain 960 / 967 / 979–990, then a line price and a stop for a ruling.**  After it: item 1045, the adversarial-instantiation skill gains the three-properties-across-a-break shape and "check a stop at the proposition before believing it"; item 1046, `indicatorRest`'s flip pricing.
+
+### Item 1044 (2026-12-31)
+
+**`UnsavedReads` PROVED for every input on the TEST TREE (`P1044.unsavedReads`), and `SideCloseKeyRest` with it (`P1044.sideCloseKeyRest`); nothing paid, `TraceSidesCensus` stays 23 of 25.  An open that saved no key while an older key is still possible on its line reads `ColonReads` (the marker or the tab, consumed by `colonRefused`) or `SeqKey` (the key at the top sequence level's column, consumed by `P1044.seqKeyRefuses`, so the widened conclusion is not a vacuous payment).  The `SeqKey` class is never at an accepted input on any population read.  The chain behind `closeKeyRest_of_unsaved` is on the test tree; the library move is its own item.  Tests and docs only.**
+
+**The mandate.**  Item 1043's NEXT: "item 1044, `UnsavedReads`: statement, mirror and rows on every population including `aim`, the producer priced by a sorried build, a move trial for the chain 960 / 967 / 979–990, then a line price and a stop for a ruling."  Done in that order and stopped; the price was about 150 lines with three lemmas sorried (the directive fact, `nodeLineOpen`, `propOpen`).  As ruled at that stop, the item goes on to the proof on the test tree, with a stop at 220 proof lines.  Departed from: the move trial was not built (the machine's disk was 98% full); the move is measured instead by a dependency walk off the compiled environment — 95 declarations, 1,085 source lines behind `closeKeyRest_of_unsaved` (`SavedOnLineRows` 68, `CloseKeyLineRows` 19, `TraceSidePrice` 7, `KeySlotStep` 1).  That is a count of what moves, not a build of the move.
+
+**The statement.**  `UnsavedReads input`: for every `p` with `Owed input p`, `p.simpleKeyAllowed = false`, `p.implicitValueLine ≠ some p.line`, a key possible on `p`'s line: `ColonReads input p ∨ SeqKey p`.  The first statement tried concluded `p.markerOnLine = true ∨ SeqKey p`; the proof reaches `NoColon`, whose fourth disjunct is the tab before the key, so the conclusion was widened to `ColonReads`, which `colonRefused` already consumes.  No row reads the tab disjunct: it is in the statement by the proof, not by a reading.
+
+**Predictions.**  The two-class reading of the rows (below) was taken BEFORE any prediction was written and is unscored.  P1 to P7 were written after it and before the rows of `propOpen` and before the three sorried lemmas were proved.
+
+* P1: the directive fact at a base open (`open_directives`) takes at most 10 lines.
+* P2: `nodeLineOpen` at most 25.
+* P3: `propOpen` at most 40.
+* P4: `propOpen`'s facts hold at every base open right behind a property on its line — 0 false rows.
+* P5: the whole proof at most 170 lines (the stop was 220).
+* P6: no existing pin moves.
+* P7: `unsavedReads` depends on the standard three axioms only.
+
+**The reading.**  Rows (`P1044.rH`, Boolean mirrors; each read twice with identical output).  The mirror reads `P281.propLastB` and the walk's flag `P287.nextFlag` where the lemma reads `PropStep` and `Owed`: a row is a search reading, not the proposition.  Asked rows fall in two classes, (accepted, refused):
+
+| population | marker | key at the sequence's column |
+|---|---|---|
+| `P1043.aim` (9,800) | (18, 72) | (0, 810) |
+| `P1044.aimed` (9,100) | (48, 96) | (0, 192) |
+| `P1044.pops` (`P957.shapes`, `named`, `opens`, `P960.unsaved`, `P960.pop`) | (92, 461) | (0, 1107) |
+| `P957.two` | none | (0, 45) |
+| `P918.pop2`, `P918.pop 3`, `P901.pop 5`, `P926.pop` | not asked | not asked |
+
+The first three are `#guard`s of `UnsavedReads.lean`; the last two lines are scratch readings of the same instrument, not pinned, and the four large populations test nothing here.  No accepted input reads the `SeqKey` class: every such row is at an input the scanner refuses, which is what `seqKeyRefuses` proves of the `:` behind it.
+
+`propOpen`'s rows (`P1044.lH`), read twice before its proof: at every base open behind a property on the property's line the step is off column 0, past the property's offset, and keeps the key, the stack size, `implicitValueLine` and `docStartLine` — `aim` (2376, 1404), `aimed` (928, 1184), `pops` (352, 2426), no false row.  `aimed` puts a tab, a comment, a break, CR LF, `:`, `,`, three properties across a break and the end of input between the property and the `[` / `{`.  The rows on another line ((786, 284), (688, 836), (3, 0)) are outside the lemma's premise: there preprocessing re-arms `simpleKeyAllowed` (`KeySide.preLineRearm`).
+
+**The proof** (`Tests/AdversarialInstantiation/UnsavedReads.lean`, 170 lines with the consumer).  The open's preprocessing stays on the line (`preLineRearm`, `preLineFlag`).  The token before it is not a node's last (`nodeLineOpen`: the node's rest across the white run refuses `[` / `{`), so it is a property step (`ContentTransports.stand`); the open behind it is not `PropOpenOwed` (`propOpen`), so the step is not `PropStepClear`, and `noColon_of_notClear` reads `NoColon` off `ContentTransports.noColon_of_owed`.  `NoColon`'s four disjuncts carry to the preprocessed state: `implicitValueLine` contradicts the premise, `docStartLine` is the marker, `SeqTopKey` is `SeqKey`, the tab is `ColonReads`.  `unsavedOnLine_of_reads` then feeds `closeKeyRest_of_unsaved`.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | `open_directives` ≤ 10 | REFUTED: 16.  The step's kind has to be re-read off `step_kind` before the directive arm can be refused |
+| P2 | `nodeLineOpen` ≤ 25 | HELD: 10 |
+| P3 | `propOpen` ≤ 40 | HELD: 28 |
+| P4 | 0 false rows | HELD on three populations, twice |
+| P5 | ≤ 170 | HELD: 170 with the consumer |
+| P6 | no existing pin moves | @@P6@@ |
+| P7 | standard three only | REFUTED: `native_decide` sites are inherited from library lemmas — `consumeNewline_line_succ`, `isPlainSafe_not_newline`, `getLast_append_space`, `head_space`, `noColonSpaceProp_space`, `noFlowIndicatorsProp_space`, `noSpaceHashProp_space`, `canStart_not_linebreak`, `canStart_not_whitespace`, `isFlowIndicator_implies_isIndicator` (`ScalarProduction`, `ScannerPlainContent`, `ScannerPlainScalar`, `ScannerProofs`).  None is new, none is in this item's files |
+
+**Gates.**  New: `Tests/AdversarialInstantiation/UnsavedReads.lean` and its collector `UnsavedReadsCollect.lean` (`P1044.collect`, two rows, the adversarial chain's last link; two roots in `suite/lakefile.lean`).  `P1043.aim` is made `public` for the collector.  No `L4YAML/` file.  Axioms of `unsavedReads` and `sideCloseKeyRest`: the standard three and `native_decide` sites, guarded in the module.  @@GATES@@
+
+**NEXT — the library move: `closeKeyRest_of_unsaved`'s chain (95 declarations, 1,085 lines, measured) and this item's proof (about 150 lines) move to `L4YAML/`, and the side `closeKeyRest` is paid, 24 of 25.**  `SideIndicatorRest` remains refuted as stated (item 1036), so the `trace` leaf does not move with it.  Before it, as numbered: item 1045, the adversarial-instantiation skill gains the three-properties-across-a-break shape and "check a stop at the proposition before believing it"; item 1046, `indicatorRest`'s flip pricing.
