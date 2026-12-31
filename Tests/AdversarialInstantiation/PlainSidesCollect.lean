@@ -66,7 +66,7 @@ def collect : IO Tests.VerifiedSuiteResult := do
   let state ← IO.mkRef ({ category := "P1009" } : Tests.TestCollector)
   check state "P1009 A the bare plain steps no flow-node reading completes are implicit keys, first or next (directed inputs)" rowClasses
   check state "P1009 B the comments behind a plain scalar read as `Done` from the scanner's stop; the old `hBl` is false at `a #`" rowBlank
-  check state "P1009 C the named hypotheses of `cursor_plain_sides` by side: false at no step (directed inputs)" rowSides
+  check state "P1009 C the named hypotheses of the plain leaf's sides (`PlainSides`) by side: false at no step (directed inputs)" rowSides
   check state "P1009 K the key reading as first worded is false at `a:{`; restated it asks nothing there" (firstWordingFalse && restatedHolds)
   return { r with tests := r.tests ++ (← Tests.finish state) }
 

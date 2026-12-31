@@ -77110,6 +77110,61 @@ Twenty statements of the adversarial tree differ only in where `PlainP` is defin
 | P12 | axioms of the inlined `example : ¬ ValStart` and of what the axiom lists keep | `propext`, `Classical.choice`, `Quot.sound` or fewer; the inherited `native_decide` sites unmoved (29 at `walk_bare_plain_right`) |
 | P13 | leaves paid; open hypotheses of the bare plain walk | 0; `BareSides` and `MarkerSide`, as before |
 
+**Base.**  The predictions were pushed on `a537692e` (`8e8df1ef`) before any build.  The dependents, the deletion and its fixpoint are read on that tree.  The branch was merged once, with `e652da1a` (items 1060 and 1062 to 1065), immediately before this commit; the full build was repeated there, and the battery is read on that tree.  Item 1049 still fits the ascending order: it stands between 1048 and 1051.
+
+**The dependents, by build, before the deletion** (a scratch Lean program outside the repository: every `.olean` of the suite build with its parts, 1,084 modules and 136,442 constants; for each constant, the constants its type or value names, then the closure).
+
+| deleted lemma | direct users |
+|---|---|
+| `PlainSides.first_key_side` | `PlainSides.cursor_plain_sides`; `P1048.Re.115` |
+| `PlainSides.next_key_side` | `PlainSides.cursor_plain_sides`; `P1048.Re.115` |
+| `PlainSides.cursor_plain_sides` | none |
+| `PlainSidesCorrected.valStartR_of` | none |
+| `P1047.at0_of_valStart` | none (the `example : ¬ ValStart` leaves no constant) |
+
+Transitive dependents outside the five: 1, `Tests.AdversarialInstantiation.P1048.Re.115`.  It is not a proved statement of its own: `PlainFlipRows.lean` hands every theorem of the 15 guard modules of item 1048 to the kernel again under the name `P1048.Re.k`, and number 115 is that copy of `cursor_plain_sides`.  It goes when its original goes.  **No proved declaration outside the five depends on any of them**, so nothing was restated or reproved.  After the deletion the same program reads 136,429 constants, the five absent, 0 dependents.
+
+**The deletion.**  `PlainSidesSkeleton.lean`: `first_key_side`, `next_key_side`, `cursor_plain_sides` with their docstrings, the section heading over the third, and `#print axioms cursor_plain_sides` (96 lines).  `PlainSidesCorrected.lean`: `valStartR_of`.  `ValStartRows.lean`: `at0_of_valStart`; the compiled `example : ¬ ValStart` now reads `fun h => not_at0 (r := ['a', ':', ' ', 'b']) rfl (fun k y e => h k _ 0 y e)`, the deleted lemma's body in place.  Kept, untouched: `ValStart`, `not_valStart`, `ValStartR`, `valStartR`, `first_key_sideR`, `next_key_sideR`, `cursor_plain_sidesR` and every other statement.
+
+**The fixpoint: three builds on `a537692e`, a fourth after the merge.**  The first build stopped at `PlainLandingRows`, `PlainCorrectedAudit` and `PlainPieceAudit`; the second at `PlainLeafReprice`; the third was green at 3,689 jobs; the build after the merge was green at 3,717.  What moved, each with its cause:
+
+| guard | file | was | is | cause |
+|---|---|---|---|---|
+| `expectedTakers` (pin, a list) | `ValStartRoster.lean` | 6 names | `[PlainSidesCorrected.not_valStart]` | the five takers deleted; the build's walk over the environment returns the refutation alone.  Controls, `behind a definition`, `dependents`, `of the flip`: unchanged |
+| item 1019's lemma count | `PlainCorrectedAudit.lean` | 14 | 13 | `valStartR_of` was one of the theorems of `PlainSidesCorrected` |
+| item 1023's count of lemmas stating the plain leaf's sides | `PlainPieceAudit.lean` | 20 | 16 | the four deleted guard lemmas name a `PlainSides` hypothesis in their statement; the other two components of the pin are unchanged |
+| item 1035's direct users of `colonVal_clash` | `PlainLeafReprice.lean` | `[1, 0, 8]` | `[1, 0, 7]` | `cursor_plain_sides` called `colonVal_clash`; no paid declaration reaches it, as before |
+| item 1033's axiom list (names) | `PlainLandingRows.lean` | | 2 names fewer | `next_key_side`, `cursor_plain_sides` |
+| item 1048's axiom list (names) | `PlainFlipRows.lean` | 68 | 66 | `next_key_side`, `cursor_plain_sides` |
+| item 1047's axiom list (names) | `ValStartRows.lean` | 9 | 8 | `at0_of_valStart` |
+
+Each guard lost the deleted names or their count and nothing else; none was weakened.  The first four are the build's reports.  The last two lists and `expectedTakers` were edited before a build reached their modules (they are downstream of the modules that stopped the first two builds), so that they would have failed on an unknown constant is an inference, not a reading.  Logged without a pin: `ITEM-1048-KERNEL` 323 theorems to 317.
+
+**Theorems, by build.**  User-named theorems in the compiled modules under `Tests/`: 9,388 before, 9,383 after: 5 fewer, the five.  Constants of every kind: 13 fewer.
+
+**Prose, corrected where it lives (§5).**  `PlainSidesSkeleton.lean`, the docstring of `key_pieces_of_bare` (it names `first_key_sideR` and `next_key_sideR` now); `PlainSidesCorrected.lean`, the docstring over `keySavedE_of`; `ValStartRoster.lean`, the header and the docstring of `expectedTakers`; `PlainSidesCollect.lean`, the label of row P1009 C; `PlainKeySharedCollect.lean`, P6 of item 1015.
+
+**Predictions, scored.**
+
+| | scored | reading |
+|---|---|---|
+| P1 | HELD on proved declarations; REFUTED on the count | 1, not 0: `P1048.Re.115`, the kernel's replay copy of `cursor_plain_sides`.  The prediction forgot that item 1048's replay names every theorem of the guard modules |
+| P2 | HELD | 6 sites in 5 files |
+| P3 | REFUTED | the builds stopped at 4 modules, 3 of them not predicted: `PlainCorrectedAudit`, `PlainPieceAudit`, `PlainLeafReprice` pin a COUNT of lemmas or users, which a search for the five names does not find (§1).  Fixpoint in 3 builds |
+| P4 | HELD | `[not_valStart]`; the rest unchanged |
+| P5 | HELD as worded, and it missed the point | 0 pins moved under `Tests/Guards/Proofs/*`; 3 count pins moved under `Tests/AdversarialInstantiation/` (table above) |
+| P6 | HELD on the two lists; REFUTED on the replay | 66 and 8; 317, not 319: 6 fewer, not 4.  The 4 named lemmas are among them; that the other 2 are auxiliary theorems of their proofs is an inference |
+| P7 | HELD | 5 fewer, by build; hygiene below |
+| P8 | REFUTED on one place | 5 of the 6, and the docstring of `expectedTakers`; the header of `ValStartRows.lean` names no deleted lemma |
+| P9 | HELD on the base it was written on | 3,689 jobs and 142 warning lines on `a537692e`; 3,717 after the merge, the head's own figure |
+| P10, P11 | see the gates | |
+| P12 | HELD | `ITEM-1047-AXIOMS` and `ITEM-1048-AXIOMS` guards green: nothing outside the standard three but the 29 inherited `native_decide` sites |
+| P13 | HELD | 0 leaves paid; `BareSides` and `MarkerSide` open |
+
+**Gates.**  No edit under `L4YAML/`, of `OwedLeafPaid.lean` or of `StartBehindNode.lean`; no `sorry`, no axiom, no hypothesis added; no collector added.  `declaredGaps` drops 1049 and keeps 1050; also declared on this head near the end of the log, other lanes' rows left alone: 1045 and 1061.  BATTERY-FIGURES
+
+**NEXT — item 1050: `AllowedPlain`, `MarkerSide` on the closed path, and the `KeyStop` glue, for the bare plain walk.**  The rows of the `:` head come first, and predictions before them; the price of the proof is read off a sorried build and reported before any proof line is written.  `BareSides` and `MarkerSide` are the open hypotheses it starts from.
+
 ### Item 1051 (2026-12-31)
 
 **One more part of `StartBehindNode` BUILT: outside flow, behind a closed flow collection, all seven content arms have their start with no premise beyond the leaf's (`behind_closer_all`); the plain scalar at `:` is refused by the scanner there (`no_colon_fin`).  `last_real` as item 1042 priced it is REFUTED by a compiled `Prop` (`P1051.not_lastRealPriced`) and restated on a key saved on the line (`last_real_key`).  `StartBehindNode` is not proved, nothing is paid, `start=9/18`.**
