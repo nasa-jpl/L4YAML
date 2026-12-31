@@ -26,8 +26,8 @@ open P961 (stateAt pre stepOk preOk flowNo blockNone noMarker step_eq pre_eq pre
 
 /-! ### The proposition at one witness -/
 
-def w1 : String := "a: &y\n&x !t [a]: b"
-def w2 : String := "- &y\n  &x !t [a]: b"
+public def w1 : String := "a: &y\n&x !t [a]: b"
+public def w2 : String := "- &y\n  &x !t [a]: b"
 
 /-- The decidable facts of the steps `s3 → s4` (`&x`), `s4 → s5` (`!t`), `s5 → s6` (`[`). -/
 structure Facts (i : String) (n : Nat) : Prop where
@@ -204,7 +204,7 @@ lemma w2_notOwed : ¬ KeyOpenOwed w2 (stateAt w2 4) (pre w2 4).1 := notOwed5 fac
 
 /-- The mirror before item 1043: the run decided by `fullB` (`PropFull`).  Kept only to pin the
 divergence; it over-asks, and no later item may read a side through it. -/
-def staleRunB (s : ScannerState) : Bool :=
+public def staleRunB (s : ScannerState) : Bool :=
   match scanNextToken_preprocess s with
   | .ok (some (p, c)) =>
     (c == '&' || c == '!') && P287.contentArmB s c && !decide (s.line < p.line) && s.col != 0 &&
