@@ -77794,7 +77794,7 @@ On the integration head `6bc7a8f0`, items 1060 to 1065 merged, one battery: full
 
 ### Item 1067 (2026-12-31)
 
-**The set of saved keys a reading uses, as a function of the scanner state: rows (in progress).**
+**A function of the scanner state names the saved key a reading takes, and "doomed, or that reading is open with the state's frames" has no exception on rows, refused inputs included.  The open set is not unique.  Rows A to D; no proof, nothing paid, `closed_final` not priced.**
 
 **The mandate.**  Item 1066's NEXT, as ruled: "some set of the saved keys reads open" is a search and is not carried; the statement must name the set as a function of the scanner state.  Rows only, predictions first, each read twice: (a) how many sets are open at a state; (b) whether a state-determined function picks an open one at every state of the sweeps, of item 1066 row C's 540 scans and of refused inputs up to the refusal, with the 6 last-state failures explained; (c) that function's transitions by arm, the flow arms included; (d) the standing sweeps widened with checked scans holding a property and a flow collection as a key.  No proof, nothing paid, no leaf touched, `closed_final` not priced.
 
@@ -77808,3 +77808,32 @@ On the integration head `6bc7a8f0`, items 1060 to 1065 merged, one battery: full
 - **P4.**  By arm, the set `pick` names changes only so: `!`, `&`, `*` and a scalar at flow level 0 add `simpleKey`; `:` at flow level 0 removes it; `[` and `{` keep the set (the key moves to the stack); `]` and `}` keep it (the key moves back); `,` and `:` inside a flow collection keep it; every other arm keeps it or empties it.
 - **P5.**  The widened list (row C's generator, its checked scans) is not empty and no row of items 1062 (F), 1065 (B) and 1066 (A) read on it holds without exception: row A of item 1066 fails on it, the other two hold.
 - **P6.**  The rows take under 150 lines; no pin moves.
+
+**The function, as pinned** (`pick 2` of `Tests/AdversarialInstantiation/PhaseKeySetRows.lean`; it differs from the one predicted on, which rows refuted, see row B).  The only key taken is the saved key of flow level 0: `simpleKey` at flow level 0, the outermost entry of `simpleKeyStack` inside a flow collection.  It is taken when it is possible, a node is named at flow level 0, and no open sequence sits at the key's column.  "A node is named at flow level 0" is `danglingNodePos?` on the state itself at flow level 0, and inside a flow collection on the state cut at the outermost unmatched flow opening with one node body standing in its place.  A state is *doomed* when a node is named at flow level 0 and no key is taken.  Keys saved inside a flow collection are never taken.
+
+**Rows A to D** (namespace `P1067`; each read under the interpreter first, then on the runner).  The fourth sweep `insK` is row D's.
+
+- **Row A, how many sets are open** (checked scans; states and preprocessed states).  None open: 0 of 9,435, 26,357, 3,318 and 26,675.  Exactly one: 3,533, 9,260, 1,760 and 14,457.  Two: 5,597, 16,332, 1,558 and 11,915.  More: 305, 765, 0 and 303.  So the open set is not unique at more than half the states.  The classes with more than one: no key taken (5,900, 17,085, 1,558, 11,643), `simpleKey` taken (2, 12, 0, 276), the stack's entry taken (0, 0, 0, 299).  The open sets always have a least one (their intersection is open: 0 exceptions); the set the function takes is not the least at 2, 12, 0 and 276 states, where a node is named and the dropped reading is open as well.
+- **Row B, the statement.**  "Doomed, or the reading the function takes is open with the state's frames": 0 exceptions at every state and preprocessed state of checked scans (the four counts of row A) and of all inputs up to the refusal (25,992, 135,353, 15,965 and 220,853; 398,163 in all).  Doomed states: 0 in checked scans; 14, 182, 0 and 2,798 on all inputs, of them 0, 48, 0 and 706 not the last state of their input.  Every doomed last state is of a refused input (14, 113, 0, 1,159), and at every last state at flow level 0 with no node named the dropped reading is open (5,518, 22,244, 2,801, 15,902).
+  - *The function predicted on is refuted.*  It cut the state in front of the flow opening without a node in its place: `: ---\n[a]: b` scans and that reading is not open behind `[` and behind `a` (16 states of the fourth sweep's checked scans); and it took a key at an open sequence's column (`- \nx`).
+  - *The 6 last states of item 1066 row D with no open set* (`- ---\n&a `, `- ---\nx`, `- ---\n[`, and the same with `...`): a node sits at the column of an open sequence behind a completed entry, every reading has failed, the state is doomed, and the input is refused at an end check.
+  - *No reading is open in the middle of some refused inputs.*  `- x\n&b [a, b]: c`: behind `&b` no set is open, and the scanner goes on through `[`, `a`, `,`, `b`, `]` before it refuses.  Each such state is doomed.  Doomed is not kept by every step: `- \n[]` is doomed behind `[` and not behind `]` (2 such steps), where the dropped reading is open again; the input is refused by the flow-value indent check.
+- **Row C, the transitions by arm** (class 0 no key taken, 1 `simpleKey` taken, 2 the stack's entry taken, 3 doomed; the four sweeps).  In checked scans the class moves only at arms, never at a preprocessing: 0 to 1 at `!` (129), `&` (549), `*` (1), a scalar (496); 1 to 0 at `:` (1,177); 1 to 2 at `[` (85) and `{` (83), 0 to 2 once each; 2 to 1 at `]` (86) and `}` (84).  Kept inside a flow collection (class 2): `,` (5), `:` (20), a scalar (47), `&` (17), a nested `[` and `]` (1 each).  On all inputs class 3 is entered from 0 at `!` (24), `&` (574), a scalar (639), `[` (27), `{` (24), and left to 0 at `]` and `}` (1 each).
+- **Row D, the fourth sweep.**  `insK`: item 1066's 9,828 inputs, 19,656 more (eight block prefixes in front of the same bodies), and 9 written by hand for entries, nested keys and line breaks inside a flow collection in a key's place: 29,493 inputs, 2,817 checked scans.  On it item 1062's two-reading disjunction fails at 261 of 11,929 preprocessed states, item 1065's row B reads 1,542 states with the saved key's reading alone and 261 with the dropped reading not open and no node named, and item 1066's carried statement fails at 522 of 23,858 step ends.  The three earlier sweeps are not edited; their pins stand.
+
+**What this gives.**  The carried statement on rows is `Doomed s ∨ PickOpen s`, both sides functions of the state.  The end fact needs no stability of `Doomed`: at the last state of a scan that succeeds the flow level is 0 and no node is named, so the state is not doomed, no key is taken and the reading is the dropped one.  The step lemma has to produce `Doomed` or the reading behind every arm from either side in front; from a doomed state the rows show both outcomes.  The function reads the tokens back to the outermost flow opening, which is not a bounded part of the array; whether the scanner state can carry that as a field is not read.
+
+**Predictions, scored.**
+
+| | Prediction | Scored |
+|---|---|---|
+| P1 | the open set is not unique; a least one exists | HELD |
+| P2 | the function is open at every state of checked scans | REFUTED as predicted on (`: ---\n[a]: b`); HELD for the function as pinned |
+| P3 | on refused inputs it fails only at last states; the 6 have every reading failed and are refused at an end check | REFUTED on "only at last states" (706 doomed states are not last); HELD on the 6 |
+| P4 | the transitions by arm | HELD in checked scans, with one addition: `[` and `{` take class 0 to 2 once each; doomed was not predicted |
+| P5 | on the widened list item 1066's row A fails and the other two hold | REFUTED: all three fail (261, 261 and 522) |
+| P6 | under 150 lines, no pin moves | REFUTED on size (168 nonblank lines); pins: see Gates |
+
+GATES_1067
+
+**NEXT —** a ruling on `Doomed s ∨ PickOpen s` as the carried statement.  If carried: the sorried-build price of `closed_final` on it (stop to be set; `close_of_open` a named premise, `DirInv` and `AllKeysValid` carried by the loop), then the arms in the ruled order, where the `!`, `&`, `*`, scalar, `[`, `{`, `]`, `}` and `:` arms are the ones row C shows moving the class.
