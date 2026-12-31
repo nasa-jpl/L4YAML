@@ -52,6 +52,17 @@ def byArm (l : List String) : List (String × Nat) := Id.run do
             "kept, other"))
       | _ => pure ()
   return m.toList.mergeSort (fun a b => a.1 ≤ b.1)
+/-- the preprocessed states at flow level 0 with a possible key: [all, fresh, kept with properties only, neither
+and the character in front is `:`, neither and it is not] -/
+def preCount (l : List String) : List Nat := l.foldl (fun acc i =>
+  (P930.steps i).1.foldl (fun a (s, _) => match scanNextToken_preprocess s with
+    | .ok (some (p, c)) =>
+      if p.flowLevel != 0 || !p.simpleKey.possible then a else
+      let fresh := p.simpleKey.tokenIndex + 2 == p.tokens.size
+      let a := a.modify 0 (· + 1)
+      if fresh then a.modify 1 (· + 1) else if propsBehind p then a.modify 2 (· + 1) else
+      if c == ':' then a.modify 3 (· + 1) else a.modify 4 (· + 1)
+    | _ => a) acc) (List.replicate 5 0)
 /-- the hunt: each of the four arms, then an opening on the same line or the next -/
 def hunt : List String :=
   ["", "- ", "k: ", "- &a z\n- ", "? "].flatMap fun pre =>
@@ -82,11 +93,14 @@ def rowC : Bool := holds hunt == [21387, 14772, 0, 1780, 3908] && huntCount hunt
   [("behind %: b true, c true", 42), ("behind *: b false, c true", 20), ("behind -: b true, c false", 1780),
    ("behind -: b true, c true", 80), ("behind ]: b false, c true", 272), ("behind scalar: b false, c true", 2472),
    ("behind }: b false, c true", 136), ("open [: fresh", 408), ("open {: fresh", 272)]
+/-- Row D: at a preprocessed state at flow level 0 a possible key is fresh, or kept with properties only, or `:` is in front. -/
+def rowD : Bool := preCount P1082.all4 == [120717, 103688, 9102, 7927, 0] && preCount hunt == [7561, 5894, 820, 847, 0]
 
 /-- the rows; collected behind the chain's last link in `Level0RowsCollect` -/
 def checks (state : IO.Ref Tests.TestCollector) : IO Unit := do
   check state "P1083 row A: at flow level 0 a possible key has only properties behind its pair, or `simpleKeyAllowed`, or the line is done (nothing, a comment or `:` past blanks): 0 exceptions at 398,163 states of the four sweeps; without `simpleKeyAllowed` 10,541 fail, without the line 38,353" rowA
   check state "P1083 row B: a non-property behind a kept key is left by a scalar, `*`, `]`, `}` with the line done and by `-`, `%` with `simpleKeyAllowed`; at 16,684 openings from flow level 0 the key is fresh (11,473) or kept with properties only (5,211), never kept with anything else" rowB
   check state "P1083 row C: the hunt, 2,600 inputs with an opening behind each of those arms on the same line or the next: `Level0` 0 exceptions of 21,387 states; 2,054 refused, 1,463 with no opening scanned; every opening scanned has a fresh key (680)" rowC
+  check state "P1083 row D: at 120,717 preprocessed states at flow level 0 with a possible key (four sweeps; 7,561 in the hunt) the key is fresh (103,688), kept with properties only behind its pair (9,102), or `:` is the character in front (7,927): 0 others" rowD
 
 end Tests.AdversarialInstantiation.P1083

@@ -78220,7 +78220,7 @@ Total: 47 measured plus 1,170 to 2,500 estimated.  Item 1081's table had no line
 
 ### Item 1083 (2026-12-31)
 
-**The invariant at flow level 0 behind `between_step`: stated, rows (in progress).**
+**`Level0`, the invariant at flow level 0 behind `between_step`, stated and read (rows A to D, 0 exceptions); part 1 PRICED; no proof, nothing paid.**
 
 **The mandate.**  Item 1081's ruling, second point: before `between_step` is priced, state the invariant at flow level 0 that makes "only properties behind the pair of the key pushed at `[` / `{`" true, and read rows on it including `%`, `*`, `-` and a scalar, the four arms that leave something else behind a kept key: show why they never precede an opening with a kept possible key, or find the input where they do.  Then the sorried price with `pair_step`, `inv_pre`, `inv_ad`, `outerIdx_eq`.
 
@@ -78240,3 +78240,40 @@ Total: 47 measured plus 1,170 to 2,500 estimated.  Item 1081's table had no line
 - **P4** at the preprocessed states at flow level 0 in front of a `[` or `{` arm (16,684 by item 1081 row C) the key is fresh, with nothing behind its pair, or kept under (a): kept with a non-property behind, 0.
 - **P5** a hunt: each of the four arms with an opening behind it on the same line or the next, blanks, a tab or a comment between (a new sweep): 0 inputs, scanned or refused, reach an opening arm with a kept possible key that has a non-property behind its pair; more than 0 of them are refused in front of the opening.
 - **P6** the rows module is under 110 nonblank lines; no pin moves but the adversarial count.
+
+**The reading** (`Tests/AdversarialInstantiation/Level0Rows.lean`, namespace `P1083`; the four sweeps, every input up to refusal, states and preprocessed states; read twice, the interpreter then the runner).
+
+- **Row A, the statement.**  `Level0` fails at 0 of 398,163 states (238,553 of them at flow level 0 with a possible key: 13,747, 66,671, 11,230, 146,905).  Controls: without (b) it fails at 398, 2,771, 0 and 7,372; without (c) at 1,830, 5,701, 879 and 29,943.
+- **Row B, by arm.**  A non-property behind a kept key at a step's end, by the arm and the disjunct that holds: a scalar 26,908, `*` 24, `]` 527, `}` 507, all by (c) and not (b); `-` 13,834 by (b), 3,293 of them by (c) as well; `%` 2,269 by both.  `]` and `}` are two arms item 1081's row C did not list: they restore the stack's key with the collection behind it.  At the 16,684 openings from flow level 0 the key in front is fresh (11,473) or kept with properties only (5,211); kept with anything else, 0.
+- **Row C, the hunt.**  2,600 inputs: five contexts, thirteen heads (the scalars, `*a`, `-`, the directives, a block scalar, properties), eight separations on the same line or the next, five openings.  `Level0` fails at 0 of 21,387 states.  2,054 are refused, 1,463 of them with no opening scanned; 546 scan.  Every opening scanned from flow level 0 has a fresh key (680); kept with a non-property behind, 0.
+- **Row D, the preprocessed state.**  At 120,717 preprocessed states at flow level 0 with a possible key the key is fresh (103,688), kept with properties only (9,102), or `:` is the character in front (7,927); 0 others.  In the hunt: 7,561 = 5,894 + 820 + 847, 0 others.
+
+**Why the four arms never precede an opening with a kept key.**  Behind a scalar, `*`, `]` or `}` the line is done: the arm's own validator admits only blanks, a comment, a break or `:` behind the node, and refuses the input otherwise (row C's 1,463).  A break raises `simpleKeyAllowed`, and the next preprocessing then saves a fresh key at the array's end; `:` is not an opening.  `-` and `%` raise `simpleKeyAllowed` themselves.  So a preprocessed state in front of `[` or `{` holds a fresh key or a key kept under (a) (row D), and the opening pushes that.
+
+**The price of part 1** (scratch skeleton, one pass, not on the tree): 100 nonblank lines, 11 sorries; `inv_step`, `inv_pre` and `between_step` close by build from the pieces (`between_step` from `step_opens`, `level0_pre`, `between_open`, `between_keep`).  `Inv` carries `FlowSync`, `PairInv`, `Level0`, `Between`, `AllKeysValid`, `DirInv`.  The preprocessing's `FlowSync`, `AllKeysValid` and `DirInv` are library lemmas (`FlowSync_preprocess`, `preprocess_preserves_AllKeysValid`, `DirInv_preprocess`), applied by build.  Only the 100 lines are measured; `inv_ad` is not in the skeleton.
+
+| Lemma | Sorries | Lines | |
+|---|---|---|---|
+| `pair_pre`, `pair_step` | 2 | 150–300 | estimated |
+| `level0_pre` and the line done at `:` | 2 | 120–250 | estimated |
+| `level0_step`, by arm (the validators behind a scalar, `*`, `]`, `}`) | 1 | 300–650 | estimated |
+| `step_opens`, `between_open` | 2 | 120–240 | estimated |
+| `between_pre`, `between_keep` | 2 | 150–300 | estimated |
+| `outerIdx_eq`, `inv_start`, `inv_ad` | 2 | 80–180 | estimated |
+
+Total: 100 measured plus 920 to 1,920 estimated.  Item 1081's table priced part 1 (`pair_step`, `between_step`, `inv_pre`, `inv_ad`, `outerIdx_eq`) at 460 to 1,010: the estimate about doubles, and `level0_step` is the reason, an arm-by-arm lemma that item 1081 did not have.  With item 1082's parts the family estimate goes from 2,400–5,100 to about 4,100–8,300.  No measured proof line exists yet, so the 1.5× test on measured over estimated cannot be read; on estimate over estimate, part 1 alone is over it.
+
+**Predictions, scored.**
+
+| | Prediction | Scored |
+|---|---|---|
+| P1 | `Level0` everywhere | HELD (0 of 398,163; 0 of 21,387 in the hunt) |
+| P2 | the disjunct by arm | HELD, with two arms more: `]` and `}`, by (c) |
+| P3 | the controls | HELD (10,541 without (b); 38,353 without (c)) |
+| P4 | the key at an opening fresh or kept under (a) | HELD (11,473 and 5,211 of 16,684) |
+| P5 | the hunt | HELD (0; 1,463 refused with no opening) |
+| P6 | under 110 lines | HELD (97) |
+
+**Gates.**  GATES
+
+**NEXT —** a ruling on part 1's price and its stop, and on item 1082's four parts.  If part 1 is proved first: `pair_pre` / `pair_step`, then `level0_step`, then the `between` lemmas, each under the stop set from this table.
