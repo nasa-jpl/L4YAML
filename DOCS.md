@@ -77788,6 +77788,6 @@ On the integration head `6bc7a8f0`, items 1060 to 1065 merged, one battery: full
 | P5 | some states with the dropped reading open name a node | HELD (classes 5 and 7) |
 | P6 | under 70 lines, no pin moves | REFUTED on size (137 nonblank lines); pins: see Gates |
 
-GATES_1066
+**Gates.**  On this tree (items 1060 to 1065 on `6bc7a8f0`, plus this item): full build 3,709 jobs, exit 0, 142 warning lines; adversarial 66,314 / 66,314 (the four rows of `P1066` behind `P1065.collect`), 0 `index out of bounds`, 10 min 18 s; the nine text gates exit 0; `lake run dead-census -- --check` exit 0 (no library declaration added); suite runner 869 passed, 0 failed, 151 skipped; event score 347/358.  No pin moved.  No declaration proved, so no axiom census.
 
 **NEXT —** a ruling on the carried statement: `Open` as "some set of the possible saved keys, `simpleKeyStack` included, reads open with the state's frames", or another component.  Before it is carried: rows on which set is open (whether it is determined by the state), and on that statement across each arm.  `closed_final` is priced by sorried build only after that ruling (stop 260 measured, `close_of_open` a named premise, `DirInv` and `AllKeysValid` carried by the loop).
