@@ -25,15 +25,19 @@ open Tests.AdversarialInstantiation.P930 (steps upTo)
 open Tests.AdversarialInstantiation.P941 (restAt)
 open Tests.AdversarialInstantiation.P1000 (front)
 
-/-- the open `start` cases, off `payment` -/
-def openStart : List Arm := Arm.all.filter fun a => payment .start a == .open
-
-/-- **The list, off the build.** -/
-def rowList : Bool := openStart ==
+/-- the `start` cases open at item 1040, which priced them; item 1054 paid the seven content cases -/
+def openStart : List Arm :=
   [.seqEnd, .mapEnd, .anchor, .alias, .tag, .blockScalar, .doubleQuoted, .singleQuoted, .plain]
+
+/-- the open `start` cases now, off `payment` -/
+def openNow : List Arm := Arm.all.filter fun a => payment .start a == .open
+
+/-- **The list, off the build**: the two close arms are open; the seven content cases of item 1040 are paid. -/
+def rowList : Bool := openNow == [.seqEnd, .mapEnd] &&
+  openStart == openNow ++ L4YAML.Tests.Guards.OwedStart.content
 #guard rowList
-#guard openStart.length == 9 && (Arm.all.filter fun a => payment .start a != .open).length == 9
-#guard (openStart.filter fun a => L4YAML.Tests.Guards.OwedStart.content.contains a).length == 7
+#guard openNow.length == 2 && (Arm.all.filter fun a => payment .start a != .open).length == 16
+#guard L4YAML.Tests.Guards.OwedStart.content.all fun a => payment .start a == .behindNode
 #guard openStart.all fun a => a.last.isNone
 #guard (Arm.all.filter fun a => a.last.isNone) == Arm.directive :: openStart
 
