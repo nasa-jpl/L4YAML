@@ -72,6 +72,7 @@ public import Tests.AdversarialInstantiation.PhaseRowsCollect
 public import Tests.AdversarialInstantiation.PlainFlipCollect
 public import Tests.AdversarialInstantiation.PhasePairRowsCollect
 public import Tests.AdversarialInstantiation.KeyInRowsCollect
+public import Tests.AdversarialInstantiation.OpenStartRowsCollect
 public import Tests.MutationSuiteTests
 public import Tests.PropertyTests
 public import Tests.ProductionCoverage
@@ -596,7 +597,7 @@ def main (args : List String) : IO UInt32 := do
       Tests.ScannerTests.collectTests,
       Tests.ScannerSpecExamples.collectTests,
       Tests.AdversarialGrammar.collectTests,
-      Tests.AdversarialInstantiation.P1069.collect,
+      Tests.AdversarialInstantiation.P1072.collect,
       Tests.MutationSuite.collectTests,
       Tests.PropertyTests.collectTests,
       Tests.ProdCoverage.collectTests,

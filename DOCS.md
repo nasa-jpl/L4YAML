@@ -78106,6 +78106,51 @@ The sweeps were read twice, identical.  The control shows the twin can read fals
 
 **NEXT —** a ruling on `Doomed s ∨ PickOpen s` as the carried statement.  If carried: the sorried-build price of `closed_final` on it (stop to be set; `close_of_open` a named premise, `DirInv` and `AllKeysValid` carried by the loop), then the arms in the ruled order, where the `!`, `&`, `*`, scalar, `[`, `{`, `]`, `}` and `:` arms are the ones row C shows moving the class.
 
+### Item 1072 (2026-12-31)
+
+**`OpenStart` on ONE named premise, `OpenRest`, nothing paid: behind an opener the start of the collection it opens holds `Cursor` where a property or an indicator stands in front (`over_property`, `over_indicator` on `over_open`); the rest, the stream's start or a finished node in front, is the premise.  Item 1061's joint induction stands on `OpenRest` alone (`owedAlong_of_openRest`).  `start=16/18`, `Owed` 57 of 72, unchanged.**
+
+**The mandate** (item 1070's, this lane's previous item).  "the opener item: `OpenStart` from `open_rest` (stop 300 measured lines, priced by a sorried build first, rows on every opener step before any proof), then the payment of the two close arms of `start` on `owedAlong_of_openStart`."  Followed for the opener item, with one departure: the file compiled with no `sorry` at its first build after two names were corrected, so no sorried build stands between the rows and the proof.  The payment is not in this item.
+
+**Predictions** (written before the rows were read).
+
+- P1 — at every opener step of every input, members or not: the closed state stands over the state in front (`overB` false at 0), the start behind a property is the one owed in front and the start behind an indicator is the state in front (mismatch 0 and 0); the three classes are reached on the directed rows.
+- P2 — from a state on `Owed`'s twin the cursor twin of the start is false at 0.
+- P3 — the others have no opener step from a state on the twin (item 1061's reading), and from any state the cursor twin is false at more than 0 (the control that the twin is not vacuous).
+- P4 — 110 lines measured (stop 300).
+
+**The reading** (`Tests/AdversarialInstantiation/OpenStartRows.lean`; columns: opener steps, `overB` false, a property in front, its start not the one owed in front, an indicator in front, its start not the state in front, the rest, cursor twin false).
+
+| | directed (pinned) | sweep `f2` | sweep `a2` |
+|---|---|---|---|
+| members, any state | 61, 0, 11, 0, 33, 0, 17, 0 | 780, 0, 0, 0, 58, 0, 722, 0 | 330, 0, 100, 0, 4, 0, 226, 0 |
+| members, from the twin | 61, 0, 11, 0, 33, 0, 17, 0 | 780, 0, 0, 0, 58, 0, 722, 0 | 330, 0, 100, 0, 4, 0, 226, 0 |
+| others, any state | 21, 0, 0, 0, 9, 0, 12, 21 | 2290, 0, 0, 0, 556, 0, 1734, 2290 | 1776, 0, 303, 0, 218, 0, 1255, 1776 |
+| others, from the twin | all 0 | all 0 | all 0 |
+
+The sweeps (`lake -d suite exe startrestsweep openstart POP MEM OWN`) were read twice, identical.
+
+**What was proved** (`Tests/Guards/Proofs/OpensOpenStart.lean`, 137 lines measured in scratch).
+
+- `Over s x`: `x` holds the tokens of `s` and more, its target is the real tokens of `s` less their properties, the flow is that of `s`, a node is pending.  A content step's state stands over the state in front in this sense; so does the state closed once behind an opener (`over_open`, on item 1061's `target_closed` and `closeN_fields`).
+- `over_property`, `over_indicator`: items 899's and 900's two starts, restated on `Over` in place of a content arm; the proofs are theirs with `content_step` replaced by the structure's fields.  No landed file is edited.
+- `openStart_of_rest`: the split of `leaf_start_content_of` at an opener.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| P1 | HELD, one class unreached on one sweep | 0, 0 and 0 on the directed rows and both sweeps; the property class is reached on the directed rows (11) and on `a2` (100) and not on `f2` (0 of 780); why `f2` has no opener behind a property was not read |
+| P2 | HELD | 0 on the directed rows and both sweeps |
+| P3 | HELD | no opener step from the twin among the others; the cursor twin false at all 21 directed |
+| P4 | REFUTED, under the stop | 137 measured against 110 predicted; `over_open` restates the opener's token, stack and level facts (15 lines) that `same_open` holds inside its proof |
+
+**The premise left, by name.**  `OpenRest`: the opener's start where the token in front is no property and no indicator of a width.  It is the statement `StartRest` at an opener; the content arms have it from items 1007 and 1054, whose chain is stated on a content arm.  Nothing counts as paid until it is discharged for every input.
+
+**Gates.**  Full build 3,775 jobs, exit 0, 130 warning lines.  The nine text gates and the dashboard check 0; `census-dashboard -- --diff` 0 directed, 0 population.  `dead-census -- --check` exits 1 with item 1070's reading unchanged (population 17,139, theorems 12,626, unreached 8,727, test-only 1,504, roster 3,041 against the pin's 17,127 / 12,616 / 8,715 / 1,491 / 3,042): this item adds no library declaration; the pin is the coordinator's and is not touched here.  Hygiene after `collect-stats --emit-lean` 22,445 / 0 / 0, 733/733.  `run-all-tests` 0, adversarial 66,337 / 66,337 (two checks of `P1072.collect`, behind `P1069.collect`).  Suiterunner 869 / 0 / 151; eventscore 347/358.  No pin moved.  Axioms: `over_property`, `over_indicator`, `over_open`, `openStart_of_rest` on the standard three; `owedAlong_of_openRest` adds only `native_decide` sites inherited through `leaf_of_paid`; guarded by name in the proof file.  The row of `declaredGaps` for 1072 is dropped.
+
+**NEXT —** price `OpenRest`: the generalisation "a content arm or an opener" of the chain behind `startAtStream` and `startBehindNode`, by a sorried build over its files (statements changed, call sites, pins, lines), or its restatement on `Over`; rows on the 17 directed steps of the rest by the token in front first; stop for a ruling before any landed file is edited.  Then the payment of the two close arms of `start`.
+
 ### Item 1080 (2026-12-31)
 
 **No field of the scanner state holds the index item 1071's function reads back, but the outermost stack entry fixes it: the opening is the first token that is not a property behind the two placeholders at that entry's `tokenIndex`, 0 exceptions on rows.  No doomed state is of a scan.  Rows A and B; no proof, nothing paid, `closed_final` not priced; stopped for a ruling.**
