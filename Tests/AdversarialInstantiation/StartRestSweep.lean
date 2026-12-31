@@ -64,9 +64,9 @@ public def main (args : List String) : IO Unit := do
       if s!"{repr a}".endsWith arm then
         IO.println s!"owit {pop} {repr a} front={k} mem={mem} bad={bad} {repr (P1040.witness (popOf pop) a k.toNat! (mem == "1") (bad == "1"))}"
   | ["frame", pop] =>
-    IO.println s!"frame {pop} {(par (popOf pop) P1060.frameRow).foldl (fun x y => x.zipWith (· + ·) y) (List.replicate 8 0)}"
+    IO.println s!"frame {pop} {(par (popOf pop) P1061.frameRow).foldl (fun x y => x.zipWith (· + ·) y) (List.replicate 8 0)}"
   | ["walk", pop] =>
-    IO.println s!"walk {pop} {(par (popOf pop) P1060.walkRow).foldl (fun x y => x.zipWith (· + ·) y) (List.replicate 6 0)}"
+    IO.println s!"walk {pop} {(par (popOf pop) P1061.walkRow).foldl (fun x y => x.zipWith (· + ·) y) (List.replicate 6 0)}"
   | ["twinopen", pop] =>
-    IO.println s!"twinopen {pop} {(par (popOf pop) P1060.twinOpenRow).foldl (fun x y => x.zipWith (· + ·) y) [0, 0, 0]}"
+    IO.println s!"twinopen {pop} {(par (popOf pop) P1061.twinOpenRow).foldl (fun x y => x.zipWith (· + ·) y) [0, 0, 0]}"
   | _ => IO.println "usage"

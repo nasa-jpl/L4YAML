@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import Tests.Guards.Proofs.OwedLeafPaid
 
 /-!
-# Item 1060 — the carried fact of the close family (`Opens`), and the shared `rewind` fact
+# Item 1061 — the carried fact of the close family (`Opens`), and the shared `rewind` fact
 
 Capstone: `parse_iff_grammar`, through `Owed.start` at the two close arms (`seqEnd`, `mapEnd`).  `Opens i s`: the
 cursor relation at the start of every open flow collection, read on the state with that collection and the ones

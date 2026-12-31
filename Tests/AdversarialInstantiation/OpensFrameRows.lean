@@ -4,7 +4,7 @@ public import Tests.AdversarialInstantiation.OwedStartPrice
 public meta import Tests.AdversarialInstantiation.OwedStartPrice
 
 /-!
-# Item 1060 — rows for the frames of `Opens`, the walk, and the candidate `KeyIn`
+# Item 1061 — rows for the frames of `Opens`, the walk, and the candidate `KeyIn`
 
 Rows only, on every state of every input, members or not.  `sameB` is the twin of `OpensCarrier.Same` and `keyInB`
 of `OpensCarrier.KeyIn`, searches not proved against their `Prop`s; `closeN`, `walk` and `realFrom` are copies of
@@ -18,7 +18,7 @@ open L4YAML L4YAML.Scanner
 open L4YAML.Tests.Guards.OwedStepSplit L4YAML.Tests.Guards.OwedStatement
 open L4YAML.Tests.Guards.PositionalStepFacts (PT)
 
-namespace Tests.AdversarialInstantiation.P1060
+namespace Tests.AdversarialInstantiation.P1061
 open P1040 (closeMembers closeOthers behindMembers behindOthers closeTop)
 open P930 (steps)
 
@@ -112,4 +112,4 @@ def plainTok : PT := { pos := default, val := .scalar "a" .plain, endPos := defa
   (afterNode ([plainTok] ++ [plainTok, plainTok]) 0).length == 2 && (afterNode [plainTok, plainTok] 0).length == 1
 #guard (walkRow directed).take 2 == [310, 0] && (walkRow directed)[2]! > 0 && (walkRow directed).drop 3 == [0, 0, 0]
 
-end Tests.AdversarialInstantiation.P1060
+end Tests.AdversarialInstantiation.P1061
