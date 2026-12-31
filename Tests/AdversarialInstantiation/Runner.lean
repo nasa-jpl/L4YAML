@@ -69,12 +69,13 @@ public import Tests.AdversarialInstantiation.LoopFactCollect
 public import Tests.AdversarialInstantiation.PlainArmCollect
 public import Tests.AdversarialInstantiation.PlainHeadAtCollect
 public import Tests.AdversarialInstantiation.PlainHeadRepairCollect
+public import Tests.AdversarialInstantiation.ShapeLeafRows
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P1030.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P1037.collect >>= reportSuite
 
 end Blanket
