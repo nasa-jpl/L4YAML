@@ -463,7 +463,9 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.PhasePairRows,
     `Tests.AdversarialInstantiation.PhasePairRowsCollect,
     `Tests.AdversarialInstantiation.PhaseSpineRows,
-    `Tests.AdversarialInstantiation.PhaseSpineRowsCollect]
+    `Tests.AdversarialInstantiation.PhaseSpineRowsCollect,
+    `Tests.AdversarialInstantiation.Level0Rows,
+    `Tests.AdversarialInstantiation.Level0RowsCollect]
 
 -- A library of its own: the audit imports `Tests.Guards`, which no executable should link for it.
 @[default_target]
