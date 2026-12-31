@@ -78274,6 +78274,6 @@ Total: 100 measured plus 920 to 1,920 estimated.  Item 1081's table priced part 
 | P5 | the hunt | HELD (0; 1,463 refused with no opening) |
 | P6 | under 110 lines | HELD (97) |
 
-**Gates.**  GATES
+**Gates.**  No pin moved.  Full build 3,769 jobs, exit 0, 149 warning lines.  Adversarial runner 66,342 / 66,342, 0 `index out of bounds`; `P1083.collect` chained behind `P1082.collect`.  The nine text gates and `lake run dead-census -- --check` exit 0.  Suite runner 869 / 0 / 151; event score 347/358.  `check-hygiene` after `collect-stats --emit-lean`: 22,435 theorems, 0 sorries, 0 unvalidated axioms, 733/733.  Axioms of the scratch skeleton's `inv_step` and `inv_pre`: the standard three and `sorryAx`; nothing of it is on the tree.
 
 **NEXT —** a ruling on part 1's price and its stop, and on item 1082's four parts.  If part 1 is proved first: `pair_pre` / `pair_step`, then `level0_step`, then the `between` lemmas, each under the stop set from this table.
