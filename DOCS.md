@@ -77085,3 +77085,41 @@ Three lemmas restate library lemmas whose conclusions are too narrow here, and s
 **Gates.**  No pin moved: the item names no gate, `StartBehindNode` stays one open hypothesis, `payment` and `OwedLeafPaid.lean` are untouched, and the new guard module is read by no census.  New: `Tests/Guards/Proofs/StartBehindLine.lean` (imported by `Tests/Guards.lean`), `Tests/AdversarialInstantiation/StartBehindLineRows.lean` (rows and `#guard`s) and `StartBehindLineRowsCollect.lean` (`P1052.collect`, two checks, on `P1044.collect`; the runner and `suiterunner` read it).  `declaredGaps` is unchanged: 1052 follows 1051, and this lane held no row for it.  Figures on integration head `cf021914`: full build 3,609 jobs, exit 0, 142 `warning:` lines; the eleven text gates exit 0 (`check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`); `dead-census --check` agrees; `check-hygiene` 22,346 theorems, 0 sorries, 0 unvalidated axioms, 733/733; `run-all-tests` exit 0; `adversarialinstantiation` 66,256 / 66,256 (66,254 and the two checks of `P1052.collect`); `suiterunner` 869 / 0 / 151; `eventscore` 347/358; `census-dashboard --diff` 0 directed, 0 population.  Axioms, by `#print axioms` in a scratch file (an in-file guard would take the file past 500 lines): `behind_body` and `line_behind_body` read `propext`, `Classical.choice`, `Quot.sound` and four `native_decide` sites of the library, `ScalarProduction.consumeNewline_line_succ` (two) and `ScalarProduction.isPlainSafe_not_newline` (two); no `sorryAx`.
 
 **NEXT — item 1053, the scanner half of the cursor at the line start.**  `gap`: at a content step behind a body outside flow, `Done` reads from the cursor to the start of the step's line and that line is a stop line, on one named premise `CommentBlank` (a `def … : Prop`: at `#` off column 0 with the comment gate open, a blank stands behind the cursor), with the every-state `#` rows pinned against it; the 84-input rows read only states that step on and are corrected there.  Then 1055 (`lineStart_col`, `cursor_startAt`), 1056 (`CommentBlank` on one named premise for the plain kind), 1057 (the plain kind), 1054 (the grammar half and the glue), one PR each.  Later clean-up, not owed by these items: the three restated lemmas above go back to the library as strengthened forms of the lemmas they copy.
+
+### Item 1055 (2026-12-31)
+
+**Two more parts of `StartBehindNode` BUILT: behind blanks only, the byte `offset - col` replays to column 0 (`white_col`), and the state `rewind` builds at such a byte holds `Cursor` once the tails and the rest of the stream are read from it (`cursor_startAt`).  The first, as priced (`lineStart_col`, for every landing), is REFUTED and restated.  `StartBehindNode` is not proved, nothing is paid, `start=9/18`.**
+
+**The mandate.**  Item 1052's NEXT names 1053 first and then "1055 (`lineStart_col`, `cursor_startAt`)".  Departure, by the coordinator's ruling: 1055 lands before 1053, because 1053's `gap` reads `white_col`; items 1053 and 1054 are declared gaps here and land behind this item with their own numbers.
+
+**Predictions** (written before the readings they score; a landing is a state whose preprocessing lands on a character).
+
+- C1 — where only blanks stand between the byte `offset - col` and the landing, none of them in front of the state, the byte replays to column 0: false at 0 member and 0 other landings.
+- C2 — elsewhere the replayed column is not always 0 (a multi-byte character ahead of the landing on its line).
+- C3 — `é: "é" x`, the state at `:`: offset 2, landing offset 2, column 1, and byte 1 replays to column 1.
+- C4 — that input is no member.
+- C5 — `cursor_startAt` needs no path, only the tokens and `Owed`'s fields; 35 to 60 lines.
+
+**The reading.**  Rows in `Tests/AdversarialInstantiation/StartCursorRows.lean`, on the runner by `P1055.collect`, read before the proof was committed: 144 directed inputs (item 1052's 113, and multi-byte characters of two, three and four bytes ahead of the blank run, a tab in the run, a byte order mark in front of the stream and in front of a later line, `\r\n`, a lone `\r`, a comment line between).  Members: 296 landings, 118 behind blanks only, the replayed column not 0 at 0 of them; of the 178 others, not 0 at 2.  The others: 135 landings, 74 behind blanks only, not 0 at 0; of the 61 others, not 0 at 8.  The refutation is pinned by itself (`refuted`): `é: "é" x` has two landings, `(0, 0, 0, 0)` and `(2, 2, 1, 1)` (state offset, landing offset, landing column, replayed column of `offset - col`).  The input is no member, and membership is no premise of the lemma as it was priced: `lineStart_col` took a scan path and a preprocessing result only, so it is false as stated.  The byte `offset - col` subtracts a count of characters from a count of bytes; it is the line's start only when every character between is one byte, which the blanks are.
+
+**What was proved** (`Tests/Guards/Proofs/StartCursor.lean`, 129 physical lines).
+
+- `colOf_tail`: a character in front does not lower the column of a prefix.
+- `white_col`: on a scan path, where `skipToContent` lands at `k` and a surface position at column 0, no earlier than the state, reaches the landing by blanks, `(cursorOf i (k.offset - k.col)).2 = 0`.  From the correspondence at the landing (`skipToContent_anyCol_prod`), its `line_col` field and `cursorOf_eq_cursorAt`; the byte order mark in front of the stream is the one case where the column is one short of the prefix.
+- `cursor_startAt`: with a finished node last outside flow and `IndentReplay s`, at a byte that replays to column 0, `Cursor i (startAt i s (L₀ ++ [v]) off)` follows from `TSeq (Tails i s (levelsOf s)) Rest (surfAt i off 0) fin ev` with `fin.chars = []`.  The head reads `Done` in place; the levels are the scanner's because the rebuilt indents are the replay of the same tokens.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| C1 | HELD | 0 of 118 and 0 of 74 |
+| C2 | HELD | 2 of 178 and 8 of 61 |
+| C3 | HELD | `(2, 2, 1, 1)` |
+| C4 | HELD | no trace |
+| C5 | REFUTED in part | no path, 23 lines, but one premise more than priced: `IndentReplay s`, which the glue has from `Owed`.  Taught: `levelsOf` reads the indents, and `startAt` rebuilds them from the tokens |
+
+**Also here**, by the coordinator's ruling on item 1052: the axiom profile of `behind_body` is now a `#guard_msgs` in `StartBehindLineRows.lean` (the standard three and the four inherited `native_decide` sites: `ScalarProduction.consumeNewline_line_succ` twice, `ScalarProduction.isPlainSafe_not_newline` twice), since the proof file holds to 500 lines.
+
+**Gates.**  No pin moved: the item names no gate, `payment` and `OwedLeafPaid.lean` are untouched, and the new guard module is read by no census.  New: `Tests/Guards/Proofs/StartCursor.lean` (imported by `Tests/Guards.lean`, its two lemmas guarded at the standard three axioms), `Tests/AdversarialInstantiation/StartCursorRows.lean` and `StartCursorRowsCollect.lean` (`P1055.collect`, three checks, on `P1052.collect`; the runner and `suiterunner` read it).  `declaredGaps` gains 1053 and 1054, which land behind this item.  This item is one of five pushed stacked (1055, 1053, 1056, 1057, 1054) on one battery, by the coordinator's ruling; the battery's figures are in item 1054's entry, read on the stack's top.  At this head: the two new modules and the collector build (exit 0), `check-closure-log` exit 0.
+
+**NEXT — item 1053, the scanner half of the cursor at the line start**, as item 1052's NEXT states it, with one conjunct more: `gap` also returns the replayed column 0 of the line's start, by `white_col`.  Then 1056, 1057, and 1054 with the assembly `startBehindNode` and the payment.

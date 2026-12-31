@@ -91,7 +91,10 @@ def declaredGaps : List (Nat × String) :=
    -- 1048 to 1050 are held by the scanner lane, whose entries land with their own items.
    (1048, "item-1051-2026-12-31"),
    (1049, "item-1051-2026-12-31"),
-   (1050, "item-1051-2026-12-31")]
+   (1050, "item-1051-2026-12-31"),
+   -- 1053 and 1054 land behind item 1055 (its `white_col` is read by 1053); each drops its row when it lands.
+   (1053, "item-1055-2026-12-31"),
+   (1054, "item-1055-2026-12-31")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
 structure Entry where
