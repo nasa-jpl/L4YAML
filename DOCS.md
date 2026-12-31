@@ -77203,3 +77203,38 @@ Three lemmas restate library lemmas and say so in their docstrings: `dq_close`, 
 **Gates.**  One pin moved: `expectedGateVocab` (`Tests/Guards/Proofs/GateVocabulary.lean`) mentions 584 → 585, because `content_cases` names in its docstring the content dispatcher whose split it restates.  New: `Tests/Guards/Proofs/StartBehindHash.lean` (imported by `Tests/Guards.lean`; `comment_blank` guarded at the standard three axioms), `Tests/AdversarialInstantiation/StartBehindHashRows.lean` and `StartBehindHashRowsCollect.lean` (`P1056.collect`, three checks, on `P1053.collect`).  `declaredGaps` is unchanged (1054 stays declared).  One of five items pushed stacked on one battery (figures in item 1054's entry); at this head the new modules and the collector build (exit 0) and `check-closure-log` exits 0.
 
 **NEXT — item 1057, the plain kind (`PlainBack`).**  The plain loop restated with what stands behind its end: it ends where it started with its content unchanged, at column 0, or with no byte order mark behind.  The trick of the quoted loops fails here (a read inside a character's bytes returns a plain character), to be compiled as an instance first.  Then 1054.  Later clean-up, not owed by these items: `dq_close`, `sq_close` and `content_cases` go back to the library beside the lemmas they copy.
+
+### Item 1057 (2026-12-31)
+
+**The plain kind BUILT: behind a plain scalar's step outside flow and off column 0, no byte order mark stands behind the cursor (`plain_back : PlainBack`).  With item 1056, `CommentBlank` holds with no premise (`comment_blank_all`), so item 1053's `gap` is unconditional once applied to it.  `StartBehindNode` is not proved, nothing is paid, `start=9/18`.**
+
+**The mandate.**  Item 1056's NEXT: "item 1057, the plain kind (`PlainBack`).  The plain loop restated with what stands behind its end …  The trick of the quoted loops fails here (a read inside a character's bytes returns a plain character), to be compiled as an instance first."
+
+**Predictions** (written before the readings they score).
+
+- L0 — the byte-level instance compiles: a read at byte 1 of a byte order mark returns `'A'`, the default character, and `'A'` is plain-safe and may start a plain scalar.
+- L1 — behind a plain scalar off column 0, a byte order mark behind the cursor at 0 member and 0 other states.
+- L2 — the loop 55 to 75 lines, the glue 30 to 45, four builds; the standard three axioms.
+
+**The reading.**  The instance (`Tests/AdversarialInstantiation/StartBehindPlainRows.lean`, by `decide`): `String.Pos.Raw.get "\uFEFF" ⟨1⟩ = 'A'`, the same at bytes 2 and 3 of `a<BOM>`, `default = 'A'`, and the three predicates true at `'A'`.  So what the loop read does not say what stands behind it, and the loop is restated with its correspondence.  Rows, on the runner by `P1057.collect`: 37 directed inputs (a byte order mark inside a plain scalar, at its end, behind its blanks, on a continuation line and in front of one, in flow, behind a multi-byte character; five plain ones without the mark).  Members: 8 states, a plain scalar last at 6, off column 0 with the mark behind at 0.  The others: 50 states, 38, 0.  With the mark in it an input is no member, so the members' row reads the five plain inputs only.  Item 1056's second sweep read the same column at 0 of 13,872 member and 0 of 13,226 other states, twice, in scratch.
+
+**What was proved** (`Tests/Guards/Proofs/StartBehindPlain.lean`, 189 physical lines; 172 in scratch, accepted over the stop of 150 by the coordinator, and 17 of header, `comment_blank_all` and its axiom guard).
+
+- `term_same`: a stop of the plain walk returns the state and the content it stood on.
+- `loop_back`: the plain loop, restated: it ends where it started with its content unchanged, at column 0, or with no byte order mark behind.  A landing behind a break that adds no content is discarded by the loop's own length check, so nothing is needed about the landing.
+- `scan_back`: the same of `scanPlainScalar`.
+- `plain_back : PlainBack`; `comment_blank_all : CommentBlank := comment_blank plain_back`.
+
+`loop_back` restates the library's plain loop lemma with one conjunct more, and says so in its docstring.  No library file is edited.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| L0 | HELD | compiled |
+| L1 | HELD | 0 of 6 and 0 of 38 |
+| L2 | REFUTED on size and builds | the loop 86 lines, the glue 52, six builds; the axioms held (the standard three, guarded on `comment_blank_all`) |
+
+**Gates.**  No pin moved.  New: `Tests/Guards/Proofs/StartBehindPlain.lean` (imported by `Tests/Guards.lean`), `Tests/AdversarialInstantiation/StartBehindPlainRows.lean` and `StartBehindPlainRowsCollect.lean` (`P1057.collect`, two checks, on `P1056.collect`).  `declaredGaps` is unchanged (1054 stays declared).  One of five items pushed stacked on one battery (figures in item 1054's entry); at this head the new modules and the collector build (exit 0) and `check-closure-log` exits 0.
+
+**NEXT — item 1054, the grammar half, the assembly and the payment.**  `head_done`, `done_stop`, `tails_nil`, `tails_skip`, `rest_skip` and the glue `cursor_line`; then `startBehindNode`, `StartBehindNode` at every content arm with no premise, and the payment of the `start` cases it closes, the cases named before the flip and the pins read off the build.
