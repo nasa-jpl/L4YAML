@@ -461,7 +461,14 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.PhaseOuterRows,
     `Tests.AdversarialInstantiation.PhaseOuterRowsCollect,
     `Tests.AdversarialInstantiation.PhasePairRows,
-    `Tests.AdversarialInstantiation.PhasePairRowsCollect]
+    `Tests.AdversarialInstantiation.PhasePairRowsCollect,
+    `Tests.AdversarialInstantiation.KeyStopDetInputs,
+    `Tests.AdversarialInstantiation.KeyStopDetCollect]
+
+-- A library of its own: the statement and its ties import the guards' skeletons, which no executable should link.
+@[default_target]
+lean_lib «Tests.KeyStopDetAudit» where
+  roots := #[`Tests.AdversarialInstantiation.KeyStopDetRows]
 
 -- A library of its own: the audit imports `Tests.Guards`, which no executable should link for it.
 @[default_target]
