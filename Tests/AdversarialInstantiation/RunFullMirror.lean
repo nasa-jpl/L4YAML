@@ -232,4 +232,18 @@ def stopsOn (rc : ScannerState → Bool) (rs : List String) : List (String × Na
 #guard [w1, w2].map (fun r => ((P957.arms r staleRunB).any P957.isStop, (P957.arms r).any P957.isStop)) ==
   [(true, false), (true, false)]
 
+-- `UnsavedOnLine`'s rows (item 1036's `uRows`) on `aim`, through the corrected mirror.
+#guard P1036.uHist aim ==
+  [("possible=true keyOnLine=true propLast=true | marker", 18, 72),
+   ("possible=true keyOnLine=true propLast=true | NEITHER", 0, 810)]
+
+run_cmd Lean.Elab.Command.liftCoreM do
+  let std := [``propext, ``Classical.choice, ``Quot.sound]
+  let l ← [``w1_notOwed, ``w2_notOwed, ``P287.runFull_iff, ``P287.propRunClear_sound].mapM fun n => do
+    return (n, (← Lean.collectAxioms n).toList)
+  let other := fun (ax : List Lean.Name) => ax.filter fun a => !std.contains a && (a.toString.splitOn "_native").length == 1
+  Lean.logInfo m!"ITEM-AXIOMS {l.map fun (n, ax) => (n, ax.length, other ax)}"
+  unless l.all (fun (_, ax) => (other ax).isEmpty) do
+    throwError "item 1043: an axiom outside the standard three and `native_decide`"
+
 end Tests.AdversarialInstantiation.P1043
