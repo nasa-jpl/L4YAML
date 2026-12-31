@@ -1,6 +1,7 @@
 module
 
 public import Tests.AdversarialInstantiation.StartBehindRowsCollect
+public import L4YAML.Proofs.Serialization.ParseCheckFrom
 public meta import Tests.AdversarialInstantiation.StartBehindRowsCollect
 
 /-!
@@ -201,3 +202,88 @@ def collect : IO Tests.VerifiedSuiteResult := do
   return { r with tests := r.tests ++ (← Tests.finish state) }
 
 end Tests.AdversarialInstantiation.P1039
+
+/-! # Item 1046 — the stream part of leaf `shape.41`, rows
+
+An array is *marked* when each alias stands behind an anchor of its name with no document marker between them (the
+guard, said forward).  `start ts p`: each alias at or behind `p` stands behind an anchor of its name that is at or
+behind `p`: `Tab` at a state with any table.  The document line: on a marked array of both shapes, from a state at
+`p` where `start ts p` holds, or the token opens a document (`---`, a directive), or it is inert (the loop admits it
+behind a document with no `...` and it starts no node), `parseDocument` raises no 41, whatever the table.  The loop
+line: from a state where the stream state is `afterDocument` or `start` holds, `parseStreamLoop` raises no 41. -/
+
+namespace Tests.AdversarialInstantiation.P1046
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Tests.Guards.ParseStops Tests.AdversarialInstantiation.P1037
+open Tests.AdversarialInstantiation.P1039
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TokenEvents
+
+def isMark (t : Option T) : Bool := t matches some .documentStart | some .documentEnd
+def marked (ts : Array T) : Bool := (List.range ts.size).all fun i => match ts[i]? with
+  | some (.alias n) => (List.range i).any fun j => ts[j]? == some (.anchor n) &&
+      (List.range i).all fun k => !(decide (j < k) && isMark ts[k]?)
+  | _ => true
+def start (ts : Array T) (p : Nat) : Bool := (List.range ts.size).all fun i => match ts[i]? with
+  | some (.alias n) => decide (i < p) || (List.range i).any fun j => decide (p ≤ j) && ts[j]? == some (.anchor n)
+  | _ => true
+def opensB (t : Option T) : Bool := t matches some .documentStart | some (.tagDirective ..) | some (.versionDirective ..)
+def inertB (t : Option T) : Bool := t matches some .key | some .value | some .blockEnd | some .flowEntry
+  | some .flowMappingEnd | some .flowSequenceEnd | some (.comment _) | some .placeholder
+def chk (ts : Array T) : Bool := checkFrom {} (tokenEvents (ptsOf ts))
+def is41 {α : Type} : Except ScanError α → Bool | .error e => e.ctorIdx == 41 | .ok _ => false
+def both (ts : Array T) : Bool := shaped ts && closed ts
+
+/-- (arrays, marked, arrays where `marked` and `aliasGuarded` differ) -/
+def sameGuard (l : List (Array T)) : Nat × Nat × Nat := l.foldl (fun (n, m, d) ts =>
+  (n + 1, m + (marked ts).toNat, d + (marked ts != aliasGuarded ts).toNat)) (0, 0, 0)
+/-- the document line at every position of the marked arrays of both shapes, with an empty table and with a table
+holding a foreign name: (states on the line, raising 41, states off the line, raising 41) -/
+def docLine (l : List (Array T)) : Nat × Nat × Nat × Nat := (l.filter fun ts => marked ts && both ts).foldl (fun acc ts =>
+  (List.range (ts.size + 1)).foldl (fun (n, e, off, oe) p =>
+    [([] : List String), ["zz"]].foldl (fun (n, e, off, oe) tb =>
+      let x := is41 (parseDocument (stateAt ts tb p))
+      if start ts p || opensB ts[p]? || inertB ts[p]? then (n + 1, e + x.toNat, off, oe) else (n, e, off + 1, oe + x.toNat)) (n, e, off, oe)) acc) (0, 0, 0, 0)
+/-- the loop line at every position, stream state and fuel 0, 1, 2 and the array's size: (states on the line,
+raising 41, states off the line, raising 41) -/
+def loopLine (l : List (Array T)) : Nat × Nat × Nat × Nat := (l.filter fun ts => marked ts && both ts).foldl (fun acc ts =>
+  (List.range (ts.size + 1)).foldl (fun acc p =>
+    [(StreamState.initial, false), (.afterDocument, true), (.afterDocumentEnd, false)].foldl (fun acc (st, aft) =>
+      [0, 1, 2, ts.size].foldl (fun (n, e, off, oe) fuel =>
+        let x := is41 (parseStreamLoop (stateAt ts [] p) #[] st fuel)
+        if aft || start ts p then (n + 1, e + x.toNat, off, oe) else (n, e, off + 1, oe + x.toNat)) acc) acc) acc) (0, 0, 0, 0)
+/-- `prepareDocumentState` at every position: (accepted at a token that opens, of them not ending directly behind
+a `---`, accepted at a token that does not open, of them moved, results with another array or table) -/
+def prepLine (l : List (Array T)) : Nat × Nat × Nat × Nat × Nat := l.foldl (fun acc ts =>
+  (List.range (ts.size + 1)).foldl (fun (o, ob, s, sm, ch) p =>
+    let ps := stateAt ts ["zz"] p
+    match prepareDocumentState ps with
+    | .error _ => (o, ob, s, sm, ch)
+    | .ok (_, ps') =>
+      let ch := ch + (ps'.tokens != ps.tokens || ps'.declaredAnchors != ps.declaredAnchors).toNat
+      if opensB ts[p]? then (o + 1, ob + (!(decide (p < ps'.pos) && ts[ps'.pos - 1]? == some .documentStart)).toNat, s, sm, ch)
+      else (o, ob, s + 1, sm + (ps'.pos != p).toNat, ch)) acc) (0, 0, 0, 0, 0)
+/-- the checker and the guard: (arrays, passing the checker, passing and not marked, marked and not passing) -/
+def checkLine (l : List (Array T)) : Nat × Nat × Nat × Nat := l.foldl (fun (n, c, bad, conv) ts =>
+  (n + 1, c + (chk ts).toNat, bad + (chk ts && !marked ts).toNat, conv + (marked ts && !chk ts).toNat)) (0, 0, 0, 0)
+/-- `parseNode` at an inert token, fuel 1, 2 and the document's, an alias with no anchor behind it: the errors -/
+def inertErrs : Nat := ([YamlToken.key, .value, .blockEnd, .flowEntry, .flowMappingEnd, .flowSequenceEnd, .comment "c", .placeholder].flatMap fun t =>
+  [1, 2, 16].map fun fuel => match parseNode (stateAt (wrap [t, .alias "a"]) [] 1) fuel with | .ok _ => 0 | .error _ => 1).sum
+
+def rowSame : Bool := sameGuard arrays2 == (54241, 32853, 0) && sameGuard arrays3 == (402234, 286949, 0) && sameGuard aliasArrays == (111111, 72758, 0)
+def rowDoc : Bool := docLine arrays2 == (420346, 0, 4320, 3716) && docLine arrays3 == (1961068, 0, 21694, 19750)
+def rowLoop : Bool := loopLine arrays2 == (2527036, 0, 20960, 11148)
+def rowPrep : Bool := prepLine arrays3s == (108867, 0, 1352475, 0, 0) && prepLine (arrays3.filter fun ts => !closed ts) == (335290, 273420, 1334006, 0, 0)
+def rowCheck : Bool := checkLine arrays2 == (54241, 32853, 0, 0) && checkLine arrays3 == (402234, 271449, 0, 15500) && checkLine aliasArrays == (111111, 72758, 0, 0)
+def rowInert : Bool := inertErrs == 0
+
+def collect : IO Tests.VerifiedSuiteResult := do
+  let r ← P1039.collect
+  let state ← IO.mkRef ({ category := "P1046" } : Tests.TestCollector)
+  check state "P1046 J `marked` (an anchor of the name behind, no document marker between) is `aliasGuarded` on three lists (567,586 arrays)" rowSame
+  check state "P1046 K the document line on marked arrays of both shapes, any table: no 41 where `start` holds or the token opens or is inert (2,381,414 states); off the three, 41 is raised (23,466 of 26,014)" rowDoc
+  check state "P1046 L the loop line at every position, stream state, fuel 0, 1, 2 and the size: no 41 behind `afterDocument` or where `start` holds (2,527,036 states); off it 41 is raised" rowLoop
+  check state "P1046 M `prepareDocumentState` keeps the array and the table, stays at a token that does not open, ends directly behind `---` at one that opens when directives are closed; not when they are not (273,420)" rowPrep
+  check state "P1046 N an array whose trace passes the checker is marked (three lists, 0 exceptions); the converse fails (15,500)" rowCheck
+  check state "P1046 O `parseNode` at an inert token raises no error at fuel 1, 2, 16, an unanchored alias behind it" rowInert
+  return { r with tests := r.tests ++ (← Tests.finish state) }
+
+end Tests.AdversarialInstantiation.P1046

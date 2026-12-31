@@ -80,6 +80,6 @@ public import Tests.VerifiedResult
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P1039.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P1046.collect >>= reportSuite
 
 end Blanket
