@@ -596,11 +596,13 @@ lemma not_runOwed {input : String} {r s p t : ScannerState} {c : Char} (hS : Pro
     exact (L4YAML.Proofs.PropsAdjacent.hasTag_guard (by rw [hatk]; exact hlr)
       (L4YAML.Proofs.StreamAccum.propertyRunHasTag_false_of_dispatch hc2) hwp).2 (by rw [hal]; exact hvl)
 
-/-- A key saved at a property on `KeyOwed`: one of the four facts holds at the landing. -/
+/-- A key saved on `KeyOwed` at a content step on its line, no block scalar: one of the four facts holds at the landing.
+    `hF` is the one arm the proof does not close, a `:` behind a node on its line; `KeySide` refutes it by `NodeLineKeyOn`. -/
 lemma noColon_saved {input : String} {sp : SurfPos} {s p t : ScannerState} {c : Char} (path : ScanPrefix input s)
     (h0 : s.flowLevel = 0) (h_ok : scanNextToken s = .ok (some t)) (hp : scanNextToken_preprocess s = .ok (some (p, c)))
-    (hc : ContentStep p t c) (hcc : c = '&' ∨ c = '!') (ha : p.simpleKeyAllowed = true)
-    (hbare : scanNextToken_checkBareDocument p = .ok ()) (hK : KeyOwed sp s p t c) :
+    (hc : ContentStep p t c) (n3 : c ≠ '|') (n4 : c ≠ '>') (hln : t.line = p.line) (ha : p.simpleKeyAllowed = true)
+    (hbare : scanNextToken_checkBareDocument p = .ok ()) (hK : KeyOwed sp s p t c)
+    (hF : c = ':' → NodeLast s → p.line = s.line → s.col ≠ 0 → NoColon p) :
     NoColon p := by
   have hB := bundle_of_prefix path
   have hf : p.inFlow = false := by
@@ -657,7 +659,8 @@ lemma noColon_saved {input : String} {sp : SurfPos} {s p t : ScannerState} {c : 
     rcases hst with ⟨hN, -⟩ | ⟨r, pr, -, hr0, q, d, hq, hs, hdc⟩ | ⟨-, -, ⟨h1, h2, h⟩ | ⟨-, h⟩ | ⟨-, h⟩⟩
     · obtain ⟨hw', h'⟩ := LineOpenGuard.dispatchContent_ok_charFacts hc.2.2
       have := h' (((nodeRest_of_prefix path h0 hN h₁).resolve_left hz).across_whites hwh hhd hw')
-      subst this; simp at hcc
+      subst this
+      exact hF rfl hN hl (by rw [← h₁.col_eq]; exact hz)
     · obtain ⟨k1, k2, -, k4⟩ := prop_step hr0 hq hs hdc
       have k5 := (preprocess_of_line_eq hp hl).2 k4
       obtain ⟨m1, m2, m3⟩ := preprocess_saved_key_post ha hf hp
@@ -683,8 +686,8 @@ lemma noColon_saved {input : String} {sp : SurfPos} {s p t : ScannerState} {c : 
             rw [e3, ← e2, hin, e1, hv, List.append_assoc]))
           exact htb
     · exact .inr (.inl (by rw [StreamAccum.preprocess_preserves_docStartLine _ _ _ hp, h, hl]))
-    · exact (((h _ h₁).resolve_left hz).no_content_across_whites hwh hhd (by rcases hcc with rfl | rfl <;> decide)
-        (by rcases hcc with rfl | rfl <;> decide) (by rcases hcc with rfl | rfl <;> decide)).elim
+    · exact (((h _ h₁).resolve_left hz).no_content_across_whites hwh hhd (LineOpenGuard.dispatchContent_ok_charFacts hc.2.2).1
+        (ColFloor.preprocess_not_break hp) (contentStep_ne_hash hc)).elim
   -- behind a node, a level's column
   have node : NodeLast s → (p.col : Int) ≤ p.currentIndent := fun hN => by
     cases hx : p.indents.any fun e => e.column == (p.col : Int) with
@@ -696,10 +699,9 @@ lemma noColon_saved {input : String} {sp : SurfPos} {s p t : ScannerState} {c : 
         (StreamAccum.notBoundary_of_col0 hc.not_boundary) hf ha hB.base hx hN.completedTail.1).elim
   have top : ∀ {l ks}, levelsOf p = l :: ks → l.width = p.col → (p.col : Int) ≤ p.currentIndent := fun h h' => by
     have := levelsOf_head_width hb hm h; omega
-  have hln := (prop_step h0 hp hc hcc).2.1
   rcases hK with h | h | ⟨-, h | ⟨-, ⟨⟨_, h⟩, hw⟩ | ⟨hnm, hns, h⟩ | ⟨⟨_, h⟩, hw⟩⟩⟩
-  · subst h; simp at hcc
-  · subst h; simp at hcc
+  · exact absurd h n3
+  · exact absurd h n4
   · exact absurd hln h
   · exact run hw (.inr (top h rfl))
   · have lev' := fun h => (lev h).resolve_right (fun h => h.elim hnm hns)
@@ -754,7 +756,8 @@ lemma noColon_of_owed {input : String} {s : ScannerState} (path : ScanPrefix inp
     obtain ⟨k1, k2, -, -⟩ := prop_step h0 hp hc hcc
     have ht0 : t.flowLevel = 0 := (ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ hc.2.2).trans
       ((adOf_flowLevel p).trans ((StreamAccum.preprocess_preserves_flowLevel _ _ _ hp).trans h0))
-    have h := noColon_saved path h0 h_ok hp hc hcc ha (bare_of_prop path h_ok hp hc hcc ht0 h0) hK
+    have h := noColon_saved path h0 h_ok hp hc (by rcases hcc with rfl | rfl <;> decide) (by rcases hcc with rfl | rfl <;> decide)
+      (prop_step h0 hp hc hcc).2.1 ha (bare_of_prop path h_ok hp hc hcc ht0 h0) hK (fun h => by subst h; simp at hcc)
     have e1 : t.implicitValueLine = p.implicitValueLine :=
       (ScannerCorrectness.dispatchContent_preserves_implicitValueLine _ _ _ hc.2.2).trans (adOf_ivl p)
     have e2 : t.docStartLine = p.docStartLine := by

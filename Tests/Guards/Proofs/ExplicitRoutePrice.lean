@@ -42,7 +42,7 @@ def frameConsts : List Name :=
    ``TResumeFrames.level]
 
 -- item 1017: `aheadRest` has its payer, `sideAheadRest`, and it reaches the frame.  Before: 20 of 21.
-def expectedReach : String := "sides=25 stmtReach=24 payerReach=21 of 22 off=[closeLine]"
+def expectedReach : String := "sides=25 stmtReach=24 payerReach=22 of 23 off=[closeLine]"
 
 -- item 879 (design (a) landed): `FrameLevel` gains `pend`, the frames stand over `pendLevels`; every count is
 -- population.  Before: 276/327, 67/129, 48/103, 8/14, 11/35, 2/16, 14/25, 6/12.
