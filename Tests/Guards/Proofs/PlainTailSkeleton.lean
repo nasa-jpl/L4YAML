@@ -22,7 +22,7 @@ open L4YAML.Tests.Guards.NodeWalkPrice
 def n₀ (s : ScannerState) : Nat := if (levelsOf s).isEmpty then 0 else topWidth s + 1
 
 lemma cursor_node_stop_tail {i : String} {s s' : ScannerState} (hf : s.flowLevel = 0) (hp : (propsOf s).isEmpty = true)
-    (hC : Cursor i s) (hcp : Hd CP (skipSep (surf i s))) (hmk : ¬ SCForbidden (skipSep (surf i s)))
+    (hC : Cursor i s) (hcp : Hd PlainP (skipSep (surf i s))) (hmk : ¬ SCForbidden (skipSep (surf i s)))
     (hv : parkOf s = .value → explicitKey i s (topWidth s) = false → topWidth s + 1 ≤ (surf i s).col)
     (hi : parkOf s = .blockEntry ∨ parkOf s = .key ∨ (parkOf s = .value ∧ explicitKey i s (topWidth s) = true) →
       (surf i s).col = topWidth s + 1)
@@ -90,10 +90,10 @@ lemma cursor_node_stop_tail {i : String} {s s' : ScannerState} (hf : s.flowLevel
   -- line start: the mapping's level stands at the alias's column, and the cut stops at it or above it
   have tail : skipSep m = skipSep (surf i s) → (m.col = 0 ∨ m.chars = [] ∨ levelsOf s = []) → Cursor i s' := by
     intro hsk hst
-    have hcm : Hd CP (skipSep m) := hsk ▸ hcp
+    have hcm : Hd PlainP (skipSep m) := hsk ▸ hcp
     rcases tails_key (levelsOf s) hTl hcm with ⟨rfl, -⟩ |
       ⟨pre, l, post, m₁, m₂, k₁, k₂, k₃, hls, hseq, hind, ⟨u, x₁, x₂, hk, -, hcv⟩, hmt, hpost⟩
-    · have h1 := rest_land hR hcm (hsk ▸ hmk)
+    · have h1 := rest_land hR (hsk ▸ hmk)
       rw [skipSep_stop (s := fin) (by simp [SepStop, hfin])] at h1
       obtain ⟨_, _, _, h2, -⟩ := hcm
       rw [h1, h2] at hfin; cases hfin

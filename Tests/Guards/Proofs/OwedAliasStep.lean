@@ -35,7 +35,7 @@ open L4YAML.Proofs StepFacts
 open L4YAML.Proofs.DirectiveRuns (vals toks)
 open L4YAML.Proofs.CouplingBridge
 open L4YAML.Proofs.Serialization.TraceOf
-open L4YAML.Tests.Guards.OwedHere (CP)
+open L4YAML.Tests.Guards.OwedHere (CP PlainP)
 
 /-- **(b), state-only**: outside flow a simple key is allowed, a directive is pending, a property is the last
 token, or the cursor is off a line start behind a finished node's token. -/
@@ -182,12 +182,13 @@ lemma content_allowed_ns {c : Char} {i : String} {s p : ScannerState} (path : Sc
     · cases ht
       exact (hstar (ch := '#') rfl (by decide) (by decide) (Ne.symm hns.2) hws).elim
 
-/-- **allowed** at a character that starts a node and no property (`CP`): `content_allowed_ns` at it. -/
+/-- **allowed** at a character that starts a node and no property (`PlainP`): `content_allowed_ns` at it. -/
 lemma content_allowed {c : Char} {i : String} {s p : ScannerState} (path : ScanPrefix i s) (hf : s.flowLevel = 0)
     (hp : (propsOf s).isEmpty = true) (hC : Cursor i s)
     (hpre : scanNextToken_preprocess s = .ok (some (p, c))) (hdp : p.directivesPresent = false)
-    (hland : surf i p = skipSep (surf i s)) (hch : ∀ r, CP c r) : p.simpleKeyAllowed = true :=
-  content_allowed_ns path hf hp hC hpre hdp hland ⟨(hch []).1.1, (hch []).1.2.1⟩ (hch []).2.2.2.2.2.2.2
+    (hland : surf i p = skipSep (surf i s)) (hch : ∀ r, PlainP c r) : p.simpleKeyAllowed = true :=
+  content_allowed_ns path hf hp hC hpre hdp hland ⟨(hch []).1.1, (hch []).1.2.1⟩ fun h => by
+    simpa [blankHead] using (hch []).1.2.2.2.2 (.inr (.inl h))
 
 /-! ### (c) The step's own facts -/
 
@@ -436,7 +437,7 @@ lemma cursor_alias_block {i : String} {s p s' : ScannerState} (path : ScanPrefix
       fun t ht => by
         obtain rfl : YamlToken.alias n = t := by simpa [vals, toks, hn] using ht
         exact ⟨nofun, nofun⟩) (surf_preprocess path hpre) fun r => by
-      simp [CP, FlowP, PropP, isNsChar] <;> decide) hc
+      simp [PlainP, FlowP, PropP, isNsChar] <;> decide) hc
 
 /-- **The same with no premise**: `ColonAtIndent s` is the library's `colonAtIndent_of_prefix`, from the saved
 key's slot (`kept_along`) and `LiveKeyTop` along the scan.  Still not `Leaf .here .alias`: flow states and states

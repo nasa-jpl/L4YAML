@@ -224,7 +224,7 @@ lemma prop_added {c : Char} {v : PT} {s p s' : ScannerState} (hpre : scanNextTok
 /-! ## The key saved in front of a property -/
 
 /-- Outside flow with no property in front, a simple key is allowed where the step lands on a character of a
-node that is no `:` (`LeadingChar.content_allowed`, whose `CP` refuses `&` and `!`). -/
+node that is no `:` (`content_allowed`, whose `PlainP` refuses `&` and `!`). -/
 lemma prop_allowed {c : Char} {i : String} {s p : ScannerState} (path : ScanPrefix i s) (hf : s.flowLevel = 0)
     (hp : (propsOf s).isEmpty = true) (hC : Cursor i s)
     (hpre : scanNextToken_preprocess s = .ok (some (p, c))) (hdp : p.directivesPresent = false)

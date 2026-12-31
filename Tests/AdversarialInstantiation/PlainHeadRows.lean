@@ -1,7 +1,9 @@
 module
 
 public import Tests.AdversarialInstantiation.PlainPieceRows
+public import Tests.Guards.Proofs.OwedHereBlock
 public meta import Tests.AdversarialInstantiation.PlainPieceRows
+public meta import Tests.Guards.Proofs.OwedHereBlock
 
 /-! Item 1023, second pricing: `Hd CP`, the hypothesis of `PlainSidesCorrected.cursor_plain_sidesR` that the bare
 walk's five sides do not list.  Bare `plain` steps by their content character: what of `CP` fails there, where the
@@ -17,9 +19,8 @@ open Tests.AdversarialInstantiation.P930 (steps)
 open Tests.AdversarialInstantiation.P1023R (plainAtB cpB)
 open Tests.AdversarialInstantiation
 
-/-- `OwedHereBlock.CP` less its four exclusions `-` `.` `?` `:`: a flow node's first character, no property, no
-byte order mark, no `%`. -/
-def PlainP (ch : Char) (r : List Char) : Prop := FlowP ch r ∧ ¬ PropP ch r ∧ ch ≠ '\uFEFF' ∧ ch ≠ '%'
+-- `CP` less its four exclusions `-` `.` `?` `:`
+export L4YAML.Tests.Guards.OwedHere (PlainP)
 instance (ch : Char) (r : List Char) : Decidable (FlowP ch r) := by unfold FlowP; exact inferInstance
 instance (ch : Char) (r : List Char) : Decidable (PropP ch r) := by unfold PropP; exact inferInstance
 instance (ch : Char) (r : List Char) : Decidable (PlainP ch r) := by unfold PlainP; exact inferInstance

@@ -146,9 +146,9 @@ lemma cursor_node {i : String} {s s' : ScannerState} (hf : s.flowLevel = 0) (hp 
   have tail : skipSep m = skipSep (surf i s) → (m.col = 0 ∨ m.chars = [] ∨ levelsOf s = []) → Cursor i s' := by
     intro hsk hst
     have hcm : Hd CP (skipSep m) := hsk ▸ hcp
-    rcases tails_key (levelsOf s) hTl hcm with ⟨rfl, -⟩ |
+    rcases tails_key (levelsOf s) hTl (hd_plain hcm) with ⟨rfl, -⟩ |
       ⟨pre, l, post, m₁, m₂, k₁, k₂, k₃, hls, hseq, hind, ⟨u, x₁, x₂, hk, -, hcv⟩, hmt, hpost⟩
-    · have h1 := rest_land hR hcm (cp_markerFree hcm)
+    · have h1 := rest_land hR (cp_markerFree hcm)
       rw [skipSep_stop (s := fin) (by simp [SepStop, hfin])] at h1
       obtain ⟨_, _, _, h2, -⟩ := hcm
       rw [h1, h2] at hfin; cases hfin
@@ -180,10 +180,10 @@ lemma cursor_node {i : String} {s s' : ScannerState} (hf : s.flowLevel = 0) (hp 
   · simp only [hfinp, ↓reduceIte] at hH
     cases hH with
     | left _ _ _ h => exact tail (done_skip h).1 ((done_stop h).imp id .inl)
-    | right _ _ _ h => exact (colonVal_clash h.2 hcp).elim
+    | right _ _ _ h => exact (colonVal_clash h.2 (hd_plain hcp)).elim
   · simp only [hfinp, ↓reduceIte] at hH
     by_cases hb : parkOf s = .value ∨ parkOf s = .blockEntry ∨ parkOf s = .key
-    · rcases park_at hb hH hcp hv hi with ⟨hc, -⟩ | ⟨hl, hw⟩
+    · rcases park_at hb hH (hd_plain hcp) hv hi with ⟨hc, -⟩ | ⟨hl, hw⟩
       · refine tail (sslComments_skip hc).symm ?_
         rcases comments_stop hc with h | h | ⟨h, h'⟩
         · exact .inl h
@@ -193,7 +193,7 @@ lemma cursor_node {i : String} {s s' : ScannerState} (hf : s.flowLevel = 0) (hp 
     · have hnil : levelsOf s = [] := by
         cases hpk : parkOf s <;> simp_all [Node]
         exact hH.elim
-      rcases park_land hp hH hcp (cp_markerFree hcp) hv hi with ⟨h1, -⟩ | hl
+      rcases park_land hp hH (hd_plain hcp) (cp_markerFree hcp) hv hi with ⟨h1, -⟩ | hl
       · exact tail h1 (.inr (.inr hnil))
       · exact land hl (by simp [topWidth, hnil])
 

@@ -16,11 +16,11 @@ namespace L4YAML.Tests.Guards.PlainKeyPieces
 
 /-! ## (a) The walks item 1019's skeleton gives -/
 
-/-- The open sides of the bare walk, at a member's step: item 1019's five, and `Hd CP`, which its table does not
-list.  `Hd CP` is false where the plain starts at `-`, `.`, `?` or `:` (`::`). -/
+/-- The open sides of the bare walk, at a member's step: item 1019's five, and `Hd PlainP`, which its table does not
+list (`Hd CP` until item 1048; that one is false where the plain starts at `-`, `.`, `?` or `:`, as at `::`). -/
 def BareSides : Prop := ∀ i s s' p c, (∃ ev, TraceOf i ev) → ScanPrefix i s → Front.bare.At s → Cursor i s →
   scanNextToken s = .ok (some s') → scanNextToken_preprocess s = .ok (some (p, c)) → Arm.plain.At p c s' →
-  Hd CP (skipSep (surf i s)) ∧ Pick i s ∧ RouteA i s s' ∧ BlankDone i s' ∧ KeyStop i s s' ∧ KeySavedE i s s'
+  Hd PlainP (skipSep (surf i s)) ∧ Pick i s ∧ RouteA i s s' ∧ BlankDone i s' ∧ KeyStop i s s' ∧ KeySavedE i s s'
 
 /-- The marker premise of the landing lemmas at a member's step.  Its supplier is item 1029's `P1029P.markerFreeAt`,
 which this file cannot import (it is imported there); `P1033.markerSide` exhibits it. -/
