@@ -350,6 +350,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.StartBehindRows,
     `Tests.AdversarialInstantiation.StartBehindScanRows,
     `Tests.AdversarialInstantiation.StartBehindColonRows,
+    `Tests.AdversarialInstantiation.StartBehindLineRows,
     `Tests.AdversarialInstantiation.OwedRestatement,
     `Tests.AdversarialInstantiation.NodeWalkRows,
     `Tests.AdversarialInstantiation.DoubleQuotedBareRows,
@@ -428,6 +429,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.StartBehindColonRowsCollect,
     `Tests.AdversarialInstantiation.UnsavedReadsCollect,
     `Tests.AdversarialInstantiation.AliasRowsCollect,
+    `Tests.AdversarialInstantiation.StartBehindLineRowsCollect,
     `Tests.AdversarialInstantiation.PhaseRows,
     `Tests.AdversarialInstantiation.PhaseRowsCollect]
 
