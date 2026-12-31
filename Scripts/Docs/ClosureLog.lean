@@ -90,8 +90,7 @@ def declaredGaps : List (Nat × String) :=
    (1044, "item-1047-2026-12-31"),
    (1045, "item-1047-2026-12-31"),
    (1046, "item-1047-2026-12-31"),
-   -- 1048 to 1050 are held by the scanner lane, whose entries land with their own items.
-   (1048, "item-1051-2026-12-31"),
+   -- 1049 and 1050 are not landed; each drops its row when it lands.
    (1049, "item-1051-2026-12-31"),
    (1050, "item-1051-2026-12-31")]
 

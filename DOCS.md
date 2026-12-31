@@ -76885,6 +76885,39 @@ New: `Tests/AdversarialInstantiation/RunFullMirror.lean` and its collector `RunF
 
 **NEXT — item 1048: THE FLIP `CP` → `PlainP`**, as item 1035 priced it (93 lines net estimated, stop 143), now with `valStartR` in hand so that `colonVal_clash` at `PlainP` takes no hypothesis and no declaration proved today acquires one.  Its FIRST step, before any proof: the four feeders of the new `¬ SCForbidden` premise of `cursor_node_stop` (`walk_bare_doubleQuoted`, `hereLeaf_doubleQuoted_of`, `walk_bare_singleQuoted`, `hereLeaf_singleQuoted_of`) compiled, one example per user.  Then item 1049, `AllowedPlain` + `MarkerSide` + `KeyStop` glue; item 1050, `Pick`.
 
+### Item 1048 (2026-12-31)
+
+**The flip `CP` → `PlainP` in the plain leaf's lemmas: PREDICTIONS ONLY.  Nothing is measured, priced or proved yet; this headline is replaced when the readings are in.**
+
+**The mandate.**  Item 1047's: "**NEXT — item 1048: THE FLIP `CP` → `PlainP`**, as item 1035 priced it (93 lines net estimated, stop 143), now with `valStartR` in hand so that `colonVal_clash` at `PlainP` takes no hypothesis and no declaration proved today acquires one.  Its FIRST step, before any proof: the four feeders of the new `¬ SCForbidden` premise of `cursor_node_stop` (`walk_bare_doubleQuoted`, `hereLeaf_doubleQuoted_of`, `walk_bare_singleQuoted`, `hereLeaf_singleQuoted_of`) compiled, one example per user.  Then item 1049, `AllowedPlain` + `MarkerSide` + `KeyStop` glue; item 1050, `Pick`."  One step is put in front of it: the list, by build, of the lemmas that take the unrestricted `ValStart`, which item 1047 refuted at column 0.
+
+**Predictions, written from the source alone on `c97d6c0f`, before any instrument or build of this item.**  "The flip" here is NOT item 1035's scratch method (the body of `CP` cut in place).  `CP` stays as it is; `PlainP` is defined beside it in `OwedHereBlock.lean`, with `CP ch r → PlainP ch r`; the plain chain's statements are restated at `Hd PlainP`, and a user that holds `Hd CP` weakens it by `Hd.mono`.  The old `CP` forms held and are not refuted: each follows from its `PlainP` form.
+
+| | prediction | number |
+|---|---|---|
+| P1 | declarations with the unrestricted `ValStart` as a premise, directly | 6: `PlainSides.first_key_side`, `next_key_side`, `cursor_plain_sides`; `PlainSidesCorrected.valStartR_of`; `P1047.at0_of_valStart`; and `PlainSidesCorrected.not_valStart`, whose type `¬ ValStart` is `ValStart → False`.  The first 5 are vacuous; the sixth is the refutation itself and is counted apart |
+| P2 | the same, through a definition that unfolds to `ValStart` | 0 |
+| P3 | declarations that depend on one of the 5 vacuous ones, themselves apart | 0: `first_key_side` and `next_key_side` are used by `cursor_plain_sides` alone, which has no user but `#print axioms` and audits |
+| P4 | of the 5, in item 1035's roster of 12 lemmas | 0.  `next_key_side` and `cursor_plain_sides` do state `Hd CP`: they are NOT restated, keep `CP`, and only weaken it at their calls |
+| P5 | the four feeders of `¬ SCForbidden` | 4 of 4 compile, 0 STARVED, 0 new hypotheses on the users; each from the arm's own quote character, through the landing of the preprocessed state and "a head that is neither `-` nor `.` is no marker"; 6 lines or fewer each |
+| P6 | statements restated from `Hd CP` to `Hd PlainP` | 21.  `OwedHereBlock` 11: `entry_key`, `entries_key`, `node_land`, `indented_land`, `val_land`, `bare_land`, `optAny_land`, `park_land`, `ind_clash`, `mapTail_land`, `tails_land`.  `OwedHereAlias` 5: `colonVal_clash`, `node_col`, `indented_col`, `park_at`, `tails_key`.  `content_allowed`, `cursor_node_stop`, `cursor_node_stop_tail`, `next_key_sideR`, `cursor_plain_sidesR` |
+| P7 | definitions restated | 1: `BareSides`, its first conjunct; `walk_bare_plain_of` keeps its text and asks less |
+| P8 | statements that LOSE a premise | 2: `suffixes_land` (`_hq`) and `rest_land` (`Hd CP`, used only to feed `_hq` and the induction: unused once `_hq` goes); 8 call sites of `rest_land` outside it lose an argument |
+| P9 | statements that GAIN a premise | 1: `cursor_node_stop`, `¬ SCForbidden`, fed by its one caller `walk_bare_of` from the `Hd CP` that `BareFacts` keeps.  `cursor_node` is left at `CP` and gains nothing, against item 1035's 2.  No declaration gains an OPEN premise |
+| P10 | `colonVal_clash` at `PlainP` | no hypothesis, but it cannot cite `valStartR`: `ValStartRight` is downstream of `OwedHereAlias` (an import cycle).  Its body reads the library's `node_sepHead` and `comments_sepHead'` directly, as `valStartR` does |
+| P11 | what stays at `CP`, unchanged | `cp_markerFree` (true at `CP`, false at `PlainP`), `star_cp`, `q_cp`, `BareFacts`, `cursor_node`, `next_key_side`, `cursor_plain_sides`, `key_pieces_of_bare` |
+| P12 | openers: `node_land` at `[` and `{` | the route stays: `Hd PlainP` is the weaker premise, so `Hd.mono` from `CP` feeds it; 1 compiled example at an opener, no corollary needed |
+| P13 | bodies that break, against item 1035's 16 sites in 12 lemmas of 4 files | 12 sites in 9 lemmas of 3 files: `entry_key` 4, `node_land`, `indented_land`, `optAny_land`, `park_land`, `colonVal_clash`, `node_col`, `indented_col`, `content_allowed` 1 each.  Gone: `cp_markerFree`, `star_cp`, `node_opens` (they stay at `CP` or a quote) |
+| P14 | the sorried fixpoint | reached in 8 builds or fewer; 9 declarations sorried; 30 call sites that hold `CP` weakened, in 14 lemmas and 2 examples; 14 files of `Tests/Guards/Proofs` and 7 of `Tests/AdversarialInstantiation` touched (the latter: `PlainP`'s definition moves) |
+| P15 | pins moved in `Tests/Guards/Proofs/*`; ties and examples broken for good | 0 directed, 0 population; 0 (item 1035's 2 ties and 1 example broke because `CP` itself was cut) |
+| P16 | the price of the proof | 125 changed proof lines (added or rewritten under `Tests/Guards/Proofs`, docstrings and the rows modules apart), net 50; stop 143 |
+| P17 | the rows: heads that are `PlainP` where the separations end, of the single inputs `-a`, `...`, `---`, `- a`, `?a`, `:a`, `a`, `a `, `%`, BOM, `!t a`, `&x a`, `*a`, the end | true at 8: `-a`, `...`, `---`, `?a`, `:a`, `a`, `a `, `*a`; of them a document marker at 2, `...` and `---` |
+| P18 | the four pairs, the same reading | `:` no, `::` yes; `a⏎a` and `a a` yes; `a` and `a ` yes; `? : a` and `? ::` no |
+| P19 | restated statements read FALSE on the rows | 0.  12 of the 21 are already compiled at `PlainP` for every input (items 1033, 1034, 1035, 1047); `suffixes_land` and `rest_land` without the head are read under `¬ SCForbidden` alone.  `cursor_node_stop` holds at the plain rows only because its node premise fails there (`a `, `a⏎a`): those rows are hypothesis-failed, not passes |
+| P20 | axioms of every new or restated declaration | `propext`, `Classical.choice`, `Quot.sound`; `walk_bare_plain_of` keeps its 29 inherited `native_decide` call sites; none added, none moved |
+| P21 | leaves paid | 0 |
+| P22 | the full build; hygiene; adversarial; suiterunner; eventscore | 3,597 jobs (3,595 and two rows modules); 0 sorries and 0 unvalidated axioms; 66,255 / 66,255 (3 checks added); 869 / 0 / 151; 347 / 358 |
+
 ### Item 1051 (2026-12-31)
 
 **One more part of `StartBehindNode` BUILT: outside flow, behind a closed flow collection, all seven content arms have their start with no premise beyond the leaf's (`behind_closer_all`); the plain scalar at `:` is refused by the scanner there (`no_colon_fin`).  `last_real` as item 1042 priced it is REFUTED by a compiled `Prop` (`P1051.not_lastRealPriced`) and restated on a key saved on the line (`last_real_key`).  `StartBehindNode` is not proved, nothing is paid, `start=9/18`.**
