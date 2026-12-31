@@ -1,5 +1,7 @@
 import Tests.Guards.Proofs.PlainSidesCorrected
 import Tests.AdversarialInstantiation.ValStartInputs
+import Tests.Guards.Proofs.ValStartRight
+import Tests.AdversarialInstantiation.PlainLeafReprice
 /-! Item 1047: `PlainSidesCorrected.ValStartR` read before any proof, on the exact constant.  `ValStartR` is
 `∀ r col, At r col` (`valStartR_iff`); a row is `At r col` compiled at every column right of 0 and at every suffix
 `r` of a directed input, by cases on the constructors of the grammar and no lemma of the library.  The unrestricted
@@ -147,10 +149,27 @@ example : ¬ ValStart := fun h => not_at0 (r := ['a', ':', ' ', 'b']) rfl (at0_o
 
 #guard (inputs.length, rowCount, col0Count) == (41, (299, 176), (57, 47))
 
+/-! ## The hypothesis paid at two users, the users unchanged -/
+
+open L4YAML.Tests.Guards.ValStartRight (valStartR) in
+/-- the bare walk of the plain arm: `BareSides` is what is left (`MarkerSide` by item 1033, `ValStartR` by this item) -/
+lemma walk_bare_plain_paid (h : L4YAML.Tests.Guards.PlainKeyPieces.BareSides) :
+    L4YAML.Tests.Guards.NodeWalkPrice.WalkM .bare .plain := P1033.walk_bare_plain h valStartR
+open L4YAML.Tests.Guards.ValStartRight (valStartR) in
+/-- item 1035's `colonVal_clash` at `PlainP`, with no hypothesis -/
+lemma colonVal_clashP {k : Nat} {a b : SurfPos} {e : List Event} (h : ColonVal k a b e)
+    (hq : Hd P1023H.PlainP (skipSep a)) : False :=
+  P1035.colonVal_clashP valStartR h hq
+
 run_cmd Lean.Elab.Command.liftCoreM do
   let std := [``propext, ``Classical.choice, ``Quot.sound]
-  for n in [``valStartR_iff, ``at0_of_valStart, ``endB_eq, ``rows, ``not_at0, ``at0_of] do
-    let ax ← Lean.collectAxioms n
-    unless ax.all (std.contains ·) do throwError "{n}: axioms {ax}"
+  let ns := [``valStartR_iff, ``at0_of_valStart, ``endB_eq, ``rows, ``not_at0, ``at0_of, ``walk_bare_plain_paid,
+    ``colonVal_clashP, ``L4YAML.Tests.Guards.ValStartRight.valStartR]
+  let l ← ns.mapM fun n => do return (n, (← Lean.collectAxioms n).toList.filter (!std.contains ·))
+  -- `walk_bare_plain_paid` inherits the `native_decide` sites of item 1033's `walk_bare_plain`, and adds none
+  let was := (← Lean.collectAxioms ``P1033.walk_bare_plain).toList.filter (!std.contains ·)
+  Lean.logInfo m!"ITEM-1047-AXIOMS {l.map fun (_, ax) => ax.length} inherited {was.length}: {was}"
+  unless l.all (fun (n, ax) => if n == ``walk_bare_plain_paid then ax.all was.contains && ax.length == 29 else ax.isEmpty) do
+    throwError "item 1047: a declaration depends on an axiom outside the standard three that it did not inherit"
 
 end Tests.AdversarialInstantiation.P1047
