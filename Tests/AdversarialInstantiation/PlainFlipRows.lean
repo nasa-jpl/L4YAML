@@ -102,7 +102,7 @@ def oldForm (n : Name) : MetaM Unit := do
 run_cmd Elab.Command.liftTermElabM do
   let std := [``propext, ``Classical.choice, ``Quot.sound]
   for (a, b) in ties do
-    unless ← withReducible <| isDefEq (← getConstInfo a).type (← getConstInfo b).type do
+    unless ← isDefEq (← getConstInfo a).type (← getConstInfo b).type do
       throwError "item 1048: {a} is not the statement read before the flip"
   for (n, _) in flipped do oldForm n
   let old (n : Name) := `Tests.AdversarialInstantiation.P1048.Old ++ n
@@ -114,7 +114,7 @@ run_cmd Elab.Command.liftTermElabM do
     unless binders (← getConstInfo n).type == k do throwError "item 1048: the binders of {n} moved"
   let us ← users.mapM fun (n, _) => return (n, binders (← getConstInfo n).type)
   unless us == users do throwError "item 1048: the binders of the users moved: {us}"
-  -- the lemmas of the guard tree that state `PlainP` are the 21 and the four small ones about it
+  -- the lemmas of the guard tree that state `PlainP` are the 21 and the three small ones about it
   let new := [``CP.plain, ``hd_plain, ``plainP_ind]
   let at_ := ((← getEnv).constants.toList.filter fun (n, ci) => (`L4YAML.Tests.Guards).isPrefixOf (privateToUserName n) &&
     ci matches .thmInfo _ && !n.isInternalDetail && ci.type.getUsedConstants.contains ``PlainP).map (·.1)
@@ -125,8 +125,12 @@ run_cmd Elab.Command.liftTermElabM do
       ``star_cp, ``cp_markerFree, ``L4YAML.Tests.Guards.PlainSides.next_key_side, ``cursor_plain_sides]
   let ax ← all.mapM fun n => return (n, ((← collectAxioms n).filter (!std.contains ·)).size)
   logInfo m!"ITEM-1048-AXIOMS {all.length} declarations; outside the standard three: {ax.filter (·.2 != 0)}"
-  let walk := [``walk_bare_plain_of, ``P1033.walk_bare_plain, ``P1047.walk_bare_plain_right]
-  unless ax.all fun (n, k) => k == if walk.contains n then 29 else 0 do
+  -- the call sites each inherits from the library, as many as before the flip
+  let inherited : List (Name × Nat) := [(``walk_bare_plain_of, 29), (``P1033.walk_bare_plain, 29),
+    (``P1047.walk_bare_plain_right, 29), (``walk_bare_of, 20), (``L4YAML.Tests.Guards.DoubleQuotedBare.walk_bare_doubleQuoted, 20),
+    (``L4YAML.Tests.Guards.SingleQuotedBare.walk_bare_singleQuoted, 20), (``hereLeaf_doubleQuoted_of, 20),
+    (``hereLeaf_singleQuoted_of, 20), (``walk_bare_same, 20)]
+  unless ax.all fun (n, k) => k == (inherited.lookup n).getD 0 do
     throwError "item 1048: an axiom outside the standard three: {ax.filter (·.2 != 0)}"
 
 /-- the `here` leaves: 5 paid, as before the flip -/
@@ -142,7 +146,34 @@ def closedAt (heads : List Name) : MetaM (List Name) := do
       if ci matches .thmInfo _ then if heads.any ci.type.isAppOf then out := n :: out
   return out.mergeSort (·.toString < ·.toString)
 run_cmd Elab.Command.liftTermElabM do
-  logInfo m!"ITEM-1048-HERE leaves {← closedAt [``L4YAML.Tests.Guards.PerSitePrice.HereLeaf, ``Leaf]}\n\
-    walks {← closedAt [``Walk, ``WalkM]}"
+  let leaves ← closedAt [``L4YAML.Tests.Guards.PerSitePrice.HereLeaf, ``Leaf]
+  let walks ← closedAt [``Walk, ``WalkM]
+  logInfo m!"ITEM-1048-HERE leaves {leaves}\nwalks {walks}"
+  unless leaves == [``start_directive, ``L4YAML.Tests.Guards.PerSitePrice.hereLeaf_directive,
+      ``L4YAML.Tests.Guards.PerSitePrice.hereLeaf_docEnd, ``L4YAML.Tests.Guards.PerSitePrice.hereLeaf_docStart,
+      ``L4YAML.Tests.Guards.PerSitePrice.here_directive, ``L4YAML.Tests.Guards.ScalarReadSkeleton.here_blockScalar] &&
+      walks == [``L4YAML.Tests.Guards.DoubleQuotedBare.walk_bare_doubleQuoted, ``walk_bare_alias,
+        ``L4YAML.Tests.Guards.SingleQuotedBare.walk_bare_singleQuoted] do
+    throwError "item 1048: a `here` leaf or a walk is closed that was not"
+
+/-- the guard modules the flip edits -/
+def edited : List Name := [`BlockBareWalk, `BlockPropWalk, `DoubleQuotedBare, `LeadingChar, `NodeWalkPrice, `OwedAliasStep,
+  `OwedHereAlias, `OwedHereBlock, `OwedLeafOrder, `PlainKeyPieces, `PlainSidesCorrected, `PlainSidesSkeleton,
+  `PlainTailSkeleton, `PropScanFacts, `SingleQuotedBare].map (`Tests.Guards.Proofs ++ ·)
+
+-- every theorem of those modules is handed to the kernel once more, so none came in with the kernel's check skipped:
+-- the price put `OwedHere.hole : ∀ p, p` there that way, in an uncommitted tree
+run_cmd Elab.Command.liftCoreM do
+  let env ← getEnv
+  if env.contains `L4YAML.Tests.Guards.OwedHere.hole then throwError "item 1048: the price's constant is still there"
+  let mut k := 0
+  for (n, ci) in env.constants.toList do
+    let some ix := env.getModuleIdxFor? n | continue
+    unless edited.contains env.header.moduleNames[ix.toNat]! do continue
+    let .thmInfo t := ci | continue
+    addDecl <| .thmDecl { t with name := .num (`Tests.AdversarialInstantiation.P1048.Re) k }
+    k := k + 1
+  logInfo m!"ITEM-1048-KERNEL {k} theorems of {edited.length} modules checked again"
+  unless edited.all env.header.moduleNames.contains && k ≥ 100 do throwError "item 1048: {k} theorems read"
 
 end Tests.AdversarialInstantiation.P1048

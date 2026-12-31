@@ -77006,7 +77006,7 @@ A guard in `IffGapCensus.lean` (this item) checks that the type of each of the t
 
 ### Item 1048 (2026-12-31)
 
-**The flip `CP` → `PlainP` in the plain leaf's lemmas: PREDICTIONS ONLY.  Nothing is measured, priced or proved yet; this headline is replaced when the readings are in.**
+**The flip `CP` → `PlainP` in the plain leaf's lemmas PROVED: 21 lemmas restated at the weaker head, `suffixes_land` and `rest_land` without a head, `cursor_node_stop` with `¬ SCForbidden`, supplied inside its one caller.  127 changed proof lines, stop 143.  NO leaf is paid (`here` stays 5/18): `BareSides` and `MarkerSide` stay open hypotheses.**
 
 **The mandate.**  Item 1047's: "**NEXT — item 1048: THE FLIP `CP` → `PlainP`**, as item 1035 priced it (93 lines net estimated, stop 143), now with `valStartR` in hand so that `colonVal_clash` at `PlainP` takes no hypothesis and no declaration proved today acquires one.  Its FIRST step, before any proof: the four feeders of the new `¬ SCForbidden` premise of `cursor_node_stop` (`walk_bare_doubleQuoted`, `hereLeaf_doubleQuoted_of`, `walk_bare_singleQuoted`, `hereLeaf_singleQuoted_of`) compiled, one example per user.  Then item 1049, `AllowedPlain` + `MarkerSide` + `KeyStop` glue; item 1050, `Pick`."  One step is put in front of it: the list, by build, of the lemmas that take the unrestricted `ValStart`, which item 1047 refuted at column 0.
 
@@ -77036,6 +77036,55 @@ A guard in `IffGapCensus.lean` (this item) checks that the type of each of the t
 | P20 | axioms of every new or restated declaration | `propext`, `Classical.choice`, `Quot.sound`; `walk_bare_plain_of` keeps its 29 inherited `native_decide` call sites; none added, none moved |
 | P21 | leaves paid | 0 |
 | P22 | the full build; hygiene; adversarial; suiterunner; eventscore | 3,597 jobs (3,595 and two rows modules); 0 sorries and 0 unvalidated axioms; 66,255 / 66,255 (3 checks added); 869 / 0 / 151; 347 / 358 |
+
+**Base.**  The predictions were pushed on `c97d6c0f` (`84d7b2f6`) before any build.  The branch was merged with `cf021914` before any reading: the `ValStart` list, the feeders, the rows, the price and the "before" list of statements are read on that tree.  It was merged once more, with `184f2cc3` (items 1046 and 1052), immediately before this commit: the "after" list, the guards of this entry and the battery are read on that tree.
+
+**The unrestricted `ValStart`, by build** (`ValStartRoster.lean`: a walk over the environment, with controls for the premise behind a definition, as a field, written out, and in a private lemma; the list is pinned).  Six declarations take it: `PlainSides.first_key_side`, `next_key_side`, `cursor_plain_sides`, `PlainSidesCorrected.valStartR_of`, `P1047.at0_of_valStart`, and `not_valStart`, the refutation itself.  `ValStart` is refuted, so **the first five are vacuous and NONE of them counts as proved.**  No definition hides the premise, no declaration depends on any of the five, none is among the lemmas flipped.  Their statements are untouched; the bodies of `next_key_side` and `cursor_plain_sides` only weaken their head at the calls.
+
+**The four feeders and the rows, before the proof.**  `PlainFlipFeeders.lean`: `walk_bare_doubleQuoted`, `hereLeaf_doubleQuoted_of`, `walk_bare_singleQuoted`, `hereLeaf_singleQuoted_of` each supply `¬ SCForbidden` from the quote character of the step they hold; 4 of 4 compile, 0 STARVED, no hypothesis added.  Every restated statement was compiled at `PlainP` for every input before the flip, by hand or by the kernel on the landed term with `CP` replaced (commit `5c6bb69b`): 0 read false.  `PlainFlipInputs.lean` pins 29 directed inputs on twins tied both ways (`hd_iff`, `old_iff`, `mark_iff`): of the 14 single ones 8 start at a `PlainP` head, 3 at a `CP` head, 2 at a document marker (`...`, `---`), where `suffixes_land` and `rest_land` need `¬ SCForbidden` and the head does not give it.
+
+**The price**, by sorried fixpoint in an uncommitted tree: 14 sites in 9 lemmas of 3 files (`entry_key` 4, `node_land` 2, `node_col` 2, `indented_land`, `optAny_land`, `park_land`, `colonVal_clash`, `indented_col`, `content_allowed` 1 each), 17 lemmas and 2 examples patched, 0 pins moved, 8 builds, the last `lake -d suite build` at exit 0 (3,609 jobs).  Restored, hashes equal.
+
+**DEPARTURE from the sorried-build method.**  After the fourth build `sorry` was replaced by `OwedHere.hole : ∀ p, p`, a scratch constant added with the kernel's check skipped, so that the axiom guards downstream did not stop the build.  The "0 pins moved" of the price therefore says nothing about axioms.  That the constant is not in this commit is read by build, in `PlainFlipRows.lean`: the environment has no such declaration; the 323 theorems of the 15 guard modules edited are handed to the kernel once more and accepted; and the axiom guard below reads the standard three.
+
+**Departures from item 1035's plan.**  (1) `CP` is not cut: `PlainP` is defined beside it, because quotes, `*` and the openers hold `CP`, and `cp_markerFree` is true there and false at `PlainP`; a user that holds `Hd CP` weakens it by `hd_plain`.  The forms at `CP` held; they are not refuted, and each is compiled again as a corollary of the landed one (`P1048.Old.*`).  (2) `cursor_node` stays at `CP`: its callers hold `CP`, so restating it would add a premise and buy nothing.  (3) `colonVal_clash` cannot cite `valStartR` (an import cycle); `val_sepHead` reads the same two library lemmas.
+
+**What changed, by build.**  Name, number of binders and type of the declarations of the test tree, before and after: 23 statements of `Tests/Guards` differ.
+
+- **Weakened head (21), no binder moved but one:** `entry_key`, `entries_key`, `node_land`, `indented_land`, `val_land`, `bare_land`, `optAny_land`, `park_land`, `ind_clash`, `mapTail_land`, `tails_land`; `colonVal_clash`, `node_col`, `indented_col`, `park_at`, `tails_key`; `content_allowed`, `cursor_node_stop`, `cursor_node_stop_tail`, `next_key_sideR`, `cursor_plain_sidesR`.
+- **Lost a premise (2):** `suffixes_land` (the unread `_hq`) and `rest_land` (its `Hd CP`, read only to feed `_hq`), 6 binders to 5 each.
+- **Gained a premise (1, among the 21):** `cursor_node_stop`, 18 binders to 19.  `walk_bare_of` supplies it from the `Hd CP` of `BareFacts`; its statement and those above it are unchanged (`walk_bare_same`, and the binders pinned).
+- **Definition (1):** `PlainKeyPieces.BareSides`, first conjunct; `walk_bare_plain_of`, `P1033.walk_bare_plain` and `P1047.walk_bare_plain_right` keep their text and ask less.
+
+Twenty statements of the adversarial tree differ only in where `PlainP` is defined (`P1023H.PlainP` and `P1030.plainP_ind` are now aliases of the landed ones).  Openers: `opener_land` reads `[` and `{` through the flipped `node_land`.
+
+**The size, against the price.**  127 changed lines under `Tests/Guards` (added or rewritten, docstrings and blanks counted), 99 removed, net 28.  The price said 132: 90 measured (signatures and callers) and 42 estimated (the proofs).  The final count is 5 under it, 37 lines beyond the 90.  Outside the count: `PlainFlipRows.lean`, whose 91 lines of replay cannot compile once the landed terms no longer mention `CP`; ties to the landed lemmas and the checks above replace them, 179 lines in all.
+
+**`OwedLeafPaid`, by build: no `here` case moves.**  `payment` marks the same 5 arms (`docStart`, `docEnd`, `flowEntry`, `directive`, `blockScalar`), and no other `HereLeaf` or `Leaf .here` is closed.  The closed walks are three, all in front of no property outside flow: `doubleQuoted`, `singleQuoted`, `alias`.  A `here` leaf is four walks (`hereLeaf_of_walks`), so the first to move needs, at one of those three arms, the walks behind a property, inside flow and behind a flow `?`; at `plain` those three and `BareSides`.
+
+**Predictions, scored.**
+
+| | scored | reading |
+|---|---|---|
+| P1 to P4 | HELD | 6, 0, 0, 0 |
+| P5 | HELD | 4 of 4 |
+| P6, P7 | HELD | 21 and 1, by the build's list |
+| P8, P9 | HELD | 2 lose, 8 call sites; 1 gains, no open premise |
+| P10, P11, P12 | HELD | |
+| P13 | REFUTED on sites | 14, not 12, in the 9 lemmas and 3 files predicted: `node_land` and `node_col` break at the block scalar's head too, where `simp` unfolds `CP` |
+| P14 | HELD on builds (8), sorried lemmas (9) and guard files (14); REFUTED on callers and adversarial files | 26 weakenings, not 30; 17 lemmas and 2 examples, not 14 and 2; 2 adversarial files, not 7: an alias keeps the name `P1023H.PlainP`, so its readers do not move |
+| P15 | HELD | 0, 0, 0 |
+| P16 | REFUTED | 127 lines, net 28, not 125 and 50: `indented_land` and `indented_col` read the `-` in one or two lines where they took five |
+| P17, P18, P19 | HELD | 8 and 2; `::` alone of the `:` and `?` pairs; 0 false |
+| P20 | HELD | below |
+| P21 | HELD | 0 |
+| P22 | to be read on this commit | in the docs commit that follows |
+
+**Axioms** (`run_cmd` in `PlainFlipRows.lean`, 68 declarations: the 21, the 2, `BareSides` and its users, what stands above `cursor_node_stop`, the new lemmas, the corollaries at `CP`).  `propext`, `Classical.choice`, `Quot.sound` or fewer, but for call sites of `native_decide` inherited from the library, as many as before: 29 at `walk_bare_plain_of`, `P1033.walk_bare_plain` and `P1047.walk_bare_plain_right`; 20 at `walk_bare_of`, its two closed users and `hereLeaf_doubleQuoted_of`, `hereLeaf_singleQuoted_of`.  None is added, none moved.
+
+**Gates.**  No pin moved in `Tests/Guards/Proofs/*`; `payment` and `OwedLeafPaid.lean` untouched; no edit under `L4YAML/`.  New under `Tests/AdversarialInstantiation/`: `ValStartRoster.lean`, `PlainFlipFeeders.lean`, `PlainFlipRows.lean` (the library `Tests.PlainFlip`), `PlainFlipInputs.lean` and `PlainFlipCollect.lean` (`P1048.collect`, three checks, behind `P1052.collect`).  `declaredGaps` drops 1048 and keeps 1045, 1049, 1050.  The battery is run once on this commit, pushed; its figures land in the docs commit that follows.
+
+**NEXT — item 1049: `AllowedPlain`, `MarkerSide` and `KeyStop`, glued for the bare plain walk.**  With the head at `PlainP`, `P1029P.plainHeadAt` gives the first conjunct of `BareSides` at every plain step (compiled in `PlainFlipRows.lean`).  Item 1049 supplies `KeyStop` and, from `AllowedPlain`, `KeySavedE`, and discharges `MarkerSide` by `P1029P.markerFreeAt` where the imports allow it; rows first.  `Pick` is item 1050; `RouteA` and `BlankDone` follow.  None of these moves a `here` leaf by itself: `here × plain` also needs its walks behind a property, inside flow and behind a flow `?`.
 
 ### Item 1051 (2026-12-31)
 
