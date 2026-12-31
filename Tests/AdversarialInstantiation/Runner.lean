@@ -80,6 +80,7 @@ public import Tests.AdversarialInstantiation.ValStartRowsCollect
 public import Tests.AdversarialInstantiation.StartBehindColonRowsCollect
 public import Tests.AdversarialInstantiation.UnsavedReadsCollect
 public import Tests.AdversarialInstantiation.AliasRowsCollect
+public import Tests.AdversarialInstantiation.StartBehindAllRowsCollect
 public import Tests.AdversarialInstantiation.StartBehindLineRowsCollect
 public import Tests.AdversarialInstantiation.PhaseRowsCollect
 public import Tests.VerifiedResult
