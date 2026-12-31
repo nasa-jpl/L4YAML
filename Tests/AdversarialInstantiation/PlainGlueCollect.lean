@@ -2,10 +2,10 @@ module
 
 public import Tests.AdversarialInstantiation.PlainGlueInputs
 public meta import Tests.AdversarialInstantiation.PlainGlueInputs
-public import Tests.AdversarialInstantiation.PhaseEndRowsCollect
+public import Tests.AdversarialInstantiation.PhasePairRowsCollect
 public meta import Tests.AdversarialInstantiation.PhaseEndRowsCollect
 
-/-! Item 1050: the rows of `PlainGlueInputs` pinned and put on the runner, chained behind `P1065.collect`.  What a
+/-! Item 1050: the rows of `PlainGlueInputs` pinned and put on the runner, chained behind `P1081.collect`.  What a
 column says of `AllowedPlain`, `MarkerSide` and `KeyStop` is proved in `PlainGlueRows.lean`.  Measurements, not
 proofs. -/
 
@@ -82,7 +82,7 @@ def rowRestatedAll : Bool :=
 #guard rowRestatedAll
 
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P1065.collect
+  let r ← P1081.collect
   let state ← IO.mkRef ({ category := "P1050" } : Tests.TestCollector)
   check state "P1050 A 320 plain steps over 224 inputs: `AllowedPlain` as stated false at 20, restated bare false at 0 of 244; `MarkerSide` false at 0; `KeyStop` refuted at 0 of 264, 107 with a key built" rowAll
   check state "P1050 W `AllowedPlain` as stated is false at `!t a`; no other statement has a witness" rowWitness

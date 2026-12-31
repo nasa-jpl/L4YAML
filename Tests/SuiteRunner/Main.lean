@@ -70,7 +70,7 @@ public import Tests.AdversarialInstantiation.StartBehindAllRowsCollect
 public import Tests.AdversarialInstantiation.StartBehindLineRowsCollect
 public import Tests.AdversarialInstantiation.PhaseRowsCollect
 public import Tests.AdversarialInstantiation.PlainFlipCollect
-public import Tests.AdversarialInstantiation.PhaseEndRowsCollect
+public import Tests.AdversarialInstantiation.PhasePairRowsCollect
 public import Tests.AdversarialInstantiation.PlainGlueCollect
 public import Tests.MutationSuiteTests
 public import Tests.PropertyTests
