@@ -78277,3 +78277,24 @@ Total: 100 measured plus 920 to 1,920 estimated.  Item 1081's table priced part 
 **Gates.**  No pin moved.  Full build 3,769 jobs, exit 0, 149 warning lines.  Adversarial runner 66,342 / 66,342, 0 `index out of bounds`; `P1083.collect` chained behind `P1082.collect`.  The nine text gates and `lake run dead-census -- --check` exit 0.  Suite runner 869 / 0 / 151; event score 347/358.  `check-hygiene` after `collect-stats --emit-lean`: 22,435 theorems, 0 sorries, 0 unvalidated axioms, 733/733.  Axioms of the scratch skeleton's `inv_step` and `inv_pre`: the standard three and `sorryAx`; nothing of it is on the tree.
 
 **NEXT —** a ruling on part 1's price and its stop, and on item 1082's four parts.  If part 1 is proved first: `pair_pre` / `pair_step`, then `level0_step`, then the `between` lemmas, each under the stop set from this table.
+
+### Item 1084 (2026-12-31)
+
+**Calibration: `frames_of_open`, `open_prefix` and the `&` arm of class 0 → 1 (in progress).**
+
+**The mandate.**  Item 1083's NEXT asked for a ruling.  The ruling: `spine_append` proper is dropped for now, and before anything else is funded three pieces are measured on the test tree, with no library declaration: `frames_of_open` and `open_prefix` (sorried price each, then proof; stop 500 measured lines for the two), and one arm end to end on them and on part 1's named premises, the `&` arm of class 0 → 1 with its `Level0`, pair and between cases (no sorry in the arm; stop 250).  The measured lines against the estimates are the ratio that orders the rest.
+
+**Rows already pinned.**  Item 1082's row E (146,388 open arrays, the frames are the array's replay, 0 exceptions) is the row of `frames_of_open`; its row B (the part in front of 8,627 insertions is open, 0 exceptions) is the row of `open_prefix`.  This item adds only what they do not cover.
+
+**Predictions (before the reading).**
+
+| | Prediction |
+|---|---|
+| P1 | The frames lemma under `frames_of_open` is a statement at every symbol and position, not at the phase only: where `checkN ts f s i` is done at `j`, `i ≤ j ≤ ts.size` and the tokens of `[i, j)` leave any stack as it was; where it is open with spine `sp`, the tokens from `i` leave a stack with `sp`'s frames added.  0 exceptions on the arrays of every state, refused inputs included, PROVIDED a collection symbol (`blockSeq`, `blockMap`, `flowSeq`, `flowMap`) stands at a position inside the array; without that proviso more than 0. |
+| P2 | `open_prefix` as item 1082's skeleton states it (`phaseN ts ≠ .fail`, `k ≤ ts.size`) is FALSE: a done array is its own prefix.  Restated (open: every `k ≤ ts.size`; done at `j`: every `k ≤ j`) it has 0 exceptions on the same arrays. |
+| P3 | Negative control: of the arrays whose phase fails, more than 0 have a prefix that is not open, and more than 0 done arrays have a prefix past `j` that is not open. |
+| P4 | `open_prefix` needs the fuel: the prefix is read at its own fuel `8·k + 8`.  The fuel `8·(ts.size − i) + rank s + 1`, with a rank under 8 on the symbols, gives the answer of any larger fuel at every symbol and position: 0 differences.  Control: one fuel less than half of it differs more than 0 times. |
+| P5 | Measured, `frames_of_open` 150 to 250 lines and `open_prefix` 200 to 300 with its fuel lemma, against 150–300 and 100–200 estimated in item 1082: ratio about 1 and about 1.5 to 2.  The two together under the 500 stop, not by much. |
+| P6 | The `&` arm: 150 to 250 lines against 60–150 (a seventh of 420–1,050), ratio above 1.5; the stop of 250 is at risk. |
+| P7 | The instrument: under 90 nonblank lines. |
+
