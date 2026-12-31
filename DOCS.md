@@ -77942,6 +77942,6 @@ On the integration head `6bc7a8f0`, items 1060 to 1065 merged, one battery: full
 | P6 | no doomed state in scans, no scan ends doomed; 14, 182, 0, 2,798 | HELD |
 | P7 | under 80 lines, no pin moves except `declaredGaps` | HELD (67 nonblank lines) |
 
-GATES_1080
+**Gates** (once, on this tree: integration head 37148fe5 with items 1066 and 1071 under it).  Full build 3,745 jobs, exit 0, 149 warning lines.  Adversarial runner 66,326 / 66,326, 0 `index out of bounds`, 13 min 15 s; the collector is `P1080.collect`, chained behind `P1071.collect`.  The nine text gates and `lake run dead-census -- --check` exit 0.  Suite runner 869 / 0 / 151; event score 347/358.  `check-hygiene` after `collect-stats --emit-lean`: 22,435 theorems, 0 sorries, 0 unvalidated axioms, 733/733.  Pins: `declaredGaps` gains 1072 to 1079 (another lane's block); nothing else moved.  No declaration with a proof is added, so there is no axiom census.
 
 **NEXT —** a ruling on whether `behind (simpleKeyStack[0])` is a projection of the state under Rule 8.  If it is: the sorried-build price of `closed_final` on `Doomed s ∨ PickOpen s` with that index, to fixpoint, reported before any proof, split by arm class if over 600 lines.  If it is not: the library change (a saved opening index) is ruled on separately, and nothing is priced before it.
