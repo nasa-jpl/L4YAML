@@ -195,7 +195,7 @@ lemma bareFacts_doubleQuoted : BareFacts .doubleQuoted := by
     have ha := content_allowed path hf hp hC hpre (content_no_directive hs hpre (by decide) fun t ht => by
       obtain rfl : YamlToken.scalar n .doubleQuoted = t := by simpa [vals, toks, hn] using ht
       exact ⟨nofun, nofun⟩) (surf_of_corr ((L4YAML.Proofs.TabIndentBridge.preprocess_input hpre).trans
-        (input_of_prefix path)) (hr ▸ hq)) fun _ => L4YAML.Tests.Guards.QuoteReadingAt.q_cp (.inl rfl)
+        (input_of_prefix path)) (hr ▸ hq)) fun _ => (L4YAML.Tests.Guards.QuoteReadingAt.q_cp (.inl rfl)).plain
     obtain ⟨u₀, w, -, hsave, -⟩ := L4YAML.Proofs.EntryBoundaryLayout.preprocess_save_elim hpre
     have hfu : u₀.inFlow = false := by
       rw [← L4YAML.Proofs.EntryBoundaryLayout.saveSimpleKey_inFlow u₀,

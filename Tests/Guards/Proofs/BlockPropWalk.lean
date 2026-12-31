@@ -64,7 +64,7 @@ lemma coll_opens {n k k' : Nat} {a a₁ b : SurfPos} {e : List Event} (hc : SSLC
       rw [sslComments_skip hc, sindent_skip hx,
         skipSep_stop (nsP_sepStop ((mapEntry_head he).mono fun _ _ => mapP_ns))]
     rw [hs] at hq ⊢
-    obtain ⟨u, e₁, e₂, hk, -, -⟩ := entry_key he (hq.mono fun _ _ => q_cp)
+    obtain ⟨u, e₁, e₂, hk, -, -⟩ := entry_key he (hd_plain (hq.mono fun _ _ => q_cp))
     exact key_opens hk hq
 
 /-- An implicit key behind its properties opens as a key. -/
@@ -106,7 +106,7 @@ lemma blockNode_opens {n : Nat} {c : YamlContext} {a b : SurfPos} {e : List Even
 /-- `indented_opens` without its column premise. -/
 lemma blockIndented_opens {n : Nat} {c : YamlContext} {a b : SurfPos} {e : List Event} (h : TBlockIndented n c a b e)
     (hq : Hd Q (skipSep a)) : (SSLComments a b ∧ e = []) ∨ Opens (n + 1) (skipSep a) := by
-  have hc := hq.mono fun _ _ => q_cp
+  have hc := hd_plain (hq.mono fun _ _ => q_cp)
   cases h with
   | compactSeq _ _ m _ s₁ _ _ hi hs =>
     exact (ind_clash hi (compactSeq_head hs) (.inl rfl) hc).elim
@@ -125,8 +125,8 @@ lemma tail_opens {i : String} {s : ScannerState} {n : Nat} {ls : List FrameLevel
     {e₁ e₂ : List Event} (hT : Tails i s ls m b e₁) (hR : Rest b fin e₂) (hfin : fin.chars = [])
     (hq : Hd Q (skipSep m)) : Opens n (skipSep m) := by
   have hcp : Hd CP (skipSep m) := hq.mono fun _ _ => q_cp
-  rcases tails_land ls hT hcp with ⟨rfl, -⟩ | ⟨pre, l, post, a₀, m₁, m₂, k₁, k₂, k₃, -, -, -, -, -, ⟨u, x₁, x₂, hk, -, -⟩, -⟩
-  · have hr := rest_land hR hcp (cp_markerFree hcp)
+  rcases tails_land ls hT (hd_plain hcp) with ⟨rfl, -⟩ | ⟨pre, l, post, a₀, m₁, m₂, k₁, k₂, k₃, -, -, -, -, -, ⟨u, x₁, x₂, hk, -, -⟩, -⟩
+  · have hr := rest_land hR (cp_markerFree hcp)
     obtain ⟨cs, col⟩ := fin
     obtain rfl : cs = [] := hfin
     rw [skipSep_stop (by simp [SepStop])] at hr
@@ -140,7 +140,7 @@ lemma parkProp_opens {i : String} {s : ScannerState} {a b : SurfPos} {e : List E
     (hp : (propsOf s).isEmpty = false) (h : PropNode i s a b e) (hq : Hd Q (skipSep a))
     (hd : parkOf s = .streamStart ∨ parkOf s = .documentStart ∨ parkOf s = .documentEnd → levelsOf s = [])
     (hdir : parkOf s ≠ .directive) : (skipSep b = skipSep a ∧ e = []) ∨ Opens (floor s) (skipSep a) := by
-  have hcp := hq.mono fun _ _ => q_cp
+  have hcp := hd_plain (hq.mono fun _ _ => q_cp)
   have fromC : ∀ {n : Nat}, floor s ≤ n → (SSLComments a b ∧ e = []) ∨ Opens n (skipSep a) →
       (skipSep b = skipSep a ∧ e = []) ∨ Opens (floor s) (skipSep a) := by
     rintro n hn (⟨hc, rfl⟩ | ho)
@@ -308,6 +308,6 @@ lemma blockProp : BlockProp := by
     · exact ho
   rcases h with ⟨_, _, _, h⟩ | ⟨_, _, _, h⟩
   · exact propKey_opens h.2
-  · exact (colonVal_clash h.2 (hq.mono fun _ _ => q_cp)).elim
+  · exact (colonVal_clash h.2 (hd_plain (hq.mono fun _ _ => q_cp))).elim
 
 end L4YAML.Tests.Guards.QuoteReadingAt

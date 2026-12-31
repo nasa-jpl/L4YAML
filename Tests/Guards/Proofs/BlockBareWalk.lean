@@ -58,14 +58,14 @@ lemma node_opens {n : Nat} {c : YamlContext} {a b : SurfPos} {e : List Event} (h
   · rcases hb with ⟨-, hs, -⟩ | ⟨k, s₂, c₂, -, hi, he⟩ | ⟨k, s₂, c₂, -, hi, he⟩
     · exact (hc.clash (scl_head hs) fun _ _ p q => by rcases q with rfl | rfl <;> simp [CP, FlowP] at p).elim
     · exact (hc.clash (seq_head_at hi he) fun _ _ p q => p.2.2.2.1 q.1).elim
-    · obtain ⟨u, e₁, e₂, hk, -, -⟩ := entries_key hi he hc
+    · obtain ⟨u, e₁, e₂, hk, -, -⟩ := entries_key hi he (hd_plain hc)
       exact .inr (key_opens hk hq)
   · exact (hc.clash (props_hd hp) fun _ _ p q => p.2.1 q).elim
 
 /-- `indented_land` with the node's indentation kept. -/
 lemma indented_opens {n : Nat} {c : YamlContext} {a b : SurfPos} {e : List Event} (hcol : a.col = n + 1)
     (h : TBlockIndented n c a b e) (hq : Hd Q (skipSep a)) : (SSLComments a b ∧ e = []) ∨ Opens (n + 1) (skipSep a) := by
-  have hc := hq.mono fun _ _ => q_cp
+  have hc := hd_plain (hq.mono fun _ _ => q_cp)
   cases h with
   | compactSeq _ _ m _ s₁ _ _ hi hs =>
     exact (ind_clash hi (compactSeq_head hs) (.inl rfl) hc).elim
@@ -107,7 +107,7 @@ lemma park_opens {i : String} {s : ScannerState} {a b : SurfPos} {e : List Event
     · exact .inr (ho.mono (by unfold floor; split <;> omega))
   by_cases hdoc : parkOf s = .streamStart ∨ parkOf s = .documentStart ∨ parkOf s = .documentEnd ∨ parkOf s = .directive
   · have h0 : floor s = 0 := by simp [floor, hd hdoc]
-    rcases park_land hp h (hq.mono fun _ _ => q_cp) (cp_markerFree (hq.mono fun _ _ => q_cp)) hv hi with h | h
+    rcases park_land hp h (hd_plain (hq.mono fun _ _ => q_cp)) (cp_markerFree (hq.mono fun _ _ => q_cp)) hv hi with h | h
     · exact .inl h
     · exact .inr (h0 ▸ land_opens h hq)
   · cases hpk : parkOf s <;> simp only [Node, hpk] at h
@@ -169,9 +169,9 @@ lemma blockBare : BlockBare := by
   cases hTR; rename_i b e₃ e₄ hTl hR
   -- the head reads nothing: a tail reads the quote as its next key; the rest of the stream cannot
   have tail : skipSep m = skipSep (surf i s) → Opens (floor s) (skipSep (surf i s)) := fun hsk => by
-    rcases tails_land (levelsOf s) hTl (hsk ▸ hcp) with ⟨rfl, -⟩ |
+    rcases tails_land (levelsOf s) hTl (hd_plain (hsk ▸ hcp)) with ⟨rfl, -⟩ |
       ⟨pre, l, post, a₀, m₁, m₂, k₁, k₂, k₃, -, -, -, -, -, ⟨u, x₁, x₂, hk, -, -⟩, -⟩
-    · have hr := rest_land hR (hsk ▸ hcp) (cp_markerFree (hsk ▸ hcp))
+    · have hr := rest_land hR (cp_markerFree (hsk ▸ hcp))
       obtain ⟨cs, col⟩ := fin
       obtain rfl : cs = [] := hfin
       rw [skipSep_stop (by simp [SepStop]), hsk] at hr
@@ -182,7 +182,7 @@ lemma blockBare : BlockBare := by
   split at hH
   · cases hH with
     | left _ _ _ h => exact tail (done_skip h).1
-    | right _ _ _ h => exact (colonVal_clash h.2 hcp).elim
+    | right _ _ _ h => exact (colonVal_clash h.2 (hd_plain hcp)).elim
   · obtain ⟨hv, hi⟩ := park_cols path hf hp0
     rcases park_opens hp hH hq hv hi (doc_levels path hp) with ⟨hsk, -⟩ | ho
     · exact tail hsk
