@@ -183,8 +183,10 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- perf (site 2): names 128 → 129, mentions 576 → 578 — the loop twin's `@[csimp]` equation (it carries a gate prefix and
 -- resolves; it is no gate), named once each in the pin comments of `Tests/Guards/Proofs/NarrowingWorthCensus.lean` and
 -- `Tests/Guards/Proofs/DeadDeclarationCensus.lean` (not spelled here).
+-- Item 1037 (2026-12-30): mentions 578 → 582 — the entry and its two files (`Tests/AdversarialInstantiation/ShapeLeafRows.lean`,
+-- `Tests/Guards/Proofs/ShapeLeafInventory.lean`) cite gates four times (traced to them by the gate before and after; not to the lines).
 def expectedGateVocab : String :=
-  "names=129 mentions=578 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
+  "names=129 mentions=582 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 

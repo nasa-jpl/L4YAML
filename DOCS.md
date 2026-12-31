@@ -76068,6 +76068,117 @@ The pairs read as they should: `:` has the indicator side and no head, `::` has 
 
 **NEXT — no numbered proof: the remaining pieces of the plain leaf are to be RE-PRICED, by build, before any of them gets a number.**  (a) The flip `CP` → `PlainP`: its brief must price the 9 `cp_markerFree` supplier sites explicitly, one line each, and drop the unread `_hq` of `suffixes_land`.  (b) `AllowedPlain` at bare steps, after naming who supplies "no property" at the bare walk.  (c) `KeyStop` glue and `ValStartR`.  (d) `Pick` / `RouteA` / `BlankDone`, to be split before numbering.  `MarkerSide` stays one named open hypothesis of the leaf until one of these pays it.
 
+### Item 1035 (2026-12-30)
+
+**The plain leaf `here × plain`, RE-PRICED on `11c689b9`: PRICED; pricing only, NOTHING PROVED of the leaf (no leaf piece, no flip, no split).  The module commits four compiled readings: `head_markerFree`, `node_colP`, `indented_colP`, and `colonVal_clashP`, the last CONDITIONAL on the open `ValStartR`.  The flip's roster is MEASURED at a sorried fixpoint (16 sites, 12 lemmas, 4 files, 190 declaration lines); its price as a proof item, 93 lines net, is ESTIMATED.  The leaf: at least 1,443 lines, 510 paid, 933 open, two lines unpriced.  The predictions below were committed before any instrument or build of this item.**
+
+**The mandate.**  Item 1034's: "**NEXT — no numbered proof: the remaining pieces of the plain leaf are to be RE-PRICED, by build, before any of them gets a number.**  (a) The flip `CP` → `PlainP`: its brief must price the 9 `cp_markerFree` supplier sites explicitly, one line each, and drop the unread `_hq` of `suffixes_land`.  (b) `AllowedPlain` at bare steps, after naming who supplies "no property" at the bare walk.  (c) `KeyStop` glue and `ValStartR`.  (d) `Pick` / `RouteA` / `BlankDone`, to be split before numbering.  `MarkerSide` stays one named open hypothesis of the leaf until one of these pays it."  Item 1032 belongs to another lane and has not landed on this base: its declared gap stays.
+
+**Predictions, written from the source alone, before any instrument or build of this item.**  "The flip" is item 1030's: the body of `OwedHere.CP` cut to `PlainP`'s (`FlowP`, no property, no byte order mark, no `%`), rebuilt to a fixpoint with the broken declarations sorried.
+
+| | prediction | number |
+|---|---|---|
+| P1 | the method: a `sorry` under `Tests/Guards/Proofs` turns the `#guard_msgs` of `OwedLeafOrder` and the pin of `QuoteSitesPrice` red, as in item 1033; with those two neutralised in the scratch tree only, the flip reaches a fixpoint | reachable for (a), 6 builds or fewer; (b), (c), (d) are hypotheses of the leaf and no lemma, so nothing is there to sorry: their prices stay ESTIMATED, with that reason |
+| P2 | the flip at the fixpoint on this tree, against item 1030's 21 sites, 14 lemmas, 4 files, 238 declaration lines | 16 sites, 12 lemmas, 4 files, 200 lines (±20): `entry_key` 4, `node_land` 1, `indented_land` 1, `cp_markerFree` 2, `optAny_land` 1, `park_land` 1 (`OwedHereBlock`); `star_cp` 1, `colonVal_clash` 1, `node_col` 1, `indented_col` 1 (`OwedHereAlias`); `content_allowed` 1 (`OwedAliasStep`); `node_opens` 1 (`BlockBareWalk`).  Gone from item 1030's fourteen: `ind_clash`, `suffixes_land`, `rest_land`; new: `cp_markerFree` |
+| P3 | `cp_markerFree` read at `PlainP` | FALSE, witness `...` (and `---`): its 9 sites lose their supplier with the head |
+| P4 | the 9 supplier sites, by what supplies `¬ SCForbidden` once `CP` is gone | 3 from the quote character the site holds (`BlockBareWalk` 2, `BlockPropWalk` 1); 2 from the alias's `*` (`OwedHereAlias` 2); 4 STARVED at the site (`NodeWalkPrice.cursor_node_stop` 2, `OwedLeafOrder` 2: they hold `Hd CP` and nothing else about the character), fed by one new premise each, supplied by their callers; 0 left without a feeder |
+| P5 | the drop of `_hq` from `suffixes_land`, counted apart | 1 statement, 2 callers, both in `rest_land`; 3 lines changed; nothing outside `OwedHereBlock` |
+| P6 | ties, examples and axiom pins the flip breaks | 7: the rejection example of `LeadingChar`; `PlainPieceTie.not_cp_of_row` and `cp_iff`; 4 axiom pins |
+| P7 | the price of the flip as a proof item (the lemmas of P2 repaired, the 9 sites, `_hq`, the ties and pins, the leaf's head fed by `plainHeadAt`) | 85 lines, stop 130 |
+| P8 | (b) the supplier of "no property" at the bare walk | exists as a hypothesis: `Front.bare.At s` gives `(propsOf s).isEmpty = true` (a compiled example exhibits it); it does not reach `p.simpleKeyAllowed = true`: no lemma takes the empty property list to an allowed key at the preprocessed state for the heads `-`, `:`, `?`.  Not STARVED for the property; the residual `p.simpleKeyAllowed = true` is the price: 80 lines, stop 120, ESTIMATED |
+| P9 | (c) `KeyStop` glue; `ValStartR` | 30, stop 45; 40, stop 60; ESTIMATED, unchanged |
+| P10 | (d) the split of `Pick` / `RouteA` / `BlankDone` (382) | 3 items, one per side, each of 150 lines or fewer: `Pick` 130, `RouteA` 150, `BlankDone` 102 |
+| P11 | (e) the closed-path lemma for `MarkerSide` | `MarkerSide` itself, in a module that imports both `PlainKeyPieces` and `PlainArmConclusions`, from `P1029P.markerFreeAt`: 3 lines; read on the rows: the conclusion false at 0 rows; the plain arm reached in front of a marker at 0 rows (`...`, `---`, `--- a` at the margin reach no plain step there) |
+| P12 | (f) the six statements item 1030 left not read | 6 of 6 compiled at `PlainP` on the committed head: 3 already are (`entry_key`, `node_land`, `indented_land`, in item 1033's rows module); `colonVal_clash`, `node_col`, `indented_col` compile here, 45 lines; none false |
+| P13 | the leaf's lower bound, restated | 1,427 lines (±40), of which 510 paid or compiled (428, 64, 18) and 917 open; unpriced lines: 2, the same (`FlowKeySaved`, refuted; the cursor sides of the three other walks) |
+| P14 | jobs of the full build; `warning:` lines | 3,527 (the base's 3,526 and one new suite module); 142 |
+| P15 | pins moved in `Tests/Guards/Proofs/*`; suiterunner; eventscore; adversarial total | 0 directed, 0 population; 869 / 0 / 151; 347 / 358; 66,208 / 66,208 |
+| P16 | axioms of this item's declarations | `propext`, `Classical.choice`, `Quot.sound`; no `sorry`, no custom axiom, no library edit |
+
+**Base.**  Every figure of this entry is read on the tree `11c689b9` (the integration head this branch was cut from) plus this entry's predictions commit; no figure was read on a later head.  The branch was then merged ONCE with the integration head `868dafe7` (items 1032, 1036, 1037): the figures are read on `11c689b9`, the battery under **Gates** is run on that merge.  A second merge, with `35e4e173` (item 1040), only resolved the declared-gap rows; on it `lake -d suite build` is 3,545 jobs, exit 0, and the battery was not re-run.  The scanner fix for flow plain scalars before `#`, `,`, `]`, `}` and a terminating `:` (`44c703bd`) is an ancestor of `11c689b9`: every flow row below is read on a tree that has it.  No lemma priced here cites `ContentTransports.noColon_saved` (its citations under `Tests/` are in `DispatchPrice`, `ParkGapWidth`, `ExplicitRoutePrice` and the key-replay rows, none on the plain leaf's chain).  No part priced here edits `Tests/Guards/Proofs/OwedLeafPaid.lean`: the leaf `here × plain` stays open until its last piece, so no `here` row moves before then, and no `start` row is priced at all.
+
+**The method, said before the figures.**  (a) the flip: a SORRIED FIXPOINT in the uncommitted tree, reached at the ninth build (3,526 jobs, exit 0), one build at a time; MEASURED.  The two guards item 1033 named were not enough: neutralised in the scratch tree only were the `#guard_msgs` of `OwedLeafOrder`, the pin of `QuoteSitesPrice`, the rejection example of `LeadingChar`, and the axiom audits of items 1019, 1023, 1033 and 1034.  The 9 `cp_markerFree` sites and the drop of `_hq`: a second scratch pass (the lemma deleted, the hypothesis dropped), the four guard modules built by name to a fixpoint (442 jobs, exit 0); MEASURED.  The scratch tree was then restored: the 21 edited files equal their blobs at `HEAD`, the 522 files of `Tests/Guards/Proofs` equal their hashes taken before the first edit.  (b), (e), (f): committed, sorry-free compiled readings in `Tests/AdversarialInstantiation/PlainLeafReprice.lean`; their prices are ESTIMATED off those readings.  (c), (d): hypotheses of the leaf, no lemma to sorry, so no fixpoint exists; ESTIMATED from the analogues' line counts.
+
+**(a) The flip, at the fixpoint on `11c689b9`.**  16 sites, 12 lemmas, 4 files, 190 declaration lines (item 1030: 21, 14, 4, 238): `entry_key`, `node_land`, `indented_land`, `cp_markerFree`, `optAny_land`, `park_land` (`OwedHereBlock`); `star_cp`, `colonVal_clash`, `node_col`, `indented_col` (`OwedHereAlias`); `content_allowed` (`OwedAliasStep`); `node_opens` (`BlockBareWalk`).  `cp_markerFree` read at `PlainP` is FALSE, compiled witness `...` at the margin.  The 9 sites, each confirmed red by the build once the lemma is gone:
+
+| | site | what supplies `¬ SCForbidden` once `CP` is gone |
+|---|---|---|
+| 1 | `NodeWalkPrice.cursor_node_stop`, at `rest_land` | STARVED at the site (it holds `Hd CP` and nothing else of the character); one new premise on the lemma, fed through its one caller `walk_bare_of` |
+| 2 | `NodeWalkPrice.cursor_node_stop`, at `park_land` | the same premise as 1 |
+| 3 | `OwedHereAlias.cursor_alias`, at `rest_land` | the alias's `*`: `P1035.head_markerFree`, compiled example |
+| 4 | `OwedHereAlias.cursor_alias`, at `park_land` | the same as 3 |
+| 5 | `BlockBareWalk.park_opens`, at `park_land` | the quote character (`Hd Q`): compiled example |
+| 6 | `BlockBareWalk.blockBare`, at `rest_land` | the same as 5 |
+| 7 | `BlockPropWalk.tail_opens`, at `rest_land` | the same as 5 |
+| 8 | `OwedLeafOrder.cursor_node`, at `rest_land` | STARVED at the site; one new premise on the lemma; it has NO caller (below), so nothing has to feed it |
+| 9 | `OwedLeafOrder.cursor_node`, at `park_land` | the same premise as 8 |
+
+5 supplied by the character the site holds, 4 STARVED at the site and fed by one new premise on each of two lemmas; at the plain arm that premise is `MarkerSide`, at the quoted arms the quote character.  **The drop of `_hq` from `suffixes_land`, counted apart**: 1 statement, 2 callers, both in `rest_land`; 3 lines; nothing outside `OwedHereBlock`; MEASURED.  **Broken by the flip**: 2 ties (`PlainPieceTie.not_cp_of_row`, `cp_iff`), 1 example (`LeadingChar`, the characters `CP` rejects), 6 pin files (`OwedLeafOrder`, `QuoteSitesPrice`, and the audits of items 1019, 1023, 1033, 1034).  **A statement change the flip carries**: `colonVal_clash` at `PlainP` compiles only UNDER `ValStartR` (a `:` that heads a plain scalar has no blank behind it; only `ValStartR` says a `:` in front of a value has one); its two callers are `cursor_node_stop` and `cursor_node`.
+
+**Who depends on what the flip restates, by BUILD.**  A committed `run_cmd` in the module walks the constants each declaration uses (the compiled environment, no search), pinned, with a control (`walk_bare_of` does reach `cursor_node_stop`).  Roots: (i) `OwedStepSplit.leaf_of_paid`, the one proof behind every leaf `OwedLeafPaid.payment` marks paid; (ii) the 57 `IffGapCensus.leafPayers`.
+
+| restated | direct users in the project | of the 58 roots, reach it |
+|---|---|---|
+| `NodeWalkPrice.cursor_node_stop` | 1: `NodeWalkPrice.walk_bare_of` | 0 |
+| `OwedLeafOrder.cursor_node` | 0 (`cursor_node_stop` repeats its proof and does not call it) | 0 |
+| `OwedHere.colonVal_clash` | 8: `cursor_node_stop`, `cursor_alias`, `cursor_node`, `PlainSides.cursor_plain_sides`, `PlainSidesCorrected.cursor_plain_sidesR`, `PlainTail.cursor_node_stop_tail`, `QuoteReadingAt.blockBare`, `QuoteReadingAt.blockProp` | 0 |
+
+**The list is EMPTY**: no declaration marked paid and no leaf payer depends on any of the three.  The new `¬ SCForbidden` premise, by caller.  `cursor_node_stop`: one caller, `walk_bare_of`, which passes the premise on to its four users, each a quoted arm that holds the quote character and feeds it by `head_markerFree`: `DoubleQuotedBare.walk_bare_doubleQuoted`, `NodeWalkPrice.hereLeaf_doubleQuoted_of`, `SingleQuotedBare.walk_bare_singleQuoted`, `NodeWalkPrice.hereLeaf_singleQuoted_of`.  `cursor_node`: no caller.  The plain arm does not go through either (`walk_bare_plain_of`), and takes the premise as `MarkerSide`.  **A stop condition of the flip**: `blockBare` and `blockProp` are proved with no hypothesis and use `colonVal_clash`; the flip must leave them so.  It keeps `colonVal_clash` at the quote character for them (a `:` is no quote) and gives `ValStartR` to the plain chain alone, which already takes it; if any declaration proved today without `ValStartR`, or without a fed marker premise, would acquire one, the flip STOPS.
+
+**(b) `AllowedPlain` at bare steps.**  THE SUPPLIER of "no property": `Front.bare.At s`, the hypothesis `BareSides` and `WalkM .bare` take of the state in front of the step; its conjuncts are `s.flowLevel = 0` and `(propsOf s).isEmpty = true`.  Exhibited by a compiled example: with the cursor, they feed `OwedStepFacts.content_allowed_ns`, which gives `p.simpleKeyAllowed = true` at every `PlainP` head except `:`.  Not STARVED for the property.  Two residues, priced as their own lines: the lemma's `hdp` and `hland` at the plain arm; the head `:` (`:a`), which `content_allowed_ns` does not cover (`c ≠ ':'`) and no lemma supplies: STARVED for that head.
+
+**(e) `MarkerSide`.**  It stays the leaf's one named open hypothesis.  The closed-path statement that discharges it (statement only): `def MarkerSideClosed : Prop := ∀ i, P1023H.MarkerFreeAt i`, i.e. for every input, every state of a scan prefix at which the plain arm fires has no document marker where the separations end.  It is `MarkerSide` both ways (compiled), and it compiles on this head off `P1029P.markerFreeAt`, in a tests library that is not on the leaf's path.  Rows, on the twins `armB`, `hdB`, `markB` (tied both ways by `P1023T.arm_iff`, `hd_iff`, `mark_iff`), per family `[inputs, inputs where the arm takes a state, states, head false, marker, last states]`: margin `[8, 6, 6, 0, 0, 0]`; behind a property `[8, 8, 8, 0, 0, 0]`; non-zero column `[8, 8, 10, 0, 0, 0]`; in flow `[8, 6, 7, 0, 0, 0]`; the four pairs `[8, 7, 7, 0, 0, 0]`.  A marker at 0 of 38 states; no row reads false.  The inputs, every directed one among them: margin `...`, `---`, `--- a`, `.a`, ` ...`, `-a`, `:a`, `?a`; behind a property `!t ...`, `&a ---`, `!t --- a`, `&a .a`, `!t  ...`, `&a -a`, `!t :a`, `&a ?a`; non-zero column `- ...`, `  ---`, `- --- a`, `a: .a`, `-  ...`, `- -a`, `a: :a`, `- ?a`; in flow `[-a]`, `[:a]`, `[?a]`, `[...]`, `[⏎...⏎]`, `[⏎--- a]`, `[.a]`, `{a: -b}`; the pairs `:`, `::`, `a⏎a`, `a a`, `a`, `a `, `? : a`, `? ::`.  Added here, in flow: `[---]`, `[ ...]`, `[--- a]`, `[⏎ ...⏎]`: `[4, 4, 4, 0, 0, 0]`, one state each, no marker.  The plain arm takes no state at `...`, `---`, `:`, and at a marker on the margin inside flow.
+
+**(f) The six grammar-side statements.**  Compiled at `PlainP` on the committed head, sorry-free, tests-only: `entry_key`, `node_land`, `indented_land` (item 1033's `entry_keyP`, `node_landP`, `indented_landP`); `node_col`, `indented_col` (this item's `node_colP`, `indented_colP`).  `colonVal_clash`: compiled UNDER `ValStartR` only (`colonVal_clashP`); as item 1030 wrote it, with no such premise, it stays NOT READ.  5 read as written, 1 read under an open hypothesis, 0 refuted.
+
+**The prices (all on `11c689b9`).**
+
+| part | piece | price | stop | analogue | measured / estimated |
+|---|---|---|---|---|---|
+| (a) | the 12 lemmas at `PlainP` | 190 lines rewritten, of which 179 are compiled today in tests modules (`entry_keyP` 21, `node_landP` 13, `indented_landP` 24, `optAnyLandM` 15, `parkLandM` 56, `node_colP` 10, `indented_colP` 17, `colonVal_clashP` 19, the `content_allowed` example 4); net added 45 | 70 | items 1033 and 1034 | roster MEASURED; price ESTIMATED |
+| (a) | the 9 sites: 5 one-line edits, 2 new premises and their callers | 20 | 30 | item 1033's premise | sites MEASURED; price ESTIMATED |
+| (a) | `_hq` dropped | 3 | 3 | — | MEASURED |
+| (a) | 2 ties, 1 example, 6 pin files | 25 | 40 | item 1023's flip | list MEASURED; price ESTIMATED |
+| (a) | **the flip** | **93 net (238 lines touched)** | 143 | | ESTIMATED (the roster alone is MEASURED) |
+| (b) | `hdp`, `hland` at the plain arm, glued to `content_allowed_ns` | 40 | 60 | `content_allowed`'s caller in `OwedAliasStep` | supplier compiled; price ESTIMATED |
+| (b) | the head `:` | 40 | 60 | `content_allowed_ns` | STARVED; a GUESS: no reading, no row |
+| (c) | `KeyStop` glue | 30 | 45 | item 1023 (`end_no_entry_r`, `key_end`) | ESTIMATED |
+| (c) | `ValStartR` | 40 | 60 | `not_valStart`'s reading of `Val` | ESTIMATED |
+| (d) | `Pick` | 120 | 180 | item 1019 | ESTIMATED |
+| (d) | `RouteA`: the line fact | 150 | 225 | item 1022's loop facts | ESTIMATED |
+| (d) | `RouteA`: the route off the line fact | 69 | 104 | item 1019 | ESTIMATED |
+| (d) | `BlankDone` | 43 | 64 | item 1019 | ESTIMATED |
+| (e) | `MarkerSide` discharged at the leaf | 8 (`P1033.markerSide` 3, `walk_bare_plain` 5, compiled) | 15 | item 1033 | MEASURED |
+
+(d) is NOT split here.  The proposal: four parts, none over 150 lines: `Pick` (120); `RouteA`'s line fact (150); `RouteA` off it (69) with `BlankDone` (43), 112 together.  The 382 of item 1030 is unchanged in sum: no part of it could be read without stating it.
+
+**The leaf's lower bound, restated on `11c689b9`.**  Item 1030: at least 1,465 lines, two lines unpriced, 428 paid or compiled, 1,037 open.  Since: item 1033 paid 64 (priced 60), item 1034 paid 18 (priced 60).  Now: **at least 1,443 lines, the same two lines unpriced** (`FlowKeySaved`, refuted; the cursor sides of the three other walks): 510 paid or compiled (345, 20, 52, 11, 64, 18) and 933 open: the flip 93, `AllowedPlain` 80, `KeyStop` and `ValStartR` 70, `Pick` / `RouteA` / `BlankDone` 382, `MarkerSide` 8, the rest of the leaf outside the bare walk 300 (item 1030's 1,037 less its bare walk's 737).  All ESTIMATED but the paid lines.
+
+**Predictions, scored.**
+
+| | scored | |
+|---|---|---|
+| P1 | REFUTED in part | reachable, but at build 9, not 6; seven guards neutralised, not two: every axiom audit that names a lemma downstream of a `sorry` goes red |
+| P2 | HELD | 16, 12, 4, 190; the roster as predicted |
+| P3 | HELD | compiled witness `...` |
+| P4 | HELD | 3, 2, 4; 0 without a feeder |
+| P5 | HELD | 1, 2, 3 |
+| P6 | REFUTED | 9, not 7: 6 pin files, not 4 (the audits of items 1033 and 1034 are new since item 1030) |
+| P7 | HELD on the range | 93 net, stop 143, against 85, stop 130 |
+| P8 | REFUTED | the supplier reaches `p.simpleKeyAllowed`: `content_allowed_ns` asks an ns character, not `CP`; `-` and `?` are covered, only `:` is not |
+| P9 | not scored | no reading was possible |
+| P10 | REFUTED | four parts, not three: `RouteA` alone is 219 |
+| P11 | HELD | 3 lines; 0 rows false; 0 markers |
+| P12 | REFUTED in part | 5 of 6 as written; `colonVal_clash` only under `ValStartR`; 46 lines for 45 |
+| P13 | HELD on the total | 1,443; 510 paid; 933 open, not 917: the flip is 93 for 85 and `MarkerSide` 8 is a line of its own |
+| P14 | REFUTED by one | on `11c689b9`: 3,528 jobs (the module and its library facet), exit 0; 142 `warning:` lines, HELD.  On the merge: 3,539 jobs, exit 0, 142 |
+| P15 | REFUTED in one part | 0 directed, 0 population; 869 / 0 / 151; 347 / 358: HELD.  Adversarial total 66,216 of 66,216, not 66,208: the count was predicted on `11c689b9` and read on the merge |
+| P16 | HELD | the standard three on the four lemmas; no `sorry`, no custom axiom, no library edit |
+
+**Gates.**  Hygiene theorem count: 22,307 on item 1033 and on item 1034 (unchanged).  Suite build on `11c689b9` with this item's module (`lake -d suite build`): 3,528 jobs, exit 0, 142 `warning:` lines (the base: 3,526, 142).  No pin under `Tests/Guards/Proofs` is edited.  One module added, to the suite library `Tests.PlainHeadRepair`.  In `Scripts/Docs/ClosureLog.lean` the declared gap for 1035 is dropped with the merge.  The battery, once, on the merge with `868dafe7`, clean tree: on A: `3f378e8c`.  `lake -d suite build`: 3,539 jobs, exit 0, 142 `warning:` lines.  `check-theorem-keyword`, `check-import-closure` (309 library modules), `check-build-closure` (1,360 tracked files, 0 unbuilt), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (994 entries, 33 gaps), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check`: exit 0.  `check-hygiene` off `collect-stats`: 22,346 theorems, 0 sorries, 0 unvalidated axioms, 733 of 733 replayed.  `run-all-tests` exit 0; `adversarialinstantiation` 66,216 of 66,216; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 of 358.  `census-dashboard -- --diff origin/fix-a-grammar-completeness`: 0 directed, 0 population.  The merge reddened no reading of this item.  Axioms: the four lemmas the standard three, no `native_decide` site inherited.
+
+**NEXT — item 1047: THE FLIP `CP` → `PlainP`** (the order stands: the list of paid dependents above is empty), tests-only: the 12 lemmas restated at `PlainP` (nine of them from the compiled tests-module versions), `cp_markerFree` replaced at its 9 sites (5 by the site's character, 4 by one premise on `cursor_node_stop` and `cursor_node`, fed at the four quoted users of `walk_bare_of` by the quote character), `_hq` dropped, the 2 ties, the example and the 6 pin files repaired, `ValStartR` on the plain chain only; 93 lines net ESTIMATED, stop 143; it STOPS if a declaration proved today would acquire an open hypothesis.  `MarkerSide` stays the leaf's named hypothesis through it.  Then, in order: item 1048, `AllowedPlain` at bare steps (80, stop 120) with `MarkerSide` discharged (8): its FIRST step, before any proof, is the rows of the head `:` (`:a`, `::`, the four pairs), whose 40 is a guess; item 1049, `KeyStop` glue and `ValStartR` (70, stop 105); item 1050, `Pick` (120, stop 180).  The rows of items 1047 and 1048, read before any proof, add the shape that refuted a route in the trace lane: three properties with a line break behind the first and a key on the last line, with a plain scalar for the key (`- &y⏎  &x !t a: b`).  `RouteA` (two parts) and `BlankDone` are priced above and carry no number: this lane's block ends at 1050.  No proof is started here.
+
 ### Item 1036 (2026-12-30)
 
 **The two open sides PRICED, no proof; nothing paid, `TraceSidesCensus` stays 23 of 25.  `SideIndicatorRest` is REFUTED at accepted inputs (`P1036.not_sides_propSeq` at `a: &x !t⏎- b`, `P1036.not_sides_bareSeq` at `: !⏎-`): its statement must change before it can be paid, and it is not edited here.  The `trace` leaf's own reading holds at the refuters (one well-formed trace, equal to the scan's events, by the enumerator): the falsity is the side's.  `closeKeyRest` is the cheaper side: no stop at any row, it owes `UnsavedOnLine` only.  Tests and docs only.**
@@ -76126,3 +76237,296 @@ Read twice, identical; pinned.  One class of open.  Where the marker reads, `col
 **Gates.**  One battery, on integration head `6cef4996`.  `lake -d suite build`: 3,532 jobs, exit 0, 142 warning lines.  `check-theorem-keyword`, `check-import-closure` (309 library modules), `check-build-closure` (1,357 tracked files, 0 unbuilt), `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `dead-census -- --check`, `check-scripts-lean`: exit 0.  `check-hygiene`: 22,346 theorems, 0 sorries, 0 unvalidated axioms, 733 of 733 replayed.  `run-all-tests` exit 0; `adversarialinstantiation` 66,208 of 66,208; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 of 358.  No pin moved: one test module added (`Tests/AdversarialInstantiation/OpenSidesPrice.lean`), no `L4YAML/` file touched.  Axioms: `P1036.not_sides_of_arm` the standard three and 75 inherited `native_decide` sites; `not_sides_propSeq` and `not_sides_bareSeq` one more each (the arm).  `declaredGaps` gains 1035, another lane's.
 
 **NEXT — `closeKeyRest` first, priced before proved: the statement, a mirror and rows for the refusal of a `:` behind a key restored by a close behind a property (where `ColonReads` reads neither), then its residual goals by a build with the open goals left as hypotheses, and a move trial of the chain of items 960, 967 and 979 to 990, so that the library move has a measured price.**  Then `indicatorRest`: a flip pricing the producer (a) with its context risk, and the restatement (b) priced by build over `indicator_of_frames0` and its statement sites.  No library restatement before both prices are read.
+
+### Item 1037 (2026-12-30)
+
+**The five open `shape` leaves (36 `invalidBareDocument`, 27 `expectedToken`, 30 `trailingContent`, 28 `nestingDepthExceeded`, 41 `undefinedAlias`): PRICED on the current head; a pricing item, nothing stated as a `Prop`, nothing proved, no leaf paid, no library edit.  None of the five is refuted on the rows: no scanned input of any list or sweep is refused by `parseStream` with one of the five constructors, so `ShapeAt k` holds at every row without its membership premises being read.  On the rows the parser refuses a scan with 11 or 39 only.  28 is the leaf that can be paid first (a fact of the parser on every token array, 400 to 700 lines); 41 second (600 to 1,050); 27, 30 and 36 stand behind one invariant of the scanner that is not on the tree (3,200 to 5,700).  Tests, one inventory module and this entry only.**
+
+**The mandate.**  Not item 1034's NEXT, which belongs to the scanner lane (the plain leaf) and is not answered here.  This is the first item of a third lane, on the owner's word ("Yes, start a 3rd lane", in answer to "the `shape` group is idle and independent of both lanes"), and its brief is the coordinator's: on the current head, by build and by rows, (1) is each of the five leaves' statements true on the instruments, a false one recorded REFUTED with its witness; (2) what of item 856's parts A, P and B is on the tree since, by lemma name, and what is left, in lines, with a stop for each part; (3) an ordered list of proof items of at most about 400 proof lines each, with the leaf or part each pays and the pin that moves, the first payable leaf and its cost, 28 and 41 priced separately; (4) the files the lane would touch.  Items 1035 and 1036 are the other two lanes' numbers and have not landed on this base: their gaps are declared in `Scripts/Docs/ClosureLog.lean` (`declaredGaps`).
+
+**Vocabulary used below.**  A *scan* is an input `scanFiltered` accepts, with its filtered token array.  A *leaf* `shape.k` is `IffGapCensus.ShapeAt k`: a scan of a member whose traces are all well formed, the scan's trace in hand, that `parseStream` refuses with the `k`-th constructor of `ScanError` has `TokenGrammar`; since such an array never has it (`refused_not_tokenGrammar`), the leaf says no such scan is refused with `k`.  A row *refutes* a leaf only at a scan the parser refuses with `k` that is also a member; a row *reaches* the leaf at any scan refused with `k`.  The *mirror* is `Tests.TraceEnum.traces`, a search for the grammar's traces that no compiled lemma ties to `ExactSurfaceLanguage`.
+
+**Predictions (written before any run of this item, in the lane's notes outside the tree; this entry is their first commit, see Departures).**
+- **P1** no scan of any list or sweep is refused with 27, 28, 30, 36 or 41: the five columns are 0 everywhere, so no leaf has a refuter and none is reached.
+- **P2** the parser refuses a scan with 11 or 39 only: the column "another constructor" is 0.
+- **P3** `checkTokenGrammar` fails on a scan only where the parser refuses with 11 (`TG.document` asks for unique `%TAG` handles), and on no accepted scan.
+- **P4** (28) no periodic array of 400 or of 61 tokens (period 1 to 3 over ten kinds, 1,110 arrays each) is refused with 28, and no array of at most 5 tokens of 18 kinds.
+- **P5** (41, scanner side) no scan holds an alias that the anchor replay of the tokens before it lacks (`aliasGuarded`, on `AnchorReplay.anchorStep`).
+- **P6** (41, parser side) some array of at most 4 tokens is refused with 41 although every alias is on the replay (a document ended with no marker: the parser empties its table, the replay does not), and each such array is off one of item 856's flat facts K, A, A', E, N.
+- **P7** item 856's reading holds on every new list: no scan off K, A, A', E, N; the mirror of `ParseStops` on the parser; no accepted scan off B; no scan refused with 27 (`P856.clean`).
+- **P8** `traceenum --shape-words 6` on the three alphabets prints no refusal class.
+- **P9** sizes, from reading: 28 at 350 to 600 lines, 41 at 600 to 900, the walk for 27, 30 and 36 at 3,000 to 4,100.
+- **P10** `census-dashboard -- --diff` 0 directed, 0 population; `suiterunner` and `eventscore` the base's; `adversarialinstantiation` the base's count plus this item's rows, all passing.
+
+**(1) The five statements on the instruments.**  `Tests/AdversarialInstantiation/ShapeLeafRows.lean`, namespace `P1037`, eight rows run by `lake -d suite exe adversarialinstantiation`.  `read` evaluates the constants the leaf names (`scanFiltered`, `parseStream`, `ScanError.ctorIdx`) and `checkTokenGrammar`, whose `true` gives the leaf's conclusion by `checkTokenGrammar_sound`; membership would be read by the mirror, and is never asked because no row reaches a leaf.
+
+| Inputs | Read | Scanned | Accepted | Refused with 27 / 28 / 30 / 36 / 41 | With 11 | With 39 | Other |
+|---|---:|---:|---:|---|---:|---:|---:|
+| aimed at 36 (`in36`: content behind a finished root node) | 65 | 13 | 13 | 0 / 0 / 0 / 0 / 0 | 0 | 0 | 0 |
+| aimed at 27 (`in27`: a flow loop short of its close, a second `:` or key in an entry, the `?⏎` inputs of items 856 and 871) | 78 | 28 | 28 | 0 / 0 / 0 / 0 / 0 | 0 | 0 | 0 |
+| aimed at 30 (`in30`: item 862's four sites) | 67 | 23 | 23 | 0 / 0 / 0 / 0 / 0 | 0 | 0 | 0 |
+| aimed at 41 (`in41`: the anchor absent, in another document, behind the alias, in a slot a later `:` rewrites) | 62 | 36 | 36 | 0 / 0 / 0 / 0 / 0 | 0 | 0 | 0 |
+| aimed at 28 (`in28`: twenty families nested or repeated 200 times) | 20 | 20 | 20 | 0 / 0 / 0 / 0 / 0 | 0 | 0 | 0 |
+| `P856.sited`, `qRefused`, `qNear`; `P871.broken`, `near`, `bad`, `adjacent` | 199 | 154 | 154 | 0 / 0 / 0 / 0 / 0 | 0 | 0 | 0 |
+| `P264.parserProbes`, `P260.probes`, `P260.corpus`, `P260.gridRows` | 19,398 | 6,808 | 6,764 | 0 / 0 / 0 / 0 / 0 | 3 | 41 | 0 |
+| every concatenation of at most 4 words of `w27`, `w36`, `w41` (12 words each) | 67,863 | 24,466 | 24,466 | 0 / 0 / 0 / 0 / 0 | 0 | 0 | 0 |
+| the same alphabets to 7 words (`traceenum --shape-words 7`, a search outside the build; to 6 words 9,772,311 read, 2,778,400 scanned) | 117,267,735 | 29,977,856 | 29,977,856 | 0 / 0 / 0 / 0 / 0 | 0 | 0 | 0 |
+
+So, leaf by leaf: **36** not refuted, not reached; **27** not refuted, not reached, the `[?⏎a: b]` inputs of item 856 included (each is accepted since item 871: `P856.qRefused` 9 of 9, `P871.broken` 29 scanned and accepted of 32, 3 refused by the scanner); **30** not refuted, not reached at any of its four sites; **28** not refuted, not reached; **41** not refuted, not reached.  `leafRefuters` stays empty and `IffGapCensus.expectedLeaves` is the base's.  This is a search: 0 of N says no refuter was found on these inputs, not that there is none.
+
+Three further readings, each on the stated constants or on a Boolean of this file (named as such):
+- *The checker* (P3).  `checkTokenGrammar` is `true` on every accepted scan of every row and `false` on exactly the 3 scans refused with 11 (`%TAG ! a⏎%TAG ! a⏎---` and two like it).  So on the rows a scan has `TokenGrammar` unless a directive run repeats a handle.
+- *Item 856's facts* (P7, row D).  `P856.clean` on every list and sweep of the table: no scan off K, A, A', E, N, the mirror on the parser, no accepted scan off B, no 27.
+- *The parser alone, on hand-built arrays* (rows F, G, H, and `traceenum --stop-arrays 5`).  Of the 1,110 periodic arrays of 400 tokens: 40 accepted, 278 refused with 27, 278 with 36, 504 with 30, 10 with 31, none with 28; the same counts at 61 tokens.  At every position of the 61-token arrays, `parseNode` stops being refused with 28 at a fuel of at most three per token left, less 2 (`slack = (0, -2)`; the parser gives `4 * size + 4`); at 400 tokens the largest need from the first token is 933, for 402 tokens.  All 2,000,719 arrays of at most 5 tokens of 18 kinds: 291,276 refused with 27, 1,188,943 with 30, 290,992 with 36, 180,741 with 41, 7,303 with 31, none with 28 (item 856's counts, read again).  Of the 111,111 arrays of at most 5 tokens over ten kinds, 19,044 are refused with 41 and each holds an alias the replay of the tokens before it lacks (`aliasGuarded`, a Boolean of this file over `AnchorReplay.anchorStep`; no lemma ties it to a `Prop`, there is none yet).
+
+**(2) What of A, P and B is on the tree since item 856, and what is left.**  The library declarations below are compiled by name in `Tests/Guards/Proofs/ShapeLeafInventory.lean` (19 `example`s; the build fails if one goes).  Those of guard files that are not `module` files cannot be imported there; they were read once by `#check` in a scratch file and are marked †.
+
+The reading that changes the price: the leaf's conclusion is `TokenGrammar tokens`, and `TG` mirrors the parser function by function.  So a proof that a scan has `TokenGrammar` pays 27, 28, 30, 36 and 41 together and needs no walk of the parser at all: P is then already on the tree (`parseStream_accepts`, at the end of the 2,500 lines of `StreamCompleteness.lean`, is the parser's side, and the leaf does not even call it).  Call this *route G*.  Item 856's route, a follow set per stop site and a walk that keeps the stop (*route W*), needs the same scanner invariant and P and A beside it.
+
+| Part | On the tree now | Left | Lines (from reading and from the size of the nearest landed module; no proof attempted) | Stop |
+|---|---|---|---|---|
+| A, no alias directly behind an anchor or tag | the scanner's own refusal (item 854): `aliasBehindPropertyPos?`, `validateAliasClose_block`; `scanFiltered_PropsShaped` for the anchor/tag pair | the array fact from the refusal, block and flow | 200 to 400; under route G it is one arm of B's step, not a module | 500 |
+| P, where the parser stops | `ParseRaised.raised`† (item 825), `NodeWalk.all_ok`† (item 863, an invariant-free walk: it excludes a constructor, it keeps no stop), `parseStream_accepts`, `tokenGrammar_of_scan_accepted`; `TokenGrammar.stream_ok`, the per-symbol completeness, is private to its module (read by build: unknown outside it) | route G: nothing.  Route W: the witness-keeping walk of item 862 | route G: 0.  Route W: 450 to 650 | 800 |
+| B, the frames | the two replays: `flowReplay_of_prefix`, `flowInv_of_prefix`, `FlowInv_scanNextToken` (item 877, 782 lines); `indentReplay_of_prefix`, `pendingKeys_size_of_prefix` (item 878, 979 lines).  They are item 856's N with the columns | — | 0 | — |
+| B, the positions | `propLineFact`† (30's site S0), `docStartFact`†, `stepFacts`† (items 859 to 861); `scanFiltered_BlocksClosed`, `scanFiltered_StreamEndLast`, `scanFiltered_DirectivesClosed`, `scanFiltered_TagUsesShaped` | 30's S1 (`ValuePropsOk`: a property behind a `:` on a later line is right of its key) and S2 (`KeyLineOk`: no block start on its key's line) | S1 300 to 600 (item 862 said 600 to 1,000 with the replay, which has landed); S2 400 to 700 (item 862's, unchanged) | 800 each |
+| B, the phase | nothing: no declaration states which half of an entry a frame is in, or what a saved key's slot holds when a `:` rewrites it | the invariant along `ScanPrefix`: a stack of open frames agreeing with the two replays, each with its entry's phase, the closed pieces carrying their `TG` derivations; its step at each arm of the scanner; the saved key rewritten into an earlier slot | 2,000 to 3,500, the least certain.  Nearest landed modules: `PropsAdjacent.lean` 1,784 (one token of lookbehind), `IndentReplay.lean` 979, `FlowReplay.lean` 782, `BlockBalance.lean` 1,083 | 4,000 |
+| B, the close | — | at `.streamEnd` the frames are closed and the derivation is `TG ts (.stream .initial) 1 j` | 400 to 700 | 900 |
+| glue | `DuplicateTagDirectiveRefused.refused`†, `refused_not_tokenGrammar`†, `shapeAt_of_refusal`† | a scan refused with 11 has no `TokenGrammar`, so route G's statement carries "no directive run repeats a handle"; a member with well-formed traces has it | 100 to 200 | 300 |
+
+Item 856 priced 36 alone at A + P + B = 3,950 to 6,500 and item 862 priced 30's three sites at 1,500 to 2,600 beside it.  On this tree, by route G, 27, 30 and 36 together are 3,200 to 5,700 (phase 2,000 to 3,500, close 400 to 700, S1 and S2 700 to 1,300, glue 100 to 200), and the same proof would pay 28 and 41.  By route W add P and A: 3,850 to 6,750, and 28 and 41 are not covered.  These are estimates from reading; nothing here was flipped or attempted, and the phase invariant has not been written even as a Boolean.
+
+**28 and 41, priced separately.**
+- *28.*  The candidate, true on every array above: `parseStream` is never refused with 28, because `parseNode ps fuel` is not when `3 * (ps.tokens.size - ps.pos) ≤ fuel`, and `parseDocument` gives `4 * size + 4`.  A fact of the parser, for every token array, scanned or not: the leaf then goes by `shapeAt_of_unraised`† and 28 leaves `ParseRaised`'s nine.  On the tree: `parseNode_pos_mono_all` (`ParserWellBehaved.lean`; a state never moves back), `ParseRaised.raised`†.  Left: the bound through the 18 node functions and their loops (each loop spends one unit per entry and passes the rest down; a flow loop's first entry may consume nothing).  400 to 700 lines (the position walk it sits on is about 800 in the library), stop 900.
+- *41.*  Two halves.  Scanner: every alias of a scan stands behind its anchor in its document (`aliasGuarded`); on the tree `anchorReplay_of_prefix`, `alias_guard_iff_trace`, `anchorReplay_eq_eventAnchors` (item 892) give it at the step that scans the alias; left is carrying it to the finished array through the slots a `:` rewrites, 150 to 300 lines, stop 400.  Parser: a refusal with 41 holds an alias off the replay; true on all 19,044 refusals of the 111,111 arrays with no premise on the array (P6 refuted), so it is a fact of the parser alone; on the tree only the handle table's twin (`UndeclaredTagHandleRefusedNode.node_refused_check`†, `UndeclaredTagHandleRefused.refused`†, 948 lines for 39, whose table does not grow inside a document; the anchor table does); left 450 to 750 lines, stop 950.  Together 600 to 1,050, and the leaf is paid bare (`shapeAt_of_bare`†: no scan is refused with 41).  The cheaper wording, under the scan's trace as 39 is paid: drop the scanner half and add 80 to 150 lines from "an alias off the replay" to `checkFrom {} (tokenEvents ts) = false`; 530 to 900.
+
+**(3) The proof items, in order.**  Numbers are taken when each is cut (the other lanes take numbers too).  Each proof item is at most about 400 proof lines; a rows item states its candidate as rows before the proof item behind it, per Rule 2.
+
+| # | Item | Pays | Lines | Pin that moves |
+|---|---|---|---|---|
+| S1 | rows: the fuel bound at each of the 18 node functions and loops, every position of the periodic arrays and of item 856's hand-built ones | the statement of 28 | tests, 120 | none |
+| S2 | the bound through `parseNode`, the block sequence, the sequence at a key's column, the block mapping and its entries | 28, first half | 300 to 400 | none |
+| S3 | the flow functions, `parseDocument`, the stream loop; the payer | **28 PAID** | 150 to 300 | `IffGapCensus.expectedLeaves` paid 57 → 58, `shape` 44/49 → 45/49 |
+| S4 | every alias of a scan stands behind its anchor | 41, scanner half | 150 to 300 | none |
+| S5 | the node walk with the growing anchor table: a node refused with 41 holds an alias off the replay | 41, parser half | 300 to 400 | none |
+| S6 | the stream loop around it; the payer | **41 PAID** | 150 to 350 | paid → 59, `shape` 46/49 |
+| W1 | rows: the frame-and-phase reading as a Boolean at every state of every scan prefix of the lists above, agreeing with both replays, and at the last state with `checkTokenGrammar` | the statement of B's phase (what item 856's NEXT (2) asked and no item has done) | tests, 250 | none |
+| W2 | rows: the step, arm by arm; the phase re-priced by the arms that move it | the price of W3 to W9 | tests, 150 | none |
+| W3 to W9 | the invariant and its step: seed and the node-completing arms (scalar, alias, property); flow brackets and `,`; the flow `?`, `:` and the saved key in flow; `-` and the unwinding of `indents`; the block `?`, `:` and the saved key's rewrite; markers, directives and the end of the stream | B's phase | 7 items at 2,800 lines or fewer, 9 at 3,500 (W2 fixes the count); 2,000 to 3,500 | none |
+| W10, W11 | the close: closed frames give `TG` | B's close | 400 to 700 | none |
+| W12, W13 | S1 and S2 of 30 | the positions | 700 to 1,300 | none |
+| W14 | the glue and the three payers | **27, 30, 36 PAID** | 100 to 200 | paid +3, `shape` 49/49 |
+
+The leaf that can be paid first is **28**: three items (S1 to S3), 400 to 700 proof lines, one pin.  41 next: three items, 600 to 1,050.  The walk: 2 rows items and 12 to 14 proof items, and by route G its pin moves only at W14.  If 27 is wanted before 30 and 36, it can be cut out behind W5 (a flow collection is closed under the flow arms): a walk that places a refusal with 27 at a flow function's call, and `stream_ok` made public, about 350 to 550 lines more, not in the table.  28 and 41 would be paid by W14 too; S1 to S6 buy two leaves sooner, a fact of the parser for every array (28) and a bare leaf (41), at 1,000 to 1,750 lines the walk does not need.
+
+**(4) The files.**  This item: `Tests/AdversarialInstantiation/ShapeLeafRows.lean` and `Tests/Guards/Proofs/ShapeLeafInventory.lean` (new); one line each in `Tests/Guards.lean` and `suite/lakefile.lean` (the rows module's root); an import and the head of the rows chain (`P1030.collect` → `P1037.collect`) in both `Tests/AdversarialInstantiation/Runner.lean` and `Tests/SuiteRunner/Main.lean`; `DOCS.md`; `Scripts/Docs/ClosureLog.lean`.  The proof items: new files only, under `Tests/Guards/Proofs/` (`NestingDepthUnraised*`, `AliasGuarded`, `UndefinedAliasUnraised*`, `FramePhase*`) and `Tests/AdversarialInstantiation/Shape*`; no library file by default (a scanner fact with no library caller would be dead by the owner's rule; moving one to the library is the coordinator's call).  Shared with the other lanes, each by one appended line or one pin: `Tests/Guards/Proofs/IffGapCensus.lean` (a payer, `leafPayers`, `expectedLeaves`), `Tests/Guards.lean`, `suite/lakefile.lean`, `Tests/AdversarialInstantiation/Runner.lean` and `Tests/SuiteRunner/Main.lean` (every lane that adds rows moves the same head in both), `DOCS.md`, `Scripts/Docs/ClosureLog.lean`.  Not touched: `L4YAML/Proofs/Serialization/TraceOf/*`, `KeyAskedNoColon`, `TraceSidesCensus`, the `Owed` cases, `Tests/Guards/Proofs/OwedHere*`, `Plain*`, `Block*Walk`.
+
+**Predictions, scored.**
+
+| | Prediction | Result |
+|---|---|---|
+| P1 | no scan refused with one of the five | HELD on every row and sweep |
+| P2 | a scan is refused with 11 or 39 only | HELD (3 and 41 scans; 0 other) |
+| P3 | the checker fails only at 11, on no accepted scan | HELD (3 of 3; 0 accepted) |
+| P4 | no array refused with 28 | HELD (2,220 periodic arrays; 2,000,719 small ones) |
+| P5 | no scan off `aliasGuarded` | HELD |
+| P6 | some array refused with 41 on the replay | REFUTED: 0 of 19,044.  A document that ends with no marker is followed, where the stream loop goes on, by a token `parseNode` consumes nothing at, so the parser's emptied table is never read against the replay's kept one.  The parser half of 41 needs no premise on the array, which the price above uses |
+| P7 | item 856's facts on the new lists | HELD |
+| P8 | no refusal class to 6 words | HELD, and to 7 words (117,267,735 inputs, 29,977,856 scans, each accepted) |
+| P9 | sizes | 28 REFUTED upward on reading: the walk sits on a position walk of about 800 library lines, 400 to 700 not 350 to 600.  41 kept within its range by the cheaper wording, 600 to 1,050 bare.  The walk REFUTED upward: 3,200 to 5,700, the positions S1 and S2 and the close were not in the 3,000 to 4,100 |
+| P10 | no pin moves; the counts | `census-dashboard --diff` 0 / 0; `suiterunner` 869 / 0 / 151 and `eventscore` 347/358, the base's; `adversarialinstantiation` 66,216 / 66,216, the 66,208 of item 1034 plus this item's eight rows: HELD on the counts.  REFUTED on "no pin moves": `expectedGateVocab` moved, `mentions` 578 → 582, this entry's prose and the two new files citing gates (traced to them by the gate before and after, not to the lines); on the commit that re-pins it the dashboard diff reads 0 directed, 1 population (that pin) |
+
+**Departures.**  The predictions were written before the first run but in the lane's notes, not in a commit: this entry is their first commit, so their order is the author's word, not the history's.  Row G as first written encoded P6 and was false at its first reading; it now pins the reading (19,044 refused, 0 on the replay), and its arrays were widened from 4 tokens to 5 after that reading.  The label of row A first said 130 scanned; the sum is 120 and the label was corrected before it was built.  The readings were first taken by `lake -d suite env lean --run` on a copy of the rows module cut from the chain, while the base's full build was still running, and then by the built executable (Gates).  The stale root outputs `Tests`, `Scripts`, `Demo` under `.lake/build/lib/lean` shadowed the suite's and were deleted.  `ShapeLeafInventory.lean` compiles 19 of the declarations cited; the 12 marked † are in guard files that are not `module` files and are not compiled by it.  The sweeps to 6 and 7 words are `traceenum` runs outside the build.
+
+**Gates.**  No library file changes; one pin moved, `expectedGateVocab` in `Tests/Guards/Proofs/GateVocabulary.lean` (`mentions` 578 → 582, cause above), no other; `IffGapCensus.expectedLeaves` is the base's (`leaves=97 paid=57 open=40 refuted=0 scans=13/47 shape=44/49 trace=0/1`).  No declaration is a lemma, so there is no axiom census; the rows are run-time rows, not `native_decide`.  The declared gaps `(1035, …)` and `(1036, …)` are the other lanes' numbers, not landed.  Figures, on A: `8eb54a43` (this branch on integration head `6cef4996`): full build 3,534 jobs, exit 0, 142 `warning:` lines; twelve text gates run, eleven exit 0 (`check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-pack-births`, `check-scripts-lean`, `census-dashboard --check`, `dead-census --check`) and `check-gate-vocab` exit 1 on A (`unresolved=0`, the pin disagreeing by the `mentions` above; the stale root outputs `Tests`, `Scripts`, `Demo` under `.lake/build/lib/lean` had been moved aside), re-pinned by the commit that writes this paragraph and re-run there; `check-hygiene` 22,346 theorems, 0 sorries, 0 unvalidated axioms, 733/733; `run-all-tests` exit 0; `adversarialinstantiation` 66,216 / 66,216; `suiterunner` 869 / 0 / 151; `eventscore` 347/358; `census-dashboard --diff` 0 / 0 on A, 0 directed / 1 population (`expectedGateVocab`) after the re-pin.  The sweeps of `traceenum` (`--shape-words 7` on the three alphabets, `--stop-arrays 5`) were run once each, outside the battery.
+
+**NEXT — the coordinator rules on the pricing; no proof item is started before that.**  The points: (a) route G (one scanner statement, `TokenGrammar` of a scan, no parser walk) or route W (item 856's follow sets and stop-keeping walk) for 27, 30 and 36; (b) whether S1 to S6 are bought, since route G's last item would pay 28 and 41 too; (c) 41 bare, with the scanner half, or under the scan's trace as 39 is; (d) the lane's scanner facts in the tests tree or the library; (e) who moves the head of the rows chain in `Runner.lean` when two lanes add rows; (f) whether 28, once paid, leaves `ParseRaised`'s nine.  If ruled as recommended (G; S1 to S6 bought; 41 bare; tests tree), the next item is S1: the fuel bound as rows at every node function, tests only, 120 lines, stop 180.
+
+### Item 1040 (2026-12-30)
+
+**The nine open `start` cases of `Owed` PRICED, no proof: seven go through one statement, `StartBehindNode`, split by a sorried build into five named parts (one, the line premise as first stated, REFUTED at members and restated); the two at a closing bracket are true on every member row and are not payable from their own premises — no sorried fixpoint is reachable for them before a ruling.**  Tests and this log only: library 0, no scanner, grammar or parser edit, no `OwedStatement` edit, no leaf proved or paid; `expectedLeaves` keeps `paid=50 open=22 here=5/18 start=9/18`.  Capstone 7.7 (`parse_iff_grammar`), the `scans` leaves.  Fourth lane; items 1035 to 1039 are other lanes' (1036 and 1037 landed; 1038 and 1039 declared in `Scripts/Docs/ClosureLog.lean` beside 1035).
+
+**The mandate.**  Not item 1034's NEXT (the plain leaf, the scanner lane's): a departure, by the coordinator's word after the owner asked "Could we benefit from a 4th lane?" — "FIRST DELIVERABLE, then stop: a PRICING item (no proof, tests/docs only) on the current head, answering by build and by rows, not by reading: 1. The exact list of open `start` cases off the build, and for each the statement it owes.  2. For each: is the statement true on the instruments (adversarial rows first; a false one is recorded REFUTED with its witness, not edited)?  Which share one proof (the paid `start` cases go through `not_pending_of_last` or `start_directive`: say why these nine do not)?  3. A price per case in proof lines with a stop, by sorried build where a fixpoint is reachable; say up front where it is not.  4. An ordered list of proof items of at most about 400 lines each, which pin each moves, and which `scans` leaves become payable when all nine are paid and what else those leaves need.  5. The files you would touch."
+
+**Predictions** (written before any instrument or build was read).
+
+- P1 — the open list off `payment` is `seqEnd, mapEnd, anchor, alias, tag, blockScalar, doubleQuoted, singleQuoted, plain`; 9 paid, 9 open.
+- P2 — at members the start twin is false behind 0 steps of each of the nine arms.
+- P3 — at members `rewind` answers nothing behind 0 steps.
+- P4 — at non-members the start twin is false at more than 0 steps of both close arms and of at least one content arm.
+- P5 — `StartBehindNode`'s hypotheses are reached at members only behind a scalar or an alias; `blockScalar` at 0 steps; `alias` only on the anchor alphabet.
+- P6 — behind a finished node the rewound state keeps fewer tokens than the state in front holds at some plain step, and stands where no state of the scan does.
+- P7 — the candidate "the cursor relation at the start of every open flow collection" is false at 0 member states on `Owed`'s twin; in front of every close step it is true and the start behind is its innermost start.
+- P8 — the candidate is false at more than 0 non-member states on `Owed`'s twin.
+- P9 — the content family reaches a sorried fixpoint in at most 3 builds with at most 6 named parts; the close arms reach none from `Owed i s`.
+- P10 — 750 to 1,600 lines in all (the log's reading: 620 to 1,260); the content family 350 to 700; the close arms 400 to 900 with what they must be carried by.
+- P11 — full build exit 0 with one module more; at most 2 pins moved; `adversarialinstantiation`, `suiterunner`, `eventscore` as on the base; dashboard 0 directed moves.
+
+**1. The list and the statement, off the build** (`Tests/AdversarialInstantiation/OwedStartPrice.lean`, namespace `P1040`, `#guard`s).  `openStart := Arm.all.filter (payment .start · == .open)` is the nine arms of P1, in that order; 9 other arms are paid; 7 of the nine are `OwedStart.content`, 2 are the close arms.  Each owes `Leaf .start a`, which the build unfolds (an `example … := rfl`) to
+
+    ∀ i s s' p c, (∃ ev, TraceOf i ev) → ScanPrefix i s → Owed i s → scanNextToken s = .ok (some s') →
+      scanNextToken_preprocess s = .ok (some (p, c)) → a.At p c s' →
+      Pending s' → ∃ s₀, rewind i s' = some s₀ ∧ Cursor i s₀
+
+Why neither paid route applies: `Arm.all.filter (·.last.isNone) == .directive :: openStart` (`#guard`).  `not_pending_of_last` reads a step whose last token is a fixed non-node token (`a.last = some v`); these nine and `directive` are exactly the arms with no such token, and `start_directive` is `directive`'s own.  Behind each of the nine a node IS pending — `Pending s'` at every counted member step, column 1 = column 0 below — so the conclusion is not vacuous and a rewound state with its `Cursor` has to be built.
+
+**2. True on the instruments?**  Populations: `w2` (the word sweep, size 2), `f2` (flow, 5,833 inputs), `a2` (anchors and aliases, 4,191 inputs), read by `startrestsweep open|behind|opens|close|skel|owit`; the size 3 sets were not run (one size 2 word sweep is 50 minutes).  Directed inputs first, pinned as `#guard`s: `behindMembers` (16), `behindOthers` (9), `closeMembers` (12), `closeOthers` (6), their membership by the trace enumerator.
+
+Members, steps of the arm from a state on `Owed`'s twin: steps / pending behind / start twin false / `rewind` answers nothing.
+
+| arm | `w2` | `f2` |
+|---|---|---|
+| `seqEnd` | 953 / 953 / 0 / 0 | 507 / 507 / 0 / 0 |
+| `mapEnd` | 585 / 585 / 0 / 0 | 273 / 273 / 0 / 0 |
+| `anchor` | 1,130 / 1,130 / 0 / 0 | 110 / 110 / 0 / 0 |
+| `alias` | 16 / 16 / 0 / 0 | 76 / 76 / 0 / 0 |
+| `tag` | 305 / 305 / 0 / 0 | 68 / 68 / 0 / 0 |
+| `blockScalar` | 231 / 231 / 0 / 0 | 32 / 32 / 0 / 0 |
+| `doubleQuoted` | 201 / 201 / 0 / 0 | 0 |
+| `singleQuoted` | 217 / 217 / 0 / 0 | 153 / 153 / 0 / 0 |
+| `plain` | 3,672 / 3,672 / 0 / 0 | 2,774 / 2,774 / 0 / 0 |
+
+No statement of the nine is read false at a member on any row.  Off the language the membership premise is what holds them:
+
+- **REFUTED without its membership, `Leaf .start .seqEnd`**: witnesses `&x a: []:` and `&x a: []: ` (`owit w2 seqEnd`, the only two non-member steps `w2` reaches: 2 / 2 false), and directed `- ⏎[]`, `k: ⏎[]` (item 943's four; `#guard`: 4 steps from a state on `Owed`'s twin, the start twin false behind all 4).  `mapEnd` and the seven content arms: 0 non-member steps from a state on the twin on `w2` — unreached, not held.
+- The rest of the statement (`StartBehindNode a`, the half of `StartRest a` item 1007 left open) at members: `f2` anchor 12, tag 24, singleQuoted 12, plain 48; `a2` anchor 18, alias 6, doubleQuoted 18, plain 54; `w2` plain 3; directed 16 steps over six arms, 6 of them behind a flow closer (one behind a byte-order mark).  Start twin false: 0.  Tokens dropped by `rewind`: 0.  The rewound state stands where no state of the scan in front does at every one of them (`behind` column 3 = column 0): the start is the start of the node's line, a byte the scanner never stopped at, so no proof can fetch `Cursor` there from an earlier state's `Owed`.
+
+**Which share one proof.**  Two families.
+
+- *Content* (`anchor, alias, tag, blockScalar, doubleQuoted, singleQuoted, plain`): one proof, generic in the arm.  `leaf_start_content_of` reduces `Leaf .start a` to `StartRest a`; `startRest_of_split` (items 1000, 1007) to `StartAtStream a` (proved, all seven) and `StartBehindNode a` (open).  The arm enters only through `OwedStart.content_step`, which is proved for all seven.
+- *Close* (`seqEnd, mapEnd`): one proof for the two, another statement.  Behind `]` or `}` the pending node is the collection, and its start is the state in front of its opener (and of its properties: 3 and 1 directed steps).  `Owed i s` in front of the closer says nothing of that state: `indents` and `flow` are replays, `here` is the cursor at `s`, and `start` at `s` speaks of the node pending at `s`, which is the last entry or nothing.
+
+**3. Prices.**
+
+*Content family, by sorried build.*  `StartBehindNode a` was written from five sorried parts and built (`scratch`, not in the tree; 22 lines of glue, `#print axioms` = the standard three and `sorryAx`); the fixpoint was reached at the third build, the second after S3 was restated.
+
+| part | statement | rows | analog on the tree | lines | 
+|---|---|---|---|---|
+| S0 `front_finished` | the last token in front is a finished node (scalar, alias, flow closer) | false at 0 of 211 member steps | `startAtStream`'s case split (35) | 60 – 120 |
+| S1 `behind_closer` | behind `]` `}` the start is the state in front | false at 0 of 6 (directed; the sweeps do not reach it) | `start_behind_indicator` 25 + `head_plain` 35 | 80 – 130 |
+| S2 `no_content_in_flow` | inside flow no content step from behind a scalar or an alias | reached at 0 steps, members or not: the scanner refuses first | none | 80 – 160 |
+| S3 `rewind_line` | outside flow the node is on a later line and `rewind` answers the start of that line | the line premise as first stated (`s.line < p.line`) **REFUTED at members**; restated `v.pos.line < p.line`: false at 0 of 205 | `rewind_push` 24 | 100 – 180 |
+| S4 `cursor_line` | `Cursor` moved from behind the node to the start of the next node's line | false at 0 of 205 members; false at all 1,225 + 32 + 3 non-member steps | the `tail` branch of `cursor_node` (≈ 110) | 120 – 220 |
+| glue | `StartBehindNode a` from S0 to S4 | built | | 22 (written) |
+
+462 to 832 lines for the seven, **stop 900**, or any statement other than the five that has to change.  Per case the price is not additive: the first arm costs the whole, the six others nothing.
+
+- **REFUTED at members, S3 as first stated**: `a: |⏎ b⏎c: d` (the `plain` step) and `a: |⏎ b⏎"c": d` (the `doubleQuoted` step), `#guard`s; `w2` 3 of 3 plain steps.  Behind a block scalar the state in front already stands on the next node's line.  The restatement compares the line the token in front *starts* on, which is the comparison `rewind` makes; column 10 of `skel` is 0 on every member row.  Recorded, the first form kept as column 7.
+- S4 is the part with no close analog and carries the risk: it needs the separation between the node in front and the line start (the rest of the line, comment lines, blank lines) shed from `Head`'s derivation, and it needs the membership (false at every non-member step).
+
+*Close family: no fixpoint reachable, said up front.*  No sorried build was made: nothing among the leaf's premises names the opener's state, so a skeleton from them has one `sorry`, the leaf.  What the rows support instead is a carried fact, `opens`: the cursor relation at the start of every open flow collection (`opensB`: `rewind` off the state closed 1, 2, … deep).
+
+| | `w2` | `f2` | directed |
+|---|---|---|---|
+| member states on `Owed`'s twin / inside flow / candidate false | 18,432 / 4,084 / 0 | 8,876 / 2,303 / 0 | 81 / 36 / 0 |
+| `seqEnd` steps / candidate true in front / start behind = its innermost start | 953 / 953 / 953 | 507 / 507 / 507 | 11 / 11 / 11 |
+| `mapEnd` | 585 / 585 / 585 | 273 / 273 / 273 | 3 / 3 / 3 |
+| non-member states on the twin with the candidate false | 2 | | 4 |
+
+With `opens` in hand the two leaves are a pop (the innermost start is the start behind: every row).  `opens` itself has to be kept by all 18 arms: the two openers by the cursor at the state in front of the opener and of its properties (`Owed`'s `start` in front when a property is pending, else its `here`), the two closers by the pop, the other 14 by one lemma that `rewind` off a closed state does not read the tokens behind the opener.  By reading, not by build: 400 to 800 lines, **stop 900**.  Where it is carried is a ruling (below); until then no build can price it.
+
+*In all*: 862 to 1,632 lines against the log's 620 to 1,260 (item 889, by reading).
+
+**4. Proof items, in order** (numbers from 1041; each at most about 400 lines).
+
+| item | content | pin it moves |
+|---|---|---|
+| A | S0, S1, S3 (the scanner's side: what stands in front, what `rewind` answers); rows of S3 as restated pinned first | none: `StartBehindNode` stays one open hypothesis with two named parts |
+| B | S2, S4 and the glue; `payment .start` of the seven content arms → a new paid route | `expectedLeaves`: `paid=57 open=15 start=16/18`; dashboard "57 step cases of `Owed` proved, 15 open of 72" |
+| C | the carry for the close arms, as ruled: statement, twin and rows on all populations, 0 member losses, the proved lemmas that break listed by build | as ruled (a fifth field makes the denominator 90) |
+| D | `opens` kept by the 18 arms and the two close leaves paid | `start=18/18`; `fromHere` emptied |
+
+A and B do not wait for C's ruling.  If S4 passes 220 lines it is split off as its own item.
+
+**The `scans` leaves.**  Item 889's table (by reading) has five leaves read the pending node's start: `scans.19` (`invalidNodeProperties`), `scans.24` (`unseparatedValue`), `scans.34` (`invalidFlowEntry`), `scans.35` (`invalidImplicitKey`), `scans.36` (`invalidBareDocument`).  All five are open on this head (`leafPayers` holds `scans` 8, 9, 10, 11, 13, 15, 27, 28, 29, 31, 37, 39, 43).  None becomes payable by the nine alone.  Each reads `Owed` at the refusing state through `OwedAlong`, and `owedAlong_of_open` asks for every open leaf: the 13 open `here` leaves (the scanner lane's) with the nine.  `owedSeed` is proved.  Beyond `OwedAlong` each leaf owes its own refusal argument at its raise sites, which no declaration on the tree states (by search, not by build: `OwedAlong` is read only in `OwedLeaf*` and `OwedSeed*`); item 889 read them at 900, 900, 1,300, 1,350 and 2,250 lines.
+
+**5. The files a proof item would touch.**  New: `Tests/Guards/Proofs/StartBehindNode.lean` (A, B), and for C and D a file of their own.  Edited: `Tests/Guards/Proofs/OwedStepSplit.lean` (`payment`: the `start` rows only, and `fromHere`), `Tests/Guards/Proofs/OwedLeafPaid.lean` (the `start` branch of the paying lemma and the pin), `Tests/AdversarialInstantiation/OwedStartPrice.lean` and `StartRestSweep.lean` (rows), `suite/lakefile.lean` (one root per module), `DOCS.md`, `Scripts/Docs/ClosureLog.lean`.  Under a fifth field, also `Tests/Guards/Proofs/OwedStatement.lean` and `Tests/TraceEnum/OwedTwin.lean`, which every lane's `Owed` proofs read.  None of `OwedHere*`, `Plain*`, `Block*Walk`, `TraceOf/*`.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| P1 | HELD | `#guard rowList` |
+| P2 | HELD on `w2`, `f2`, `a2` and the directed rows | the size 3 sets were not run |
+| P3 | HELD | |
+| P4 | REFUTED in part | `seqEnd` false at 2 (`w2`) and 4 (directed) non-member steps; `mapEnd` and the content arms reach no non-member step from a state on the twin: the instrument cannot say |
+| P5 | REFUTED | a flow closer in front is reached (6 directed steps); the sweeps' alphabets do not reach it, the directed inputs do.  `blockScalar` 0 and `alias` on `a2` only: held |
+| P6 | REFUTED / HELD | no token is dropped at any step; the rewound state is at no scan state at every step |
+| P7 | HELD | 0 of 27,389 member states; 1,538 + 780 + 14 close steps |
+| P8 | HELD | 2 and 4 |
+| P9 | HELD | 3 builds, 5 parts; one of the five refuted at members between builds 1 and 2, which the prediction did not foresee |
+| P10 | REFUTED above | 862 to 1,632 in all; the content family 462 to 832, above the 350 to 700 predicted: S2 and S4 were not in the first reading |
+| P11 | REFUTED in part | exit 0; two modules more, not one (the rows and their collector); 0 pins moved; `adversarialinstantiation` 66,216 → 66,222 on the merged head, the six checks of `P1040.collect`, not "as on the base"; `suiterunner`, `eventscore` and the dashboard as predicted |
+
+Two membership guesses made while writing the directed rows were wrong and the build said so: `a: b⏎⏎|⏎` is not a member, `a: |⏎ b⏎ c: d` is.
+
+**Gates.**  No pin moved: no statement a census reads changed, and the two new modules are in no library closure.  New: `Tests/AdversarialInstantiation/OwedStartPrice.lean` (rows and `#guard`s) and `OwedStartPriceCollect.lean` (`P1040.collect`, six checks, on `P1037.collect`; the runner and `suiterunner` read it); `startrestsweep` gains `open`, `behind`, `opens`, `close`, `skel`, `owit`.  Figures on the merge with integration head `868dafe7` (items 1036 and 1037 landed while this was measured; the first battery, on `6cef4996`, read 3,535 jobs and 66,214 / 66,214 and is superseded): full build 3,543 jobs, exit 0, 142 `warning:` lines; the eleven text gates exit 0 (`check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`; `check-gate-vocab` after the stale root outputs under `.lake/build/lib/lean` were moved aside, as item 1034 did); `dead-census --check` agrees; `check-hygiene` 22,346 theorems, 0 sorries, 0 unvalidated axioms, 733/733; `run-all-tests` exit 0; `adversarialinstantiation` 66,222 / 66,222; `suiterunner` 869 / 0 / 151; `eventscore` 347/358; `census-dashboard --diff` 0 / 0.  Axioms: no lemma is added; `P1040.collect` and the row functions read the standard three, no `sorryAx`, no `native_decide`.  The sorried skeleton is not in the tree.
+
+**Points for a ruling.**  (1) S3 as restated (`v.pos.line < p.line`), the first form recorded REFUTED.  (2) Where the close arms' `opens` is carried: (a) a fifth field of `Owed` (18 new leaves, `OwedStatement` and the twin edited, the file every lane reads); (b) a side relation proved along `ScanPrefix` jointly with `Owed` in a file of this lane, `Leaf .start .seqEnd` and `.mapEnd` taking it as a premise and `owedAlong_of_open` assembling both — no `OwedStatement` edit, two `start` rows restated; (c) the two left until the `here` leaves are paid.  This lane's reading favours (b).  (3) A and B before the ruling on (2) lands, or the close arms first.  (4) Whether the size 3 sweeps are wanted before A (about three hours of machine time).
+
+**NEXT — nothing before the coordinator rules on this pricing.**  Then item A: S0, S1 and S3 of `StartBehindNode`, rows of the restated S3 first, stop 400 lines.
+
+### Item 1041 (2026-12-30)
+
+**The front of `StartBehindNode` BUILT in part: behind a flow closer, outside flow, the six arms that name their character have their start with no premise left (`behind_closer_named`); the cursor one byte behind a last `]` or `}` is proved of every state of a scan; `rewind`'s answer behind a scalar or an alias is computed on the restated line premise.  Item 1040's price for S1 was wrong and the rows said why: behind a closer the saved key is live at 11 of 11 states, and three members take a plain scalar at `:` there.  S0, the line premise, a plain scalar behind a closer and a closer inside flow stay open; `StartBehindNode` is not proved, nothing is paid, `start=9/18`.**
+
+**The mandate.**  Item 1040's NEXT: "nothing before the coordinator rules on this pricing.  Then item A: S0, S1 and S3 of `StartBehindNode`, rows of the restated S3 first, stop 400 lines."  The ruling: "S3 restated on `v.pos.line < p.line`: accepted, with the refuter `a: |⏎ b⏎c: d` of the first statement pinned" (pinned by item 1040's `rowLine`); "A (item 1041: S0, S1, S3) starts now, then B (1042).  Rows before proof, predictions before readings, each ≤ 400 lines, stop at 500 and report."  And a question first: whether `Leaf .start .seqEnd` as stated quantifies over the non-members item 1040 recorded as REFUTED.  **Departure:** S0 and the line premise of S3 are not proved here; the item stops at 231 lines of proof with what S1 needed that the price did not have.
+
+**The question, answered.**  `Leaf f a` opens with `(∃ ev, TraceOf i ev)` (`OwedStepSplit.Leaf`), and `owedStepFree_of_open` asks that statement.  The witnesses are non-members: the leaf does not quantify over them and `refuted=0` stands.  What item 1040 recorded is the statement with that premise dropped.  Second reading (§9), per witness, `&x a: []:`, `&x a: []: `, `&x a: [a]:`, `- ⏎[]`, `k: ⏎[]`: no trace by the enumerator and refused by `TokenParser.parseYaml`, each (`#guard seqEndFive.all isRefused`).  Non-membership is by instrument only: no lemma ties the enumerator's "no trace" to `¬ ∃ ev, TraceOf i ev`, so neither `¬ Leaf .start .seqEnd` nor the non-membership is compiled as a `Prop`.
+
+**Predictions** (written before the new rows; P1, P3 and P5 were not blind: item 1040 and the answer above had read them).
+
+- P1 — S0: the last token in front is a finished node at every member step; at non-members more than 0 steps have another.
+- P2 — S1: at the directed member closer states the saved key is live at more than 0 (all of them), so S1 must refute the key's alternative of the head and is not a copy of `start_behind_indicator`.
+- P3 — S3 restated: `v.pos.line < p.line` false at 0 of 205 member steps.
+- P4 — lines: S1 80 to 130, S3 100 to 180, S0 60 to 120; 240 to 430 in all, stop 500.
+- P5 — the parser refuses the five `seqEnd` witnesses.
+- P6 — no pin moves; one module more, and the rows.
+
+**The reading.**  Rows in `Tests/AdversarialInstantiation/StartBehindRows.lean`, on the runner by `P1041.collect`.
+
+| row | reading |
+|---|---|
+| states with `StartBehindNode`'s hypotheses and a last `]` or `}`, over item 1040's members and three more | 11; saved key live at 11; inside flow 2; cursor not one byte behind the closer 0 |
+| `a: [b]⏎:c: d`, `a: "b"⏎:c: d`, `:c: d` | members, parsed; 2 plain steps behind a node, 1 behind a closer; the five parts false at 0 |
+| `[a]#b`, `a: [b]#c`, `[a] :b`, `a: [b] :c`, `"a"#b`, `a: [b]⏎:c`, `- [a]⏎:b` | no trace, refused; 2 plain steps behind a closer, the start twin false at both |
+| the five `seqEnd` witnesses | no trace, refused |
+
+What the rows changed.  Behind an indicator the head in front reads no saved key (`OwedStart.head_plain`), so the state `rewind` builds, which has none, is the same head.  Behind a closer the key is live, the head is `Done ∨ ColonVal` and the rebuilt state's is `Done` alone: the `ColonVal` side has to be refuted.  Where the step's character is no blank, no break, no `#` and no `:`, it is refuted by where preprocessing lands (`no_colon`).  A plain scalar may start at `:` (`a: [b]⏎:c: d`), and there the refutation is that this `:` is on a later line than the key: a fact about the saved key's line that no lemma on the tree states.
+
+**What is proved** (`Tests/Guards/Proofs/StartBehindNode.lean`, 231 lines of proof).
+
+| lemma | says | premises beyond the leaf's and the split's |
+|---|---|---|
+| `cursor_keyless` | the cursor behind a finished node, outside flow, holds of the state without its saved key | no `ColonVal` at the key's column |
+| `behind_closer` | S1 outside flow: the start is the state in front | the closer's offset; no `ColonVal` |
+| `no_colon` | no `ColonVal` at any column where the step's character is no blank, break, `#`, `:` | none |
+| `behindCloser_of_prefix` | the cursor is one byte behind a last `]` or `}` at every state of a scan | none |
+| `behind_closer_named` | S1 outside flow for `anchor`, `alias`, `tag`, `blockScalar`, `doubleQuoted`, `singleQuoted` | `s.flowLevel = 0` |
+| `content_pos` | the pushed token stands at the preprocessed position | none |
+| `rewind_body` | S3's computation: `rewind` answers the tokens in front at the start of the pushed token's line | `v.pos.line < T.pos.line` |
+
+**What is open, and its price by reading** (no sorried build was run for these; item 1040's skeleton reached its fixpoint on S0 to S4 as stated there, and these are what S0, S1 and S3 turned into).
+
+| residue | what it needs | lines |
+|---|---|---|
+| S1, `plain` at `:` | the saved key's line against the cursor's: `ColonVal` reads its `:` on the key's line | 60 – 120 |
+| S1 inside flow | members reach no content step there (`[[a] b]` is refused): moves to S2 | in S2's 80 – 160 |
+| S3's line premise | a fact of the grammar: behind a scalar or an alias outside flow, the next node of a member is on a later line | 80 – 160 |
+| S0 | seven token kinds in front, each refuted by the scanner or by the grammar | 60 – 120 |
+
+The content family now reads 231 written plus 200 to 400 for these, plus S2 and S4 as item 1040 priced them (222 to 420) and the glue: 650 to 1,050 against item 1040's 462 to 832.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| P1 | HELD at members; REFUTED on the rows read off the language | 0 of the 2 non-member steps has a front that is no finished node: the instrument reaches only steps from a state on the twin |
+| P2 | HELD | 11 of 11 |
+| P3 | HELD | item 1040's pin, not read again; 0 at the three new members |
+| P4 | REFUTED | S1 alone took 231 lines with one arm left; S0 and S3's premise were not reached |
+| P5 | HELD | |
+| P6 | HELD in the pins, REFUTED in the modules | 0 pins moved; three modules more, not one and the rows: the proof file, the rows and their collector |
+
+**Gates.**  No pin moved: `StartBehindNode` stays one open hypothesis, `payment` and `OwedLeafPaid.lean` are untouched, and the new guard module is read by no census.  New: `Tests/Guards/Proofs/StartBehindNode.lean` (imported by `Tests/Guards.lean`), `Tests/AdversarialInstantiation/StartBehindRows.lean` (rows and `#guard`s) and `StartBehindRowsCollect.lean` (`P1041.collect`, three checks, on `P1040.collect`; the runner and `suiterunner` read it).  Figures on integration head `35e4e173`: full build 3,551 jobs, exit 0, 142 `warning:` lines; the eleven text gates exit 0 (`check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`); `dead-census --check` agrees; `check-hygiene` 22,346 theorems, 0 sorries, 0 unvalidated axioms, 733/733; `run-all-tests` exit 0; `adversarialinstantiation` 66,225 / 66,225 (66,222 and the three checks of `P1041.collect`); `suiterunner` 869 / 0 / 151; `eventscore` 347/358; `census-dashboard --diff` 0 / 0.  Axioms, by `#guard_msgs` in the file: `behind_closer_named` (which reads `cursor_keyless`, `behind_closer`, `no_colon`), `behindCloser_of_prefix`, `rewind_body` and `content_pos` depend on `propext`, `Classical.choice`, `Quot.sound`; no `sorryAx`, no `native_decide`.  No paid declaration takes an open premise: none is paid.
+
+**NEXT — item 1042 as ruled changes shape and wants a word from the coordinator first.**  Proposed: 1042 = S0 and the plain scalar at `:` behind a closer (rows of the saved key's line first); S2 with the closer inside flow, S3's line premise, S4 and the glue follow in two items of at most 400 lines, and `start` moves to 16/18 only at the last.
