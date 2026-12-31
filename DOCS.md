@@ -78030,6 +78030,36 @@ The sweeps were read twice, identical.  The control shows the twin can read fals
 
 **NEXT —** item 1070, `KeyInAlong` on this item (stop 150 measured lines): the sorried build first, then the seed and the three step sides (preprocessing, an opener, a closer; a step that is neither keeps `KeyIn` by `Kept` and `keepTokens`), with the control of this item's row C standing in front of the proof.  Then the opener item (`OpenStart`), and no payment until `KeyInAlong` and `OpenStart` are both discharged for every input.
 
+### Item 1070 (2026-12-31)
+
+**`KeyInAlong` PROVED, nothing paid: along a scan the saved keys stand inside their collections (`keyInAlong`, no premise).  With item 1069, item 1061's joint induction stands on `OpenStart` alone (`owedAlong_of_openStart`).  `start=16/18`, `Owed` 57 of 72, unchanged.**
+
+**The mandate.**  "item 1070, `KeyInAlong` on this item (stop 150 measured lines): the sorried build first, then the seed and the three step sides (preprocessing, an opener, a closer; a step that is neither keeps `KeyIn` by `Kept` and `keepTokens`), with the control of this item's row C standing in front of the proof."  Followed, with one departure: the sorried build is the one read before the split of items 1069 and 1070 (four sides open: preprocessing, opener, closer, seed; the statement `KeyInAlong` proved from them); it was not repeated on this tree before the proof.
+
+**Predictions** (written before the build).
+
+- S — 130 lines by reading the four sides (stop 150); no statement changes.
+- R — no new row: the twin of `KeyIn` on every state is item 1061's row F (0 false) and its control is item 1069's row C (false at every state in flow on the mutated state), both read twice.
+
+**What was proved** (`Tests/Guards/Proofs/OpensKeyIn.lean`, 179 physical lines, 140 in scratch).
+
+- `walk_from`: the walk from a slot reads the brackets from that slot on.  `br_iff`: with `Kept`, the old tokens kept slot by slot give the same brackets at the same slots.  `keyIn_kept`: `KeyIn` across two states with `Kept` keys and the same brackets at the same slots; a fresh live key stands at or behind the old size, where the walk is over nothing.
+- `realFrom_push`, `keyIn_open`, `keyIn_close`: one real token pushed is read first by the walk; an opener pushes the live key onto the stack and the walk at depth `d + 2` through it is the old walk at `d + 1`; a closer restores the innermost stacked key and the walk at depth `d` through it is the old walk at `d + 1`.  Stated on any state, not along a scan.
+- `keyIn_seed`, and `keyInAlong` by induction: a step that is no bracket by item 1069's `kt_step` and `br_slots`; an opener or closer step through the state behind preprocessing and the directive gate, by the library's `Kept_preprocess` and the landed `Pre.old`.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| S | HELD | 140 lines in scratch against 130 predicted and the stop of 150; no statement changed, in this item or in items 1061 and 1069 |
+| R | HELD | no row added; the rows named are on the runner (`P1061`, `P1069`) |
+
+**The premise left, by name.**  `OpenStart`: behind an opener, the start of the collection it opens holds `Cursor`.  Nothing counts as paid until it is discharged for every input.
+
+**Gates.**  Full build 3,767 jobs, exit 0, 130 warning lines.  The nine text gates and `census-dashboard --check` 0; `--diff` against the integration branch: 0 directed, 0 population.  Hygiene after `collect-stats --emit-lean`: 22,445 theorems / 0 sorries / 0 unvalidated, 733/733.  `run-all-tests` 0, adversarial 66,335 / 66,335; suiterunner 869 / 0 / 151; eventscore 347/358.  No pin moved.  Axioms, guarded by name in the proof file: the eight sides within the standard three; `keyInAlong` and `owedAlong_of_openStart` add only `native_decide` call sites inherited through the landed `disp_*` lemmas and `leaf_of_paid`.  `dead-census --check` exits 1 and its pin is left as it is: item 1069's reading (population 17,139, unreached 8,727) with one more move, the library's `ScannerFlowCollection.advance_tokens` leaves the roster because this proof uses it (test-only 1,503 → 1,504, roster 3,042 → 3,041).
+
+**NEXT —** the opener item: `OpenStart` from `open_rest` (stop 300 measured lines, priced by a sorried build first, rows on every opener step before any proof), then the payment of the two close arms of `start` on `owedAlong_of_openStart`.
+
 ### Item 1071 (2026-12-31)
 
 **A function of the scanner state names the saved key a reading takes, and "doomed, or that reading is open with the state's frames" has no exception on rows, refused inputs included.  The open set is not unique.  Rows A to D; no proof, nothing paid, `closed_final` not priced.**
