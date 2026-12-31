@@ -148,7 +148,7 @@ run_cmd Lean.Elab.Command.liftCoreM do
   let l ← lemmaLines [`L4YAML.Proofs.Scanner.IndentReplay, `L4YAML.Proofs.Scanner.FlowReplay,
     `L4YAML.Proofs.Scanner.KeySlot, `L4YAML.Proofs.Scanner.CursorReplay]
   logInfo m!"LEMMA-LINES {l}"
-  unless l.map (·.2) == [(64, 785), (72, 611), (41, 760), (91, 338)] do throwError "item 1026: the analogues' lines moved"
+  unless l.map (·.2) == [(64, 785), (82, 662), (41, 760), (91, 338)] do throwError "item 1026: the analogues' lines moved"
 
 /-! ## the axioms -/
 

@@ -361,6 +361,7 @@ import Tests.Guards.Proofs.IndentBarFalse
 import Tests.Guards.Proofs.OwedLeafPaid
 import Tests.Guards.Proofs.OpensCarrier
 import Tests.Guards.Proofs.OpensFrames
+import Tests.Guards.Proofs.OpensKeepTokens
 import Tests.Guards.Proofs.UndefinedAliasUnraisedNode
 import Tests.Guards.Proofs.UniqueOfCheck
 import Tests.Guards.Proofs.ClosedSound
