@@ -90,9 +90,8 @@ def declaredGaps : List (Nat × String) :=
    (1045, "item-1047-2026-12-31"),
    -- 1050 is not landed (the `AllowedPlain` + `MarkerSide` + `KeyStop` glue); it drops its row when it lands.
    (1050, "item-1051-2026-12-31"),
-   -- 1068 and 1070 are other items'; each drops its row when it lands.
+   -- 1068 is another lane's; it drops its row when it lands.
    (1068, "item-1069-2026-12-31"),
-   (1070, "item-1071-2026-12-31"),
    -- 1072 to 1079 are another lane's block; each drops its row when it lands.
    (1072, "item-1080-2026-12-31"),
    (1073, "item-1080-2026-12-31"),
