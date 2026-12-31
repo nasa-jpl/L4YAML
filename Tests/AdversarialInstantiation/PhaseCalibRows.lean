@@ -96,7 +96,7 @@ def rowB : Bool := sweeps4.map (fun l => prefixes (arrays l)) ==
 
 /-- the rows; collected by `PhaseCalibRowsCollect` -/
 def checks (state : IO.Ref Tests.TestCollector) : IO Unit := do
-  Tests.check state "P1084 row A: at every symbol and position of 29,307 arrays (four sweeps, every state, refused inputs included) 2,810,719 answers are not failed; the frames statement fails at 0 with a collection symbol inside the array (117,228 without that proviso); the fuel `enough` differs from a larger one at 0, half of it at 175,842" rowA
-  Tests.check state "P1084 row B: of 26,817 arrays not failed 171,003 prefixes are read under the restated bound, 0 not open; the 9,156 done arrays are not open as their own prefix (item 1082's statement is false there); the 2,490 failed arrays have a prefix not open" rowB
+  check state "P1084 row A: at every symbol and position of 29,307 arrays (four sweeps, every state, refused inputs included) 2,810,719 answers are not failed; the frames statement fails at 0 with a collection symbol inside the array (117,228 without that proviso); the fuel `enough` differs from a larger one at 0, half of it at 175,842" rowA
+  check state "P1084 row B: of 26,817 arrays not failed 171,003 prefixes are read under the restated bound, 0 not open; the 9,156 done arrays are not open as their own prefix (item 1082's statement is false there); the 2,490 failed arrays have a prefix not open" rowB
 
 end Tests.AdversarialInstantiation.P1084
