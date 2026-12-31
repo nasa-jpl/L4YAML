@@ -77270,3 +77270,36 @@ Three lemmas restate library lemmas whose conclusions are too narrow here, and s
 **Gates.**  Scratch tree (item 1060's local branch, plus this item): full build 3,632 jobs, exit 0, 142 warning lines; adversarial 66,291 / 66,291 (66,280 + 11 rows; 66,285 with rows A to E alone, 66,288 with A to H), 0 `index out of bounds`.  P7: HELD on rows A to H, no guard pin moved (`GateVocabulary` `mentions` stayed 594); with rows I to K one pin moves, `mentions` 594 → 595, the grammar's Boolean check named once in row I's paragraph.  P8, scored on rows A to E: REFUTED on size (243 lines, about 105 of them the indexed copy of `checkP`), HELD on time (9 min 45 s against 10 min 2 s for item 1060, one reading each).  With rows F to H the file is 333 lines and the run 9 min 6 s.  With rows I to K, 485 lines (about 100 of them `checkN`, the copy of `checkP` less the test) and 9 min 18 s.  The top of the sorried skeleton re-elaborated on `phaseN` in scratch (not on the tree): `shapeAt_all : ∀ k, ShapeAt k` closes in one pass on 27 `sorry` (28 less `hu_prefix`), `open_step` and the arms without the uniqueness premise, `closed_sound` taking it for the final array; `#print axioms`: the standard three, call-site `native_decide`, `sorryAx`.  The closure log and the gate vocabulary were read; the rest of the battery is run on the head the coordinator announces.  No lemma added, so no axiom census.  Gap 1061 declared.
 
 **NEXT —** item 1063: `unique_of_check` alone, proved on the test tree (stop 300 measured lines, axiom guard, no leaf touched).  Then, in the ruled order, each priced by its own sorried build: `closed_sound` and `closed_final`; the eleven push arms and `%`; `]` `}`; `---` `...`; preprocess; `:` (on row J's guard fact); `spine_append`.
+
+### Item 1063 (2026-12-31)
+
+**`unique_of_check` BUILT, nothing paid: a token array passing the state check has distinct `%TAG` handles in every directive run (`Tests/Guards/Proofs/UniqueOfCheck.lean`, 142 lines, the standard three axioms).  First proof item of the uniform route for leaves 27, 30 and 36; `hu_prefix`, priced beside it, is DROPPED by ruling (item 1062, row I).  No leaf touched, `shape` stays 46/49.**
+
+**The mandate.**  Item 1062 ends: "NEXT — item 1063: `unique_of_check` alone, proved on the test tree (stop 300 measured lines, axiom guard, no leaf touched)."  The coordinator's words: "`unique_of_check` alone: GO to proof as item 1063, stop 300 measured, test tree, axiom guard."
+
+**Rows before the proof (Rule 2).**  The statement is over any array, so it was read on arrays that are no scan before it was priced: item 1060's row M (thirteen hand-built arrays: directives split across documents, a `%TAG` behind content with no `---`, a repeated handle in the second document only, the empty array, a lone `---`, `%YAML` between two `%TAG`, the built-in handles repeated) and row N (all 66,430 arrays of at most five tokens over nine kinds: 25,545 pass the check, 10,794 repeat a handle in a run, 0 do both).  The converse is false and not stated: `%TAG !a!`, scalar, `%TAG !a!`, `---` fails the check with both runs unique (row M).
+
+**Predictions.**  Written with the sorried skeleton, before the proof.  P1 the statement needs no restatement and no premise from the scan.  P2 110 to 170 lines.  P3 five lemmas under it, on `declare_ok` of `DuplicateTagDirectiveRefused`.  P4 `hu_prefix` beside it at 300 to 550 lines, with a scanner fact not in the library.  P5 the standard three axioms.
+
+**The sorried price.**  The skeleton of both (`unique_of_check` from five sorried lemmas; `hu_prefix` from a token-stability relation along the scan, four sorried lemmas) elaborated in one pass: 62 nonblank lines, 9 `sorry`.  `hu_prefix` stopped there: it holds on rows (0 of 3,009 and 5,774 states of scans with unique handles), but its array-level core is false (`%x %x` with the reserved pair dropped against `%x key %x`), and a pair is reserved in front of every directive (2,744 of 8,516 states), so it needs "a pair in front of a directive is never overwritten".  Ruling: drop it; the phase on prefixes loses the uniqueness test (item 1062, row I) and `unique_of_check` is applied once, to the final array.
+
+**The proof.**  `tokenEvents ts` is `go ts.toList []`; `go` holds the handles of a run pending and emits them as `.declareTag` at the next `---` or at the end.
+- `check_tail`: a check passing on `e :: l` passes on `l` from some environment.  `go_other`: behind a token that is neither a `%TAG` nor a `---` the check goes on with the same pending handles.
+- `declare_append`: `declare_ok` with a rest behind the declarations (the library's lemma is stated on the declarations alone, so it is re-proved with the rest, 14 lines).
+- `go_pending`: where the check passes on `go l p`, the pending handles followed by the handles of the directives `l` starts with (`lead l`) are distinct.  Induction on `l`.
+- `go_suffix`: where the check passes on `go (a ++ l) p`, it passes on `go l p'` for some environment and pending list.
+- `handles_lead`: at `TG ts .directives i d`, `directiveHandles ts i d` is `lead (ts.toList.drop i)`, by induction on the derivation.
+- `unique_of_check`: split the array at `i`, `go_suffix`, `go_pending`, the second half of the `Nodup`.
+
+**Predictions, scored.**
+
+| | Prediction | Reading | |
+|---|---|---|---|
+| P1 | no restatement | none; the statement is the skeleton's | HELD |
+| P2 | 110 to 170 lines | 142 lines, 128 nonblank, the module comment and the axiom guard included | HELD |
+| P3 | five lemmas, on `declare_ok` | six (`go_other` added); `declare_ok` not used, re-proved with a rest as `declare_append` | REFUTED: the library's lemma has no rest behind the declarations |
+| P4 | `hu_prefix` 300 to 550 | not built; dropped by ruling | not scored |
+| P5 | the standard three | `propext`, `Classical.choice`, `Quot.sound`, pinned in the file by `#guard_msgs` | HELD |
+
+**Gates.**  Scratch tree (item 1062's local branch, plus this item): full build 3,634 jobs, exit 0, 142 warning lines; no guard pin moved by the new module.  The adversarial runner was not re-run: this item adds no row and edits none (66,291 / 66,291 on item 1062's tree).  The closure log, the gate vocabulary, the keyword gate and the import closure were read; the rest of the battery is run on the head the coordinator announces.  Axiom census: `unique_of_check`, the standard three, by `#guard_msgs` in the module.
+**NEXT —** in the ruled order, each priced by its own sorried build on the phase without the uniqueness test, with a stop the coordinator sets: `closed_sound` and `closed_final`; the eleven push arms and `%`; `]` `}`; `---` `...`; preprocess; `:` (on item 1062's row J); `spine_append`.  Nothing registered until `shapeAt_all` closes without `sorryAx`; then leaves 27, 30 and 36 per leaf through the existing payers.
