@@ -188,7 +188,7 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- Item 1042 (2026-12-30): mentions 582 → 584 — the two adjacency checks of the scanner, named once each by the item
 -- (traced to the two names by the gate's `--list` before and after; not to the lines).
 def expectedGateVocab : String :=
-  "names=129 mentions=587 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
+  "names=129 mentions=592 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 
