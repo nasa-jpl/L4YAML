@@ -1151,7 +1151,6 @@ L4YAML.Proofs.Acceptance.SCSingleQuotedOk ind
 L4YAML.Proofs.Indexed.ScannerPlainScalarValid.scanDocumentStartIx_tokens_eq thm
 L4YAML.Proofs.Indexed.ScannerPlainScalarValid.saveSimpleKeyIx_preserves_simpleKeyStack thm
 L4YAML.Proofs.Indexed.EmitterScannability.Basic.hex_foldl_roundtrip thm
-L4YAML.Proofs.ScannerFlowCollection.advance_tokens thm
 L4YAML.Proofs.BlockScalarContracts.satisfiesComposition_intro thm
 L4YAML.Proofs.Indexed.EmitterScannability.Basic.quotedScalarErrLoopIx_escapeString_none thm
 L4YAML.Proofs.EmitterScannability.nestedSeq_recseqentry_locate_scalar_cons_step thm
