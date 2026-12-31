@@ -292,6 +292,146 @@ def refusedScan (i : String) : Bool := match scanFiltered i with
   | _ => false
 def sweeps : List String := ins3 ++ piecesC4 ++ insD
 
+/-- item 1059's `checkP` without the test that a document's `%TAG` handles are distinct -/
+def checkN (ts : Array PT) : Nat → Sym → Nat → Res
+  | 0, _, _ => .fail
+  | f + 1, s, i =>
+    let r : Res := match s with
+    | .stream st => rd ts i fun t => match t with
+      | some .streamEnd => .done i
+      | some .documentEnd => checkN ts f (.stream .afterDocumentEnd) (i + 1)
+      | some t => ite' (st.validNextToken t) <| bnd (checkN ts f .document i) fun m =>
+          ite' (i < m) <| rd ts m fun tm =>
+            if isDocEnd tm then checkN ts f (.stream .afterDocumentEnd) (m + 1) else checkN ts f (.stream .afterDocument) m
+      | none => .fail
+    | .document => bnd (checkN ts f .directives i) fun d =>
+        rd ts d fun td =>
+          if isDocStart td then rd ts (d + 1) fun _ => ite' (docStartLineOk ts d) (checkN ts f .node (d + 1))
+          else ite' (d == i) (checkN ts f .node d)
+    | .directives => rd ts i fun t => if isDirective t then checkN ts f .directives (i + 1) else .done i
+    | .node => rd ts i fun t => match t with
+      | some (.alias _) => .done (i + 1)
+      | _ => bnd (checkN ts f .props i) fun m => rd ts m fun _ =>
+          ite' (propsLineOk ts i m) (checkN ts f (.content (isSeqEntryAt ts i)) m)
+    | .props => rd ts i fun t =>
+        if isAnchor t then rd ts (i + 1) fun u => if isTag u then .done (i + 2) else ite' (!isProp u) (.done (i + 1))
+        else if isTag t then rd ts (i + 1) fun u => if isAnchor u then .done (i + 2) else ite' (!isProp u) (.done (i + 1))
+        else .done i
+    | .content se => rd ts i fun t => match t with
+      | some (.scalar ..) => .done (i + 1)
+      | some .blockSequenceStart => checkN ts f .blockSeq i
+      | some .blockMappingStart => checkN ts f .blockMap i
+      | some .blockEntry => if se then .done i else checkN ts f .seqEntries i
+      | some .flowSequenceStart => checkN ts f .flowSeq i
+      | some .flowMappingStart => checkN ts f .flowMap i
+      | t => ite' (emptyFollower t) (.done i)
+    | .blockSeq => rd ts i fun t => match t with
+      | some .blockSequenceStart => bnd (checkN ts f .seqEntries (i + 1)) fun k => rd ts k fun tk =>
+          match tk with | some .blockEnd => .done (k + 1) | _ => .fail
+      | _ => .fail
+    | .seqEntries => rd ts i fun t =>
+        if isBlockEntry t then bnd (checkN ts f .node (i + 1)) fun m => checkN ts f .seqEntries m else .done i
+    | .blockMap => rd ts i fun t => match t with
+      | some .blockMappingStart => bnd (checkN ts f .mapEntries (i + 1)) fun k => rd ts k fun tk =>
+          match tk with | some .blockEnd => .done (k + 1) | _ => .fail
+      | _ => .fail
+    | .mapEntries => rd ts i fun t =>
+        if isKey t then bnd (checkN ts f .keyEntry i) fun m => checkN ts f .mapEntries m
+        else if isValue t then bnd (checkN ts f .node (i + 1)) fun m => checkN ts f .mapEntries m
+        else .done i
+    | .keyEntry => rd ts i fun t => match t with
+      | some .key => bnd (checkN ts f .node (i + 1)) fun m =>
+          checkN ts f (.entryValue (keyHasContentAt ts (i + 1)) (lineAt ts i) (colAt ts i)) m
+      | _ => .fail
+    | .entryValue khc kl kc => rd ts i fun t =>
+        if isValue t then rd ts (i + 1) fun u => rd ts (if isProp u then i + 2 else i + 1) fun _ =>
+          ite' (valuePropsOk ts i kc && keyLineOk ts (i + 1) khc kl) (checkN ts f .node (i + 1))
+        else if isKey t then rd ts (i + 1) fun u => if isValue u then checkN ts f .node (i + 2) else .done i
+        else .done i
+    | .flowSeq => rd ts i fun t => match t with
+      | some .flowSequenceStart => bnd (checkN ts f (.flowSeqItems true) (i + 1)) fun k => rd ts k fun tk =>
+          match tk with | some .flowSequenceEnd => .done (k + 1) | _ => .fail
+      | _ => .fail
+    | .flowSeqItems first => rd ts i fun t =>
+        if isFlowSeqEnd t then .done i
+        else match flowSep ts first i with
+          | none => .fail
+          | some q => rd ts q fun tq =>
+            if isKey tq then bnd (checkN ts f .singlePair q) fun m => checkN ts f (.flowSeqItems false) m
+            else if isFlowSeqEnd tq then ite' (!first) (.done q)
+            else bnd (checkN ts f .node q) fun m => checkN ts f (.flowSeqItems false) m
+    | .singlePair => rd ts i fun t => match t with
+      | some .key => bnd (checkN ts f .node (i + 1)) fun r => rd ts r fun tr =>
+          if isValue tr then checkN ts f .node (r + 1) else .done r
+      | _ => .fail
+    | .flowMap => rd ts i fun t => match t with
+      | some .flowMappingStart => bnd (checkN ts f (.flowMapEntries true) (i + 1)) fun k => rd ts k fun tk =>
+          match tk with | some .flowMappingEnd => .done (k + 1) | _ => .fail
+      | _ => .fail
+    | .flowMapEntries first => rd ts i fun t =>
+        if isFlowMapEnd t then .done i
+        else match flowSep ts first i with
+          | none => .fail
+          | some q => rd ts q fun tq =>
+            if isFlowMapEnd tq then ite' (!first) (.done q)
+            else bnd (checkN ts f .node (if isKey tq then q + 1 else q)) fun r =>
+              bnd (checkN ts f .flowMapValue r) fun m => checkN ts f (.flowMapEntries false) m
+    | .flowMapValue => rd ts i fun t =>
+        if isKey t then rd ts (i + 1) fun u => if isValue u then checkN ts f .node (i + 2) else .done (i + 1)
+        else if isValue t then checkN ts f .node (i + 1) else .done i
+    match r with
+    | .opn sp => .opn (s :: sp)
+    | r => r
+
+/-- the phase of an array without the uniqueness test -/
+def phaseN (ts : Array PT) : Res :=
+  if ts.size == 0 then .opn [] else
+  match tok ts 0 with
+  | some .streamStart => checkN ts (8 * ts.size + 8) (.stream .initial) 1
+  | _ => .fail
+
+
+def closedN (ts : Array PT) : Bool := match phaseN ts with
+  | .done j => j + 1 == ts.size
+  | _ => false
+/-- arrays: (arrays, with the grammar, `closedN` and unique handles not the grammar, unique with `phaseN` not
+`phase`) -/
+def atN (ws : List (List YamlToken)) : Nat × Nat × Nat × Nat := ws.foldl (fun (a, g, b, c) w =>
+  let ts := (w.map pt).toArray
+  let u := handlesUnique ts
+  (a + 1, g + (checkTokenGrammar ts).toNat, b + ((closedN ts && u) != checkTokenGrammar ts).toNat,
+    c + (u && keyOf (phaseN ts) != keyOf (phase ts)).toNat)) (0, 0, 0, 0)
+/-- states of scans: (scans, with a repeated handle, states, every reading failing under `phaseN`, under
+`phase`) -/
+def stN (l : List String) : Nat × Nat × Nat × Nat × Nat := l.foldl (fun acc i => match scanFiltered i with
+  | .ok ts => (states i).foldl (fun (a, r, n, b, c) s => (a, r, n + 1,
+      b + ((variantsAll s.tokens).all fun v => isFail (phaseN v)).toNat,
+      c + ((variantsAll s.tokens).all fun v => isFail (phase v)).toNat))
+      (acc.1 + 1, acc.2.1 + (!handlesUnique ts).toNat, acc.2.2)
+  | .error _ => acc) (0, 0, 0, 0, 0)
+/-- the `:` steps of the inputs `f` keeps: (steps, usable key, usable with its reading not open, not usable with
+the dropped reading not open, the saved key's reading alone in front, of those usable) -/
+def atColon (f : String → Bool) (l : List String) : Nat × Nat × Nat × Nat × Nat × Nat := l.foldl (fun acc i =>
+  if !f i then acc else
+  (P930.steps i).1.foldl (fun (n, u, a, b, c, d) (s, s') => match scanNextToken_preprocess s with
+    | .ok (some (p, _)) => if arm s' != ":" then (n, u, a, b, c, d) else
+      (n + 1, u + (usable p).toNat, a + (usable p && disj p / 2 == 0).toNat,
+        b + (!usable p && disj p % 2 == 0).toNat, c + (disj p == 2).toNat, d + (disj p == 2 && usable p).toNat)
+    | _ => (n, u, a, b, c, d)) acc) (0, 0, 0, 0, 0, 0)
+def refusedIn (i : String) : Bool := match scanFiltered i with
+  | .error _ => true
+  | .ok _ => false
+/-- arms losing the saved key's reading with the saved key's fields unchanged: (`-`, `%`, others, of all those
+the dropped reading not open behind) -/
+def atLost (l : List String) : Nat × Nat × Nat × Nat := l.foldl (fun acc i =>
+  if !checked i then acc else
+  (P930.steps i).1.foldl (fun (a, b, c, d) (s, s') => match scanNextToken_preprocess s with
+    | .ok (some (p, _)) =>
+      if !(disj p / 2 == 1 && disj s' / 2 == 0 && sk p == sk s') then (a, b, c, d) else
+      (a + (arm s' == "-").toNat, b + (arm s' == "%").toNat, c + (arm s' != "-" && arm s' != "%").toNat,
+        d + (disj s' % 2 == 0).toNat)
+    | _ => (a, b, c, d)) acc) (0, 0, 0, 0)
+
 def rowAgree : Bool := agree ins3 == (12367, 0) && agree insD == (4877, 0)
 def rowFrame : Bool :=
   (List.range 3).map (fun t => frameAppend t ins3) == [(8141, 1952, 12), (8141, 3053, 0), (8141, 3535, 0)] &&
@@ -318,8 +458,17 @@ def rowTable : Bool :=
 def rowTie : Bool :=
   tie ins3 == (3661, 141, 12, 479, 471, 0, 0) && tie piecesC4 == (10367, 287, 0, 1324, 1303, 0, 0) &&
   tie insD == (1372, 326, 326, 0, 0, 0, 0) && tieAt "&a : x" && refusedScan "&a : x: y" && tieAt "x\n---\n"
+def rowNoTest : Bool :=
+  atN ((List.range 6).flatMap wordsU) == (66430, 75, 0, 0) &&
+  atN (((List.range 5).flatMap wordsR).map fun w => YamlToken.streamStart :: w ++ [YamlToken.streamEnd]) ==
+    (16105, 110, 0, 0) &&
+  stN insD == (870, 26, 3137, 0, 34) && stN ins3 == (2113, 0, 5774, 0, 0)
+def rowColon : Bool :=
+  atColon checked sweeps == (1803, 1774, 0, 0, 4, 4) && atColon refusedIn sweeps == (5171, 5105, 0, 0, 0, 0) &&
+  atColon (fun _ => true) ["&a x: 1\n*a : 2", "&a \n&a : ", "!t \n!t : ", "&a x: &a y\nz: *a\n"] == (6, 6, 0, 0, 4, 4)
+def rowLost : Bool := atLost sweeps == (1088, 117, 0, 0)
 
-/-- the rows A to H; collected behind the chain's last link in `PhaseAppendRowsCollect` -/
+/-- the rows A to K; collected behind the chain's last link in `PhaseAppendRowsCollect` -/
 def checks (state : IO.Ref Tests.TestCollector) : IO Unit := do
   check state "P1062 A the indexed phase, its positions forgotten, is the phase at every prefix of every scan: 0 of 12,367 and 0 of 4,877 differ" rowAgree
   check state "P1062 B the append keyed by each frame's symbol with its first tokens and by the appended token: with one token per frame 0 of 8,141, 0 of 3,103 and 1 of 23,815 appends differ from the first with their key; with two, 0 on the three lists" rowFrame
@@ -329,5 +478,8 @@ def checks (state : IO.Ref Tests.TestCollector) : IO Unit := do
   check state "P1062 F at the preprocessed states of checked scans one of the two readings is open with the state's frames: 0 of 3,661, 10,367 and 1,372 have neither; the saved key's alone at 2, 2 and 0, the dropped alone at 144, 333 and 326" rowPre
   check state "P1062 G which reading is open before and after each half of each step, per arm (15 arms, 15,400 steps): the saved key's reading is lost with the saved key's fields unchanged at 1,088 `-` arms and 117 `%` arms and nowhere else; the dropped reading is lost at 4 arms (`!`, `&`, `*`, a scalar) and regained at 4 `:` arms" rowTable
   check state "P1062 H the saved key's fields do not fix its reading: at 141, 287 and 326 preprocessed states the key is possible and its reading not open (witness `&a : x`, where the scanner refuses `&a : x: y`); in front of a `:` a key that survives the clearing and the validation has its reading open (0 of 471 and 1,303) and without one the dropped reading is open (0 exceptions)" rowTie
+  check state "P1062 I the phase without the uniqueness test: closed with unique handles is `checkTokenGrammar` on 66,430 arrays over nine kinds and 16,105 over eleven (0 differ); under every reading 0 of 3,137 states of the directive sweep fail, its 26 repeated-handle scans included (34 with the test), and 0 of 5,774 of the first sweep" rowNoTest
+  check state "P1062 J in front of a `:` a key that survives the clearing and the validation has its reading open with the state's frames, and without one the dropped reading is open: 0 exceptions at 1,803 `:` steps of checked scans (1,774 usable) and at 5,171 of refused inputs up to the refusal (5,105 usable); the 4 states with the saved key's reading alone are usable (four inputs named)" rowColon
+  check state "P1062 K the arms losing the saved key's reading with the saved key's fields unchanged are 1,088 `-` and 117 `%` and no other; the dropped reading is open behind each" rowLost
 
 end Tests.AdversarialInstantiation.P1062
