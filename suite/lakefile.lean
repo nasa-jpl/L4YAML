@@ -428,6 +428,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.ValStartRowsCollect,
     `Tests.AdversarialInstantiation.StartBehindColonRowsCollect,
     `Tests.AdversarialInstantiation.UnsavedReadsCollect,
+    `Tests.AdversarialInstantiation.AliasRowsCollect,
     `Tests.AdversarialInstantiation.StartBehindLineRowsCollect]
 
 -- A library of its own: the audit imports `Tests.Guards`, which no executable should link for it.
