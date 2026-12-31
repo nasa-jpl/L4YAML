@@ -64,6 +64,7 @@ public import Tests.AdversarialInstantiation.RunFullMirrorCollect
 public import Tests.AdversarialInstantiation.AliasRows
 public import Tests.AdversarialInstantiation.ValStartRowsCollect
 public import Tests.AdversarialInstantiation.StartBehindColonRowsCollect
+public import Tests.AdversarialInstantiation.UnsavedReadsCollect
 public import Tests.AdversarialInstantiation.AliasRowsCollect
 public import Tests.MutationSuiteTests
 public import Tests.PropertyTests
