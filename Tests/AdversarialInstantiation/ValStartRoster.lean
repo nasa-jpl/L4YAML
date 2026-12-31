@@ -5,7 +5,8 @@ import Tests.AdversarialInstantiation.ValStartRows
 import Tests.AdversarialInstantiation.PlainPieceAudit
 import Tests.AdversarialInstantiation.PlainLeafReprice
 /-! Item 1048: by build, every declaration that takes the unrestricted `PlainSides.ValStart` as a premise, and who
-depends on it.  `ValStart` is false (`PlainSidesCorrected.not_valStart`), so each such lemma is vacuous. -/
+depends on it.  `ValStart` is false (`PlainSidesCorrected.not_valStart`), so each such lemma is vacuous;
+item 1049 deleted the five there were, and the refutation is the one taker left. -/
 open Lean Meta
 open L4YAML.Tests.Guards.OwedStatement (Val)
 open L4YAML.Tests.Guards.PlainSides (ValStart colonEnd)
@@ -68,11 +69,10 @@ def dependents (env : Environment) (ts : List Name) : List Name := Id.run do
       if !hit.contains n && us.toList.any hit.contains then hit := hit.insert n; grew := true
   return (hit.toList.filter fun n => !ts.contains n).mergeSort (·.toString < ·.toString)
 
-/-- the premise is taken: each of these is vacuous, except the refutation `not_valStart : ValStart → False` -/
-def expectedTakers : List Name := [``L4YAML.Tests.Guards.PlainSides.cursor_plain_sides,
-  ``L4YAML.Tests.Guards.PlainSides.first_key_side, ``L4YAML.Tests.Guards.PlainSides.next_key_side,
-  ``L4YAML.Tests.Guards.PlainSidesCorrected.not_valStart, ``L4YAML.Tests.Guards.PlainSidesCorrected.valStartR_of,
-  ``Tests.AdversarialInstantiation.P1047.at0_of_valStart]
+/-- the premise is taken by the refutation `not_valStart : ValStart → False` alone: item 1049 deleted the five vacuous
+takers (`PlainSides.first_key_side`, `next_key_side`, `cursor_plain_sides`, `PlainSidesCorrected.valStartR_of`,
+`P1047.at0_of_valStart`) -/
+def expectedTakers : List Name := [``L4YAML.Tests.Guards.PlainSidesCorrected.not_valStart]
 def controls : List Name := [``control_def, ``control_field, ``control_private, ``control_text, ``control_user, ``Holds.v]
 
 /-- the lemmas the flip restates; none may take `ValStart` -/

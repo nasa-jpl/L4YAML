@@ -104,105 +104,11 @@ lemma node_side {i : String} {s s' : ScannerState} {m b fin : SurfPos} {e₁ e�
   obtain ⟨n', m₀', e', hn0, hn', hc', hfree⟩ := hPick _ _ _ _ _ hH hcomp hn hc
   exact cursor_kept (head_behind hB (.inl (hDone _ _ (hA _ _ _ _ hn0 hn' hc' hfree hcomp) hc'))) hTl hR hfin hw hL hE
 
-/-- **FIRST-KEY SIDE.**  The cursor's head opens a mapping whose first key stands at the content character. -/
-lemma first_key_side {i : String} {s s' : ScannerState} {m b fin : SurfPos} {e₁ e₃ e₄ : List Event}
-    (hB : Behind s') (hk : KeyAt (skipSep (surf i s)) m e₁) (hTl : Tails i s (levelsOf s) m b e₃)
-    (hR : Rest b fin e₄) (hfin : fin.chars = []) (hw : topWidth s ≤ (skipSep (surf i s)).col)
-    (hV : ValStart) (hY : KeyStop i s s') (hK : KeySaved i s s') (hL : LevelsCut i s s') (hE : KeysKept i s s') : Cursor i s' := by
-  obtain ⟨u, k₁, k₂, hk, -, hcv⟩ := hk
-  cases hcv; rename_i u₁ x₁ x₂ hl hrest
-  obtain ⟨hl, rfl⟩ := hl
-  cases hl; rename_i r col
-  obtain ⟨hok, hcol⟩ := hK _ _ r col hk rfl
-  have ho := hY _ _ r col hk rfl (by cases hrest with | mk _ _ _ _ _ hv _ => exact hV _ _ _ _ _ hv)
-  exact cursor_kept (head_behind hB (.inr ⟨hok, by
-    rw [hcol]
-    exact .mk _ _ _ [] _ ⟨⟨_, ho, .mk _ _⟩, rfl⟩ hrest⟩)) hTl hR hfin hw hL hE
-
-/-- **NEXT-KEY SIDE.**  The cursor's head stops in front of the content character, at a line start, the end, or
-with no level open; an open mapping's tail reads the plain as its next key. -/
-lemma next_key_side {i : String} {s s' : ScannerState} {m b fin : SurfPos} {e₃ e₄ : List Event}
-    (hB : Behind s') (hcp : Hd CP (skipSep (surf i s))) (hmk : ¬ SCForbidden (skipSep (surf i s))) (hTl : Tails i s (levelsOf s) m b e₃) (hR : Rest b fin e₄)
-    (hfin : fin.chars = []) (hsk : skipSep m = skipSep (surf i s)) (hst : m.col = 0 ∨ m.chars = [] ∨ levelsOf s = [])
-    (hV : ValStart) (hY : KeyStop i s s') (hK : KeySaved i s s') (hL : LevelsCut i s s') (hE : KeysKept i s s') : Cursor i s' := by
-  unfold LevelsCut at hL; unfold KeysKept at hE
-  have hcm : Hd CP (skipSep m) := hsk ▸ hcp
-  rcases tails_key (levelsOf s) hTl (hd_plain hcm) with ⟨rfl, -⟩ |
-    ⟨pre, l, post, m₁, m₂, k₁, k₂, k₃, hls, hseq, hind, ⟨u, x₁, x₂, hk, -, hcv⟩, hmt, hpost⟩
-  · have h1 := rest_land hR (hsk ▸ hmk)
-    rw [skipSep_stop (s := fin) (by simp [SepStop, hfin])] at h1
-    obtain ⟨_, _, _, h2, -⟩ := hcm
-    rw [h1, h2] at hfin; cases hfin
-  · rw [hsk] at hind hk
-    have hw : l.width = (skipSep (surf i s)).col := by
-      rcases hst with h | h | h
-      · have := sindent_col hind; omega
-      · have h0 := skipSep_stop (s := m) (by simp [SepStop, h])
-        rw [hsk] at h0
-        obtain ⟨_, _, _, h2, -⟩ := hcp
-        rw [h0] at h2; rw [h2] at h; cases h
-      · simp [h] at hls
-    obtain ⟨pre', hcut⟩ := cut_keep (k := (skipSep (surf i s)).col) (l := l) (post := post) (by omega) pre
-    have hls' : levelsOf s' = pre' ++ l :: post := by rw [hL, hls, hcut]
-    cases hcv; rename_i u₁ y₁ y₂ hl hval
-    obtain ⟨hl, rfl⟩ := hl
-    cases hl; rename_i r col
-    obtain ⟨hok, hcol⟩ := hK _ _ r col hk rfl
-    have ho := hY _ _ r col hk rfl (hV _ _ _ _ _ hval)
-    have hkv : ColonVal s'.simpleKey.pos.col (surf i s') m₂ ([] ++ (y₂ ++ k₂)) := by
-      rw [hcol, ← hw]; exact .mk _ _ _ [] _ ⟨⟨_, ho, .mk _ _⟩, rfl⟩ (.mk _ _ _ _ _ hval hmt)
-    have hpost' : Tails i s' post m₂ b k₃ := by
-      rw [tails_congr_on post fun x hx => hE x (by rw [hls']; simp [hx])]; exact hpost
-    have htl : Tails i s' (levelsOf s') m₂ b k₃ := by
-      rw [hls']; exact tails_skip pre' (.mk _ _ _ [] _ (levelTail_nil i s' l m₂) hpost')
-    exact ⟨fin, _, TSeq.mk _ _ _ _ _ (head_behind hB (.inr ⟨hok, hkv⟩)) (TSeq.mk _ _ _ _ _ htl hR), hfin⟩
-
-/-! ## The three sides assembled: which reading the cursor supplies -/
-
-/-- **The bare `plain` step on its named hypotheses.**  The cursor's own reading is the one spent: `park_land` and
-`park_at` (proved) send its head to `Land`'s node side, to `Land`'s `KeyAt` side, or to a stop in front of the
-plain, and `tails_key` (proved) reads the next key off the tails. -/
-lemma cursor_plain_sides {i : String} {s s' : ScannerState} (hf : s.flowLevel = 0) (hp : (propsOf s).isEmpty = true)
-    (hC : Cursor i s) (hcp : Hd CP (skipSep (surf i s))) (hmk : ¬ SCForbidden (skipSep (surf i s))) (hF : BareFront i s) (hB : Behind s')
-    (hPick : Pick i s) (hA : RouteA i s s') (hDone : BlankDone i s') (hV : ValStart) (hY : KeyStop i s s') (hK : KeySaved i s s')
-    (hL : LevelsCut i s s') (hE : KeysKept i s s') : Cursor i s' := by
-  obtain ⟨hv, hi, hD⟩ := hF
-  obtain ⟨fin, ev, hC, hfin⟩ := hC
-  cases hC; rename_i m e₁ e₂ hH hTR
-  cases hTR; rename_i b e₃ e₄ hTl hR
-  have hH0 := hH
-  have land : Land (surf i s) m e₁ → topWidth s ≤ (skipSep (surf i s)).col → Cursor i s' := by
-    rintro (⟨n, m₀, hn, hc⟩ | hk) hw
-    · exact node_side hB hH0 hTl hR hfin hn hc hw hPick hA hDone hL hE
-    · exact first_key_side hB hk hTl hR hfin hw hV hY hK hL hE
-  have tail : skipSep m = skipSep (surf i s) → (m.col = 0 ∨ m.chars = [] ∨ levelsOf s = []) → Cursor i s' :=
-    fun hsk hst => next_key_side hB hcp hmk hTl hR hfin hsk hst hV hY hK hL hE
-  simp only [OwedStatement.Head, hf, ↓reduceIte, BlockHead, hp] at hH
-  by_cases hfinp : parkOf s = .finished
-  · simp only [hfinp, ↓reduceIte] at hH
-    cases hH with
-    | left _ _ _ h => exact tail (done_skip h).1 ((done_stop h).imp id .inl)
-    | right _ _ _ h => exact (colonVal_clash h.2 (hd_plain hcp)).elim
-  · simp only [hfinp, ↓reduceIte] at hH
-    by_cases hb : parkOf s = .value ∨ parkOf s = .blockEntry ∨ parkOf s = .key
-    · rcases park_at hb hH (hd_plain hcp) hv hi with ⟨hc, -⟩ | ⟨hl, hw⟩
-      · refine tail (sslComments_skip hc).symm ?_
-        rcases comments_stop hc with h | h | ⟨h, h'⟩
-        · exact .inl h
-        · exact .inr (.inl h)
-        · exact .inl (h ▸ h')
-      · exact land hl hw
-    · have hnil : levelsOf s = [] := by
-        cases hpk : parkOf s <;> simp_all [Node]
-        exact hH.elim
-      rcases park_land hp hH (hd_plain hcp) hmk hv hi with ⟨h1, -⟩ | hl
-      · exact tail h1 (.inr (.inr hnil))
-      · exact land hl (by simp [topWidth, hnil])
-
 /-! ## By build: what the proved lemmas supply on the two key sides -/
 
-/-- The key's reading needs no new lemma: `first_key_side` spends `Land`'s `KeyAt` side and `next_key_side`
-spends `tails_key`.  The scanner's side is `BareFacts` and the key half of `BareRead`, whatever the arm. -/
+/-- The key's reading needs no new lemma: `PlainSidesCorrected.first_key_sideR` spends `Land`'s `KeyAt` side and
+`next_key_sideR` spends `tails_key` (the lemmas of those names without the `R` took the refuted `ValStart`; item 1049
+deleted them).  The scanner's side is `BareFacts` and the key half of `BareRead`, whatever the arm. -/
 lemma key_pieces_of_bare {a : Arm} (hF : BareFacts a) (hR : BareRead a) {i : String} {s s' p : ScannerState} {c : Char}
     (path : ScanPrefix i s) (hf : s.flowLevel = 0) (hp : (propsOf s).isEmpty = true) (hC : Cursor i s)
     (hs : scanNextToken s = .ok (some s')) (hpre : scanNextToken_preprocess s = .ok (some (p, c))) (hat : a.At p c s') :
@@ -229,5 +135,4 @@ example {s p : ScannerState} {c : Char} (ha : s.simpleKeyAllowed = true) (hfl : 
   ⟨L4YAML.Proofs.Serialization.TraceOf.StreamBridge.preprocess_saved_key_line ha hfl hpre,
     L4YAML.Proofs.Serialization.TraceOf.StreamBridge.preprocess_saved_key_offset ha hfl hpre⟩
 
-#print axioms cursor_plain_sides
 end L4YAML.Tests.Guards.PlainSides

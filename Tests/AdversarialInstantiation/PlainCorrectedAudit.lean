@@ -91,6 +91,7 @@ def itemAxioms : CoreM (List (Name × List Name)) := do
 run_cmd Lean.Elab.Command.liftCoreM do
   let l ← itemAxioms
   logInfo m!"ITEM-AXIOMS {l.length} lemmas, outside the standard three: {(l.filter (!·.2.isEmpty))}; {l.map (·.1)}"
-  unless l.length == 14 && l.all (·.2.isEmpty) do throwError "item 1019: a lemma count or an axiom moved"
+  -- 14 until item 1049 deleted `PlainSidesCorrected.valStartR_of`, vacuous on the refuted `ValStart`: 13
+  unless l.length == 13 && l.all (·.2.isEmpty) do throwError "item 1019: a lemma count or an axiom moved"
 
 end Tests.AdversarialInstantiation.P1019A
