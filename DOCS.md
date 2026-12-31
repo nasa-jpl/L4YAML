@@ -77982,6 +77982,54 @@ On the integration head `6bc7a8f0`, items 1060 to 1065 merged, one battery: full
 
 **NEXT — item 1068, `indicatorRest` paid by the restatement** (1066 is another lane's).  In order: (1) rows, predictions first, read twice, on the producer's two unverified points — what a `.blockIn` park (an entry's or the root's property run) concludes at a `-` at the key's column, and the folded run `a: &x !t⏎- b`; (2) the sorried-build price of `seqAtOpen_of_props` with `P` instantiated as in `seqAtOpen_of_park`, stop and report; (3) the proof under 320 measured library lines, the route field included, arm (b) closed by a proof or a refutation from the park's hypotheses; (4) `SeqAtResidue` restated together with its proof, the payer in `TraceSidesCensus` with an axiom pin, and `P1036.not_sides_*` replaced by pinned rows saying the old statement was false.  If the census then reads 25 of 25, the `trace` leaf is not paid in the same item: what its assembly still owes is reported first.
 
+### Item 1069 (2026-12-31)
+
+**`KeepTokens` PROVED, nothing paid: a step that is no bracket keeps the tokens in front of the old size or of the live key's slot, the brackets, and the flow (`keepTokens`, no premise).  Item 1061's joint induction now stands on `KeyInAlong` and `OpenStart` only (`owedAlong_of_keyIn`).  The per-function key facts are stated once in the library as a relation, `FlowReplay.Kept`, with `Keep` as one of its fields; they are not copied.  `start=16/18`, `Owed` 57 of 72, unchanged.**
+
+**The mandate.**  Item 1061 left two named premises beside `OpenStart`.  As ruled by the coordinator, the second item of the family is split: this item is `KeepTokens` (`kt_step`, `slots`, `flow_kept`, the bracket sides; stop 330 measured lines), item 1070 is `KeyInAlong`.  Before the proof: the negative control of the `KeyIn` twin and the second reading of its sweeps, and a price by build of stating the per-function key facts once in the library against copying them.  Item 1080's NEXT is another lane's and is not answered here.
+
+**Predictions** (written before the readings they score).
+
+- C — the twin of `KeyIn` reads false on a mutated state (the live key set possible at slot 0) at every state in flow and at none outside; on a weakened predicate (each stacked key walked one level too shallow) at every state with a possible stacked key and at none without.
+- S — at every step that is no bracket each side of `KeepTokens` is false at 0: the size, a bracket of the new state not at its slot in the old one, the live key neither kept nor fresh, the stacked keys, the kept front, a bracket moved, the flow.  Behind preprocessing the twin of `KeyIn` is false at 0.
+- L — the library relation costs 140 to 150 new lines against 180 to 210 for the copy; `kt_step` on it is 40 to 50 lines; one pin moves besides the dead-declaration census.
+
+**The reading, rows first.**  `Tests/AdversarialInstantiation/KeyInRows.lean`; the directed rows are `#guard`s and on the runner by `P1069.collect`, the sweeps are read by `lake -d suite exe startrestsweep keyctl|sides f2|a2`.  Bool twins, none proved against its `Prop`.
+
+| every state | directed (52) | `f2` | `a2` |
+|---|---|---|---|
+| states / in flow | 310 / 124 | 19,977 / 7,193 | 22,582 / 5,810 |
+| in flow with a live key / with a possible stacked key | 54 / 124 | 2,992 / 7,193 | 3,158 / 5,810 |
+| twin of `KeyIn` false | 0 | 0 | 0 |
+| mutated state false, in flow / outside | 124 / 0 | 7,193 / 0 | 5,810 / 0 |
+| shallow walk false, with / without a stacked key | 124 / 0 | 7,193 / 0 | 5,810 / 0 |
+| steps that are no bracket | 218 | 15,080 | 19,555 |
+| each of the seven sides false there | 0 | 0 | 0 |
+| preprocessed states / twin of `KeyIn` false | 310 / 0 | 19,977 / 0 | 22,582 / 0 |
+
+The sweeps were read twice, identical.  The control shows the twin can read false; it is a control of the row, and item 1070 still has to prove `KeyIn`.
+
+**The price, by build.**  The library proved the per-function key facts only inside `Keep`, an implication between invariants (`KeyInv s → KeyInv s' ∧ …`), so the facts could not be read back, and the copy would have repeated about 400 lines of `FlowReplay.lean` for a relation that states them.  A first flip put the relation in the library with six sides sorried: `FlowReplay.lean` +87 / −110 and compiling at its second build; 17 lemmas restated in place (the 16 `Keep_*` to `Kept_*`, and `Keep.same`), six call sites take `.keep`, no consumer outside the file; the full build red in two modules only, the lemma-lines pin of item 1026 and an axiom guard that read the flip's `sorry`.  That flip was applied by a throwaway script, not by a `scripts-flip` spec, and was restored; what this entry counts is the committed diff below, not the flip.
+
+**What was proved.**
+
+- Library, `L4YAML/Proofs/Scanner/FlowReplay.lean` (+146 / −84): `Kept s s'` — the token array does not shrink; a bracket of `s'` stands at the same slot of `s`; the live key of `s'` is the one of `s` or stands at or behind the old size; the stacked keys are equal; and `Keep s s'`.  `Kept.refl`, `Kept.trans`, `Kept.append`, `Kept.same`, `Kept.ofTokens`, and the 16 per-function lemmas restated as `Kept_*` (preprocessing and its three parts, the content arms, document start and end, directive, the two indent pushes, block entry, `?`, `:` and its preparation, the two dispatchers).  The landed consumers (`Good_dispatchFlow` and the step of `KeyInv`) read the `.keep` field; no statement outside the relation changed.
+- `Tests/Guards/Proofs/OpensKeepTokens.lean` (222 physical lines, 179 in scratch): `kt_step` (`Kept` across a step that is neither opener nor closer, 27 lines), `disp_step` (the landed `Pre` and `Disp` of a step, assembled as in `stepFacts`), `slots` (the kept front and the old brackets, from `Pre.old`, `Disp.old` and `KeysOK`), `flow_kept` (from the library's `FlowInv`), `br_congr` and `br_slots` (two token lists with the same brackets at the same slots filter alike), `keepTokens`, and `owedAlong_of_keyIn`.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| C | HELD | 124 / 0 and 124 / 0 directed; 7,193 / 0 and 5,810 / 0 on the sweeps, both controls |
+| S | HELD | 0 at every side, three populations, read twice |
+| L | REFUTED on the split, HELD on the choice | 146 added and 84 removed in the library (62 net) and 179 in the guard proof: 325 lines added and 84 removed, 241 net, against the stop of 330 and the copy's estimate of about 300 for the same sides with the library untouched; the relation is not cheaper in lines added, it is cheaper net and leaves one statement of the facts instead of two; `kt_step` is 27 lines, not 40 to 50; one pin moved, as predicted |
+
+**The premises left, by name.**  `KeyInAlong` (item 1070) and `OpenStart` (the opener item).  Nothing counts as paid until both are discharged for every input.
+
+**Gates.**  On the integration head `9d4ca281` merged in, one battery: full build 3,765 jobs, exit 0, 149 warning lines; the nine text gates and the dashboard's check exit 0, and its `--diff` against the head reads 0 directed and 0 population pins moved; hygiene, after `collect-stats --emit-lean` on this tree, 22,445 theorems (22,435 + 10 in the library: the five lemmas `Kept.refl`, `.trans`, `.append`, `.same`, `.ofTokens` and the five field projections of `Kept`, which are theorems since it is a `Prop`), 0 sorries, 0 unvalidated axioms (733/733); the test runner exit 0 with 0 `index out of bounds`; adversarial 66,335 / 66,335 (66,333 + 2 rows); suiterunner 869 / 0 / 151; eventscore 347/358.  **The dead-declaration census check exits 1, as it must:** population 17,127 → 17,139, theorems 12,616 → 12,626, unreached 8,715 → 8,727, test-only 1,491 → 1,503, every other field equal; the 12 are `Kept`, its constructor, its five projections and the five lemmas, by count; which of them the census files as test-only was not read by name.  Its pin is not edited here.  One pin moved and is re-pinned: item 1026's lemma-lines of `FlowReplay` in `Tests/AdversarialInstantiation/KeyReplayAudit.lean`, (72, 611) → (82, 662), cause the relation and its lemmas.  `payment` is not touched, `expectedLeaves` stays at 57 of 72 and `start` at 16 of 18.  New: `Tests/Guards/Proofs/OpensKeepTokens.lean` (imported by `Tests/Guards.lean`, a legacy file as `OpensFrames.lean` which it imports), `Tests/AdversarialInstantiation/KeyInRows.lean` and `KeyInRowsCollect.lean` (`P1069.collect`, two checks, on `P1081.collect`); `startrestsweep` gains `keyctl` and `sides`.  The row of `declaredGaps` for 1069 is dropped.  Axioms, guarded name by name in `OpensKeepTokens.lean`: `kt_step`, `flow_kept`, `br_congr` and nine lemmas of `Kept` read the standard three or fewer; `disp_step`, `slots`, `br_slots`, `keepTokens` and `owedAlong_of_keyIn` read the standard three and the `native_decide` call sites inherited through the landed `disp_*` lemmas and `leaf_of_paid`; no `sorryAx`.
+
+**NEXT —** item 1070, `KeyInAlong` on this item (stop 150 measured lines): the sorried build first, then the seed and the three step sides (preprocessing, an opener, a closer; a step that is neither keeps `KeyIn` by `Kept` and `keepTokens`), with the control of this item's row C standing in front of the proof.  Then the opener item (`OpenStart`), and no payment until `KeyInAlong` and `OpenStart` are both discharged for every input.
+
 ### Item 1071 (2026-12-31)
 
 **A function of the scanner state names the saved key a reading takes, and "doomed, or that reading is open with the state's frames" has no exception on rows, refused inputs included.  The open set is not unique.  Rows A to D; no proof, nothing paid, `closed_final` not priced.**

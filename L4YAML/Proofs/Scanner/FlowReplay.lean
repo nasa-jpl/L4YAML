@@ -191,43 +191,99 @@ lemma Keep.ofTokens (s s2 : ScannerState) (ht : s2.tokens = s.tokens) (hk : KeyT
     (hst : s2.simpleKeyStack = s.simpleKeyStack) : Keep s s2 :=
   Keep.same s s2 [] (by simp [vals, ht]) (by simp) hk hst
 
+/-- What a step that opens and closes no flow collection keeps: a bracket of `s'` stands in `s` at its slot,
+the current key is the old one or a fresh one behind the old tokens, the stack is kept, and `Keep`. -/
+structure Kept (s s' : ScannerState) : Prop where
+  size : s.tokens.size ≤ s'.tokens.size
+  brk : ∀ (j : Nat) (v : YamlToken), (vals s')[j]? = some v → isBracket v = true → (vals s)[j]? = some v
+  key : s'.simpleKey.possible = true →
+    (s.simpleKey.possible = true ∧ s'.simpleKey.tokenIndex = s.simpleKey.tokenIndex) ∨
+      s.tokens.size ≤ s'.simpleKey.tokenIndex
+  stack : s'.simpleKeyStack = s.simpleKeyStack
+  keep : Keep s s'
+
+lemma Kept.refl (s : ScannerState) : Kept s s :=
+  ⟨Nat.le_refl _, fun _ _ h _ => h, fun h => Or.inl ⟨h, rfl⟩, rfl, Keep.refl s⟩
+
+lemma Kept.trans {a b c : ScannerState} (h1 : Kept a b) (h2 : Kept b c) : Kept a c where
+  size := Nat.le_trans h1.size h2.size
+  brk j v h hb := h1.brk j v (h2.brk j v h hb) hb
+  key hp := by
+    rcases h2.key hp with ⟨hq, e⟩ | h
+    · rcases h1.key hq with ⟨hr, e'⟩ | h
+      · exact Or.inl ⟨hr, e.trans e'⟩
+      · exact Or.inr (e ▸ h)
+    · exact Or.inr (Nat.le_trans h1.size h)
+  stack := h2.stack.trans h1.stack
+  keep := h1.keep.trans h2.keep
+
+/-- Tokens that are no bracket appended: the four facts beside a given `Keep`. -/
+lemma Kept.append (s s2 : ScannerState) (M : List YamlToken) (hv : vals s2 = vals s ++ M)
+    (hM : ∀ t ∈ M, isBracket t = false)
+    (hk : s2.simpleKey.possible = true →
+      (s.simpleKey.possible = true ∧ s2.simpleKey.tokenIndex = s.simpleKey.tokenIndex) ∨
+        s.tokens.size ≤ s2.simpleKey.tokenIndex)
+    (hst : s2.simpleKeyStack = s.simpleKeyStack) (hK : Keep s s2) : Kept s s2 where
+  size := by have := congrArg List.length hv; simp [vals] at this; omega
+  brk j v h hb := by
+    rw [hv] at h
+    by_cases hj : j < (vals s).length
+    · rwa [List.getElem?_append_left hj] at h
+    · rw [List.getElem?_append_right (by omega)] at h
+      rw [hM v (List.mem_of_getElem? h)] at hb; cases hb
+  key := hk
+  stack := hst
+  keep := hK
+
+/-- Plain tokens appended, the current key kept or dropped, the stack kept. -/
+lemma Kept.same (s s2 : ScannerState) (M : List YamlToken) (hv : vals s2 = vals s ++ M)
+    (hM : ∀ t ∈ M, isBracket t = false) (hk : KeyTrans s s2)
+    (hst : s2.simpleKeyStack = s.simpleKeyStack) : Kept s s2 :=
+  Kept.append s s2 M hv hM (fun hp => Or.inl (hk hp)) hst (Keep.same s s2 M hv hM hk hst)
+
+lemma Kept.ofTokens (s s2 : ScannerState) (ht : s2.tokens = s.tokens) (hk : KeyTrans s s2)
+    (hst : s2.simpleKeyStack = s.simpleKeyStack) : Kept s s2 :=
+  Kept.same s s2 [] (by simp [vals, ht]) (by simp) hk hst
+
 /-! ### Preprocessing -/
 
-lemma Keep_unwindIndents (s : ScannerState) (col : Int) : Keep s (unwindIndents s col) := by
+lemma Kept_unwindIndents (s : ScannerState) (col : Int) : Kept s (unwindIndents s col) := by
   obtain ⟨M, hv, hM⟩ := unwindIndents_vals s col
-  exact Keep.same s _ M hv (fun t ht => by rw [hM t ht]; rfl)
+  exact Kept.same s _ M hv (fun t ht => by rw [hM t ht]; rfl)
     (keyEq_ok (unwindIndents_preserves_simpleKey s col))
     (unwindIndents_preserves_simpleKeyStack s col)
 
-lemma Keep_saveSimpleKey (s : ScannerState) : Keep s (saveSimpleKey s) := by
-  intro hI
+lemma Kept_saveSimpleKey (s : ScannerState) : Kept s (saveSimpleKey s) := by
+  have hM : ∀ t ∈ [YamlToken.placeholder, .placeholder], isBracket t = false := by
+    intro t ht; simp at ht; subst ht; rfl
   have key : ∀ s2 : ScannerState, vals s2 = vals s ++ [.placeholder, .placeholder] →
       s2.simpleKeyStack = s.simpleKeyStack → s2.simpleKey.tokenIndex = s.tokens.size →
-      KeyInv s2 ∧ replayL (vals s2) = replayL (vals s) := fun s2 hv hst hix =>
-    ⟨KeyInv.append s s2 _ hv (fun _ => Or.inr ⟨hix, rfl⟩)
-        (by rw [hst]; exact fun j hj hp => Or.inr ⟨j, hj, hp, rfl⟩) hI,
-      by rw [hv]; exact replayL_append _ _ (by intro t ht; simp at ht; subst ht; rfl)⟩
+      Kept s s2 := fun s2 hv hst hix =>
+    Kept.append s s2 _ hv hM (fun _ => Or.inr (Nat.le_of_eq hix.symm)) hst fun hI =>
+      ⟨KeyInv.append s s2 _ hv (fun _ => Or.inr ⟨hix, rfl⟩)
+          (by rw [hst]; exact fun j hj hp => Or.inr ⟨j, hj, hp, rfl⟩) hI,
+        by rw [hv]; exact replayL_append _ _ hM⟩
   unfold saveSimpleKey
   split
-  · exact ⟨hI, rfl⟩
+  · exact Kept.refl s
   · split
     · exact key _ (by simp [vals, toks]) rfl rfl
-    · exact ⟨hI, rfl⟩
+    · exact Kept.refl s
 
-lemma Keep_closeStaleExplicitKey (s : ScannerState) : Keep s (closeStaleExplicitKey s) := by
+lemma Kept_closeStaleExplicitKey (s : ScannerState) : Kept s (closeStaleExplicitKey s) := by
   rcases closeStaleExplicitKey_cases s with h | ⟨c, _, h⟩
-  · rw [h]; exact Keep.refl s
-  · rw [h]; exact Keep.ofTokens s _ rfl (keyEq_ok rfl) rfl
+  · rw [h]; exact Kept.refl s
+  · rw [h]; exact Kept.ofTokens s _ rfl (keyEq_ok rfl) rfl
 
-lemma Keep_preprocess (s s1 : ScannerState) (c : Char)
-    (h : scanNextToken_preprocess s = .ok (some (s1, c))) : Keep s s1 := by
+lemma Kept_preprocess (s s1 : ScannerState) (c : Char)
+    (h : scanNextToken_preprocess s = .ok (some (s1, c))) : Kept s s1 := by
   unfold scanNextToken_preprocess at h
   simp only [bind, pure, Pure.pure, Except.pure] at h
   simp only [Except.bind] at h
   split at h
   · contradiction
   · rename_i s_skip h_skip
-    have h1 : Keep s s_skip := Keep.ofTokens s s_skip (skipToContent_preserves_tokens s s_skip h_skip)
+    have h1 : Kept s s_skip := Kept.ofTokens s s_skip (skipToContent_preserves_tokens s s_skip h_skip)
       (keyEq_ok (skipToContent_preserves_simpleKey s s_skip h_skip))
       (skipToContent_preserves_simpleKeyStack s s_skip h_skip)
     split at h
@@ -239,17 +295,17 @@ lemma Keep_preprocess (s s1 : ScannerState) (c : Char)
           · simp at h
           · simp only [Except.ok.injEq, Option.some.injEq, Prod.mk.injEq] at h
             obtain ⟨rfl, _⟩ := h
-            refine Keep.trans ?_ (Keep_closeStaleExplicitKey _)
-            refine Keep.trans ?_ (Keep_saveSimpleKey _)
-            exact Keep.trans (h1.trans (Keep_unwindIndents s_skip s_skip.col))
-              (Keep.ofTokens _ _ rfl (keyEq_ok rfl) rfl)
+            refine Kept.trans ?_ (Kept_closeStaleExplicitKey _)
+            refine Kept.trans ?_ (Kept_saveSimpleKey _)
+            exact Kept.trans (h1.trans (Kept_unwindIndents s_skip s_skip.col))
+              (Kept.ofTokens _ _ rfl (keyEq_ok rfl) rfl)
       · split at h
         · contradiction
         · split at h
           · simp at h
           · simp only [Except.ok.injEq, Option.some.injEq, Prod.mk.injEq] at h
             obtain ⟨rfl, _⟩ := h
-            exact (h1.trans (Keep_saveSimpleKey _)).trans (Keep_closeStaleExplicitKey _)
+            exact (h1.trans (Kept_saveSimpleKey _)).trans (Kept_closeStaleExplicitKey _)
 
 /-! ### Content: one plain token -/
 
@@ -436,37 +492,37 @@ lemma dispatchContent_pushPlain (s : ScannerState) (c : Char) (s' : ScannerState
 
 
 lemma PushPlain.keep {s s' : ScannerState} (h : PushPlain s s') (hk : KeyTrans s s')
-    (hst : s'.simpleKeyStack = s.simpleKeyStack) : Keep s s' := by
+    (hst : s'.simpleKeyStack = s.simpleKeyStack) : Kept s s' := by
   obtain ⟨t, hv, ht⟩ := h
-  exact Keep.same s s' [t] hv (by intro x hx; simp at hx; subst hx; cases x <;> simp_all [plainTok, isBracket]) hk hst
+  exact Kept.same s s' [t] hv (by intro x hx; simp at hx; subst hx; cases x <;> simp_all [plainTok, isBracket]) hk hst
 
-lemma Keep_dispatchContent (s : ScannerState) (c : Char) (s' : ScannerState)
-    (h : scanNextToken_dispatchContent s c = .ok s') : Keep s s' :=
+lemma Kept_dispatchContent (s : ScannerState) (c : Char) (s' : ScannerState)
+    (h : scanNextToken_dispatchContent s c = .ok s') : Kept s s' :=
   (dispatchContent_pushPlain s c s' h).keep (dispatchContent_shape s c s' h).2
     (dispatchContent_preserves_simpleKeyStack s c s' h)
 
 /-! ### Document markers and directives -/
 
-lemma Keep_scanDocumentStart (s : ScannerState) : Keep s (scanDocumentStart s) := by
+lemma Kept_scanDocumentStart (s : ScannerState) : Kept s (scanDocumentStart s) := by
   obtain ⟨hv, _, _, hk, hst⟩ := scanDocumentStart_fields s
-  exact (Keep_unwindIndents s (-1)).trans (Keep.same _ _ [.documentStart] hv (by simp [isBracket])
+  exact (Kept_unwindIndents s (-1)).trans (Kept.same _ _ [.documentStart] hv (by simp [isBracket])
     (keyCleared_ok hk) (hst.trans (unwindIndents_preserves_simpleKeyStack s (-1)).symm))
 
-lemma Keep_scanDocumentEnd (s s' : ScannerState) (h : scanDocumentEnd s = .ok s') : Keep s s' := by
+lemma Kept_scanDocumentEnd (s s' : ScannerState) (h : scanDocumentEnd s = .ok s') : Kept s s' := by
   obtain ⟨hv, _, _, _, hk, hst⟩ := scanDocumentEnd_fields s s' h
-  exact (Keep_unwindIndents s (-1)).trans (Keep.same _ _ [.documentEnd] hv (by simp [isBracket])
+  exact (Kept_unwindIndents s (-1)).trans (Kept.same _ _ [.documentEnd] hv (by simp [isBracket])
     (keyCleared_ok hk) (hst.trans (unwindIndents_preserves_simpleKeyStack s (-1)).symm))
 
-lemma Keep_scanDirective (s s' : ScannerState) (h : scanDirective s = .ok s') : Keep s s' := by
+lemma Kept_scanDirective (s s' : ScannerState) (h : scanDirective s = .ok s') : Kept s s' := by
   have hk := keyEq_ok (scanDirective_preserves_simpleKey s s' h)
   have hst := scanDirective_preserves_simpleKeyStack s s' h
   rcases (scanDirective_fields s s' h).1 with hv | ⟨d, hv, hd⟩
-  · exact Keep.same s s' [] (by simpa using hv) (by simp) hk hst
-  · exact Keep.same s s' [d] hv
+  · exact Kept.same s s' [] (by simpa using hv) (by simp) hk hst
+  · exact Kept.same s s' [d] hv
       (by intro x hx; simp at hx; subst hx; cases x <;> simp_all [isDirTok, isBracket]) hk hst
 
-lemma Keep_dispatchStructural (s : ScannerState) (c : Char) (s' : ScannerState)
-    (h : scanNextToken_dispatchStructural s c = .ok (some s')) : Keep s s' := by
+lemma Kept_dispatchStructural (s : ScannerState) (c : Char) (s' : ScannerState)
+    (h : scanNextToken_dispatchStructural s c = .ok (some s')) : Kept s s' := by
   unfold scanNextToken_dispatchStructural at h
   simp only [bind, pure, Pure.pure, Except.pure] at h
   simp only [Except.bind] at h
@@ -476,31 +532,31 @@ lemma Keep_dispatchStructural (s : ScannerState) (c : Char) (s' : ScannerState)
   any_goals contradiction
   all_goals (try subst_vars)
   all_goals first
-    | exact Keep_scanDirective _ _ (by assumption)
-    | exact Keep_scanDocumentStart s
-    | exact Keep_scanDocumentEnd _ _ (by assumption)
+    | exact Kept_scanDirective _ _ (by assumption)
+    | exact Kept_scanDocumentStart s
+    | exact Kept_scanDocumentEnd _ _ (by assumption)
 
 /-! ### Block indicators -/
 
-lemma Keep_pushSequenceIndent (s : ScannerState) (col : Int) : Keep s (pushSequenceIndent s col) := by
+lemma Kept_pushSequenceIndent (s : ScannerState) (col : Int) : Kept s (pushSequenceIndent s col) := by
   unfold pushSequenceIndent
   split
-  · exact Keep.same s _ [.blockSequenceStart] (by simp [vals, toks, ScannerState.emit])
+  · exact Kept.same s _ [.blockSequenceStart] (by simp [vals, toks, ScannerState.emit])
       (by simp [isBracket]) (keyEq_ok rfl) rfl
-  · exact Keep.refl s
+  · exact Kept.refl s
 
-lemma Keep_pushMappingIndent (s : ScannerState) (col : Int) : Keep s (pushMappingIndent s col) := by
+lemma Kept_pushMappingIndent (s : ScannerState) (col : Int) : Kept s (pushMappingIndent s col) := by
   unfold pushMappingIndent
   split
-  · exact Keep.same s _ [.blockMappingStart] (by simp [vals, toks, ScannerState.emit])
+  · exact Kept.same s _ [.blockMappingStart] (by simp [vals, toks, ScannerState.emit])
       (by simp [isBracket]) (keyEq_ok rfl) rfl
-  · exact Keep.refl s
+  · exact Kept.refl s
 
-lemma Keep_scanBlockEntry (s s' : ScannerState) (h : scanBlockEntry s = .ok s') : Keep s s' := by
-  have hX : Keep s (if !s.inFlow then pushSequenceIndent s s.col else s) := by
+lemma Kept_scanBlockEntry (s s' : ScannerState) (h : scanBlockEntry s = .ok s') : Kept s s' := by
+  have hX : Kept s (if !s.inFlow then pushSequenceIndent s s.col else s) := by
     split
-    · exact Keep_pushSequenceIndent s s.col
-    · exact Keep.refl s
+    · exact Kept_pushSequenceIndent s s.col
+    · exact Kept.refl s
   have hXk : (if !s.inFlow then pushSequenceIndent s s.col else s).simpleKey = s.simpleKey := by
     split
     · exact pushSequenceIndent_preserves_simpleKey s _
@@ -510,44 +566,50 @@ lemma Keep_scanBlockEntry (s s' : ScannerState) (h : scanBlockEntry s = .ok s') 
     split
     · exact pushSequenceIndent_preserves_simpleKeyStack s _
     · rfl
-  refine hX.trans (Keep.same _ s' [.blockEntry] ?_ (by simp [isBracket])
+  refine hX.trans (Kept.same _ s' [.blockEntry] ?_ (by simp [isBracket])
     (keyEq_ok ((scanBlockEntry_preserves_simpleKey s s' h).trans hXk.symm))
     ((scanBlockEntry_preserves_simpleKeyStack s s' h).trans hXs.symm))
   rw [← vals_emit]; simp [vals, scanBlockEntry_tokens s s' h]
 
-lemma Keep_scanKey (s s' : ScannerState) (h : scanKey s = .ok s') : Keep s s' := by
-  have hX : Keep s (if !s.inFlow then pushMappingIndent s s.col else s) := by
+lemma Kept_scanKey (s s' : ScannerState) (h : scanKey s = .ok s') : Kept s s' := by
+  have hX : Kept s (if !s.inFlow then pushMappingIndent s s.col else s) := by
     split
-    · exact Keep_pushMappingIndent s s.col
-    · exact Keep.refl s
+    · exact Kept_pushMappingIndent s s.col
+    · exact Kept.refl s
   have hXs : (if !s.inFlow then pushMappingIndent s s.col else s).simpleKeyStack
       = s.simpleKeyStack := by
     split
     · exact pushMappingIndent_preserves_simpleKeyStack s _
     · rfl
-  refine hX.trans (Keep.same _ s' [.key] ?_ (by simp [isBracket])
+  refine hX.trans (Kept.same _ s' [.key] ?_ (by simp [isBracket])
     (keyCleared_ok (scanKey_clears_simpleKey s s' h))
     ((scanKey_preserves_simpleKeyStack s s' h).trans hXs.symm))
   rw [← vals_emit]; simp [vals, scanKey_tokens s s' h]
 
 /-- The one place that writes over tokens: the saved key's two slots, which hold no bracket. -/
-lemma Keep_scanValuePrepare (s : ScannerState) : Keep s (scanValuePrepare s) := by
-  intro hI
+lemma Kept_scanValuePrepare (s : ScannerState) : Kept s (scanValuePrepare s) := by
   have h1 : ∀ s2 : ScannerState, s.simpleKey.possible = true →
       vals s2 = (vals s).set (s.simpleKey.tokenIndex + 1) .key →
-      s2.simpleKey.possible = false → s2.simpleKeyStack = s.simpleKeyStack →
-      KeyInv s2 ∧ replayL (vals s2) = replayL (vals s) := fun s2 hp hv hk hst =>
-    ⟨KeyInv.cleared s s2 hk hst (fun k hK => hv ▸ KeyF_set hK rfl) hI,
-      by rw [hv]; exact foldl_set _ _ _ _ (hI.key hp).2.2 rfl⟩
+      s2.simpleKey.possible = false → s2.simpleKeyStack = s.simpleKeyStack → Kept s s2 :=
+    fun s2 hp hv hk hst =>
+    ⟨by have := congrArg List.length hv; simp [vals] at this; omega,
+      fun j v h hb => (get_set (hv ▸ h)).elim (fun e => by subst e; cases hb) id,
+      fun h => (by rw [hk] at h; cases h), hst, fun hI =>
+      ⟨KeyInv.cleared s s2 hk hst (fun k hK => hv ▸ KeyF_set hK rfl) hI,
+        by rw [hv]; exact foldl_set _ _ _ _ (hI.key hp).2.2 rfl⟩⟩
   have h2 : ∀ s2 : ScannerState, s.simpleKey.possible = true →
       vals s2 = ((vals s).set s.simpleKey.tokenIndex .blockMappingStart).set
         (s.simpleKey.tokenIndex + 1) .key →
-      s2.simpleKey.possible = false → s2.simpleKeyStack = s.simpleKeyStack →
-      KeyInv s2 ∧ replayL (vals s2) = replayL (vals s) := fun s2 hp hv hk hst =>
-    ⟨KeyInv.cleared s s2 hk hst (fun k hK => hv ▸ KeyF_set (KeyF_set hK rfl) rfl) hI, by
-      rw [hv]
-      refine (foldl_set _ _ _ _ (fun x hx => ?_) rfl).trans (foldl_set _ _ _ _ (hI.key hp).2.1 rfl)
-      exact (get_set hx).elim (fun e => e ▸ rfl) ((hI.key hp).2.2 x)⟩
+      s2.simpleKey.possible = false → s2.simpleKeyStack = s.simpleKeyStack → Kept s s2 :=
+    fun s2 hp hv hk hst =>
+    ⟨by have := congrArg List.length hv; simp [vals] at this; omega,
+      fun j v h hb => (get_set (hv ▸ h)).elim (fun e => by subst e; cases hb)
+        fun h => (get_set h).elim (fun e => by subst e; cases hb) id,
+      fun h => (by rw [hk] at h; cases h), hst, fun hI =>
+      ⟨KeyInv.cleared s s2 hk hst (fun k hK => hv ▸ KeyF_set (KeyF_set hK rfl) rfl) hI, by
+        rw [hv]
+        refine (foldl_set _ _ _ _ (fun x hx => ?_) rfl).trans (foldl_set _ _ _ _ (hI.key hp).2.1 rfl)
+        exact (get_set hx).elim (fun e => e ▸ rfl) ((hI.key hp).2.2 x)⟩⟩
   unfold scanValuePrepare
   split
   · rename_i hp
@@ -560,24 +622,24 @@ lemma Keep_scanValuePrepare (s : ScannerState) : Keep s (scanValuePrepare s) := 
     · exact h1 _ hp (by show toks (s.tokens.setIfInBounds _ _) = _
                         rw [toks_setIfInBounds]; rfl) rfl rfl
   · split
-    · exact Keep.ofTokens s _ rfl (keyCleared_ok rfl) rfl hI
+    · exact Kept.ofTokens s _ rfl (keyCleared_ok rfl) rfl
     · split
-      · exact Keep_pushMappingIndent s s.col hI
-      · exact ⟨hI, rfl⟩
+      · exact Kept_pushMappingIndent s s.col
+      · exact Kept.refl s
 
-lemma Keep_scanValue (s s' : ScannerState) (h : scanValue s = .ok s') : Keep s s' := by
+lemma Kept_scanValue (s s' : ScannerState) (h : scanValue s = .ok s') : Kept s s' := by
   have hst1 := scanValueClearKey_preserves_simpleKeyStack s
-  have hK1 : Keep s (scanValueClearKey s) := by
+  have hK1 : Kept s (scanValueClearKey s) := by
     rcases scanValueClearKey_identity_or_clear s with hkc | ⟨hk, ht⟩
-    · rw [hkc]; exact Keep.refl s
-    · exact Keep.ofTokens s _ ht (keyCleared_ok hk) hst1
-  exact (hK1.trans (Keep_scanValuePrepare _)).trans (Keep.same _ s' [.value] (scanValue_vals s s' h)
+    · rw [hkc]; exact Kept.refl s
+    · exact Kept.ofTokens s _ ht (keyCleared_ok hk) hst1
+  exact (hK1.trans (Kept_scanValuePrepare _)).trans (Kept.same _ s' [.value] (scanValue_vals s s' h)
     (by simp [isBracket]) (keyCleared_ok (scanValue_clears_simpleKey s s' h))
     ((scanValue_preserves_simpleKeyStack s s' h).trans
       ((scanValuePrepare_preserves_simpleKeyStack _).trans hst1).symm))
 
-lemma Keep_dispatchBlock (s : ScannerState) (c : Char) (s' : ScannerState)
-    (h : scanNextToken_dispatchBlockIndicators s c = .ok (some s')) : Keep s s' := by
+lemma Kept_dispatchBlock (s : ScannerState) (c : Char) (s' : ScannerState)
+    (h : scanNextToken_dispatchBlockIndicators s c = .ok (some s')) : Kept s s' := by
   unfold scanNextToken_dispatchBlockIndicators at h
   simp only [bind, pure, Pure.pure, Except.pure] at h
   simp only [Except.bind] at h
@@ -587,9 +649,9 @@ lemma Keep_dispatchBlock (s : ScannerState) (c : Char) (s' : ScannerState)
   any_goals contradiction
   all_goals (try subst_vars)
   all_goals first
-    | exact Keep_scanBlockEntry s _ (by assumption)
-    | exact Keep_scanKey s _ (by assumption)
-    | exact Keep_scanValue s _ (by assumption)
+    | exact Kept_scanBlockEntry s _ (by assumption)
+    | exact Kept_scanKey s _ (by assumption)
+    | exact Kept_scanValue s _ (by assumption)
 
 /-! ### Flow indicators: the four arms that move the stack -/
 
@@ -683,7 +745,7 @@ lemma Good_dispatchFlow (s : ScannerState) (c : Char) (s' : ScannerState)
               · simp at h
               · rename_i _ _ _ h_entry
                 simp only [Except.ok.injEq, Option.some.injEq] at h; subst h
-                exact Good.keep (Keep.same s _ [.flowEntry] (scanFlowEntry_vals s _ h_entry)
+                exact Good.keep (Kept.keep <| Kept.same s _ [.flowEntry] (scanFlowEntry_vals s _ h_entry)
                   (by simp [isBracket]) (keyCleared_ok (scanFlowEntry_clears_simpleKey s _ h_entry))
                   (scanFlowEntry_preserves_simpleKeyStack s _ h_entry))
                   (ScannerFlowStack.scanFlowEntry_preserves_flowStack s _ h_entry) hG
@@ -698,7 +760,7 @@ lemma Good_scanNextToken (s s' : ScannerState) (hG : Good s)
   split at h <;> (try (simp at h; done))
   split at h <;> (try (simp at h; done))
   rename_i s2 c h_pre
-  have hG2 : Good s2 := Good.keep (Keep_preprocess s s2 c h_pre)
+  have hG2 : Good s2 := Good.keep (Kept_preprocess s s2 c h_pre).keep
     (preprocess_preserves_flowStack s s2 c h_pre) hG
   split at h <;> (try (simp at h; done))
   split at h <;> (try (simp at h; done))
@@ -706,14 +768,14 @@ lemma Good_scanNextToken (s s' : ScannerState) (hG : Good s)
   split at h
   · simp only [Except.ok.injEq, Option.some.injEq] at h; subst h
     rename_i hd
-    exact Good.keep (Keep_dispatchStructural s2 c _ hd)
+    exact Good.keep (Kept_dispatchStructural s2 c _ hd).keep
       (dispatchStructural_preserves_flowStack s2 c _ hd) hG2
   · split at h <;> (try (simp at h; done))
     split at h <;> (try (simp at h; done))
     have hG3 : Good (if s2.allowDirectives = true then
         { s2 with allowDirectives := false, documentEverStarted := true } else s2) := by
       split
-      · exact Good.keep (Keep.ofTokens s2 _ rfl (keyEq_ok rfl) rfl) rfl hG2
+      · exact Good.keep (Kept.keep <| Kept.ofTokens s2 _ rfl (keyEq_ok rfl) rfl) rfl hG2
       · exact hG2
     split at h <;> (try (simp at h; done))
     split at h
@@ -723,13 +785,13 @@ lemma Good_scanNextToken (s s' : ScannerState) (hG : Good s)
       split at h
       · simp only [Except.ok.injEq, Option.some.injEq] at h; subst h
         rename_i hd
-        exact Good.keep (Keep_dispatchBlock _ c _ hd)
+        exact Good.keep (Kept_dispatchBlock _ c _ hd).keep
           (dispatchBlockIndicators_preserves_flowStack _ c _ hd) hG3
       · split at h <;> (try (simp at h; done))
         split at h <;> (try (simp at h; done))
         simp only [Except.ok.injEq, Option.some.injEq] at h; subst h
         rename_i hd
-        exact Good.keep (Keep_dispatchContent _ c _ hd)
+        exact Good.keep (Kept_dispatchContent _ c _ hd).keep
           (dispatchContent_preserves_flowStack _ c _ hd) hG3
 
 /-- What a scanner step keeps: the replay, the saved keys off the brackets, and the key stack as

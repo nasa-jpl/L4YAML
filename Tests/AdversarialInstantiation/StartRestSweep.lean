@@ -6,6 +6,8 @@ public meta import Tests.AdversarialInstantiation.StartAtStreamRows
 public import Tests.AdversarialInstantiation.OwedStartPrice
 public import Tests.AdversarialInstantiation.OpensFrameRows
 public meta import Tests.AdversarialInstantiation.OpensFrameRows
+public import Tests.AdversarialInstantiation.KeyInRows
+public meta import Tests.AdversarialInstantiation.KeyInRows
 public meta import Tests.AdversarialInstantiation.OwedStartPrice
 open Tests.AdversarialInstantiation Tests.AdversarialInstantiation.P1000 L4YAML
 open L4YAML.Tests.Guards.OwedStepSplit
@@ -67,6 +69,10 @@ public def main (args : List String) : IO Unit := do
     IO.println s!"frame {pop} {(par (popOf pop) P1061.frameRow).foldl (fun x y => x.zipWith (· + ·) y) (List.replicate 8 0)}"
   | ["walk", pop] =>
     IO.println s!"walk {pop} {(par (popOf pop) P1061.walkRow).foldl (fun x y => x.zipWith (· + ·) y) (List.replicate 6 0)}"
+  | ["keyctl", pop] =>
+    IO.println s!"keyctl {pop} {(par (popOf pop) P1069.ctlRow).foldl (fun x y => x.zipWith (· + ·) y) (List.replicate 9 0)}"
+  | ["sides", pop] =>
+    IO.println s!"sides {pop} {(par (popOf pop) P1069.sideRow).foldl (fun x y => x.zipWith (· + ·) y) (List.replicate 10 0)}"
   | ["twinopen", pop] =>
     IO.println s!"twinopen {pop} {(par (popOf pop) P1061.twinOpenRow).foldl (fun x y => x.zipWith (· + ·) y) [0, 0, 0]}"
   | _ => IO.println "usage"
