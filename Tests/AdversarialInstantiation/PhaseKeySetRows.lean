@@ -4,7 +4,7 @@ public import Tests.AdversarialInstantiation.PhaseDanglingRows
 public meta import Tests.AdversarialInstantiation.PhaseDanglingRows
 
 /-!
-# Item 1067 — the saved keys a reading uses, as a function of the scanner state, rows
+# Item 1071 — the saved keys a reading uses, as a function of the scanner state, rows
 
 Rows only; nothing here is proved against a `Prop`.  Capstone: `parse_iff_grammar`, leaves `shape.27`, `shape.30`,
 `shape.36` of `Tests/Guards/Proofs/IffGapCensus.lean`.
@@ -12,7 +12,7 @@ Rows only; nothing here is proved against a `Prop`.  Capstone: `parse_iff_gramma
 
 @[expose] public section
 
-namespace Tests.AdversarialInstantiation.P1067
+namespace Tests.AdversarialInstantiation.P1071
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Proofs.TokenGrammar
 open Tests.AdversarialInstantiation Tests.AdversarialInstantiation.P1059 Tests.AdversarialInstantiation.P1060
 open Tests.AdversarialInstantiation.P1062 Tests.AdversarialInstantiation.P1064 Tests.AdversarialInstantiation.P1065
@@ -170,9 +170,9 @@ def rowD : Bool :=
 
 /-- the rows; collected behind the chain's last link in `PhaseKeySetRowsCollect` -/
 def checks (state : IO.Ref Tests.TestCollector) : IO Unit := do
-  check state "P1067 row A: on checked scans some set of saved keys is open at every state, more than one at 5,902, 17,097, 1,558 and 12,218 of 9,435, 26,357, 3,318 and 26,675; the open sets always have a least one, and the set the function takes is not it at 2, 12, 0 and 276" rowA
-  check state "P1067 row B: a state is doomed (a node named at flow level 0, no key taken) or the reading the function takes is open with the state's frames: 0 exceptions at 398,163 states and preprocessed states, refused inputs included; no checked scan holds a doomed state; every doomed last state is refused; the first function read is refuted by `: ---\\n[a]: b`" rowB
-  check state "P1067 row C: by arm the class moves only so in checked scans: `!` `&` `*` scalar take the key, `:` at flow level 0 uses it, `[` `{` move it to the stack, `]` `}` move it back; `,` and `:` in flow and every preprocessing keep it" rowC
-  check state "P1067 row D: the fourth sweep (29,493 inputs, 2,817 checked scans): item 1062's two-reading disjunction fails at 261 of 11,929 preprocessed states and item 1066's carried statement at 522 of 23,858 step ends" rowD
+  check state "P1071 row A: on checked scans some set of saved keys is open at every state, more than one at 5,902, 17,097, 1,558 and 12,218 of 9,435, 26,357, 3,318 and 26,675; the open sets always have a least one, and the set the function takes is not it at 2, 12, 0 and 276" rowA
+  check state "P1071 row B: a state is doomed (a node named at flow level 0, no key taken) or the reading the function takes is open with the state's frames: 0 exceptions at 398,163 states and preprocessed states, refused inputs included; no checked scan holds a doomed state; every doomed last state is refused; the first function read is refuted by `: ---\\n[a]: b`" rowB
+  check state "P1071 row C: by arm the class moves only so in checked scans: `!` `&` `*` scalar take the key, `:` at flow level 0 uses it, `[` `{` move it to the stack, `]` `}` move it back; `,` and `:` in flow and every preprocessing keep it" rowC
+  check state "P1071 row D: the fourth sweep (29,493 inputs, 2,817 checked scans): item 1062's two-reading disjunction fails at 261 of 11,929 preprocessed states and item 1066's carried statement at 522 of 23,858 step ends" rowD
 
-end Tests.AdversarialInstantiation.P1067
+end Tests.AdversarialInstantiation.P1071

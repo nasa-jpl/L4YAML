@@ -77792,7 +77792,7 @@ On the integration head `6bc7a8f0`, items 1060 to 1065 merged, one battery: full
 
 **NEXT —** a ruling on the carried statement: `Open` as "some set of the possible saved keys, `simpleKeyStack` included, reads open with the state's frames", or another component.  Before it is carried: rows on which set is open (whether it is determined by the state), and on that statement across each arm.  `closed_final` is priced by sorried build only after that ruling (stop 260 measured, `close_of_open` a named premise, `DirInv` and `AllKeysValid` carried by the loop).
 
-### Item 1067 (2026-12-31)
+### Item 1071 (2026-12-31)
 
 **A function of the scanner state names the saved key a reading takes, and "doomed, or that reading is open with the state's frames" has no exception on rows, refused inputs included.  The open set is not unique.  Rows A to D; no proof, nothing paid, `closed_final` not priced.**
 
@@ -77811,7 +77811,7 @@ On the integration head `6bc7a8f0`, items 1060 to 1065 merged, one battery: full
 
 **The function, as pinned** (`pick 2` of `Tests/AdversarialInstantiation/PhaseKeySetRows.lean`; it differs from the one predicted on, which rows refuted, see row B).  The only key taken is the saved key of flow level 0: `simpleKey` at flow level 0, the outermost entry of `simpleKeyStack` inside a flow collection.  It is taken when it is possible, a node is named at flow level 0, and no open sequence sits at the key's column.  "A node is named at flow level 0" is `danglingNodePos?` on the state itself at flow level 0, and inside a flow collection on the state cut at the outermost unmatched flow opening with one node body standing in its place.  A state is *doomed* when a node is named at flow level 0 and no key is taken.  Keys saved inside a flow collection are never taken.
 
-**Rows A to D** (namespace `P1067`; each read under the interpreter first, then on the runner).  The fourth sweep `insK` is row D's.
+**Rows A to D** (namespace `P1071`; each read under the interpreter first, then on the runner).  The fourth sweep `insK` is row D's.
 
 - **Row A, how many sets are open** (checked scans; states and preprocessed states).  None open: 0 of 9,435, 26,357, 3,318 and 26,675.  Exactly one: 3,533, 9,260, 1,760 and 14,457.  Two: 5,597, 16,332, 1,558 and 11,915.  More: 305, 765, 0 and 303.  So the open set is not unique at more than half the states.  The classes with more than one: no key taken (5,900, 17,085, 1,558, 11,643), `simpleKey` taken (2, 12, 0, 276), the stack's entry taken (0, 0, 0, 299).  The open sets always have a least one (their intersection is open: 0 exceptions); the set the function takes is not the least at 2, 12, 0 and 276 states, where a node is named and the dropped reading is open as well.
 - **Row B, the statement.**  "Doomed, or the reading the function takes is open with the state's frames": 0 exceptions at every state and preprocessed state of checked scans (the four counts of row A) and of all inputs up to the refusal (25,992, 135,353, 15,965 and 220,853; 398,163 in all).  Doomed states: 0 in checked scans; 14, 182, 0 and 2,798 on all inputs, of them 0, 48, 0 and 706 not the last state of their input.  Every doomed last state is of a refused input (14, 113, 0, 1,159), and at every last state at flow level 0 with no node named the dropped reading is open (5,518, 22,244, 2,801, 15,902).
