@@ -86,9 +86,8 @@ def declaredGaps : List (Nat × String) :=
    (1006, "item-1008-2026-12-27"),
    -- 1016 is taken by another lane, which drops its row when it lands.
    (1016, "item-1018-2026-12-28"),
-   -- 1035 and 1036 are taken by other lanes; each drops its row when it lands.
-   (1035, "item-1037-2026-12-30"),
-   (1036, "item-1037-2026-12-30")]
+   -- 1035 is taken by another lane, which drops its row when it lands.
+   (1035, "item-1036-2026-12-30")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
 structure Entry where
