@@ -77086,6 +77086,87 @@ Twenty statements of the adversarial tree differ only in where `PlainP` is defin
 
 **NEXT — item 1049: `AllowedPlain`, `MarkerSide` and `KeyStop`, glued for the bare plain walk.**  With the head at `PlainP`, `P1029P.plainHeadAt` gives the first conjunct of `BareSides` at every plain step (compiled in `PlainFlipRows.lean`).  Item 1049 supplies `KeyStop` and, from `AllowedPlain`, `KeySavedE`, and discharges `MarkerSide` by `P1029P.markerFreeAt` where the imports allow it; rows first.  `Pick` is item 1050; `RouteA` and `BlankDone` follow.  None of these moves a `here` leaf by itself: `here × plain` also needs its walks behind a property, inside flow and behind a flow `?`.
 
+### Item 1049 (2026-12-31)
+
+**The five lemmas that take the refuted `ValStart` DELETED: `PlainSides.first_key_side`, `next_key_side`, `cursor_plain_sides`, `PlainSidesCorrected.valStartR_of`, `P1047.at0_of_valStart`.  Deletion only: no proof, no statement of a surviving declaration changed, no edit under `L4YAML/`.  NO leaf is paid: `BareSides` and `MarkerSide` stay open hypotheses.**
+
+**The mandate.**  Item 1048's NEXT named item 1049 "`AllowedPlain`, `MarkerSide` and `KeyStop`, glued for the bare plain walk".  DEPARTURE, as ruled by the coordinator: that work is item 1050, and item 1049 is put in front of it: "The unrestricted hypothesis `PlainSides.ValStart` is refuted (`PlainSidesCorrected.not_valStart`; compiled refutation in `Tests/AdversarialInstantiation/ValStartRows.lean`).  Five lemmas take it as a premise and are therefore vacuous.  Delete exactly these five, nothing else."  Kept: the definition `ValStart`, `not_valStart`, the compiled `example : ¬ ValStart` (its one step through `at0_of_valStart` inlined), `ValStartR`, `valStartR` and every `…R` lemma.
+
+**Predictions, written from the source alone on `a537692e`, before any build or instrument of this item.**
+
+| | prediction | number |
+|---|---|---|
+| P1 | declarations of the project that depend on one of the five, by build, the five apart | 0.  Among the five: `cursor_plain_sides` depends on `first_key_side` and on `next_key_side`; nothing depends on `cursor_plain_sides`, `valStartR_of` or `at0_of_valStart` (the `example : ¬ ValStart` leaves no declaration).  No PROVED declaration depends on any of them |
+| P2 | compiled sites that name one of the five, the five apart | 6, in 5 files: `ValStartRows.lean` 2 (the `example`, the axiom list), `ValStartRoster.lean` 1 (`expectedTakers`, 5 names), `PlainLandingRows.lean` 1 (item 1033's axiom list, 2 names), `PlainFlipRows.lean` 1 (item 1048's axiom list, 2 names), `PlainSidesSkeleton.lean` 1 (`#print axioms cursor_plain_sides`) |
+| P3 | modules red after the deletion, before any list is edited | 4, all under `Tests/AdversarialInstantiation`: `ValStartRows`, `ValStartRoster`, `PlainLandingRows`, `PlainFlipRows`; none under `Tests/Guards/Proofs` once the `#print axioms` line goes with its lemma.  Fixpoint in 5 builds or fewer |
+| P4 | `ValStartRoster.expectedTakers` | 6 names to 1: `PlainSidesCorrected.not_valStart`.  `behind a definition`, `dependents` and `of the flip` stay empty; the six controls stay found |
+| P5 | pins moved in `Tests/Guards/Proofs/*` | 0.  `census-dashboard --diff`: 0 directed, 0 population; dashboard 59/97 |
+| P6 | counts the build logs without pinning | `ITEM-1048-AXIOMS` 68 declarations to 66; `ITEM-1048-KERNEL` 323 theorems to 319 (three of `PlainSidesSkeleton`, one of `PlainSidesCorrected`); `ITEM-1047-AXIOMS` 9 entries to 8 |
+| P7 | theorems of the test tree, by build | 5 fewer.  The hygiene count (`collect-stats`, which imports `L4YAML` alone) does NOT move: 22,346 / 0 / 0, 733/733 |
+| P8 | prose that names a deleted lemma, corrected where it lives | 6 places: `PlainSidesSkeleton.lean` (the docstring of `key_pieces_of_bare`), `PlainSidesCorrected.lean` (the docstring over `valStartR_of` and `keySavedE_of`), `ValStartRows.lean` and `ValStartRoster.lean` (headers), `PlainSidesCollect.lean` (the label of row C), `PlainKeySharedCollect.lean` (P6 of item 1015) |
+| P9 | full build | 3,689 jobs (no module added or removed), exit 0, 142 `warning:` lines |
+| P10 | adversarial; suiterunner; eventscore | 66,283 / 66,283 (no row added or removed; a label reworded); 869 / 0 / 151; 347/358 |
+| P11 | `dead-census --check` | agrees, pin unmoved: its population is the library's, and the five are test-tree declarations |
+| P12 | axioms of the inlined `example : ¬ ValStart` and of what the axiom lists keep | `propext`, `Classical.choice`, `Quot.sound` or fewer; the inherited `native_decide` sites unmoved (29 at `walk_bare_plain_right`) |
+| P13 | leaves paid; open hypotheses of the bare plain walk | 0; `BareSides` and `MarkerSide`, as before |
+
+**Base.**  The predictions were pushed on `a537692e` (`8e8df1ef`) before any build.  The dependents, the deletion and its fixpoint are read on that tree.  The branch was merged once, with `e652da1a` (items 1060 and 1062 to 1065), immediately before this commit; the full build was repeated there, and the battery is read on that tree.  Item 1049 still fits the ascending order: it stands between 1048 and 1051.
+
+**The dependents, by build, before the deletion** (a scratch Lean program outside the repository: every `.olean` of the suite build with its parts, 1,084 modules and 136,442 constants; for each constant, the constants its type or value names, then the closure).
+
+| deleted lemma | direct users |
+|---|---|
+| `PlainSides.first_key_side` | `PlainSides.cursor_plain_sides`; `P1048.Re.115` |
+| `PlainSides.next_key_side` | `PlainSides.cursor_plain_sides`; `P1048.Re.115` |
+| `PlainSides.cursor_plain_sides` | none |
+| `PlainSidesCorrected.valStartR_of` | none |
+| `P1047.at0_of_valStart` | none (the `example : ¬ ValStart` leaves no constant) |
+
+Transitive dependents outside the five: 1, `Tests.AdversarialInstantiation.P1048.Re.115`.  It is not a proved statement of its own: `PlainFlipRows.lean` hands every theorem of the 15 guard modules of item 1048 to the kernel again under the name `P1048.Re.k`, and number 115 is that copy of `cursor_plain_sides`.  It goes when its original goes.  **No proved declaration outside the five depends on any of them**, so nothing was restated or reproved.  After the deletion the same program reads 136,429 constants, the five absent, 0 dependents.
+
+**The deletion.**  `PlainSidesSkeleton.lean`: `first_key_side`, `next_key_side`, `cursor_plain_sides` with their docstrings, the section heading over the third, and `#print axioms cursor_plain_sides` (96 lines).  `PlainSidesCorrected.lean`: `valStartR_of`.  `ValStartRows.lean`: `at0_of_valStart`; the compiled `example : ¬ ValStart` now reads `fun h => not_at0 (r := ['a', ':', ' ', 'b']) rfl (fun k y e => h k _ 0 y e)`, the deleted lemma's body in place.  Kept, untouched: `ValStart`, `not_valStart`, `ValStartR`, `valStartR`, `first_key_sideR`, `next_key_sideR`, `cursor_plain_sidesR` and every other statement.
+
+**The fixpoint: three builds on `a537692e`, a fourth after the merge.**  The first build stopped at `PlainLandingRows`, `PlainCorrectedAudit` and `PlainPieceAudit`; the second at `PlainLeafReprice`; the third was green at 3,689 jobs; the build after the merge was green at 3,717.  What moved, each with its cause:
+
+| guard | file | was | is | cause |
+|---|---|---|---|---|
+| `expectedTakers` (pin, a list) | `ValStartRoster.lean` | 6 names | `[PlainSidesCorrected.not_valStart]` | the five takers deleted; the build's walk over the environment returns the refutation alone.  Controls, `behind a definition`, `dependents`, `of the flip`: unchanged |
+| item 1019's lemma count | `PlainCorrectedAudit.lean` | 14 | 13 | `valStartR_of` was one of the theorems of `PlainSidesCorrected` |
+| item 1023's count of lemmas stating the plain leaf's sides | `PlainPieceAudit.lean` | 20 | 16 | the four deleted guard lemmas name a `PlainSides` hypothesis in their statement; the other two components of the pin are unchanged |
+| item 1035's direct users of `colonVal_clash` | `PlainLeafReprice.lean` | `[1, 0, 8]` | `[1, 0, 7]` | `cursor_plain_sides` called `colonVal_clash`; no paid declaration reaches it, as before |
+| item 1033's axiom list (names) | `PlainLandingRows.lean` | | 2 names fewer | `next_key_side`, `cursor_plain_sides` |
+| item 1048's axiom list (names) | `PlainFlipRows.lean` | 68 | 66 | `next_key_side`, `cursor_plain_sides` |
+| item 1047's axiom list (names) | `ValStartRows.lean` | 9 | 8 | `at0_of_valStart` |
+
+Each guard lost the deleted names or their count and nothing else; none was weakened.  The first four are the build's reports.  The last two lists and `expectedTakers` were edited before a build reached their modules (they are downstream of the modules that stopped the first two builds), so that they would have failed on an unknown constant is an inference, not a reading.  Logged without a pin: `ITEM-1048-KERNEL` 323 theorems to 317.
+
+**Theorems, by build.**  User-named theorems in the compiled modules under `Tests/`: 9,388 before, 9,383 after: 5 fewer, the five.  Constants of every kind: 13 fewer.
+
+**Prose, corrected where it lives (§5).**  `PlainSidesSkeleton.lean`, the docstring of `key_pieces_of_bare` (it names `first_key_sideR` and `next_key_sideR` now); `PlainSidesCorrected.lean`, the docstring over `keySavedE_of`; `ValStartRoster.lean`, the header and the docstring of `expectedTakers`; `PlainSidesCollect.lean`, the label of row P1009 C; `PlainKeySharedCollect.lean`, P6 of item 1015.
+
+**Predictions, scored.**
+
+| | scored | reading |
+|---|---|---|
+| P1 | HELD on proved declarations; REFUTED on the count | 1, not 0: `P1048.Re.115`, the kernel's replay copy of `cursor_plain_sides`.  The prediction forgot that item 1048's replay names every theorem of the guard modules |
+| P2 | HELD | 6 sites in 5 files |
+| P3 | REFUTED | the builds stopped at 4 modules, 3 of them not predicted: `PlainCorrectedAudit`, `PlainPieceAudit`, `PlainLeafReprice` pin a COUNT of lemmas or users, which a search for the five names does not find (§1).  Fixpoint in 3 builds |
+| P4 | HELD | `[not_valStart]`; the rest unchanged |
+| P5 | HELD as worded, and it missed the point | 0 pins moved under `Tests/Guards/Proofs/*`; 3 count pins moved under `Tests/AdversarialInstantiation/` (table above) |
+| P6 | HELD on the two lists; REFUTED on the replay | 66 and 8; 317, not 319: 6 fewer, not 4.  The 4 named lemmas are among them; that the other 2 are auxiliary theorems of their proofs is an inference |
+| P7 | HELD on both halves; its figure was stale | 5 fewer on the test tree, by build; the hygiene count does not move, at 22,435 and not the 22,346 the prediction quoted |
+| P8 | REFUTED on one place | 5 of the 6, and the docstring of `expectedTakers`; the header of `ValStartRows.lean` names no deleted lemma |
+| P9 | HELD on the base it was written on | 3,689 jobs and 142 warning lines on `a537692e`; 3,717 after the merge, the head's own figure |
+| P10 | HELD against the head | 66,313 / 66,313 on `e652da1a` (66,283 on the base the prediction was written on, and no row added or removed by this item); 869 / 0 / 151; 347/358 |
+| P11 | HELD | agrees, no pin moved |
+| P12 | HELD | `ITEM-1047-AXIOMS` and `ITEM-1048-AXIOMS` guards green: nothing outside the standard three but the 29 inherited `native_decide` sites |
+| P13 | HELD | 0 leaves paid; `BareSides` and `MarkerSide` open |
+
+**Gates.**  No edit under `L4YAML/`, of `OwedLeafPaid.lean` or of `StartBehindNode.lean`; no `sorry`, no axiom, no hypothesis added; no collector added.  `declaredGaps` drops 1049 and keeps 1050; also declared on this head near the end of the log, other lanes' rows left alone: 1045 and 1061.  Figures on pushed A (`d1ad1627`), clean tree, one run, on base `e652da1a` (the coordinator's battery there: 3,717 jobs; 142 warning lines; adversarial 66,313 / 66,313; suiterunner 869 / 0 / 151; eventscore 347/358; dashboard 59/97; hygiene 22,435 / 0 / 0 with 733/733 by the corrected reading on `37148fe5`): full build `lake -d suite build` exit 0, 3,717 jobs, 142 `warning:` lines; `check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (1,019 entries, items 11 to 1065, 36 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard --check`: exit 0 each; `collect-stats --emit-lean` then `check-hygiene`: 22,435 theorems, 0 sorries, 0 unvalidated axioms, 733/733 replayed; `dead-census --check`: agrees, no pin moved; `run-all-tests` exit 0, adversarial 66,313 / 66,313; suiterunner 869 / 0 / 151; eventscore 347/358; `census-dashboard --diff`: 0 directed, 0 population, dashboard 59 of 97 leaves paid.  Every figure equals the head's.  **The hygiene count does not drop**: `collect-stats` loads the compiled `L4YAML` library alone (`tools/CollectStats.lean`), and the five are test-tree declarations; the drop of 5 is read on the test tree, above.  The head moved to `37148fe5` (item 1061) after A was pushed; it is not merged here.
+
+
+**NEXT — item 1050: `AllowedPlain`, `MarkerSide` on the closed path, and the `KeyStop` glue, for the bare plain walk.**  The rows of the `:` head come first, and predictions before them; the price of the proof is read off a sorried build and reported before any proof line is written.  `BareSides` and `MarkerSide` are the open hypotheses it starts from.
+
 ### Item 1051 (2026-12-31)
 
 **One more part of `StartBehindNode` BUILT: outside flow, behind a closed flow collection, all seven content arms have their start with no premise beyond the leaf's (`behind_closer_all`); the plain scalar at `:` is refused by the scanner there (`no_colon_fin`).  `last_real` as item 1042 priced it is REFUTED by a compiled `Prop` (`P1051.not_lastRealPriced`) and restated on a key saved on the line (`last_real_key`).  `StartBehindNode` is not proved, nothing is paid, `start=9/18`.**
@@ -77853,6 +77934,53 @@ On the integration head `6bc7a8f0`, items 1060 to 1065 merged, one battery: full
 **Gates.**  On this tree (integration head `e652da1a` plus this item): full build 3,723 jobs, exit 0, 142 warning lines; adversarial 66,317 / 66,317 (the four rows of `P1066` behind `P1065.collect`), 0 `index out of bounds`, 10 min 41 s; the nine text gates exit 0; `lake run dead-census -- --check` exit 0 (no library declaration added); suite runner 869 passed, 0 failed, 151 skipped; event score 347/358.  No pin moved.  No declaration proved, so no axiom census.  Merged afterwards with the integration head `37148fe5` (item 1061 landed): the rows are chained behind `P1061.collect`, and the battery on that tree is the one in item 1071's entry, run with this item under it.
 
 **NEXT —** a ruling on the carried statement: `Open` as "some set of the possible saved keys, `simpleKeyStack` included, reads open with the state's frames", or another component.  Before it is carried: rows on which set is open (whether it is determined by the state), and on that statement across each arm.  `closed_final` is priced by sorried build only after that ruling (stop 260 measured, `close_of_open` a named premise, `DirInv` and `AllKeysValid` carried by the loop).
+
+
+### Item 1067 (2026-12-31)
+
+**`indicatorRest` restated, PRICED, no proof, nothing paid, `TraceSidesCensus` 24 of 25 unchanged: the candidate keeps `SideIndicatorRest`'s text and drops `PropLast` from `SeqAtResidue`; under its Boolean mirror the 879 stops of item 1036 and the 4,283 + 27 of a new aimed list are 0 (rows `P1067` A to D on the runner).  Two flips, not committed: the library and the suite build with one `sorry` (`seqAt_of_frames0`), the `trace` leaf's assembly unchanged; a route field on `TPendingNodeF.pendingProps` costs about 16 library lines and moves no pin.  The producer behind the `sorry` is not priced.  Tests and docs only.**
+
+**The mandate.**  Item 1058's NEXT: "the next trace item restates it before any proof: … rows first on item 1036's 879 stops and on `P1043.aim`, then a line price and a stop for a ruling."  Done in that order, with one aimed list added (`P1067.fresh`, 19,584 strings: a head, a property run, a separation, an indicator).  The restated definition does not land here: it may land only with its proof (Rule 3), which is the next trace item.
+
+**The candidate.**  `SeqAtResidue sc s_prep` is `NodeLast sc ∨ PropLast sc ∨ (a `-` left of the cursor) ∨ (white space off column 0)`.  At `a: &x !t⏎- b` the `-` stands at its key's column behind a property run, `PropLast` holds, and the side asks `¬ IndicatorOwed` of a step whose residue is exactly that disjunct: the refutation of item 1036.  The candidate is the same definition without `PropLast sc`; the side's own text does not change.  Three Boolean forms of `P287.owedClearB` were compiled (`P1067.clearB`): 0 as it stands, 1 the disjunct dropped, 2 the disjunct kept on the indicator's own line only.
+
+**Predictions.**  The first reading (forms 0, 1, 2 on the seven lists) was taken before any prediction was written and is UNSCORED; it is recorded as such.  P1 to P6 were written before the readings they predict.
+
+| P | said | result |
+|---|---|---|
+| — | forms 0 / 1 / 2 on seven lists | unscored: read before predicted.  Forms 1 and 2 read the same on every list |
+| P1 | none of the 879 stops is at the content park behind a property (`stayPropB`) | HELD: 0 of 879 |
+| P2 | none of the aimed list's 4,283 stops at accepted inputs is | HELD: 0 of 4,283 |
+| P3 | all 27 stops at refused inputs are | REFUTED: 0 of 27.  The refused stops are property runs like the accepted ones, refused later for another reason |
+| P4 | the route flip: at most 6 declarations sorried, at most 4 restated | HELD: 1 sorried, 3 restated (the constructor, `content_step_at`, `props_step_props`) |
+| P5 | the route flip moves at least 3 pins of its own | REFUTED: none.  The field is appended behind the constructor's last one and `h_route` stays, so no reader and no census of the park's fields moves |
+| P6 | the route flip is 60 to 100 library lines | REFUTED: about 16 of the 42 changed library lines; the rest is the definition, three re-indexed injections and the `sorry` |
+
+**The reading.**  Per list, `(asked at accepted, asked at refused, stops at accepted, stops at refused)`, each read twice in scratch, identical, and now by the runner:
+
+| list | size | as it stands | candidate (forms 1 and 2) |
+|---|---|---|---|
+| shapes, named, opens | 108 | 47, 16, 14, 0 | 47, 16, 0, 0 |
+| `P918.pop2` | 10,752 | 3,053, 7,141, 63, 0 | 3,053, 7,141, 0, 0 |
+| `P901.pop 5` | 23,405 | 3,980, 2,603, 18, 0 | 3,980, 2,603, 0, 0 |
+| `P918.pop 3` | 19,998 | 2,629, 2,039, 80, 0 | 2,629, 2,039, 0, 0 |
+| `P957.two` | 40,704 | 26,656, 20,192, 704, 0 | 26,656, 20,192, 0, 0 |
+| `P1043.aim` | 9,800 | 1,619, 4,381, 0, 0 | 1,619, 4,381, 0, 0 |
+| `P1067.fresh` | 19,584 | 17,394, 6,129, 4,283, 27 | 17,394, 6,129, 0, 0 |
+
+`P1043.aim` asks the side and stops nowhere in any form: it tests nothing about this restatement (row D).  The mirror is a search on Booleans, not the proposition: no stop is the most it says.
+
+**Arm (b).**  `seqAt_of_frames0` supplies `PropLast` from two parks: `pendingProps` (its `h_pl`) and `pendingContent` whose `FinishedLast` is `StayProp`.  `P1067.stayPropB` mirrors `StayProp` on the state.  At every stop of form 0, on every list, it is false (0 of 879, 0 of 4,283, 0 of 27): the content park behind a property is not reached under `SeqAt` in these lists, and every stop is the `pendingProps` arm.  Unreached, not refuted: the arm still owes a proof or a refutation from the park's own hypotheses.
+
+**Flip 1, the statement (not committed).**  `PropLast` dropped from `SeqAtResidue`, the two arms of `seqAt_of_frames0` sorried, three injections re-indexed.  `lake build` 989 jobs and `lake -d suite build` 3,617 jobs exit 0 with one `sorry` warning.  `indicator_of_frames0`, the payers and the `trace` leaf's assembly build unchanged: no consumer of `SideIndicatorRest` restates.  Test side, measured: 26 lines added and 54 removed in 4 files — `P287.owedClear_sound` loses its `PropLast` arm and `owedClearB` its `!P278.propB` conjunct; the pinned `indicatorRest | STOP` rows of `Tests/AdversarialInstantiation.lean` and `TraceSidePrice` read none; `OpenSidesPrice`'s 879 reads empty and `P1036.not_sides_of_arm`, `not_sides_propSeq`, `not_sides_bareSeq` no longer state a truth.
+
+**Flip 2, the route (not committed).**  On top of flip 1, `TPendingNodeF.pendingProps` gains, behind its last field, `(ctx : YamlContext) (h_routeC : ∀ sp_m ev_n, TBlockNode n ctx sp_node sp_m ev_n → P sp_m (ev_c ++ ev_o ++ ev_n))`.  `content_step_at` and `props_step_props` take it; `content_step_routed` and `content_step_block` feed `.blockIn` with the route they have, `content_step_mapValue` feeds its `.blockOut` close as it is (the one place a context other than `.blockIn` enters), `TPendingNodeF.imp` maps it.  Built to a fixpoint in two suite builds (the first stopped at three sites of `Tests/AdversarialInstantiation.lean`: two callers and flip 1's mirror): library 989 jobs, suite 3,617 jobs, exit 0, the same one `sorry`.  Measured over both flips: library 23 lines added and 19 removed in `StreamBridge.lean`; tests 45 added and 69 removed in the same 4 files, the route's share 2 lines.  No pin moved beyond flip 1's.  Not run on either flip tree: `dead-census`, `check-serialization-proofs`, `check-hygiene`.
+
+**What is not priced.**  The `sorry` hides the producer: from `h_routeC` at `.blockOut` behind a `:` to `TFrames0At` for a `-` at the key's column, the property run folded into the node; and what the park concludes when `ctx = .blockIn` (an entry's or the root's run).  `seqAtOpen_of_park` is its twin for the content park.  An estimate, not a measurement: 110 to 250 library lines.
+
+**Gates.**  On the integration head `37148fe5` merged in: `lake -d suite build` 3,733 jobs, exit 0, 149 warning lines.  No pin moved: the item adds two test modules (`IndicatorRestRows`, `IndicatorRestRowsCollect`) and no library declaration.  Green: `check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (gap 1066 declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` behind a fresh `collect-stats` (22,435 theorems, 0 sorries, 0 unvalidated, 733/733).  `run-all-tests` exit 0, the adversarial runner 66,320 of 66,320 with rows `P1067` A to D; `suiterunner` 869 / 0 / 151; `eventscore` 347/358.  No axiom census: nothing here is a proof.
+
+**NEXT — item 1068, `indicatorRest` paid by the restatement** (1066 is another lane's).  In order: (1) rows, predictions first, read twice, on the producer's two unverified points — what a `.blockIn` park (an entry's or the root's property run) concludes at a `-` at the key's column, and the folded run `a: &x !t⏎- b`; (2) the sorried-build price of `seqAtOpen_of_props` with `P` instantiated as in `seqAtOpen_of_park`, stop and report; (3) the proof under 320 measured library lines, the route field included, arm (b) closed by a proof or a refutation from the park's hypotheses; (4) `SeqAtResidue` restated together with its proof, the payer in `TraceSidesCensus` with an axiom pin, and `P1036.not_sides_*` replaced by pinned rows saying the old statement was false.  If the census then reads 25 of 25, the `trace` leaf is not paid in the same item: what its assembly still owes is reported first.
 
 ### Item 1071 (2026-12-31)
 

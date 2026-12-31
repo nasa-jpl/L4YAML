@@ -163,7 +163,8 @@ run_cmd Lean.Elab.Command.liftCoreM do
   -- the control: the walk does reach `cursor_node_stop`, so an empty list is a reading
   unless control.2 == [wb] do throwError "item 1035: the control no longer reaches cursor_node_stop"
   unless r.all (·.2.2.isEmpty) do throwError "item 1035: a paid declaration depends on a lemma the flip restates"
-  unless r.map (·.2.1.length) == [1, 0, 8] do throwError "item 1035: the direct users moved"
+  -- `colonVal_clash` had 8 direct users until item 1049 deleted `PlainSides.cursor_plain_sides` (it took the refuted `ValStart`): 7
+  unless r.map (·.2.1.length) == [1, 0, 7] do throwError "item 1035: the direct users moved"
 
 -- in flow, the directed inputs `P1029.flows` does not hold: one state each, no marker
 #guard P1029.tot ["[---]", "[ ...]", "[--- a]", "[\n ...\n]"] == [4, 4, 4, 0, 0, 0]

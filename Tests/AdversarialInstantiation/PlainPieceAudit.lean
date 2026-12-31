@@ -57,5 +57,7 @@ run_cmd Lean.Elab.Command.liftCoreM do
   unless cpPlain.isEmpty do throwError "item 1023: a lemma states `CP` at `Arm.plain`"
   logInfo m!"PLAIN-SIDES {bySide.length} {bySide}\nARM-PLAIN-BY-FRONT {byFront}\nFLOW-MODULES {flowMods}"
   unless (bySide.length, byFront.map (·.2.length), flowMods.map fun (_, a, b, c) => (a, b.length, c)) ==
-      (20, [2, 1, 1, 1], [(37, 4, 0), (40, 0, 0)]) do throwError "item 1023: the lemmas stating the plain leaf's sides moved"
+      -- 20 sides until item 1049 deleted the four that took the refuted `ValStart` (`PlainSides.first_key_side`,
+      -- `next_key_side`, `cursor_plain_sides`, `PlainSidesCorrected.valStartR_of`): 16
+      (16, [2, 1, 1, 1], [(37, 4, 0), (40, 0, 0)]) do throwError "item 1023: the lemmas stating the plain leaf's sides moved"
 end Tests.AdversarialInstantiation.P1023A
