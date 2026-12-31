@@ -119,7 +119,7 @@ def expectedPinned : List (String × Nat) :=
    ("member | key | 2 | same | open | fold: run | other", 1),
    ("member | prop | 1 | same | open | fold: first | colon", 4),
    ("member | prop | 1 | same | open | fold: first | other", 14),
-   ("member | prop | 2 | same | open | fold: silent, `PropRunOwed`: `PropFull` | other", 7),
+   ("member | prop | 2 | same | open | fold: run | other", 7),
    ("member | start | 1 | same | open | fold: first | other", 10),
    ("member | start | 2 | same | open | fold: run | colon", 1),
    ("member | start | 2 | same | open | fold: run | other", 1),
@@ -129,12 +129,13 @@ def expectedPinned : List (String × Nat) :=
    ("other", 276)]
 
 #guard hist pinned == expectedPinned
--- Input 1 of item 994: the key's run `&x !t` stands behind `&y`; its second property is the silent class.
+-- Input 1 of item 994: the key's run `&x !t` stands behind `&y`; its second property is the fold's run
+-- (item 1043: `PropRunFull` is false behind `&y`'s reservations; the mirror read `PropFull` before).
 #guard (rows in994).filter (· != "other") ==
   ["member | entry | 1 | same | open | fold: first | other",
    "member | value | 1 | same | open | fold: silent, `KeyOwed`: an implicit value's line | other",
    "member | prop | 1 | same | open | fold: first | other",
-   "member | prop | 2 | same | open | fold: silent, `PropRunOwed`: `PropFull` | other", "flow", "flow"]
+   "member | prop | 2 | same | open | fold: run | other", "flow", "flow"]
 -- The first witness of the value front: silent, and no Boolean conjunct of `PropKey` refutes it.
 #guard (rows "a: &x\n: c").filter (· != "other") ==
   ["member | value | 1 | same | open | fold: silent, `KeyOwed`: an implicit value's line | colon"]

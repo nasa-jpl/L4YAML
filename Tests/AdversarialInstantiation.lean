@@ -38440,13 +38440,33 @@ def propStepClearB (s : ScannerState) : Bool :=
     (c == '&' || c == '!') && contentArmB s c &&
       (P278.clearB s p (P214.contS p c) c || P285.compactClearB s p (P214.contS p c) c)
   | _ => false
-/-- `PropRunOwed` refuted at a property's step, decided (item 839): the property on the run's line
-across whites, the run one property of the other kind. -/
+/-- `PropRunFull`, decided (item 1043): the last two tokens are properties, no placeholder skipped. -/
+def runFullB (sc : ScannerState) : Bool :=
+  match sc.tokens.toList.reverse with
+  | t₂ :: t₁ :: _ => t₁.val.isNodeProperty && t₂.val.isNodeProperty
+  | _ => false
+lemma runFull_iff {sc : ScannerState} : runFullB sc = true ↔ PropRunFull sc := by
+  unfold runFullB
+  constructor
+  · intro h
+    split at h
+    · rename_i t₂ t₁ r hr
+      simp only [Bool.and_eq_true] at h
+      refine ⟨r.reverse, t₁, t₂, ?_, h.1, h.2⟩
+      have := congrArg List.reverse hr
+      simpa using this
+    · cases h
+  · rintro ⟨ts, t₁, t₂, h, h1, h2⟩
+    have hr : sc.tokens.toList.reverse = t₂ :: t₁ :: ts.reverse := by rw [h]; simp
+    rw [hr]
+    simp [h1, h2]
+/-- `PropRunOwed` refuted at a property's step, decided (item 839; item 1043 reads `PropRunFull`,
+as item 1010 narrowed the statement): the property on the run's line across whites. -/
 def propRunClearB (s : ScannerState) : Bool :=
   match scanNextToken_preprocess s with
   | .ok (some (p, c)) =>
     (c == '&' || c == '!') && contentArmB s c && !decide (s.line < p.line) && s.col != 0 &&
-      p.offset != s.offset && !fullB s && !(c == '&' && anchorLastB s) &&
+      p.offset != s.offset && !runFullB s && !(c == '&' && anchorLastB s) &&
       !(c == '!' && tagLastB s)
   | _ => false
 lemma propRunClear_sound {s p : ScannerState} {c : Char}
@@ -38461,7 +38481,7 @@ lemma propRunClear_sound {s p : ScannerState} {c : Char}
   · exact hl h
   · exact hc0 h
   · exact ho h
-  · rw [full_sound (by obtain ⟨ts, t₁, t₂, h, h1, h2⟩ := h; exact ⟨ts, t₁, [], t₂, by simpa using h, h1, h2, by simp⟩)] at hf; cases hf
+  · rw [runFull_iff.2 h] at hf; cases hf
   · rcases ha with ha | ha
     · exact ha hx
     · simp only [anchorLastB, hb, hv] at ha; cases ha

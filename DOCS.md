@@ -76709,3 +76709,66 @@ Two changes against the roster.  S0 took no invariant along the scan: the fact i
 **Gates.**  One pin moved, `Tests/Guards/Proofs/GateVocabulary.lean`: `expectedGateVocab` mentions 582 → 584, the two adjacency checks of the scanner named once each by this item.  `StartBehindNode` stays one open hypothesis, `payment` and `OwedLeafPaid.lean` are untouched, and the new guard module is read by no census.  New: `Tests/Guards/Proofs/StartBehindScan.lean` (imported by `Tests/Guards.lean`), `Tests/AdversarialInstantiation/StartBehindScanRows.lean` (rows and `#guard`s) and `StartBehindScanRowsCollect.lean` (`P1042.collect`, two checks, on `P1041.collect`; the runner and `suiterunner` read it).  Figures on integration head `31b61301`: full build 3,566 jobs, exit 0, 142 `warning:` lines; the eleven text gates exit 0 (`check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`); `dead-census --check` agrees; `check-hygiene` 22,346 theorems, 0 sorries, 0 unvalidated axioms, 733/733; `run-all-tests` exit 0; `adversarialinstantiation` 66,236 / 66,236 (66,234 and the two checks of `P1042.collect`); `suiterunner` 869 / 0 / 151; `eventscore` 347/358; `census-dashboard --diff` 0 directed, 1 population.  Axioms, by `#guard_msgs` in the file: `content_path`, `no_content_in_flow` and `front_finished` (which between them read every other lemma of the file) depend on `propext`, `Classical.choice`, `Quot.sound`; no `sorryAx`, no `native_decide`.  No paid declaration takes an open premise: none is paid.
 
 **NEXT — item 1051, the plain scalar at `:` behind a closer.**  Rows first on `key_line` (a key saved on the line behind a finished node means `simpleKeyAllowed` is false) and on `colon_same` (reading the saved key's `:` crosses no break), and on `last_real` restated where no break is crossed; then the proof, at most 400 lines, stop 500.  Then 1052, 1053, 1054 in that order.
+
+### Item 1043 (2026-12-31)
+
+**`closeKeyRest`'s planned route is NOT refuted: the walk's mirror was stale, and it is corrected where it lives; nothing paid, `TraceSidesCensus` stays 23 of 25.  `P287.propRunClearB` decided `PropRunOwed`'s fourth disjunct by `fullB` (`PropFull`, placeholders skipped) after item 1010 narrowed the statement to `PropRunFull` (the last two tokens); it now reads `P287.runFullB`, tied both ways (`P287.runFull_iff : runFullB sc = true ↔ PropRunFull sc`).  At the two inputs that separated them the proposition is decided: `P1043.w1_notOwed`, `P1043.w2_notOwed` (`¬ KeyOpenOwed` at `a: &y⏎&x !t [a]: b` and `- &y⏎  &x !t [a]: b`).  Four pins of a PAID side's reach moved; no stop count of an open side moved.  Tests and docs only.**
+
+**The mandate.**  Item 1036's NEXT, as ruled: `closeKeyRest` — statement, mirror and rows for the refusal `UnsavedOnLine` owes, then a line price.  Departed from, as ruled: the rows on a new population (`aim`) read 224 stops of `closeKeyRest` at accepted inputs, so the item became "refute or find the instrument wrong" before any price.  The instrument was wrong.  The line price moves to item 1044.  Item 1041's NEXT (item 1042) is another lane's; 1039 and 1042 are declared gaps.
+
+**Predictions.**  P1 and P2 were written before `aim` was read; P3 to P6 after the first reading of `aim` and before the proposition was decided, so they are not blind.
+
+* P1: `UnsavedOnLine`'s rows on `aim` fall in one class of open, as item 1036 read on its populations.
+* P2: `closeKeyRest` stops nowhere on `aim`.
+* P3: at `w1` the proposition `KeyOpenOwed` is true and `SideCloseKeyRest`'s conclusion false: a refutation like `P1036.not_sides_propSeq`.
+* P4: the correction moves no stop count of `indicatorRest` or `closeKeyRest` on any population.
+* P5: it moves asked counts of `key` and `aheadRest` only, none to 0.
+* P6: `w2` at the proposition costs under 60 lines beside `w1`.
+
+**The reading.**  `aim` (`Tests/AdversarialInstantiation/RunFullMirror.lean`, namespace `P1043`): 49 heads × 20 property runs × 2 flow keys × 5 tails, 9,800 inputs, 3,273 accepted; a flow key behind a property run behind every landing the heads leave, a property across a break among them.  Through the mirror as item 1036 left it (`staleRunB`, kept only to pin the divergence) `closeKeyRest` stops at 224 accepted and 32 refused inputs, every one behind three properties with the first across a break (`- &y⏎  &x !t [a]: b`).  At the `!t` step the tokens end `&y, placeholder, placeholder, &x`: `fullB` skips the two placeholders behind `&x` and reads the property `&y`, while `PropRunFull` reads the last two tokens, a placeholder and `&x`, and is false.  Item 1010 narrowed the statement and kept the broad reading apart on purpose (`PropRunFullCollect`); the default walk never followed.
+
+At the proposition (`w1_notOwed`, `w2_notOwed`; 37 and 41 axioms, the standard three and `native_decide` sites): the property step behind the crossed property is `PropStepClear`, so the open behind it is not `KeyOpenOwed`, and `SideCloseKeyRest` — which asks only on `KeyOpenPathOn` — is not asked there.  **The stale mirror over-approximated `PropRunOwed`; the statement is untouched and unrefuted.**  This decides two inputs, not the side.
+
+Through the corrected mirror, each read twice with identical output: on `aim` every side has (0, 0) stops; `UnsavedOnLine`'s rows (`P1036.uHist aim`) are one class of open, `marker` (18, 72) and `NEITHER` (0, 810), no accepted input reading neither.
+
+**The large populations** (`tracesidesweep reading`, twice each on the merged tree, identical; against item 957's table).  Stops of `indicatorRest` — `pop2` (63, 0), `pop 3` (80, 0), `P901.pop 5` (18, 0), `two` (704, 0), `P926.pop` (0, 0) — and of `colonRest` are unmoved, with their asked counts.  `closeKeyRest`: `two` asked (48, 315), stops (0, 0), vacuous on the other four: unmoved.  Moved:
+
+| population | `key` asked | `aheadRest` asked | `aheadRest` stops |
+|---|---|---|---|
+| `P918.pop2` | (1617, 4263) → (1617, 3495) | (151, 1193) → (151, 425) | (0, 0) |
+| `P918.pop 3` | unmoved | unmoved | (0, 0) |
+| `P901.pop 5` | unmoved | vacuous | — |
+| `P926.pop` | (7045, 16040) → (5875, 13220) | (1755, 4650) → (585, 1830) | (1170, 0) → (0, 0) |
+| `two` | (14053, 9358) → (13365, 9306) | (3920, 2631) → (3232, 2579) | (688, 0) → (0, 0) |
+
+Each fall of `key` equals the fall of `aheadRest` on the same population, and on `P926.pop` and `two` the accepted fall equals item 957's stop count: the steps that left are the second property of a run behind a property across a break, which both sides asked through `PropRunOwed`.  Item 957's column is that item's reading; the old mirror was not re-run on these five, so a move by an item between 957 and this one is not excluded on them (on `aim` and the pinned inputs both mirrors are read on this tree).
+
+**What stands of the earlier items.**
+
+* **957** — `closeKeyRest` cheapest, no stop, reach (53, 328): stands, unmoved.  `aheadRest`'s stops (1170 on `P926.pop`, 688 on `two`, 4 pinned): mirror stops of the stale reading; item 961 decided two of them at the proposition and item 1017 proved the side, so no conclusion rested on them.  `key` "no stop": stands, on a smaller reach.
+* **960** — `P960`'s guards (`CloseKeyLineRows`) are unmoved by the build; `CloseLine` is a proof and does not read the mirror.
+* **990** — `SavedOnLine` and `closeKeyRest_of` are proofs; the rows' guards are unmoved.
+* **1036** — `OpenSidesPrice`'s guards are unmoved: the one class of `indicatorRest` stop, the four refuters, `uHist` on its four populations.  "No stop at any row" for `closeKeyRest` stands and now also holds on `aim`.
+* **1010** — `PropRunFullCollect`'s broad-against-narrow comparison now compares the narrow reading with itself on the default side; its guard and collector line say so.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | one class of open | HELD through the corrected mirror; the stale one read a second (`seqKey=false`, `NEITHER`) at accepted inputs |
+| P2 | no stop on `aim` | HELD corrected; REFUTED on the stale mirror (224, 32), which is what found the defect |
+| P3 | `KeyOpenOwed` true at `w1`, the side refuted | REFUTED: `w1_notOwed`.  A mirror stop is a search reading; here the mirror, not the statement, was wrong |
+| P4 | no open side's stop count moves | HELD on `aim`, the pinned inputs and five large populations |
+| P5 | `key` and `aheadRest` asked only | REFUTED in part: `aheadRest`'s stops also fell (4 → 0 pinned; 1170 and 688 → 0); no asked count of a paid side fell to 0 |
+| P6 | `w2` under 60 lines | HELD: 35 lines (`AtSeq`, `notKeyOwed3'`, `clear4'`) |
+
+**Gates.**  Pins moved, each re-read twice, all by the one cause (`propRunClearB` reads `PropRunFull`):
+
+* `TraceSidePrice.lean` (`P957`): `reading` on `shapes`, `key` asked (19, 6) → (15, 6) and `aheadRest` asked (9, 0) → (5, 0), stops (4, 0) → (0, 0); `stops`' `aheadRest` list of four inputs → empty; `classHist`'s `key | on the park's line behind a property, a property | no ':' next` (9, 0) → (5, 0).  The four rows that left `key` are one step of that class at each of four inputs; the inputs are pinned as `aheadCleared` (accepted, no stop), and `ContentTransports.sideAheadRest` covers them as it covers every input.
+* `PropKeyRows.lean`: the class `fold: silent, PropRunOwed: PropFull` (7) is now `fold: run` (7), and item 994's input 1 with it.
+* `AheadRestClasses.lean`: the `aheadRest` stop class on the pinned population (4, 0) → none.
+* `PropRunFullCollect.lean`: `notAsked false` [(4, 5)] → [(8, 5)]; the collector's line on the default reading now expects no `aheadRest` stop.
+
+New: `Tests/AdversarialInstantiation/RunFullMirror.lean` and its collector `RunFullMirrorCollect.lean` (`P1043.collect`, two rows, now the adversarial chain's last link; two roots in `suite/lakefile.lean`).  No `L4YAML/` file, no census pin (`census-dashboard -- --diff`: 0 directed, 0 population), `TraceSidesCensus` 23 / 2.  On the tree merged with `31b61301`: full build 3,564 jobs, 142 warning lines; the text gates 0; hygiene 22,346 theorems, 0 sorries, 0 unvalidated axioms (733/733); adversarial 66,236 / 66,236; `suiterunner` 869 / 0 / 151; `eventscore` 347/358.
+
+**NEXT — item 1044, `UnsavedReads`: statement, mirror and rows on every population including `aim`, the producer priced by a sorried build, a move trial for the chain 960 / 967 / 979–990, then a line price and a stop for a ruling.**  After it: item 1045, the adversarial-instantiation skill gains the three-properties-across-a-break shape and "check a stop at the proposition before believing it"; item 1046, `indicatorRest`'s flip pricing.
