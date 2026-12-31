@@ -16,7 +16,7 @@ proved and no leaf is paid.**
 * `behind_closer` (S1, outside flow): behind `]` or `}` the start is the state in front.  Unlike behind an
   indicator (`OwedStart.head_plain`), the head in front reads the saved key and the state `rewind` builds has
   none, so the key's alternative is refuted (`cursor_keyless`), on the premise `hno` that no `:` of that key is
-  read.  `no_colon` proves `hno` where the step's character is no blank, no break, no `#` and no `:`, which
+  read where one is saved on the line (the guard is item 1051's, which proves `hno` for all seven arms).  `no_colon` proves `hno` where the step's character is no blank, no break, no `#` and no `:`, which
   `behind_closer_named` spends for the six arms that name their character.
 * `rewind_body` (S3, the computation): behind a scalar or an alias `rewind` answers the tokens in front at the
   start of the pushed token's line, on the line premise as item 1040 restated it.
@@ -49,7 +49,7 @@ open L4YAML.Tests.Guards.PositionalStepProofs (step_arms structural_elim)
 /-- Behind a finished node outside flow, a cursor that reads no `:` of the saved key is the cursor of the six fields. -/
 lemma cursor_keyless {i : String} {s : ScannerState} {L₀ : List PT} {v : PT} (hl : s.tokens.toList = L₀ ++ [v])
     (hv : finished v.val = true) (hf : s.flowLevel = 0)
-    (hno : ∀ b e, ¬ ColonVal s.simpleKey.pos.col (surf i s) b e) (hC : Cursor i s) : Cursor i (OwedStart.core s) := by
+    (hno : ∀ b e, ¬ (keyOk s = true ∧ ColonVal s.simpleKey.pos.col (surf i s) b e)) (hC : Cursor i s) : Cursor i (OwedStart.core s) := by
   obtain ⟨hp, hpk⟩ := L4YAML.Tests.Guards.OwedStepFacts.park_finished hl hv
   have ht : ∀ ls, Tails i (OwedStart.core s) ls = Tails i s ls := OwedHere.tails_congr (fun _ => rfl)
   obtain ⟨fin, ev, hC, hfin⟩ := hC
@@ -63,7 +63,7 @@ lemma cursor_keyless {i : String} {s : ScannerState} {L₀ : List PT} {v : PT} (
   simp only [OwedStatement.Head, hf, hfc, ↓reduceIte, BlockHead, e1, e2, hp, hpk] at hH ⊢
   cases hH with
   | left _ _ _ h => exact .left _ _ _ h
-  | right _ _ _ h => exact (hno _ _ h.2).elim
+  | right _ _ _ h => exact (hno _ _ h).elim
 
 /-- **S1, outside flow**: behind a closed flow collection the start is the state in front, given that the cursor
 stands one byte behind the closer and reads no `:` of the saved key. -/
@@ -71,7 +71,7 @@ lemma behind_closer {a : Arm} (hm : a ∈ OwedStart.content) {i : String} {s p s
     (path : ScanPrefix i s) (hO : Owed i s) (hpre : scanNextToken_preprocess s = .ok (some (p, c)))
     (ha : a.At p c s') {L₀ : List PT} {v : PT} (hl : s.tokens.toList = L₀ ++ [v])
     (hv : v.val = .flowSequenceEnd ∨ v.val = .flowMappingEnd) (hf : s.flowLevel = 0)
-    (ho : s.offset = v.pos.offset + 1) (hno : ∀ b e, ¬ ColonVal s.simpleKey.pos.col (surf i s) b e) :
+    (ho : s.offset = v.pos.offset + 1) (hno : ∀ b e, ¬ (keyOk s = true ∧ ColonVal s.simpleKey.pos.col (surf i s) b e)) :
     Field.start.Holds i s' := by
   intro hpend
   obtain ⟨N, T, ht, hr', hT, hfl, hfs⟩ := OwedStart.content_step hm hpre ha
@@ -273,7 +273,7 @@ lemma behind_closer_named {a : Arm} (hm : a ∈ OwedStart.content) (hp : a ≠ .
     cases a <;> first
       | exact absurd rfl hp | exact absurd hm (by decide) | (have h := ha.1; simp only [h, true_or, or_true])
       | (rcases ha.1 with h | h <;> simp only [h, true_or, or_true])
-  refine behind_closer hm path hO hpre ha hl hv hf (behindCloser_of_prefix path _ _ hl hv) fun b e => no_colon path hpre ?_ ?_ _ b e
+  refine behind_closer hm path hO hpre ha hl hv hf (behindCloser_of_prefix path _ _ hl hv) fun b e h => no_colon path hpre ?_ ?_ _ b e h.2
   · rcases hc with h | h | h | h | h | h | h <;> rw [h] <;> decide
   · rcases hc with h | h | h | h | h | h | h <;> rw [h] <;> decide
 
