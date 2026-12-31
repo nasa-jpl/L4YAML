@@ -44,6 +44,7 @@ public import Tests.AdversarialInstantiation.AboveLeftRows
 public import Tests.AdversarialInstantiation.TraceSidePrice
 public import Tests.AdversarialInstantiation.CloseKeyLineRows
 public import Tests.AdversarialInstantiation.SavedOnLineRows
+public import Tests.AdversarialInstantiation.OpenSidesPrice
 public import Tests.AdversarialInstantiation.KeyRunRows
 public import Tests.AdversarialInstantiation.KeyRunIndex
 public import Tests.AdversarialInstantiation.SlotTokenRows
