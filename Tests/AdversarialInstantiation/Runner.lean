@@ -76,12 +76,13 @@ public import Tests.AdversarialInstantiation.StartBehindRowsCollect
 public import Tests.AdversarialInstantiation.StartBehindScanRowsCollect
 public import Tests.AdversarialInstantiation.RunFullMirrorCollect
 public import Tests.AdversarialInstantiation.AliasRows
+public import Tests.AdversarialInstantiation.ValStartRowsCollect
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P1039.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P1047.collect >>= reportSuite
 
 end Blanket
