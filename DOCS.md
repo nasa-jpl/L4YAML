@@ -76979,3 +76979,41 @@ One edit of item 1041's file: the premise `hno` of `cursor_keyless` and `behind_
 **Gates.**  No pin moved: the item names no gate (`expectedGateVocab` stays at 584 mentions), `StartBehindNode` stays one open hypothesis, `payment` and `OwedLeafPaid.lean` are untouched, and the new guard module is read by no census.  Edited: `Tests/Guards/Proofs/StartBehindNode.lean` (the guard on `hno`).  New: `Tests/Guards/Proofs/StartBehindColon.lean` (imported by `Tests/Guards.lean`), `Tests/AdversarialInstantiation/StartBehindColonRows.lean` (rows, `#guard`s and the refutation) and `StartBehindColonRowsCollect.lean` (`P1051.collect`, two checks, on `P1042.collect`; the runner and `suiterunner` read it).  `Scripts/Docs/ClosureLog.lean` declares 1043 to 1050, numbers held by the trace and scanner lanes.  Figures on integration head `b06dc0fb`: full build 3,574 jobs, exit 0, 142 `warning:` lines; the eleven text gates exit 0 (`check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`); `dead-census --check` agrees; `check-hygiene` 22,346 theorems, 0 sorries, 0 unvalidated axioms, 733/733; `run-all-tests` exit 0; `adversarialinstantiation` 66,238 / 66,238 (66,236 and the two checks of `P1051.collect`); `suiterunner` 869 / 0 / 151; `eventscore` 347/358; `census-dashboard --diff` 0 directed, 0 population.  Axioms: `behind_closer_all` (which reads every other lemma of the file but `last_real_key`'s second half) depends on `propext`, `Classical.choice`, `Quot.sound`, by `#guard_msgs` in the file; the two refutations add one `native_decide` axiom each at their call site.
 
 **NEXT — item 1052, S3's line premise.**  Behind a scalar or an alias outside flow, a content step stands on a later line than the node (`v.pos.line < p.line`), a refusal of the scanner per scalar kind; rows first, on members and the others, including the step on the line behind a block scalar.  180 to 330 lines by reading, stop 500.  Then 1053 and 1054.
+
+
+### Item 1058 (2026-12-31)
+
+**Side `closeKeyRest` PAID, `TraceSidesCensus` 24 of 25: its chain moved from the test tree to the library as one module, `L4YAML/Proofs/Serialization/TraceOf/CloseKeySide.lean` (106 declarations, 1,415 lines; payer `closeKeyRest_all := CloseKeySide.sideCloseKeyRest`).  No statement changed, no scanner change, one proof line edited.  `SideIndicatorRest` remains refuted as stated (item 1036): the `trace` leaf stays OPEN, one side from closed, and that side cannot be paid as written.**
+
+**The mandate.**  Item 1044's NEXT: "the library move: `closeKeyRest_of_unsaved`'s chain (95 declarations, 1,085 lines, measured) and this item's proof (about 150 lines) move to `L4YAML/`, and the side `closeKeyRest` is paid, 24 of 25."  Done as a trial build first, priced, ruled, then landed as built.  Items 1045 and 1046, named before it there, are other lanes' and stay declared gaps; 1052 to 1057 are the start lane's and are declared here.
+
+**Predictions.**  The only predictions written before the trial are item 1044's NEXT: 95 declarations, 1,085 + about 150 lines, 24 of 25.  No prediction was written for which pins move; those readings are unscored.
+
+| P | said | result |
+|---|---|---|
+| P1 | 95 declarations of the chain move | REFUTED by one: 94.  The walk's 95th, the decidable instance `P919.instDecidableExistsAndEqOptionSomeOfDecidablePred_tests` of `KeySlotStep`, is named by a moved definition's elaborated term on the test tree; in the library module the same definition elaborates without it, so it stays where it is |
+| P2 | 1,085 + about 150 lines | HELD within the header: the module is 1,415 lines with its imports, header and `open`s; the four test modules lose 1,335 lines and gain 94 |
+| P3 | `TraceSidesCensus` 24 of 25 | HELD: paid 23 → 24, open 2 → 1 |
+
+**The reading.**  What moved, by source module: `TraceSidePrice` (`P957`: `Owed`, `CloseLine`, `sides_of_goals`, `closeLine` and three more), `CloseKeyLineRows` (`P960`: `SavedOff`, `UnsavedOff`, `SavedOnLine`, `UnsavedOnLine`, the step lemmas), `SavedOnLineRows` (`ColonReads`, `colonRefused`, `savedOnLine`, `closeKeyRest_of`, `closeKeyRest_of_unsaved`), and item 1044's proof block from `UnsavedReads` (`SeqKey`, `UnsavedReads`, `open_directives`, `open_bracket`, `nodeLineOpen`, `propOpen`, `noColon_of_notClear`, `unsavedReads`, `seqKeyRefuses`, `unsavedOnLine_of_reads`, `closeKeyRest_of_reads`, `sideCloseKeyRest`): 94 + 12 = 106 declarations, 71 lemmas and 35 definitions, in one namespace `L4YAML.Proofs.Serialization.TraceOf.CloseKeySide`.  The one edit: `P960.open_flow` is `open_flow` there.  The moved docstrings keep their item numbers as history.  The four test modules keep their rows and `open` the library namespace; `UnsavedReads.lean` keeps its rows and its axiom guard, both on the library names.  Every row module and collector builds with its pins unchanged.
+
+Nothing was made `private`: the module is public like `KeySide`.  By a text search, not a count off a build: 61 of the 106 names have no reference outside the module and 45 have one; the search over-counts users of short names (`Side`, `Checks`, `Owed`, `input_of_prefix`, `directive_end`, `line_of_whites`).
+
+**Gates.**  Pins moved, each read on two builds, causes read by a compiled walk of the module's declarations (run twice, identical; not a search):
+
+| pin | old → new | cause |
+|---|---|---|
+| `TraceSidesCensus.expectedSides` | paid 23 → 24, open 2 → 1 | `closeKeyRest_all`, toward the goal |
+| `FreeSurfaceCensus.expectedClosure` | modulesSeen 307 → 308 | the new module |
+| `DropDependents.expectedClosure` | 312 → 313 | the new module |
+| `ParkBill.expectedClosure` | 313 → 314 | the new module |
+| `ExplicitRoutePrice.expectedReach` | payerReach 22 of 23 → 23 of 24 | the new payer reaches `TResumeFrames` |
+| `ExplicitRoutePrice.expectedUse` | `FrameLevel` 330/382 → 330/387, `levelsOf` 67/149 → 67/154, `frameOf` 11/40 → 11/41, `FrameLevel.mk` 23/44 → 23/45 | values of `OffLevel`, `landing_free`, `parkLineAt`, `parkLineOff_of_token`, `savedOnLine_of_disjuncts`; `landing_free` alone for the last two |
+| `ProducerDerivation.expectedCensus` | corrHyp 829 → 830 | `line_of_whites` takes a `ScannerSurfCorr` |
+| `DispatchPrice.expectedSteps` | stepHolders 2758 → 2784, dispHolders 576 → 582 | 26 lemmas hold a scanner step as a premise: `allowed_of_line`, `blockInd_doc`, `contentArm`, `content_flag`, `directiveArm`, `directive_end`, `docEndArm`, `flowEntry_doc`, `flowInd_doc`, `flow_doc`, `flow_flag`, `indicator_last`, `key_doc`, `landing_floor`, `landing_free`, `nodeLineOpen`, `open_bracket`, `open_directives`, `open_doc`, `open_flow`, `open_line`, `propOpen`, `saved_at_landing`, `seqKeyRefuses`, `step_line`, `value_doc`; six of them a dispatch (`blockInd_doc`, `indicator_last`, `flowInd_doc`, `flow_flag`, `contentArm`, `content_flag`) |
+| `DispatchPrice.expectedPerFn` | block indicators 187 → 189, content 254 → 256, preprocess 481 → 495 | `blockInd_doc`, `indicator_last`; `contentArm`, `content_flag`; the fourteen holders of the preprocess step named at the pin |
+| `ParkGapWidth` ladder | 187 → 189, 254 → 256, 480 → 494 | the same lemmas |
+
+All population moves are a move of existing proof text into the censuses' scope, not new obligations.  `census-dashboard -- --diff`: 1 directed (toward), 12 population.  Axioms of `closeKeyRest_all` and of `CloseKeySide.sideCloseKeyRest`, pinned in `TraceSidesCensus` (`expectedCloseKeyRestAxioms`): the standard three and 20 `native_decide` call sites in the ten library lemmas item 1044 named; none new.  `declaredGaps` gains 1052 to 1057.  @@BATTERY@@
+
+**NEXT — `indicatorRest`, the last open side.**  Its statement is refuted at accepted inputs (`a: &x !t⏎- b`, item 1036), so the next trace item restates it before any proof: the flip pricing numbered 1046 (another lane's number at this writing), rows first on item 1036's 879 stops and on `P1043.aim`, then a line price and a stop for a ruling.  Until it is paid the `trace` leaf does not move.
