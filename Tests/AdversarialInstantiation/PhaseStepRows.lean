@@ -215,7 +215,72 @@ def fin (l : List String) : Nat × Nat × Nat × Nat := l.foldl (fun (a, c, g, d
 def rowDist : Bool := dist ins3 == [(0, 6)] && dist piecesC4 == [(0, 20)] && dist insD == [(0, 6)]
 def rowFin : Bool := fin ins3 == (2113, 2113, 2113, 2113) && fin piecesC4 == (5623, 5623, 5623, 5623) && fin insD == (870, 574, 574, 574)
 
-/-- the rows G to P; collected behind the chain's last link in `PhaseStepRowsCollect` -/
+/-- the per-leaf refusal route: every array `streamStart w streamEnd`, `w` of at most `n` tokens over eleven kinds, by the
+constructor the parser refuses it with: (constructor, refused, of those passing the state check) -/
+def alphaR : List YamlToken := [sc, .flowSequenceStart, .flowSequenceEnd, .flowMappingStart, .flowEntry, .key, .value,
+  .blockMappingStart, .blockEnd, .documentStart, .anchor "x"]
+def wordsR : Nat → List (List YamlToken)
+  | 0 => [[]]
+  | n + 1 => (wordsR n).flatMap fun w => alphaR.map (· :: w)
+def arrR (w : List YamlToken) : Array PT := ((YamlToken.streamStart :: w ++ [YamlToken.streamEnd]).map pt).toArray
+def refusedWith (ts : Array PT) : Option Nat := match parseStream ts with
+  | .error e => some e.ctorIdx
+  | .ok _ => none
+def byRefusal (n : Nat) : List (Nat × Nat × Nat) :=
+  let m := ((List.range (n + 1)).flatMap wordsR).foldl (fun (m : Std.HashMap Nat (Nat × Nat)) w =>
+    let ts := arrR w
+    match refusedWith ts with
+    | some k => let (a, b) := m.getD k (0, 0); m.insert k (a + 1, b + (chk ts).toNat)
+    | none => m) {}
+  (m.toList.map fun (k, a, b) => (k, a, b)).mergeSort (fun a b => a.1 ≤ b.1)
+def rowRefusal : Bool :=
+  byRefusal 4 == [(27, 3373, 3373), (30, 10537, 10537), (31, 143, 143), (32, 192, 192), (36, 1660, 1660)] &&
+  [([YamlToken.flowSequenceStart], 27), ([.flowSequenceEnd], 30), ([sc, sc], 36)].all fun (w, k) =>
+    refusedWith (arrR w) == some k && chk (arrR w)
+
+deriving instance Repr for StreamState
+deriving instance Repr for Sym
+def resKey : Res → String
+  | .opn sp => "o" ++ toString (repr sp)
+  | .done _ => "d"
+  | .fail => "f"
+/-- the append read off the spine: over the appends at an open prefix of a scan, (appends, distinct keys, appends whose
+result differs from the first with their key); the key is the spine and the token, with the token's positions when `pos` -/
+def spineAppend (pos : Bool) (l : List String) : Nat × Nat × Nat := Id.run do
+  let mut m : Std.HashMap String String := {}
+  let mut n := 0
+  let mut bad := 0
+  for i in l do
+    match scanFiltered i with
+    | .ok ts =>
+      for k in [1:ts.size] do
+        match phase (ts.extract 0 k) with
+        | .opn sp =>
+          let t := ts[k]!
+          let kk := toString (repr sp) ++ "|" ++ toString (repr t.val) ++
+            (if pos then toString (repr t.pos) ++ toString (repr t.endPos) else "")
+          let r := resKey (phase (ts.extract 0 (k + 1)))
+          n := n + 1
+          match m[kk]? with
+          | some r' => if r' != r then bad := bad + 1
+          | none => m := m.insert kk r
+        | _ => pure ()
+    | .error _ => pure ()
+  return (n, m.size, bad)
+/-- the witness: same spine and same fifth token at the same positions, different phases behind it -/
+def spineWitness (a b : String) (k : Nat) : Bool := match scanFiltered a, scanFiltered b with
+  | .ok ta, .ok tb =>
+    (match phase (ta.extract 0 k), phase (tb.extract 0 k) with
+      | .opn x, .opn y => toString (repr x) == toString (repr y)
+      | _, _ => false) &&
+    toString (repr ta[k]!) == toString (repr tb[k]!) &&
+    resKey (phase (ta.extract 0 (k + 1))) != resKey (phase (tb.extract 0 (k + 1)))
+  | _, _ => false
+def rowSpine : Bool :=
+  spineAppend false ins3 == (8141, 1232, 130) && spineAppend true ins3 == (8141, 1952, 12) &&
+  spineWitness "&a  : " " &b : " 4
+
+/-- the rows G to R; collected behind the chain's last link in `PhaseStepRowsCollect` -/
 def checks (state : IO.Ref Tests.TestCollector) : IO Unit := do
   check state "P1060 G at the 285 overwriting steps of item 1059's sweeps the old array, its overwritten pair read as the key, followed by `value` is the new array; both spines open, same flow and block frames, tails of at most two symbols, 158 equal; 4 steps overwrite a pair that is not the last" rowOver3
   check state "P1060 H the same at 1,485 overwriting steps of the fourth-length sweep and the flow keys: 0 exceptions, 704 equal spines, 71 pairs not the last" rowOver4
@@ -227,5 +292,7 @@ def checks (state : IO.Ref Tests.TestCollector) : IO Unit := do
   check state "P1060 N every array of at most five tokens over nine kinds: 66,430 arrays, 25,545 pass the state check, 10,794 repeat a handle in a directive run, 0 do both" rowUnique
   check state "P1060 O behind the refusal: in refused inputs every state failing under every reading is the last state the scanner reaches (6, 20 and 6 states on the three lists, all at distance 0)" rowDist
   check state "P1060 P every scan passing the state check has `checkTokenGrammar` and a closed phase: 2,113 of 2,113, 5,623 of 5,623, 574 of 574 (870 scans on the directive sweep)" rowFin
+  check state "P1060 Q the per-leaf refusal route is refuted for 27, 30 and 36: of every array of at most four tokens over eleven kinds between the stream markers, the 3,373 refused with 27, the 10,537 with 30 and the 1,660 with 36 all pass the state check (witnesses: a lone `[`, a lone `]`, two scalars)" rowRefusal
+  check state "P1060 R the append is not a function of the spine and the token: 130 of 8,141 appends at an open prefix of a scan differ from the first with their key, 12 with the token's positions in the key (witness: `&a  : ` against ` &b : ` at the fifth token)" rowSpine
 
 end Tests.AdversarialInstantiation.P1060
