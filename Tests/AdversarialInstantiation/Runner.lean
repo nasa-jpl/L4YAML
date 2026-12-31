@@ -72,6 +72,8 @@ public import Tests.AdversarialInstantiation.PlainHeadRepairCollect
 public import Tests.AdversarialInstantiation.ShapeLeafRows
 public import Tests.AdversarialInstantiation.ShapeFuelRows
 public import Tests.AdversarialInstantiation.OwedStartPriceCollect
+public import Tests.AdversarialInstantiation.StartBehindRowsCollect
+public import Tests.AdversarialInstantiation.StartBehindScanRowsCollect
 public import Tests.AdversarialInstantiation.RunFullMirrorCollect
 public import Tests.VerifiedResult
 
