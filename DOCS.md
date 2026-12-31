@@ -77086,6 +77086,43 @@ Three lemmas restate library lemmas whose conclusions are too narrow here, and s
 
 **NEXT — item 1053, the scanner half of the cursor at the line start.**  `gap`: at a content step behind a body outside flow, `Done` reads from the cursor to the start of the step's line and that line is a stop line, on one named premise `CommentBlank` (a `def … : Prop`: at `#` off column 0 with the comment gate open, a blank stands behind the cursor), with the every-state `#` rows pinned against it; the 84-input rows read only states that step on and are corrected there.  Then 1055 (`lineStart_col`, `cursor_startAt`), 1056 (`CommentBlank` on one named premise for the plain kind), 1057 (the plain kind), 1054 (the grammar half and the glue), one PR each.  Later clean-up, not owed by these items: the three restated lemmas above go back to the library as strengthened forms of the lemmas they copy.
 
+### Item 1053 (2026-12-31)
+
+**The scanner half of the cursor at the line start BUILT, CONDITIONAL on one named premise: at a content step behind a scalar or an alias outside flow, `Done` reads from the cursor to the start of the step's line, that line is no comment line, and its start replays to column 0 (`gap`), given `CommentBlank`.  `gap` is conditional; `StartBehindNode` is not proved, nothing is paid, `start=9/18`.**
+
+**The mandate.**  Item 1052's NEXT: "item 1053, the scanner half of the cursor at the line start.  `gap`: at a content step behind a body outside flow, `Done` reads from the cursor to the start of the step's line and that line is a stop line, on one named premise `CommentBlank` (a `def … : Prop` …), with the every-state `#` rows pinned against it; the 84-input rows read only states that step on and are corrected there."  One conjunct more, by item 1055: the line's start replays to column 0 (`white_col`).  This item lands behind 1055, which it reads.
+
+**Predictions** (written before the readings they score; states are all the states of a scan, the last one included).
+
+- H1 — `CommentBlank` is false at 0 member and 0 other states.
+- H2 — a state with a body last outside flow, at `#` off column 0 with the gate closed, exists (`"a"#`).
+- H3 — no such state has a byte order mark behind.
+- H4 — 250 to 380 lines; the standard three axioms and the four `native_decide` sites inherited through item 1052.
+
+**The reading.**  Rows in `Tests/AdversarialInstantiation/StartBehindGapRows.lean`, on the runner by `P1053.collect`.  **Correction**: the rows first read for this item (84 inputs, in scratch, never pinned) read only the states that step on, so they missed `"a"#` and `'a'#`, which leave a state with the scalar last, at `#`, the quote behind, the gate closed; the next step refuses there.  The pinned rows read every state.  107 directed inputs (the 84, and 23 with a byte order mark inside and behind each kind of body and of a comment): members 164 states, a body last outside flow at 95, at `#` off column 0 at 6, the gate open at 6, no blank behind at 0.  The others: 72 states, 39, 9, the gate open at 0, the gate closed at 9.  So among the others the premise's case was read at no state: that row was vacuous.  Ten more inputs that are no members and hold a plain scalar with a comment behind a blank (`more`) bring the others to 91 states, 53, 19, the gate open at 10, no blank behind at 0, the gate closed at 9.  A byte order mark behind: 0 and 0.  A 12,719-input sweep read the same shape twice in scratch (0 and 0); it holds no byte order mark past the first place and is not pinned.
+
+**What was proved** (`Tests/Guards/Proofs/StartBehindGap.lean`, 332 physical lines).
+
+- `lineStart`, `StopLine`, `blankOf`: the surface position at `offset - col`, a non-empty line at column 0 that is no comment line, and whether a blank stands behind the state.
+- `pre_surf`, `skip_gram`: preprocessing is `skipToContent`, and its landing is read by the grammar as the rest of the node's line and whole comment lines, or as blanks on the state's own line.
+- `white_lineStart`: behind blanks only, the landing's `lineStart` is the position the blanks started from.  `stop_line`: blanks and then a character that is no blank, no break and no `#` make a stop line.
+- `CommentBlank` (a `def … : Prop`, the one premise): on a scan, with a body last outside flow, at `#` with the comment gate open off column 0, a blank stands behind the cursor.
+- `same_col`: item 1052's `behind_body`, its second conjunct.
+- `gap (hE : CommentBlank)`: the three conjuncts above, at a content step of the seven content arms.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| H1 | HELD | 0 of 6 and 0 of 10 states with the gate open; the others' row was vacuous until `more` |
+| H2 | HELD | 9 states, all among the others |
+| H3 | HELD | 0 and 0 |
+| H4 | HELD | 332 lines; `#print axioms gap` guarded in the file: the standard three and the four inherited sites |
+
+**Gates.**  No pin moved: the item names no gate, `payment` and `OwedLeafPaid.lean` are untouched.  New: `Tests/Guards/Proofs/StartBehindGap.lean` (imported by `Tests/Guards.lean`), `Tests/AdversarialInstantiation/StartBehindGapRows.lean` and `StartBehindGapRowsCollect.lean` (`P1053.collect`, two checks, on `P1055.collect`).  `declaredGaps` drops 1053; 1054 stays declared.  One of five items pushed stacked on one battery (figures in item 1054's entry); at this head the new modules and the collector build (exit 0) and `check-closure-log` exits 0.
+
+**NEXT — item 1056, `CommentBlank` on one named premise for the plain kind (`PlainBack`)**: behind a quoted scalar the closing quote stands behind the cursor, behind an alias or a block scalar the library's lemmas say what does; with the two byte order mark witnesses of the refuted "no state off column 0 has a byte order mark behind" pinned.  Then 1057 (the plain kind) and 1054 (the grammar half, the assembly and the payment).
+
 ### Item 1055 (2026-12-31)
 
 **Two more parts of `StartBehindNode` BUILT: behind blanks only, the byte `offset - col` replays to column 0 (`white_col`), and the state `rewind` builds at such a byte holds `Cursor` once the tails and the rest of the stream are read from it (`cursor_startAt`).  The first, as priced (`lineStart_col`, for every landing), is REFUTED and restated.  `StartBehindNode` is not proved, nothing is paid, `start=9/18`.**
