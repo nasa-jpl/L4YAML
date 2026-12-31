@@ -77160,6 +77160,49 @@ Three lemmas restate library lemmas whose conclusions are too narrow here, and s
 **Gates.**  No pin moved: the item names no gate, `payment` and `OwedLeafPaid.lean` are untouched, and the new guard module is read by no census.  New: `Tests/Guards/Proofs/StartCursor.lean` (imported by `Tests/Guards.lean`, its two lemmas guarded at the standard three axioms), `Tests/AdversarialInstantiation/StartCursorRows.lean` and `StartCursorRowsCollect.lean` (`P1055.collect`, three checks, on `P1052.collect`; the runner and `suiterunner` read it).  `declaredGaps` gains 1053 and 1054, which land behind this item.  This item is one of five pushed stacked (1055, 1053, 1056, 1057, 1054) on one battery, by the coordinator's ruling; the battery's figures are in item 1054's entry, read on the stack's top.  At this head: the two new modules and the collector build (exit 0), `check-closure-log` exit 0.
 
 **NEXT — item 1053, the scanner half of the cursor at the line start**, as item 1052's NEXT states it, with one conjunct more: `gap` also returns the replayed column 0 of the line's start, by `white_col`.  Then 1056, 1057, and 1054 with the assembly `startBehindNode` and the payment.
+
+### Item 1056 (2026-12-31)
+
+**`CommentBlank` BUILT, CONDITIONAL on one named premise for the plain kind: at `#` off column 0 with the comment gate open, behind a scalar or an alias outside flow, a blank stands behind the cursor (`comment_blank`), given `PlainBack`.  A prediction made on the way is REFUTED: a state off column 0 may have a byte order mark behind.  `StartBehindNode` is not proved, nothing is paid, `start=9/18`.**
+
+**The mandate.**  Item 1053's NEXT: "item 1056, `CommentBlank` on one named premise for the plain kind (`PlainBack`) …, with the two byte order mark witnesses of the refuted 'no state off column 0 has a byte order mark behind' pinned."  Split from the plain kind by the coordinator's ruling on the sorried-build price (365 to 500 lines whole, against a stop at 420).
+
+**Predictions** (written before the readings they score; states are all the states of a scan).
+
+- B0 — (first sweep, in scratch) no state off column 0 has a byte order mark behind.
+- B1 — (after B0 fell) such states exist, at the end of a block scalar's header comment at the end of input and on a directive line, and nowhere at `#` behind a body.
+- B2 — behind a quoted scalar its quote stands behind the cursor; behind a plain scalar off column 0 and behind an alias, no mark.
+- B3 — 365 to 500 lines whole; 265 to 370 without the plain kind.
+
+**The reading.**  What the gate gives was read by build first: `gate_back`, open and off column 0 leaves a blank or the mark behind (the break is refuted by the correspondence at the state), so only the mark needs a fact of the body.  Where the body's own refusal stops a scan with the mark behind a body was read by evaluation: quoted scalars and a block scalar's header refuse at the body; a plain scalar succeeds in front of the mark and the next step refuses; `- *a<BOM>#c` refuses at `*` with `invalidNodeProperties`, because the alias's name ends in front of the mark and the mark is no admitted follower (the last token is no property; the same with the anchor defined).  So the refusal does not carry the fact: which character a body consumed last does.
+
+B0 was read on a 12,719-input sweep that holds no byte order mark past the first place: **its rows for the mark were vacuous**.  A second sweep (45,927 inputs, 23,787 with the mark past the first place, read twice in scratch, identical, not pinned) refuted B0: 10 member states and 245 others are off column 0 with the mark behind.  The members are each a literal block scalar at the end of input whose header comment ends in the mark (`| #<BOM>`), not at `#`; the others are each a directive line (`%<BOM>`), with no body last.  No proof uses B0.
+
+Pinned rows (`Tests/AdversarialInstantiation/StartBehindHashRows.lean`, on the runner by `P1056.collect`): item 1053's 117 inputs and 25 with the mark at the end of a header comment, on a directive line, inside and behind each kind of body.  Members: 179 states, the mark behind off column 0 at 6; a body last outside flow at 105, at `#` off column 0 at 7, of those with the mark behind 0; a body off column 0 with the mark behind at 5; a quoted scalar last at 18, its quote not behind at 0; a plain scalar last at 71, off column 0 with the mark behind at 0; an alias last at 7, the mark behind at 0.  The others: 123 states, 2; 68, 19, 0; 0; 10, 0; 60, 0; no alias last, so that row is vacuous among the others.  The two witnesses are pinned by themselves: `| #<BOM>` (a member, one state, the mark behind off column 0, a body last) and `%<BOM>` (no member, one state, no body last).
+
+**What was proved** (`Tests/Guards/Proofs/StartBehindHash.lean`, 394 physical lines; 385 in scratch, accepted over the stop of 380 by the coordinator, and 9 of header and axiom guard).
+
+- `gate_back`: the gate open off column 0 leaves a blank or the mark behind.
+- `get_past`, `mid_get`, `adv_back`: a read inside a character's bytes returns the default character, which is no quote; so behind an advance over a quote the quote stands behind.
+- `dq_back`, `sq_back`: behind a quoted scalar its closing quote stands behind the cursor, from `dq_close`, `sq_close` (the loops end on an advance over the closing quote; no loop correspondence).
+- `PlainBack` (a `def … : Prop`, the one premise): behind a plain scalar's step outside flow and off column 0, no byte order mark stands behind the cursor.
+- `step_back (hP : PlainBack)`: along a scan, with a body last outside flow off column 0 at `#`, no mark behind; alias, block scalar and directive from the library (`scanAnchorOrAlias_peekBack`, `scanBlockScalar_restOffLine`, `scanDirective_peek`).
+- `comment_blank (hP : PlainBack) : CommentBlank`.
+
+Three lemmas restate library lemmas and say so in their docstrings: `dq_close`, `sq_close` (two private lemmas of the quoted loops) and `content_cases` (the dispatcher's split).  No library file is edited.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| B0 | REFUTED | 10 member and 245 other states of the second sweep; the first sweep could not see it.  Taught: read whether the alphabet holds the character a row is about |
+| B1 | HELD | pinned: 6 and 2 states, 0 and 0 at `#` behind a body; both witnesses |
+| B2 | HELD | 0 of 18 and 10, 0 of 71 and 60, 0 of 7 (vacuous among the others) |
+| B3 | HELD | 385 lines of proof without the plain kind against 265 to 370: over by 15, accepted |
+
+**Gates.**  One pin moved: `expectedGateVocab` (`Tests/Guards/Proofs/GateVocabulary.lean`) mentions 584 → 585, because `content_cases` names in its docstring the content dispatcher whose split it restates.  New: `Tests/Guards/Proofs/StartBehindHash.lean` (imported by `Tests/Guards.lean`; `comment_blank` guarded at the standard three axioms), `Tests/AdversarialInstantiation/StartBehindHashRows.lean` and `StartBehindHashRowsCollect.lean` (`P1056.collect`, three checks, on `P1053.collect`).  `declaredGaps` is unchanged (1054 stays declared).  One of five items pushed stacked on one battery (figures in item 1054's entry); at this head the new modules and the collector build (exit 0) and `check-closure-log` exits 0.
+
+**NEXT — item 1057, the plain kind (`PlainBack`).**  The plain loop restated with what stands behind its end: it ends where it started with its content unchanged, at column 0, or with no byte order mark behind.  The trick of the quoted loops fails here (a read inside a character's bytes returns a plain character), to be compiled as an instance first.  Then 1054.  Later clean-up, not owed by these items: `dq_close`, `sq_close` and `content_cases` go back to the library beside the lemmas they copy.
 ### Item 1058 (2026-12-31)
 
 **Side `closeKeyRest` PAID, `TraceSidesCensus` 24 of 25: its chain moved from the test tree to the library as one module, `L4YAML/Proofs/Serialization/TraceOf/CloseKeySide.lean` (106 declarations, 1,415 lines; payer `closeKeyRest_all := CloseKeySide.sideCloseKeyRest`).  No statement changed, no scanner change, one proof line edited.  `SideIndicatorRest` remains refuted as stated (item 1036): the `trace` leaf stays OPEN, one side from closed, and that side cannot be paid as written.**

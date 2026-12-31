@@ -80,13 +80,13 @@ public import Tests.AdversarialInstantiation.ValStartRowsCollect
 public import Tests.AdversarialInstantiation.StartBehindColonRowsCollect
 public import Tests.AdversarialInstantiation.UnsavedReadsCollect
 public import Tests.AdversarialInstantiation.AliasRowsCollect
-public import Tests.AdversarialInstantiation.StartBehindGapRowsCollect
+public import Tests.AdversarialInstantiation.StartBehindHashRowsCollect
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P1053.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P1056.collect >>= reportSuite
 
 end Blanket
