@@ -309,6 +309,7 @@ import Tests.Guards.Proofs.OwedLeafOrder
 import Tests.Guards.Proofs.StartRestSplit
 import Tests.Guards.Proofs.StartBehindNode
 import Tests.Guards.Proofs.StartBehindScan
+import Tests.Guards.Proofs.StartBehindColon
 import Tests.Guards.Proofs.PerSitePrice
 import Tests.Guards.Proofs.NodeWalkPrice
 import Tests.Guards.Proofs.PlainTailSkeleton
