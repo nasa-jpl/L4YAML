@@ -3,10 +3,12 @@ public import Tests.AdversarialInstantiation.StartRestRows
 public meta import Tests.AdversarialInstantiation.StartRestRows
 public import Tests.AdversarialInstantiation.StartAtStreamRows
 public meta import Tests.AdversarialInstantiation.StartAtStreamRows
+public import Tests.AdversarialInstantiation.OwedStartPrice
+public meta import Tests.AdversarialInstantiation.OwedStartPrice
 open Tests.AdversarialInstantiation Tests.AdversarialInstantiation.P1000 L4YAML
 open L4YAML.Tests.Guards.OwedStepSplit
 
-/-! Item 1000's and item 1007's rows on populations too large for the build: `lake exe startrestsweep reach w2`.  Read by hand. -/
+/-! Item 1000's, item 1007's and item 1040's rows on populations too large for the build: `lake exe startrestsweep reach w2`.  Read by hand. -/
 
 def popOf : String → List String
   | "w2" => P941.sweep 2 | "w3" => P941.sweep 3 | "a2" => aliasSweep 2 | "a3" => aliasSweep 3
@@ -40,4 +42,23 @@ public def main (args : List String) : IO Unit := do
       let i := (i.replace "\\n" "\n").replace "\\uFEFF" "\uFEFF"
       IO.println (s!"{repr i} mem={!(Tests.TraceEnum.traces i).isEmpty} " ++ String.intercalate " " ((P930.steps i).1.map fun (s, s') =>
         s!"[{repr (armOf s)} rest={P941.restAt s} owed={P868B.owedB i s} front={front s} pend={decide (L4YAML.Tests.Guards.OwedStatement.Pending s')} start={P868B.startB i s'}]"))
+  | ["open", pop, mem] =>
+    let r := (par (popOf pop) (P1040.startRow (mem == "1"))).foldl P941.addRows (List.replicate 9 (List.replicate 15 0))
+    for (a, row) in P1040.openStart.zip r do IO.println s!"open {pop} mem={mem} {repr a} {row}"
+  | ["behind", pop] =>
+    let r := (par (popOf pop) P1040.behindRow).foldl P941.addRows (List.replicate 7 (List.replicate 22 0))
+    for (a, row) in L4YAML.Tests.Guards.OwedStart.content.zip r do IO.println s!"behind {pop} {repr a} {row}"
+  | ["opens", pop, mem] =>
+    IO.println s!"opens {pop} mem={mem} {(par (popOf pop) (P1040.opensRow (mem == "1"))).foldl (fun x y => x.zipWith (· + ·) y) [0, 0, 0, 0, 0]}"
+  | ["close", pop] =>
+    let r := (par (popOf pop) P1040.closeRow).foldl P941.addRows (List.replicate 2 (List.replicate 5 0))
+    for (a, row) in [Arm.seqEnd, Arm.mapEnd].zip r do IO.println s!"close {pop} {repr a} {row}"
+  | ["skel", pop, mem] =>
+    let r := (par (popOf pop) (P1040.skelRow (mem == "1"))).foldl P941.addRows (List.replicate 7 (List.replicate 11 0))
+    for (a, row) in L4YAML.Tests.Guards.OwedStart.content.zip r do
+      IO.println s!"skel {pop} mem={mem} {repr a} {row}"
+  | ["owit", pop, arm, k, mem, bad] =>
+    for a in P1040.openStart do
+      if s!"{repr a}".endsWith arm then
+        IO.println s!"owit {pop} {repr a} front={k} mem={mem} bad={bad} {repr (P1040.witness (popOf pop) a k.toNat! (mem == "1") (bad == "1"))}"
   | _ => IO.println "usage"
