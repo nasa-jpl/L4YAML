@@ -77366,7 +77366,7 @@ Three lemmas restate library lemmas whose conclusions are too narrow here, and s
 
 ### Item 1065 (2026-12-31)
 
-**Which end check excludes the saved key's reading alone at the last state: rows (in progress).**
+**The dangling-node check is the end check that excludes the saved key's reading alone, and it does so at every state, not only the last: rows A to C, pinned.  `closed_final` RE-PRICED by a sorried build with the saved key's disjunct of `Open` carrying "a dangling node is named": 54 measured lines, 105 to 230 estimated beside them, `close_of_open` left to the `spine_append` item.  No proof, nothing paid, no leaf touched.**
 
 **The mandate.**  Item 1064 ends: "NEXT — item 1065, rows only: which of the loop's end checks excludes the saved key's reading alone at the last state (`last_dropped`); then `closed_final` re-priced by a sorried build, with `DirInv` carried and `close_of_open` left to the `spine_append` item."
 
@@ -77379,3 +77379,48 @@ Three lemmas restate library lemmas whose conclusions are too narrow here, and s
 - **P4** neither reading open occurs at some last states, each refused by the flow-level or the dangling-node check.
 - **P5** on the extra inputs of item 1062 row J (the four saved-reading-only inputs, each cut before its `:`), the last state has the saved key's reading alone and the dangling-node check refuses each.
 - **P6** rows under 60 lines; no pin moves.
+
+**Rows A to C** (`Tests/AdversarialInstantiation/PhaseEndRows.lean`, namespace `P1065`; each read under the interpreter, then on the runner).
+
+- **Row A, the last states against the end checks.**  The states `scanNextToken` answers `none` at, refused inputs included (2,894, 9,896 and 1,067), tabled by which reading is open with the frames against the first of `scanLoop`'s end checks that refuses (none, the flow level, the directive flag, the dangling node, the flow value's indent):
+
+  | reading | list | none | flow level | flag | dangling | indent |
+  |---|---|---|---|---|---|---|
+  | neither | first sweep | 0 | 6 | 0 | 4 | 0 |
+  | | fourth-length | 0 | 26 | 0 | 14 | 0 |
+  | dropped alone | first sweep | 553 | 491 | 0 | 5 | 0 |
+  | | fourth-length | 1,127 | 2,807 | 0 | 36 | 2 |
+  | | directive sweep | 304 | 0 | 197 | 0 | 0 |
+  | saved key's alone | first sweep | 0 | 0 | 0 | 15 | 0 |
+  | | fourth-length | 0 | 0 | 0 | 51 | 0 |
+  | both | first sweep | 1,560 | 247 | 0 | 13 | 0 |
+  | | fourth-length | 4,496 | 1,258 | 0 | 75 | 4 |
+  | | directive sweep | 566 | 0 | 0 | 0 | 0 |
+
+  The saved key's reading alone is refused by `scanLoop_checkDanglingNode` at each of its 66 last states (witnesses `&a \n&a `, `: a\na`).  Flow level 0 and `danglingNodePos? s = none` with the dropped reading not open: 0.
+- **Row B, the same at the states a step leaves.**  The dropped reading is not open only where the saved key's alone is (2, 2 and 0 states of checked scans; 2, 10 and 0 of 7,742, 41,684 and 5,715 with the refused inputs), and `danglingNodePos?` names a node at every one.  So "no dangling node, so the dropped reading is open" is read as a fact of every state, not of the loop's end.
+- **Row C, item 1062 row J's four inputs, every prefix** (46): the saved key's reading alone at 8 last states, each refused by the dangling-node check; the other 38 have the dropped reading and pass every check.
+
+**The sorried skeleton, re-priced** (scratch, not on the tree; 54 nonblank lines, 6 `sorry`, one pass; `#print axioms closed_final`: `propext`, `Classical.choice`, `Quot.sound`, `sorryAx`).  `Open` is the dropped reading with the frames, or the saved key's with the frames *and a dangling node named*.  `last_dropped` is then proved in four lines from the loop's last branch, which hands `danglingNodePos? s = none`.  `DirInv s` is a premise carried by the loop (item 1064).  The six: `final_tokens` (now also handing the dangling-node check), `last_noDir`, `flow_empty`, `framesOk_iff`, the non-empty array, and `close_of_open`, which stays sorried here and is priced with `spine_append`.
+
+| Part | Lines | Kind |
+|---|---|---|
+| skeleton: statements and proved glue | 54 | measured |
+| `final_tokens`, `last_noDir`, `flow_empty`, `framesOk_iff`, the non-empty array | 105 to 230 | estimated |
+| `close_of_open` | with `spine_append` (item 1064: 250 to 500) | not here |
+
+**What moved to the arms.**  The saved key's disjunct now carries the dangling node, so each arm that leaves the saved key's reading alone must name one.  Item 1062 row G: that is 4 arms (`!`, `&`, `*`, a scalar).  Not priced here; no row yet reads `danglingNodePos?` at the preprocessed states.
+
+**Predictions, scored.**
+
+| | Prediction | Reading | |
+|---|---|---|---|
+| P1 | the table repeats the scratch reading | it does | HELD |
+| P2 | not a state fact: saved key's alone with no dangling node at some state that is not last | 0 of 2 and 2 (0 of 2 and 10 with refused inputs) | REFUTED: it is a state fact on the rows, which is what lets `Open` carry it |
+| P3 | flow level 0 and no dangling node give the dropped reading at a last state | 0 exceptions | HELD |
+| P4 | neither reading at some last states, refused by the flow level or the dangling node | 10 and 40, so refused | HELD |
+| P5 | the four inputs cut before their `:`: saved key's alone, refused by the dangling node | 8 last states, each so refused | HELD |
+| P6 | rows under 60 lines; no pin moves | 67 lines; no pin moved | REFUTED on size by 7 lines; HELD on the pins |
+
+**Gates.**  Scratch tree (item 1064's local branch, plus this item): full build 3,648 jobs, exit 0, 142 warning lines; adversarial 66,298 / 66,298 (66,295 + 3 rows), 0 `index out of bounds`, 10 min 47 s.  No lemma added.  The rest of the battery is run on the announced head.
+**NEXT —** the coordinator's stop for the proof of `closed_final` on this skeleton (with `close_of_open` as a premise until the `spine_append` item pays it), or rows first on the dangling node at the preprocessed states for the four arms.
