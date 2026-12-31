@@ -25,7 +25,7 @@ Predictions, written after reading the relation text and the skeleton and before
   of 98, on `bareFacts_singleQuoted`'s pattern.
 * P5.  No population has a bare `plain` step from a state on the cursor twin at a non-member: the twin reads the
   whole input from the cursor.  The non-member side stays EMPTY.
-* P6.  `cursor_plain_sides` asks `Hd CP` of the content character, which is false at a bare `plain` step whose
+* P6.  `cursor_plain_sides` (deleted by item 1049; `PlainSidesCorrected.cursor_plain_sidesR` since) asks `Hd CP` of the content character, which is false at a bare `plain` step whose
   scalar starts with `-`, `?` or `:` (`-a`): more than 0 such steps, none of them this item's to prove.
 * P7.  No pin moves, `expectedLeaves` stays paid=49, and the suite build keeps 119 warning lines.
 -/

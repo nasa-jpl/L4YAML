@@ -454,6 +454,12 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.PhaseEndRowsCollect,
     `Tests.AdversarialInstantiation.OpensFrameRows,
     `Tests.AdversarialInstantiation.OpensFrameRowsCollect,
+    `Tests.AdversarialInstantiation.PhaseDanglingRows,
+    `Tests.AdversarialInstantiation.PhaseDanglingRowsCollect,
+    `Tests.AdversarialInstantiation.PhaseKeySetRows,
+    `Tests.AdversarialInstantiation.PhaseKeySetRowsCollect,
+    `Tests.AdversarialInstantiation.PhaseOuterRows,
+    `Tests.AdversarialInstantiation.PhaseOuterRowsCollect,
     `Tests.AdversarialInstantiation.KeyInRows,
     `Tests.AdversarialInstantiation.KeyInRowsCollect]
 

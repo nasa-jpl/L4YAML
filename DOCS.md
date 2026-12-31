@@ -77086,6 +77086,87 @@ Twenty statements of the adversarial tree differ only in where `PlainP` is defin
 
 **NEXT — item 1049: `AllowedPlain`, `MarkerSide` and `KeyStop`, glued for the bare plain walk.**  With the head at `PlainP`, `P1029P.plainHeadAt` gives the first conjunct of `BareSides` at every plain step (compiled in `PlainFlipRows.lean`).  Item 1049 supplies `KeyStop` and, from `AllowedPlain`, `KeySavedE`, and discharges `MarkerSide` by `P1029P.markerFreeAt` where the imports allow it; rows first.  `Pick` is item 1050; `RouteA` and `BlankDone` follow.  None of these moves a `here` leaf by itself: `here × plain` also needs its walks behind a property, inside flow and behind a flow `?`.
 
+### Item 1049 (2026-12-31)
+
+**The five lemmas that take the refuted `ValStart` DELETED: `PlainSides.first_key_side`, `next_key_side`, `cursor_plain_sides`, `PlainSidesCorrected.valStartR_of`, `P1047.at0_of_valStart`.  Deletion only: no proof, no statement of a surviving declaration changed, no edit under `L4YAML/`.  NO leaf is paid: `BareSides` and `MarkerSide` stay open hypotheses.**
+
+**The mandate.**  Item 1048's NEXT named item 1049 "`AllowedPlain`, `MarkerSide` and `KeyStop`, glued for the bare plain walk".  DEPARTURE, as ruled by the coordinator: that work is item 1050, and item 1049 is put in front of it: "The unrestricted hypothesis `PlainSides.ValStart` is refuted (`PlainSidesCorrected.not_valStart`; compiled refutation in `Tests/AdversarialInstantiation/ValStartRows.lean`).  Five lemmas take it as a premise and are therefore vacuous.  Delete exactly these five, nothing else."  Kept: the definition `ValStart`, `not_valStart`, the compiled `example : ¬ ValStart` (its one step through `at0_of_valStart` inlined), `ValStartR`, `valStartR` and every `…R` lemma.
+
+**Predictions, written from the source alone on `a537692e`, before any build or instrument of this item.**
+
+| | prediction | number |
+|---|---|---|
+| P1 | declarations of the project that depend on one of the five, by build, the five apart | 0.  Among the five: `cursor_plain_sides` depends on `first_key_side` and on `next_key_side`; nothing depends on `cursor_plain_sides`, `valStartR_of` or `at0_of_valStart` (the `example : ¬ ValStart` leaves no declaration).  No PROVED declaration depends on any of them |
+| P2 | compiled sites that name one of the five, the five apart | 6, in 5 files: `ValStartRows.lean` 2 (the `example`, the axiom list), `ValStartRoster.lean` 1 (`expectedTakers`, 5 names), `PlainLandingRows.lean` 1 (item 1033's axiom list, 2 names), `PlainFlipRows.lean` 1 (item 1048's axiom list, 2 names), `PlainSidesSkeleton.lean` 1 (`#print axioms cursor_plain_sides`) |
+| P3 | modules red after the deletion, before any list is edited | 4, all under `Tests/AdversarialInstantiation`: `ValStartRows`, `ValStartRoster`, `PlainLandingRows`, `PlainFlipRows`; none under `Tests/Guards/Proofs` once the `#print axioms` line goes with its lemma.  Fixpoint in 5 builds or fewer |
+| P4 | `ValStartRoster.expectedTakers` | 6 names to 1: `PlainSidesCorrected.not_valStart`.  `behind a definition`, `dependents` and `of the flip` stay empty; the six controls stay found |
+| P5 | pins moved in `Tests/Guards/Proofs/*` | 0.  `census-dashboard --diff`: 0 directed, 0 population; dashboard 59/97 |
+| P6 | counts the build logs without pinning | `ITEM-1048-AXIOMS` 68 declarations to 66; `ITEM-1048-KERNEL` 323 theorems to 319 (three of `PlainSidesSkeleton`, one of `PlainSidesCorrected`); `ITEM-1047-AXIOMS` 9 entries to 8 |
+| P7 | theorems of the test tree, by build | 5 fewer.  The hygiene count (`collect-stats`, which imports `L4YAML` alone) does NOT move: 22,346 / 0 / 0, 733/733 |
+| P8 | prose that names a deleted lemma, corrected where it lives | 6 places: `PlainSidesSkeleton.lean` (the docstring of `key_pieces_of_bare`), `PlainSidesCorrected.lean` (the docstring over `valStartR_of` and `keySavedE_of`), `ValStartRows.lean` and `ValStartRoster.lean` (headers), `PlainSidesCollect.lean` (the label of row C), `PlainKeySharedCollect.lean` (P6 of item 1015) |
+| P9 | full build | 3,689 jobs (no module added or removed), exit 0, 142 `warning:` lines |
+| P10 | adversarial; suiterunner; eventscore | 66,283 / 66,283 (no row added or removed; a label reworded); 869 / 0 / 151; 347/358 |
+| P11 | `dead-census --check` | agrees, pin unmoved: its population is the library's, and the five are test-tree declarations |
+| P12 | axioms of the inlined `example : ¬ ValStart` and of what the axiom lists keep | `propext`, `Classical.choice`, `Quot.sound` or fewer; the inherited `native_decide` sites unmoved (29 at `walk_bare_plain_right`) |
+| P13 | leaves paid; open hypotheses of the bare plain walk | 0; `BareSides` and `MarkerSide`, as before |
+
+**Base.**  The predictions were pushed on `a537692e` (`8e8df1ef`) before any build.  The dependents, the deletion and its fixpoint are read on that tree.  The branch was merged once, with `e652da1a` (items 1060 and 1062 to 1065), immediately before this commit; the full build was repeated there, and the battery is read on that tree.  Item 1049 still fits the ascending order: it stands between 1048 and 1051.
+
+**The dependents, by build, before the deletion** (a scratch Lean program outside the repository: every `.olean` of the suite build with its parts, 1,084 modules and 136,442 constants; for each constant, the constants its type or value names, then the closure).
+
+| deleted lemma | direct users |
+|---|---|
+| `PlainSides.first_key_side` | `PlainSides.cursor_plain_sides`; `P1048.Re.115` |
+| `PlainSides.next_key_side` | `PlainSides.cursor_plain_sides`; `P1048.Re.115` |
+| `PlainSides.cursor_plain_sides` | none |
+| `PlainSidesCorrected.valStartR_of` | none |
+| `P1047.at0_of_valStart` | none (the `example : ¬ ValStart` leaves no constant) |
+
+Transitive dependents outside the five: 1, `Tests.AdversarialInstantiation.P1048.Re.115`.  It is not a proved statement of its own: `PlainFlipRows.lean` hands every theorem of the 15 guard modules of item 1048 to the kernel again under the name `P1048.Re.k`, and number 115 is that copy of `cursor_plain_sides`.  It goes when its original goes.  **No proved declaration outside the five depends on any of them**, so nothing was restated or reproved.  After the deletion the same program reads 136,429 constants, the five absent, 0 dependents.
+
+**The deletion.**  `PlainSidesSkeleton.lean`: `first_key_side`, `next_key_side`, `cursor_plain_sides` with their docstrings, the section heading over the third, and `#print axioms cursor_plain_sides` (96 lines).  `PlainSidesCorrected.lean`: `valStartR_of`.  `ValStartRows.lean`: `at0_of_valStart`; the compiled `example : ¬ ValStart` now reads `fun h => not_at0 (r := ['a', ':', ' ', 'b']) rfl (fun k y e => h k _ 0 y e)`, the deleted lemma's body in place.  Kept, untouched: `ValStart`, `not_valStart`, `ValStartR`, `valStartR`, `first_key_sideR`, `next_key_sideR`, `cursor_plain_sidesR` and every other statement.
+
+**The fixpoint: three builds on `a537692e`, a fourth after the merge.**  The first build stopped at `PlainLandingRows`, `PlainCorrectedAudit` and `PlainPieceAudit`; the second at `PlainLeafReprice`; the third was green at 3,689 jobs; the build after the merge was green at 3,717.  What moved, each with its cause:
+
+| guard | file | was | is | cause |
+|---|---|---|---|---|
+| `expectedTakers` (pin, a list) | `ValStartRoster.lean` | 6 names | `[PlainSidesCorrected.not_valStart]` | the five takers deleted; the build's walk over the environment returns the refutation alone.  Controls, `behind a definition`, `dependents`, `of the flip`: unchanged |
+| item 1019's lemma count | `PlainCorrectedAudit.lean` | 14 | 13 | `valStartR_of` was one of the theorems of `PlainSidesCorrected` |
+| item 1023's count of lemmas stating the plain leaf's sides | `PlainPieceAudit.lean` | 20 | 16 | the four deleted guard lemmas name a `PlainSides` hypothesis in their statement; the other two components of the pin are unchanged |
+| item 1035's direct users of `colonVal_clash` | `PlainLeafReprice.lean` | `[1, 0, 8]` | `[1, 0, 7]` | `cursor_plain_sides` called `colonVal_clash`; no paid declaration reaches it, as before |
+| item 1033's axiom list (names) | `PlainLandingRows.lean` | | 2 names fewer | `next_key_side`, `cursor_plain_sides` |
+| item 1048's axiom list (names) | `PlainFlipRows.lean` | 68 | 66 | `next_key_side`, `cursor_plain_sides` |
+| item 1047's axiom list (names) | `ValStartRows.lean` | 9 | 8 | `at0_of_valStart` |
+
+Each guard lost the deleted names or their count and nothing else; none was weakened.  The first four are the build's reports.  The last two lists and `expectedTakers` were edited before a build reached their modules (they are downstream of the modules that stopped the first two builds), so that they would have failed on an unknown constant is an inference, not a reading.  Logged without a pin: `ITEM-1048-KERNEL` 323 theorems to 317.
+
+**Theorems, by build.**  User-named theorems in the compiled modules under `Tests/`: 9,388 before, 9,383 after: 5 fewer, the five.  Constants of every kind: 13 fewer.
+
+**Prose, corrected where it lives (§5).**  `PlainSidesSkeleton.lean`, the docstring of `key_pieces_of_bare` (it names `first_key_sideR` and `next_key_sideR` now); `PlainSidesCorrected.lean`, the docstring over `keySavedE_of`; `ValStartRoster.lean`, the header and the docstring of `expectedTakers`; `PlainSidesCollect.lean`, the label of row P1009 C; `PlainKeySharedCollect.lean`, P6 of item 1015.
+
+**Predictions, scored.**
+
+| | scored | reading |
+|---|---|---|
+| P1 | HELD on proved declarations; REFUTED on the count | 1, not 0: `P1048.Re.115`, the kernel's replay copy of `cursor_plain_sides`.  The prediction forgot that item 1048's replay names every theorem of the guard modules |
+| P2 | HELD | 6 sites in 5 files |
+| P3 | REFUTED | the builds stopped at 4 modules, 3 of them not predicted: `PlainCorrectedAudit`, `PlainPieceAudit`, `PlainLeafReprice` pin a COUNT of lemmas or users, which a search for the five names does not find (§1).  Fixpoint in 3 builds |
+| P4 | HELD | `[not_valStart]`; the rest unchanged |
+| P5 | HELD as worded, and it missed the point | 0 pins moved under `Tests/Guards/Proofs/*`; 3 count pins moved under `Tests/AdversarialInstantiation/` (table above) |
+| P6 | HELD on the two lists; REFUTED on the replay | 66 and 8; 317, not 319: 6 fewer, not 4.  The 4 named lemmas are among them; that the other 2 are auxiliary theorems of their proofs is an inference |
+| P7 | HELD on both halves; its figure was stale | 5 fewer on the test tree, by build; the hygiene count does not move, at 22,435 and not the 22,346 the prediction quoted |
+| P8 | REFUTED on one place | 5 of the 6, and the docstring of `expectedTakers`; the header of `ValStartRows.lean` names no deleted lemma |
+| P9 | HELD on the base it was written on | 3,689 jobs and 142 warning lines on `a537692e`; 3,717 after the merge, the head's own figure |
+| P10 | HELD against the head | 66,313 / 66,313 on `e652da1a` (66,283 on the base the prediction was written on, and no row added or removed by this item); 869 / 0 / 151; 347/358 |
+| P11 | HELD | agrees, no pin moved |
+| P12 | HELD | `ITEM-1047-AXIOMS` and `ITEM-1048-AXIOMS` guards green: nothing outside the standard three but the 29 inherited `native_decide` sites |
+| P13 | HELD | 0 leaves paid; `BareSides` and `MarkerSide` open |
+
+**Gates.**  No edit under `L4YAML/`, of `OwedLeafPaid.lean` or of `StartBehindNode.lean`; no `sorry`, no axiom, no hypothesis added; no collector added.  `declaredGaps` drops 1049 and keeps 1050; also declared on this head near the end of the log, other lanes' rows left alone: 1045 and 1061.  Figures on pushed A (`d1ad1627`), clean tree, one run, on base `e652da1a` (the coordinator's battery there: 3,717 jobs; 142 warning lines; adversarial 66,313 / 66,313; suiterunner 869 / 0 / 151; eventscore 347/358; dashboard 59/97; hygiene 22,435 / 0 / 0 with 733/733 by the corrected reading on `37148fe5`): full build `lake -d suite build` exit 0, 3,717 jobs, 142 `warning:` lines; `check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (1,019 entries, items 11 to 1065, 36 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard --check`: exit 0 each; `collect-stats --emit-lean` then `check-hygiene`: 22,435 theorems, 0 sorries, 0 unvalidated axioms, 733/733 replayed; `dead-census --check`: agrees, no pin moved; `run-all-tests` exit 0, adversarial 66,313 / 66,313; suiterunner 869 / 0 / 151; eventscore 347/358; `census-dashboard --diff`: 0 directed, 0 population, dashboard 59 of 97 leaves paid.  Every figure equals the head's.  **The hygiene count does not drop**: `collect-stats` loads the compiled `L4YAML` library alone (`tools/CollectStats.lean`), and the five are test-tree declarations; the drop of 5 is read on the test tree, above.  The head moved to `37148fe5` (item 1061) after A was pushed; it is not merged here.
+
+
+**NEXT — item 1050: `AllowedPlain`, `MarkerSide` on the closed path, and the `KeyStop` glue, for the bare plain walk.**  The rows of the `:` head come first, and predictions before them; the price of the proof is read off a sorried build and reported before any proof line is written.  `BareSides` and `MarkerSide` are the open hypotheses it starts from.
+
 ### Item 1051 (2026-12-31)
 
 **One more part of `StartBehindNode` BUILT: outside flow, behind a closed flow collection, all seven content arms have their start with no premise beyond the leaf's (`behind_closer_all`); the plain scalar at `:` is refused by the scanner there (`no_colon_fin`).  `last_real` as item 1042 priced it is REFUTED by a compiled `Prop` (`P1051.not_lastRealPriced`) and restated on a key saved on the line (`last_real_key`).  `StartBehindNode` is not proved, nothing is paid, `start=9/18`.**
@@ -77812,3 +77893,183 @@ The stop rose from 400 to 520 and was passed at 557 (scratch, before `KeepTokens
 **Gates.**  Scratch tree (item 1064's local branch, plus this item): full build 3,648 jobs, exit 0, 142 warning lines; adversarial 66,298 / 66,298 (66,295 + 3 rows), 0 `index out of bounds`, 10 min 47 s.  No lemma added.
 On the integration head `6bc7a8f0`, items 1060 to 1065 merged, one battery: full build 3,703 jobs, exit 0, 142 warning lines; adversarial 66,310 / 66,310, 0 `index out of bounds`, 9 min 54 s; the nine text gates exit 0; the dead-declaration census check exit 0, agreeing with both of its pins (no library declaration added).  Suite runner, first run: 867 passed, 2 failed, 151 skipped, exit 1, the two failures being timeouts ("possible infinite loop") on the first two cases of the scalar stage, 2EBW and 2G84; second run, same tree, nothing rebuilt: 869 / 0 / 151, exit 0.  Two readings that disagree: the cause of the first is not established.  Event score 347/358.
 **NEXT —** by the coordinator's ruling, `Open` with the dangling node in the saved key's disjunct is the statement carried forward.  Rows first, predictions before: the dangling node at the preprocessed states of the four arms (`!`, `&`, `*`, a scalar) that leave the saved key's reading alone, with the four-way table of readings by arm.  Then `closed_final` priced by a sorried build (stop 260 measured lines, `close_of_open` a named premise until the `spine_append` item, `DirInv` and `AllKeysValid` carried by the loop, no new leaf premise), reported before any proof.
+
+### Item 1066 (2026-12-31)
+
+**The carried `Open` is REFUTED in scans that succeed: a flow collection in a key's place behind the saved key's reading alone has neither reading open.  The reading that holds on rows takes a set of the saved keys, `simpleKeyStack` included.  Rows A to D; no proof, nothing paid, `closed_final` not priced.**
+
+**The mandate.**  Item 1065's NEXT: "Rows first, predictions before: the dangling node at the preprocessed states of the four arms (`!`, `&`, `*`, a scalar) that leave the saved key's reading alone, with the four-way table of readings by arm."  Rows only; no proof, nothing paid, no leaf touched.
+
+**The statement read.**  `Open` as carried from item 1065: the dropped reading is open with the state's frames, or the saved key's reading is open with them and `danglingNodePos?` names a node.  Each state is classed by which reading is open (neither, dropped alone, saved key's alone, both) and by whether a node is named.
+
+**Predictions, written before any reading.**
+
+- **P1.**  The carried statement holds at every state, every preprocessed state and every state a step leaves, of checked scans: 0 failures on the three sweeps.
+- **P2.**  It holds also on refused inputs up to the refusal: 0 failures.  (Item 1065's row B read the states a step leaves; the preprocessed states are not read.)
+- **P3.**  The saved key's reading is left alone only by the arms `!`, `&`, `*` and a scalar, refused inputs included; in front of each such step the preprocessed state has both readings and no node named, and behind it a node is named.  So the arm names the node; the preprocessing does not.
+- **P4.**  A state with the saved key's reading alone is left only by a `:` arm, into the dropped reading, or by a refusal; the preprocessing in front of it keeps the class.
+- **P5.**  A named node is not the saved key's reading alone: some states with the dropped reading open name one.
+- **P6.**  The rows take under 70 lines; no pin moves.
+
+**Rows A to D** (`Tests/AdversarialInstantiation/PhaseDanglingRows.lean`, namespace `P1066`; each read under the interpreter first, then on the runner).  A state's class is item 1062's `disjN` (0 neither reading open with the state's frames, 1 the dropped one, 2 the saved key's, 3 both), plus 4 when `danglingNodePos?` names a node.  The carried statement fails at classes 0, 2 and 4.
+
+- **Row A, the carried statement on the three sweeps.**  Checked scans: 0 failures at 7,322, 20,734 and 2,744 step ends and at 3,661, 10,367 and 1,372 preprocessed states.  Refused inputs included: 10, 40 and 0 failures of 15,484, 83,368 and 11,430 step ends, every one the last state of its input; 0 at 7,742, 41,684 and 5,715 preprocessed states and at 3,807, 21,028 and 1,734 preprocessed last states.
+- **Row B, the table by arm** (checked scans of the sweeps; the steps with the saved key's reading alone on a side, or moving the node).  Class 3 to 6 once at each of `!`, `&`, `*` and a scalar; 3 to 7 at 2, 2 and 3 of `!`, `&` and a scalar; 6 to 1 at 4 `:` arms and 7 to 1 at 7; the preprocessing in front of those 4 keeps class 6.  Nothing else.  So on the sweeps the arm names the node and the preprocessing does not.
+- **Row C, the refutation.**  `&a \n&a [a]: b` scans, and its states behind the steps are 3, 6, 0, 0, 6, 1, 1: behind `[` neither reading is open with the state's frames, until `]` restores class 6 and `:` uses the key.  The same for `!t \n!t {a: b}: c` (four states of class 0).  A quoted scalar keeps class 6 (`&a \n&a "x": b`).  Over 9,828 generated inputs (four property prefixes, bodies of at most three pieces of nine, three endings), 540 scan; in those the statement fails at 424 of 5,736 step ends and 212 of 2,868 preprocessed states.  Their table: `[` and `{` take class 6 to 0 at 55 each and 7 to 0 at 19 each, `]` and `}` take 0 to 6 at 74 each, a scalar keeps 6 at 180, `&` at 18.  The sweeps hold no checked scan with a flow collection in that place.
+- **Row D, the reading that holds.**  The saved keys a reading may use are the possible entries of `simpleKeyStack`, outermost first, then `simpleKey`; each is read as `key`, the outermost as `blockMappingStart` `key` when its column passes the indentation.  Some set of them reads open with the state's frames at every state and preprocessed state: 0 of 9,435, 26,357 and 3,318 on the sweeps' checked scans, 0 of 6,276 on the 540 scans of row C.  Refused inputs included: 6 of 25,992 (first sweep, all last states), 0 of 15,965 (directive sweep), 0 of 80,797 (row C's inputs).  The stack's size is the flow level at every one, and at flow level 0 with no node named the empty set (the dropped reading) is open at every one.  The second sweep with refused inputs was not read for this row.
+
+**What this changes.**  The disjunction of two readings is short by the saved keys of the enclosing flow levels: the scanner pushes `simpleKey` on `simpleKeyStack` at `[` and `{` and restores it at `]` and `}`, and the reading of the array must do the same.  The candidate `Open` is "some set of the possible saved keys, the stack's included, reads open with the state's frames"; the end fact `last_dropped` needs is row D's last column.  It is a search over sets, not a determined reading: which set is open is not read.  `closed_final` is not priced: its statement rests on the refuted `Open`.
+
+**Predictions, scored.**
+
+| | Prediction | Scored |
+|---|---|---|
+| P1 | the carried statement holds in checked scans | HELD on the sweeps, REFUTED outside them (row C: 424 states of 540 scans) |
+| P2 | it holds on refused inputs up to the refusal | REFUTED: 10, 40, 0 failures, all last states |
+| P3 | only `!`, `&`, `*`, a scalar leave the saved reading alone, from both readings and no node | HELD on checked sweeps; REFUTED on row C's scans (a scalar and `&` keep class 6, `]` `}` restore it) |
+| P4 | that class is left only by `:` or a refusal | REFUTED: `[` and `{` leave it, into neither reading |
+| P5 | some states with the dropped reading open name a node | HELD (classes 5 and 7) |
+| P6 | under 70 lines, no pin moves | REFUTED on size (137 nonblank lines); pins: see Gates |
+
+**Gates.**  On this tree (integration head `e652da1a` plus this item): full build 3,723 jobs, exit 0, 142 warning lines; adversarial 66,317 / 66,317 (the four rows of `P1066` behind `P1065.collect`), 0 `index out of bounds`, 10 min 41 s; the nine text gates exit 0; `lake run dead-census -- --check` exit 0 (no library declaration added); suite runner 869 passed, 0 failed, 151 skipped; event score 347/358.  No pin moved.  No declaration proved, so no axiom census.  Merged afterwards with the integration head `37148fe5` (item 1061 landed): the rows are chained behind `P1061.collect`, and the battery on that tree is the one in item 1071's entry, run with this item under it.
+
+**NEXT —** a ruling on the carried statement: `Open` as "some set of the possible saved keys, `simpleKeyStack` included, reads open with the state's frames", or another component.  Before it is carried: rows on which set is open (whether it is determined by the state), and on that statement across each arm.  `closed_final` is priced by sorried build only after that ruling (stop 260 measured, `close_of_open` a named premise, `DirInv` and `AllKeysValid` carried by the loop).
+
+
+### Item 1067 (2026-12-31)
+
+**`indicatorRest` restated, PRICED, no proof, nothing paid, `TraceSidesCensus` 24 of 25 unchanged: the candidate keeps `SideIndicatorRest`'s text and drops `PropLast` from `SeqAtResidue`; under its Boolean mirror the 879 stops of item 1036 and the 4,283 + 27 of a new aimed list are 0 (rows `P1067` A to D on the runner).  Two flips, not committed: the library and the suite build with one `sorry` (`seqAt_of_frames0`), the `trace` leaf's assembly unchanged; a route field on `TPendingNodeF.pendingProps` costs about 16 library lines and moves no pin.  The producer behind the `sorry` is not priced.  Tests and docs only.**
+
+**The mandate.**  Item 1058's NEXT: "the next trace item restates it before any proof: … rows first on item 1036's 879 stops and on `P1043.aim`, then a line price and a stop for a ruling."  Done in that order, with one aimed list added (`P1067.fresh`, 19,584 strings: a head, a property run, a separation, an indicator).  The restated definition does not land here: it may land only with its proof (Rule 3), which is the next trace item.
+
+**The candidate.**  `SeqAtResidue sc s_prep` is `NodeLast sc ∨ PropLast sc ∨ (a `-` left of the cursor) ∨ (white space off column 0)`.  At `a: &x !t⏎- b` the `-` stands at its key's column behind a property run, `PropLast` holds, and the side asks `¬ IndicatorOwed` of a step whose residue is exactly that disjunct: the refutation of item 1036.  The candidate is the same definition without `PropLast sc`; the side's own text does not change.  Three Boolean forms of `P287.owedClearB` were compiled (`P1067.clearB`): 0 as it stands, 1 the disjunct dropped, 2 the disjunct kept on the indicator's own line only.
+
+**Predictions.**  The first reading (forms 0, 1, 2 on the seven lists) was taken before any prediction was written and is UNSCORED; it is recorded as such.  P1 to P6 were written before the readings they predict.
+
+| P | said | result |
+|---|---|---|
+| — | forms 0 / 1 / 2 on seven lists | unscored: read before predicted.  Forms 1 and 2 read the same on every list |
+| P1 | none of the 879 stops is at the content park behind a property (`stayPropB`) | HELD: 0 of 879 |
+| P2 | none of the aimed list's 4,283 stops at accepted inputs is | HELD: 0 of 4,283 |
+| P3 | all 27 stops at refused inputs are | REFUTED: 0 of 27.  The refused stops are property runs like the accepted ones, refused later for another reason |
+| P4 | the route flip: at most 6 declarations sorried, at most 4 restated | HELD: 1 sorried, 3 restated (the constructor, `content_step_at`, `props_step_props`) |
+| P5 | the route flip moves at least 3 pins of its own | REFUTED: none.  The field is appended behind the constructor's last one and `h_route` stays, so no reader and no census of the park's fields moves |
+| P6 | the route flip is 60 to 100 library lines | REFUTED: about 16 of the 42 changed library lines; the rest is the definition, three re-indexed injections and the `sorry` |
+
+**The reading.**  Per list, `(asked at accepted, asked at refused, stops at accepted, stops at refused)`, each read twice in scratch, identical, and now by the runner:
+
+| list | size | as it stands | candidate (forms 1 and 2) |
+|---|---|---|---|
+| shapes, named, opens | 108 | 47, 16, 14, 0 | 47, 16, 0, 0 |
+| `P918.pop2` | 10,752 | 3,053, 7,141, 63, 0 | 3,053, 7,141, 0, 0 |
+| `P901.pop 5` | 23,405 | 3,980, 2,603, 18, 0 | 3,980, 2,603, 0, 0 |
+| `P918.pop 3` | 19,998 | 2,629, 2,039, 80, 0 | 2,629, 2,039, 0, 0 |
+| `P957.two` | 40,704 | 26,656, 20,192, 704, 0 | 26,656, 20,192, 0, 0 |
+| `P1043.aim` | 9,800 | 1,619, 4,381, 0, 0 | 1,619, 4,381, 0, 0 |
+| `P1067.fresh` | 19,584 | 17,394, 6,129, 4,283, 27 | 17,394, 6,129, 0, 0 |
+
+`P1043.aim` asks the side and stops nowhere in any form: it tests nothing about this restatement (row D).  The mirror is a search on Booleans, not the proposition: no stop is the most it says.
+
+**Arm (b).**  `seqAt_of_frames0` supplies `PropLast` from two parks: `pendingProps` (its `h_pl`) and `pendingContent` whose `FinishedLast` is `StayProp`.  `P1067.stayPropB` mirrors `StayProp` on the state.  At every stop of form 0, on every list, it is false (0 of 879, 0 of 4,283, 0 of 27): the content park behind a property is not reached under `SeqAt` in these lists, and every stop is the `pendingProps` arm.  Unreached, not refuted: the arm still owes a proof or a refutation from the park's own hypotheses.
+
+**Flip 1, the statement (not committed).**  `PropLast` dropped from `SeqAtResidue`, the two arms of `seqAt_of_frames0` sorried, three injections re-indexed.  `lake build` 989 jobs and `lake -d suite build` 3,617 jobs exit 0 with one `sorry` warning.  `indicator_of_frames0`, the payers and the `trace` leaf's assembly build unchanged: no consumer of `SideIndicatorRest` restates.  Test side, measured: 26 lines added and 54 removed in 4 files — `P287.owedClear_sound` loses its `PropLast` arm and `owedClearB` its `!P278.propB` conjunct; the pinned `indicatorRest | STOP` rows of `Tests/AdversarialInstantiation.lean` and `TraceSidePrice` read none; `OpenSidesPrice`'s 879 reads empty and `P1036.not_sides_of_arm`, `not_sides_propSeq`, `not_sides_bareSeq` no longer state a truth.
+
+**Flip 2, the route (not committed).**  On top of flip 1, `TPendingNodeF.pendingProps` gains, behind its last field, `(ctx : YamlContext) (h_routeC : ∀ sp_m ev_n, TBlockNode n ctx sp_node sp_m ev_n → P sp_m (ev_c ++ ev_o ++ ev_n))`.  `content_step_at` and `props_step_props` take it; `content_step_routed` and `content_step_block` feed `.blockIn` with the route they have, `content_step_mapValue` feeds its `.blockOut` close as it is (the one place a context other than `.blockIn` enters), `TPendingNodeF.imp` maps it.  Built to a fixpoint in two suite builds (the first stopped at three sites of `Tests/AdversarialInstantiation.lean`: two callers and flip 1's mirror): library 989 jobs, suite 3,617 jobs, exit 0, the same one `sorry`.  Measured over both flips: library 23 lines added and 19 removed in `StreamBridge.lean`; tests 45 added and 69 removed in the same 4 files, the route's share 2 lines.  No pin moved beyond flip 1's.  Not run on either flip tree: `dead-census`, `check-serialization-proofs`, `check-hygiene`.
+
+**What is not priced.**  The `sorry` hides the producer: from `h_routeC` at `.blockOut` behind a `:` to `TFrames0At` for a `-` at the key's column, the property run folded into the node; and what the park concludes when `ctx = .blockIn` (an entry's or the root's run).  `seqAtOpen_of_park` is its twin for the content park.  An estimate, not a measurement: 110 to 250 library lines.
+
+**Gates.**  On the integration head `37148fe5` merged in: `lake -d suite build` 3,733 jobs, exit 0, 149 warning lines.  No pin moved: the item adds two test modules (`IndicatorRestRows`, `IndicatorRestRowsCollect`) and no library declaration.  Green: `check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (gap 1066 declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `dead-census -- --check`, `check-hygiene` behind a fresh `collect-stats` (22,435 theorems, 0 sorries, 0 unvalidated, 733/733).  `run-all-tests` exit 0, the adversarial runner 66,320 of 66,320 with rows `P1067` A to D; `suiterunner` 869 / 0 / 151; `eventscore` 347/358.  No axiom census: nothing here is a proof.
+
+**NEXT — item 1068, `indicatorRest` paid by the restatement** (1066 is another lane's).  In order: (1) rows, predictions first, read twice, on the producer's two unverified points — what a `.blockIn` park (an entry's or the root's property run) concludes at a `-` at the key's column, and the folded run `a: &x !t⏎- b`; (2) the sorried-build price of `seqAtOpen_of_props` with `P` instantiated as in `seqAtOpen_of_park`, stop and report; (3) the proof under 320 measured library lines, the route field included, arm (b) closed by a proof or a refutation from the park's hypotheses; (4) `SeqAtResidue` restated together with its proof, the payer in `TraceSidesCensus` with an axiom pin, and `P1036.not_sides_*` replaced by pinned rows saying the old statement was false.  If the census then reads 25 of 25, the `trace` leaf is not paid in the same item: what its assembly still owes is reported first.
+
+### Item 1071 (2026-12-31)
+
+**A function of the scanner state names the saved key a reading takes, and "doomed, or that reading is open with the state's frames" has no exception on rows, refused inputs included.  The open set is not unique.  Rows A to D; no proof, nothing paid, `closed_final` not priced.**
+
+**The mandate.**  Item 1066's NEXT, as ruled: "some set of the saved keys reads open" is a search and is not carried; the statement must name the set as a function of the scanner state.  Rows only, predictions first, each read twice: (a) how many sets are open at a state; (b) whether a state-determined function picks an open one at every state of the sweeps, of item 1066 row C's 540 scans and of refused inputs up to the refusal, with the 6 last-state failures explained; (c) that function's transitions by arm, the flow arms included; (d) the standing sweeps widened with checked scans holding a property and a flow collection as a key.  No proof, nothing paid, no leaf touched, `closed_final` not priced.
+
+**The function read.**  `pick s`: of the possible saved keys (the entries of `simpleKeyStack`, then `simpleKey`), a key is taken exactly when it is at flow level 0 and `danglingNodePos?` names a node at the state cut to that level: for `simpleKey`, the state itself; for the stack's outermost entry, the state with its tokens cut in front of the outermost unmatched flow opening and its flow level set to 0.  Keys saved inside a flow collection are never taken.
+
+**Predictions, written before any reading.**
+
+- **P1.**  The open set is not unique: more than one set is open at some states of checked scans (a possible key that no `:` has yet used reads open both ways).  At every state with an open set, the sets open have a least one: their intersection is open.
+- **P2.**  `pick s` is open with the state's frames at every state and preprocessed state of the checked scans of the three sweeps and of row C's 540 scans: 0 exceptions.
+- **P3.**  On refused inputs up to the refusal `pick s` fails only at last states.  The 6 states of item 1066 row D with no open set are states where the phase of every reading has failed (not merely the frames differing), each the last state of an input the scanner refuses at an end check.
+- **P4.**  By arm, the set `pick` names changes only so: `!`, `&`, `*` and a scalar at flow level 0 add `simpleKey`; `:` at flow level 0 removes it; `[` and `{` keep the set (the key moves to the stack); `]` and `}` keep it (the key moves back); `,` and `:` inside a flow collection keep it; every other arm keeps it or empties it.
+- **P5.**  The widened list (row C's generator, its checked scans) is not empty and no row of items 1062 (F), 1065 (B) and 1066 (A) read on it holds without exception: row A of item 1066 fails on it, the other two hold.
+- **P6.**  The rows take under 150 lines; no pin moves.
+
+**The function, as pinned** (`pick 2` of `Tests/AdversarialInstantiation/PhaseKeySetRows.lean`; it differs from the one predicted on, which rows refuted, see row B).  The only key taken is the saved key of flow level 0: `simpleKey` at flow level 0, the outermost entry of `simpleKeyStack` inside a flow collection.  It is taken when it is possible, a node is named at flow level 0, and no open sequence sits at the key's column.  "A node is named at flow level 0" is `danglingNodePos?` on the state itself at flow level 0, and inside a flow collection on the state cut at the outermost unmatched flow opening with one node body standing in its place.  A state is *doomed* when a node is named at flow level 0 and no key is taken.  Keys saved inside a flow collection are never taken.
+
+**Rows A to D** (namespace `P1071`; each read under the interpreter first, then on the runner).  The fourth sweep `insK` is row D's.
+
+- **Row A, how many sets are open** (checked scans; states and preprocessed states).  None open: 0 of 9,435, 26,357, 3,318 and 26,675.  Exactly one: 3,533, 9,260, 1,760 and 14,457.  Two: 5,597, 16,332, 1,558 and 11,915.  More: 305, 765, 0 and 303.  So the open set is not unique at more than half the states.  The classes with more than one: no key taken (5,900, 17,085, 1,558, 11,643), `simpleKey` taken (2, 12, 0, 276), the stack's entry taken (0, 0, 0, 299).  The open sets always have a least one (their intersection is open: 0 exceptions); the set the function takes is not the least at 2, 12, 0 and 276 states, where a node is named and the dropped reading is open as well.
+- **Row B, the statement.**  "Doomed, or the reading the function takes is open with the state's frames": 0 exceptions at every state and preprocessed state of checked scans (the four counts of row A) and of all inputs up to the refusal (25,992, 135,353, 15,965 and 220,853; 398,163 in all).  Doomed states: 0 in checked scans; 14, 182, 0 and 2,798 on all inputs, of them 0, 48, 0 and 706 not the last state of their input.  Every doomed last state is of a refused input (14, 113, 0, 1,159), and at every last state at flow level 0 with no node named the dropped reading is open (5,518, 22,244, 2,801, 15,902).
+  - *The function predicted on is refuted.*  It cut the state in front of the flow opening without a node in its place: `: ---\n[a]: b` scans and that reading is not open behind `[` and behind `a` (16 states of the fourth sweep's checked scans); and it took a key at an open sequence's column (`- \nx`).
+  - *The 6 last states of item 1066 row D with no open set* (`- ---\n&a `, `- ---\nx`, `- ---\n[`, and the same with `...`): a node sits at the column of an open sequence behind a completed entry, every reading has failed, the state is doomed, and the input is refused at an end check.
+  - *No reading is open in the middle of some refused inputs.*  `- x\n&b [a, b]: c`: behind `&b` no set is open, and the scanner goes on through `[`, `a`, `,`, `b`, `]` before it refuses.  Each such state is doomed.  Doomed is not kept by every step: `- \n[]` is doomed behind `[` and not behind `]` (2 such steps), where the dropped reading is open again; the input is refused by the flow-value indent check.
+- **Row C, the transitions by arm** (class 0 no key taken, 1 `simpleKey` taken, 2 the stack's entry taken, 3 doomed; the four sweeps).  In checked scans the class moves only at arms, never at a preprocessing: 0 to 1 at `!` (129), `&` (549), `*` (1), a scalar (496); 1 to 0 at `:` (1,177); 1 to 2 at `[` (85) and `{` (83), 0 to 2 once each; 2 to 1 at `]` (86) and `}` (84).  Kept inside a flow collection (class 2): `,` (5), `:` (20), a scalar (47), `&` (17), a nested `[` and `]` (1 each).  On all inputs class 3 is entered from 0 at `!` (24), `&` (574), a scalar (639), `[` (27), `{` (24), and left to 0 at `]` and `}` (1 each).
+- **Row D, the fourth sweep.**  `insK`: item 1066's 9,828 inputs, 19,656 more (eight block prefixes in front of the same bodies), and 9 written by hand for entries, nested keys and line breaks inside a flow collection in a key's place: 29,493 inputs, 2,817 checked scans.  On it item 1062's two-reading disjunction fails at 261 of 11,929 preprocessed states, item 1065's row B reads 1,542 states with the saved key's reading alone and 261 with the dropped reading not open and no node named, and item 1066's carried statement fails at 522 of 23,858 step ends.  The three earlier sweeps are not edited; their pins stand.
+
+**What this gives.**  The carried statement on rows is `Doomed s ∨ PickOpen s`, both sides functions of the state.  The end fact needs no stability of `Doomed`: at the last state of a scan that succeeds the flow level is 0 and no node is named, so the state is not doomed, no key is taken and the reading is the dropped one.  The step lemma has to produce `Doomed` or the reading behind every arm from either side in front; from a doomed state the rows show both outcomes.  The function reads the tokens back to the outermost flow opening, which is not a bounded part of the array; whether the scanner state can carry that as a field is not read.
+
+**Predictions, scored.**
+
+| | Prediction | Scored |
+|---|---|---|
+| P1 | the open set is not unique; a least one exists | HELD |
+| P2 | the function is open at every state of checked scans | REFUTED as predicted on (`: ---\n[a]: b`); HELD for the function as pinned |
+| P3 | on refused inputs it fails only at last states; the 6 have every reading failed and are refused at an end check | REFUTED on "only at last states" (706 doomed states are not last); HELD on the 6 |
+| P4 | the transitions by arm | HELD in checked scans, with one addition: `[` and `{` take class 0 to 2 once each; doomed was not predicted |
+| P5 | on the widened list item 1066's row A fails and the other two hold | REFUTED: all three fail (261, 261 and 522) |
+| P6 | under 150 lines, no pin moves | REFUTED on size (168 nonblank lines); pins: see Gates |
+
+**Gates.**  On this tree (integration head `37148fe5`, item 1066 merged with it, plus this item): full build 3,739 jobs, exit 0, 149 warning lines (142 before item 1061 landed; none in this item's files); adversarial 66,324 / 66,324 (the four rows of `P1071` behind `P1066.collect`, itself behind `P1061.collect`), 0 `index out of bounds`, 10 min 13 s; the nine text gates exit 0; `lake run dead-census -- --check` exit 0 (no library declaration added); suite runner 869 passed, 0 failed, 151 skipped; event score 347/358; `check-hygiene` after `collect-stats --emit-lean`: 22,435 theorems, 0 sorries, 0 unvalidated axioms, 733/733.  One pin edited: `declaredGaps` (`Scripts/Docs/ClosureLog.lean`) gains 1067 to 1070, numbers of other lanes that are not landed; this item was drafted as 1067 and renumbered.  No declaration proved, so no axiom census.  An earlier reading of the same rows on `6bc7a8f0` with items 1060 to 1066: 66,318 / 66,318.
+
+**NEXT —** a ruling on `Doomed s ∨ PickOpen s` as the carried statement.  If carried: the sorried-build price of `closed_final` on it (stop to be set; `close_of_open` a named premise, `DirInv` and `AllKeysValid` carried by the loop), then the arms in the ruled order, where the `!`, `&`, `*`, scalar, `[`, `{`, `]`, `}` and `:` arms are the ones row C shows moving the class.
+
+### Item 1080 (2026-12-31)
+
+**No field of the scanner state holds the index item 1071's function reads back, but the outermost stack entry fixes it: the opening is the first token that is not a property behind the two placeholders at that entry's `tokenIndex`, 0 exceptions on rows.  No doomed state is of a scan.  Rows A and B; no proof, nothing paid, `closed_final` not priced; stopped for a ruling.**
+
+**The mandate.**  Item 1071's NEXT, as ruled: `Doomed s ∨ PickOpen s` is a candidate only, and stands or falls on the read-back.  The function reads the token index of the outermost unmatched flow opening, and by Rule 8 that index must be a surface position, an obligation, or a projection of the scanner state.  Rows only, predictions first, each read twice, on the four sweeps (`insK` included) and on refused inputs up to the refusal: whether that index equals a named projection of the state at every state where the function reads it, the count of disagreements, a negative control; that every doomed state, last or not, is of a refused input; that no scan that succeeds ends doomed.  If no existing field equals the index, the field that would be needed is named and the item stops: no scanner field and no ghost index is added.  Items 1072 to 1079 are another lane's block.
+
+**Predictions** (written before any reading).
+
+| | Prediction |
+|---|---|
+| P1 | at every state `simpleKeyStack.size = flowLevel`, and inside a flow collection the outermost unmatched opening exists: 0 exceptions |
+| P2 | the index does NOT equal the outermost stack entry's `tokenIndex` everywhere: they differ wherever a property stands in front of the opening (`&a [a]: b`), in checked scans too; no other field of the state holds a token index of that opening |
+| P3 | where the outermost entry is possible its `tokenIndex` is at most the index, and every token between the two is an anchor or a tag: 0 exceptions |
+| P4 | the function restated to cut at the outermost entry's `tokenIndex` (a projection of the state) agrees with the pinned one on node-named, key taken and doomed at every state where that entry is possible: 0 disagreements; states inside a flow collection where the entry is not possible exist, and there the restated function has no index to read |
+| P5 | negative control: the innermost entry's `tokenIndex` and `simpleKey.tokenIndex` disagree with the index at more than 0 states |
+| P6 | every doomed state is of an input that does not scan (0 in scans, checked or not; 14, 182, 0 and 2,798 on all inputs as in item 1071), and no scan ends doomed |
+| P7 | under 80 lines, no pin moves except `declaredGaps` (1072 to 1079) |
+
+**Rows A and B** (`Tests/AdversarialInstantiation/PhaseOuterRows.lean`, namespace `P1080`; each read under the interpreter first, then on the runner).  States and preprocessed states of the four sweeps (`ins3`, `piecesC4`, `insD`, `insK`), checked scans and all inputs up to the refusal.  The function reads the index only inside a flow collection: 506, 1,436, 0 and 1,026 states of checked scans; 3,536, 29,523, 0 and 27,756 of all inputs (60,815).
+
+- **Row A, the index against the state.**
+  - `simpleKeyStack.size = flowLevel` at every state (0 exceptions of 398,163); inside a flow collection the opening and the outermost entry exist, and that entry is possible, at every state.
+  - *No field equals the index.*  It differs from the outermost entry's `tokenIndex` at every one of the 60,815 states, not only behind a property: the two tokens at that `tokenIndex` are the placeholders the saved key reserved (0 exceptions), and the opening comes behind them.  The distance is 2 at 40,991 states, 3 at 19,620 (one property), 4 at 204 (two).
+  - *The entry fixes it.*  `behind e` — from `e.tokenIndex + 2`, skip at most two property tokens — is the index at every state: 0 disagreements of 60,815 (0 of 2,968 in checked scans).  It reads at most two tokens of the array forward from a field of the state.
+  - *Negative control.*  `behind` of the innermost entry where the stack holds more than one (56, 40 and 4 states of checked scans; 320, 4,500 and 5,740 of all inputs) gives the index at 0 of them; `behind simpleKey` gives it at 0 of 60,815.
+  - Cutting at the entry's `tokenIndex` itself, the properties dropped, is not the function: read once in scratch, it differs on "a node is named" at 364 states of the fourth sweep's checked scans.
+- **Row B, doomed.**  Doomed states: 14, 182, 0 and 2,798 (2,994); of inputs that scan, checked or not: 0.  Last states of scans: 2,113, 5,623, 870 and 2,817 (11,423); doomed: 0.
+
+**What field would be needed.**  None, if a bounded forward read of the token array from a field counts as a projection of the state: the index is `behind (simpleKeyStack[0])`.  If only a field does, the missing one is the token index of the opening itself, saved with the key at `[` and `{` (`scanFlowSequenceStart` and `scanFlowMappingStart` push `simpleKey` and nothing else).  Neither is added here.  The step lemma would owe two scanner facts the rows show and no library lemma states: the placeholder pair at a possible saved key's `tokenIndex`, and "only properties between the pair and the opening".
+
+**Predictions, scored.**
+
+| | Prediction | Scored |
+|---|---|---|
+| P1 | stack size is the flow level; the opening exists | HELD |
+| P2 | the index is not the outermost entry's `tokenIndex` wherever a property stands in front | HELD and wider than predicted: it differs at every state, because of the reserved pair, which I had not predicted |
+| P3 | the entry's `tokenIndex` is at most the index, with only anchors and tags between | REFUTED: two placeholders stand between as well; HELD behind them |
+| P4 | the function cut at the entry's `tokenIndex` agrees; states where the entry is not possible exist | REFUTED twice: that cut differs (364), and the entry is possible at every state inside a flow collection |
+| P5 | the negative control disagrees | HELD (it agrees nowhere) |
+| P6 | no doomed state in scans, no scan ends doomed; 14, 182, 0, 2,798 | HELD |
+| P7 | under 80 lines, no pin moves except `declaredGaps` | HELD (67 nonblank lines) |
+
+**Gates** (once, on this tree: integration head 37148fe5 with items 1066 and 1071 under it).  Full build 3,745 jobs, exit 0, 149 warning lines.  Adversarial runner 66,326 / 66,326, 0 `index out of bounds`, 13 min 15 s; the collector is `P1080.collect`, chained behind `P1071.collect`.  The nine text gates and `lake run dead-census -- --check` exit 0.  Suite runner 869 / 0 / 151; event score 347/358.  `check-hygiene` after `collect-stats --emit-lean`: 22,435 theorems, 0 sorries, 0 unvalidated axioms, 733/733.  Pins: `declaredGaps` gains 1072 to 1079 (another lane's block); nothing else moved.  No declaration with a proof is added, so there is no axiom census.
+
+**NEXT —** a ruling on whether `behind (simpleKeyStack[0])` is a projection of the state under Rule 8.  If it is: the sorried-build price of `closed_final` on `Doomed s ∨ PickOpen s` with that index, to fixpoint, reported before any proof, split by arm class if over 600 lines.  If it is not: the library change (a saved opening index) is ruled on separately, and nothing is priced before it.
