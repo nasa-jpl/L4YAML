@@ -71,12 +71,13 @@ public import Tests.AdversarialInstantiation.PlainHeadAtCollect
 public import Tests.AdversarialInstantiation.PlainHeadRepairCollect
 public import Tests.AdversarialInstantiation.ShapeLeafRows
 public import Tests.AdversarialInstantiation.OwedStartPriceCollect
+public import Tests.AdversarialInstantiation.AliasRows
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P1040.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P1039.collect >>= reportSuite
 
 end Blanket
