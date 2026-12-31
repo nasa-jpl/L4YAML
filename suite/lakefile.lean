@@ -355,6 +355,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.StartBehindGapRows,
     `Tests.AdversarialInstantiation.StartBehindHashRows,
     `Tests.AdversarialInstantiation.StartBehindPlainRows,
+    `Tests.AdversarialInstantiation.StartBehindAllRows,
     `Tests.AdversarialInstantiation.OwedRestatement,
     `Tests.AdversarialInstantiation.NodeWalkRows,
     `Tests.AdversarialInstantiation.DoubleQuotedBareRows,
@@ -437,7 +438,8 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.StartCursorRowsCollect,
     `Tests.AdversarialInstantiation.StartBehindGapRowsCollect,
     `Tests.AdversarialInstantiation.StartBehindHashRowsCollect,
-    `Tests.AdversarialInstantiation.StartBehindPlainRowsCollect]
+    `Tests.AdversarialInstantiation.StartBehindPlainRowsCollect,
+    `Tests.AdversarialInstantiation.StartBehindAllRowsCollect]
 
 -- A library of its own: the audit imports `Tests.Guards`, which no executable should link for it.
 @[default_target]
