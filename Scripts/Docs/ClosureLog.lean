@@ -91,8 +91,6 @@ def declaredGaps : List (Nat × String) :=
    -- 1049 and 1050 are not landed; each drops its row when it lands.
    (1049, "item-1051-2026-12-31"),
    (1050, "item-1051-2026-12-31"),
-   -- 1061 is another lane's; it drops its row when it lands.
-   (1061, "item-1062-2026-12-31"),
    -- 1067 to 1070 are other lanes'; each drops its row when it lands.
    (1067, "item-1071-2026-12-31"),
    (1068, "item-1071-2026-12-31"),
