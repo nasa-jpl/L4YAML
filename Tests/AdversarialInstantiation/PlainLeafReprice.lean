@@ -1,5 +1,7 @@
 import Tests.AdversarialInstantiation.PlainLandingRows
 import Tests.AdversarialInstantiation.PlainHeadAtCollect
+import Tests.Guards.Proofs.OwedLeafPaid
+import Tests.Guards.Proofs.IffGapCensus
 /-! Item 1035: readings for the re-pricing of the leaf `here × plain`.  Nothing of the leaf is proved here: each
 declaration is a short reading (a supplier exhibited, a statement compiled at `PlainP`, a row on tied twins). -/
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates
@@ -119,6 +121,52 @@ def rows : List (List Nat) := [P1029.bare, P1029.prop, P1029.cols, P1029.flows, 
 #guard rows == [[8, 6, 6, 0, 0, 0], [8, 8, 8, 0, 0, 0], [8, 8, 10, 0, 0, 0], [8, 6, 7, 0, 0, 0], [8, 7, 7, 0, 0, 0]]
 -- where nothing is asked: `...` and `---` at the margin, `:` alone, a marker at the margin inside flow
 #guard (P1029.rd ["...", "---", ":", "[\n...\n]", "[\n--- a]"]).all (·.isEmpty)
+
+/-! ## Who depends on the three lemmas the flip restates -/
+
+open Lean in
+/-- the project's declarations that use `t` directly, and whether each of `roots` reaches it -/
+def usersOf (env : Environment) (t : Name) (roots : List Name) : List Name × List Name := Id.run do
+  let mine (n : Name) : Bool := (`L4YAML).isPrefixOf n || (`Tests).isPrefixOf n
+  let mut direct : List Name := []
+  for (n, ci) in env.constants.toList do
+    if mine n && n != t && ci.getUsedConstantsAsSet.contains t && !n.isInternalDetail then direct := n :: direct
+  let mut hit : List Name := []
+  for r in roots do
+    let mut seen : NameSet := {}
+    let mut todo := [r]
+    let mut found := false
+    while !todo.isEmpty && !found do
+      match todo with
+      | [] => pure ()
+      | n :: rest =>
+        todo := rest
+        if n == t then found := true
+        else if !seen.contains n && mine n then
+          seen := seen.insert n
+          if let some ci := env.find? n then todo := ci.getUsedConstantsAsSet.toList ++ todo
+    if found then hit := r :: hit
+  return (direct.mergeSort (·.toString < ·.toString), hit.reverse)
+
+open Lean in
+run_cmd Lean.Elab.Command.liftCoreM do
+  let env ← getEnv
+  let paid := [``L4YAML.Tests.Guards.OwedStepSplit.leaf_of_paid]
+  let payers := L4YAML.Tests.Guards.IffGapCensus.leafPayers.map (·.2)
+  let ts := [``L4YAML.Tests.Guards.NodeWalkPrice.cursor_node_stop, ``L4YAML.Tests.Guards.OwedLeafOrder.cursor_node,
+    ``L4YAML.Tests.Guards.OwedHere.colonVal_clash]
+  let r := ts.map fun t => (t, usersOf env t (paid ++ payers))
+  let wb := ``L4YAML.Tests.Guards.NodeWalkPrice.walk_bare_of
+  let control := usersOf env ts[0]! [wb]
+  let wbUsers := (usersOf env wb []).1
+  logInfo m!"ITEM-USERS paid roots {paid.length}, payers {payers.length}: {r}; walk_bare_of used by {wbUsers}"
+  -- the control: the walk does reach `cursor_node_stop`, so an empty list is a reading
+  unless control.2 == [wb] do throwError "item 1035: the control no longer reaches cursor_node_stop"
+  unless r.all (·.2.2.isEmpty) do throwError "item 1035: a paid declaration depends on a lemma the flip restates"
+  unless r.map (·.2.1.length) == [1, 0, 8] do throwError "item 1035: the direct users moved"
+
+-- in flow, the directed inputs `P1029.flows` does not hold: one state each, no marker
+#guard P1029.tot ["[---]", "[ ...]", "[--- a]", "[\n ...\n]"] == [4, 4, 4, 0, 0, 0]
 
 run_cmd Lean.Elab.Command.liftCoreM do
   let std := [``propext, ``Classical.choice, ``Quot.sound]
