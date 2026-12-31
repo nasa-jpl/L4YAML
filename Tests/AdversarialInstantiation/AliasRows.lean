@@ -1,7 +1,7 @@
 module
 
-public import Tests.AdversarialInstantiation.OwedStartPriceCollect
-public meta import Tests.AdversarialInstantiation.OwedStartPriceCollect
+public import Tests.AdversarialInstantiation.StartBehindRowsCollect
+public meta import Tests.AdversarialInstantiation.StartBehindRowsCollect
 
 /-!
 # Item 1039 — leaf `shape.41` (`undefinedAlias`): the two halves, rows
@@ -187,7 +187,7 @@ def rowFirst : Bool := firstWording aliasArrays == (83454, 11270, 3700, 7570, 0)
   firstWording arrays3s == (149014, 15690, 3749, 11756, 37)
 
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P1040.collect
+  let r ← P1041.collect
   let state ← IO.mkRef ({ category := "P1039" } : Tests.TestCollector)
   check state "P1039 A the seven classes (56 inputs): an alias before its anchor or behind a document marker refused by the scanner with 41; the five others scanned, guarded, accepted" rowClasses
   check state "P1039 B the scanner half on two sweeps (53,562 inputs, 15,326 scanned, 36 with an alias): no scan off `aliasGuarded`, none refused by the parser with 41" rowScans
