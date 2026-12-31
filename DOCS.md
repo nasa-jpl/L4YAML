@@ -76170,3 +76170,33 @@ The leaf that can be paid first is **28**: three items (S1 to S3), 400 to 700 pr
 **Gates.**  No library file changes; one pin moved, `expectedGateVocab` in `Tests/Guards/Proofs/GateVocabulary.lean` (`mentions` 578 → 582, cause above), no other; `IffGapCensus.expectedLeaves` is the base's (`leaves=97 paid=57 open=40 refuted=0 scans=13/47 shape=44/49 trace=0/1`).  No declaration is a lemma, so there is no axiom census; the rows are run-time rows, not `native_decide`.  The declared gaps `(1035, …)` and `(1036, …)` are the other lanes' numbers, not landed.  Figures, on A: `8eb54a43` (this branch on integration head `6cef4996`): full build 3,534 jobs, exit 0, 142 `warning:` lines; twelve text gates run, eleven exit 0 (`check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-pack-births`, `check-scripts-lean`, `census-dashboard --check`, `dead-census --check`) and `check-gate-vocab` exit 1 on A (`unresolved=0`, the pin disagreeing by the `mentions` above; the stale root outputs `Tests`, `Scripts`, `Demo` under `.lake/build/lib/lean` had been moved aside), re-pinned by the commit that writes this paragraph and re-run there; `check-hygiene` 22,346 theorems, 0 sorries, 0 unvalidated axioms, 733/733; `run-all-tests` exit 0; `adversarialinstantiation` 66,216 / 66,216; `suiterunner` 869 / 0 / 151; `eventscore` 347/358; `census-dashboard --diff` 0 / 0 on A, 0 directed / 1 population (`expectedGateVocab`) after the re-pin.  The sweeps of `traceenum` (`--shape-words 7` on the three alphabets, `--stop-arrays 5`) were run once each, outside the battery.
 
 **NEXT — the coordinator rules on the pricing; no proof item is started before that.**  The points: (a) route G (one scanner statement, `TokenGrammar` of a scan, no parser walk) or route W (item 856's follow sets and stop-keeping walk) for 27, 30 and 36; (b) whether S1 to S6 are bought, since route G's last item would pay 28 and 41 too; (c) 41 bare, with the scanner half, or under the scan's trace as 39 is; (d) the lane's scanner facts in the tests tree or the library; (e) who moves the head of the rows chain in `Runner.lean` when two lanes add rows; (f) whether 28, once paid, leaves `ParseRaised`'s nine.  If ruled as recommended (G; S1 to S6 bought; 41 bare; tests tree), the next item is S1: the fuel bound as rows at every node function, tests only, 120 lines, stop 180.
+
+### Item 1038 (2026-12-30)
+
+**Leaf `shape.28` (`nestingDepthExceeded`): the fuel bound, rows then price then proof.  This commit holds the predictions only; nothing of this item has been run.**
+
+**The mandate.**  Item 1037's NEXT, as ruled by the coordinator: S1 to S6 are bought, 28 first; "predictions in a commit BEFORE the first reading", adversarial rows on the fuel bound `3 × tokens left ≤ fuel` at fuel 0, 1, 2 and at the boundary (the bound, the bound less one) at every node function it is threaded through; then the price by a sorried build to a fixpoint; then the proof.  Stop 900 lines; a sorried price above 700 is reported before proving.  The leaf moves only with a closed-path payer in the leaves census.  `ParseRaised`'s nine are not touched.  Route G against route W is not ruled: this item's report carries a section, no code, on route G's first lemma.
+
+**Vocabulary.**  `r` is the number of tokens left at a parse state, `ps.tokens.size - ps.pos` (0 past the end); `r₁` is `ps.tokens.size - (ps.pos + 1)`.  A function *raises 28* at `(ps, fuel)` when its result there is an error whose `ctorIdx` is 28.  The *bound* of a function is the least fuel that satisfies its line of the table below; a bound is *exact* when some row raises 28 at the bound less one.  The eighteen functions are those of the parser's `mutual` block, named as `ParseRaised.AllOk` names them.
+
+**Predictions (from reading `L4YAML/Parser/TokenParser.lean` only; no instrument, row or build of this item has run).**
+- **P1** the wording of item 1037 and of the ruling, `3 * r ≤ fuel` at `parseNode`, is REFUTED, at fuel 0 with no token left (`r = 0`), at every array, and only there: at every position with `r ≥ 1` it holds.  The statement becomes `3 * r + 1 ≤ fuel`.
+- **P2** with the bounds of this table no function raises 28 at its bound or above it (read at the bound, the bound plus 1, and at fuel 0, 1, 2 where they satisfy the line), at every position of every array of the rows:
+
+  | Function | Line |
+  |---|---|
+  | `node`, `explicitKey` | `3 * r + 1 ≤ fuel` |
+  | `content` | `3 * r ≤ fuel` |
+  | `bseq`, `bmap` | `1 ≤ fuel` and `3 * r₁ ≤ fuel` |
+  | `iseq`, `fseq`, `fmap` | `1 ≤ fuel` and `3 * r ≤ fuel` |
+  | `bseqLoop`, `iseqLoop`, `bmapLoop` | `3 * r ≤ fuel + 1` |
+  | `entryValue`, `keyEntry`, `valueEntry`, `fmapValue` | `3 * r₁ + 1 ≤ fuel` |
+  | `single` | `1 ≤ fuel` and `3 * r₁ + 2 ≤ fuel` |
+  | `fseqLoop`, `fmapLoop` | no entry yet: `3 * r + 2 ≤ fuel`; an entry behind: `3 * r ≤ fuel + 1` |
+
+- **P3** each of the eighteen bounds is exact on the rows: a chain of `[` is the witness for `node` (`node → fseq → fseqLoop → node` spends three units a token), and the others reach it behind one or two tokens.
+- **P4** at fuel 0 exactly seven functions raise 28, at every state: `node`, `bseq`, `iseq`, `bmap`, `fseq`, `fmap`, `single`.  The five loops return at fuel 0 and the six that pass their fuel on raise it only through `node`: `content`, `entryValue`, `keyEntry`, `valueEntry`, `fmapValue`, `explicitKey` raise it at fuel 0 at some state and not at every state.
+- **P5** raising 28 is not monotone in the fuel: some array and position has fuels `f < f'` with 28 at `f'` and not at `f` (a loop that runs out returns what it has), so "the least fuel" of item 1037's row H is not a statement and the bound is stated as a sufficient one.
+- **P6** `parseStream` raises 28 on no array of the rows (item 1037's F, read again), and `4 * size + 4` satisfies `node`'s line at every state.
+- **P7** the sorried price: 450 to 700 proof lines in one file (`Tests/Guards/Proofs/NestingDepthUnraised.lean`), eighteen statements by one induction on the fuel, on the library's `parseNode_pos_mono_all` and the `_pos_mono` lemma of each function for the state a callee returns; no library edit.  The proof lands within the stop of 900.
+- **P8** pins: `IffGapCensus.expectedLeaves` paid 57 → 58, open 40 → 39, `shape` 44/49 → 45/49; `expectedGateVocab` may move; no other pin.  `census-dashboard --diff`: 1 directed.  `suiterunner` 869 / 0 / 151, `eventscore` 347/358, the base's; `adversarialinstantiation` 66,216 plus this item's rows.  Axioms of the payer: `propext`, `Classical.choice`, `Quot.sound` and no `native_decide` site.
