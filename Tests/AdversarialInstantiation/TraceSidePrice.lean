@@ -330,10 +330,10 @@ which leaves the side's conclusion undecided there.  It is not a refutation of t
   Unconfirmed at the `Prop`.
 * `colonRest`: mirror stops at accepted inputs behind no node (`?⏎ :`) and behind a property under a
   `?` (`? &x !t⏎  : c`), and at refused ones (`? &x !t⏎  : :`).  Unconfirmed at the `Prop`.
-* `aheadRest`: proved at every input (`ContentTransports.sideAheadRest`, item 1017).  The stops here are the mirror's, which reads
-  the key's run before item 1010 narrowed it
-  (`a: &x !t⏎!u &y b: c`, `a: &x⏎  !t⏎&y !u b: c`).  Items 896 and 901 read no stop here.
-* `key` and `closeKeyRest` stop nowhere: `stops` pins both lists empty.
+* `aheadRest`: proved at every input (`ContentTransports.sideAheadRest`, item 1017).  No stop: the four
+  read before item 1043 (`aheadCleared`) were the mirror's, which decided the key's run by `PropFull`
+  after item 1010 narrowed the statement to `PropRunFull`.
+* `key`, `aheadRest` and `closeKeyRest` stop nowhere: `stops` pins the three lists empty.
 * `classHist`: the asked rows of `key` and `closeKeyRest` by what is owed and by why no inherited
   key's `:` follows.  `closeLineTally`: `CloseLine`'s last conjunct has no refuter. -/
 
@@ -342,10 +342,9 @@ which leaves the side's conclusion undecided there.  It is not a refutation of t
  (26, 19, 53, 26, 29, 24)
 
 #guard [shapes, opens, named].map reading ==
- [([((14, 7), 8, 0), ((25, 10), 7, 4), ((19, 6), 0, 0), ((9, 0), 4, 0), ((0, 3), 0, 0)],
+ [([((14, 7), 8, 0), ((25, 10), 7, 4), ((15, 6), 0, 0), ((5, 0), 0, 0), ((0, 3), 0, 0)],
     [("indicatorRest", ["a: &x\n  !t\n- b", "a: !t\n  &x\n- b"], []),
-      ("colonRest", ["? &x\n  !t\n  : c", "? !t\n  &x\n  : c"], ["? &x !t\n  :\na", "? &x !t\n  : :"]),
-      ("aheadRest", ["a: &x\n  !t\n&y !u b: c", "a: &x\n  !t\n\n&y !u b: c"], [])]),
+      ("colonRest", ["? &x\n  !t\n  : c", "? !t\n  &x\n  : c"], ["? &x !t\n  :\na", "? &x !t\n  : :"])]),
   ([((6, 8), 0, 0), ((30, 11), 0, 0), ((5, 4), 0, 0), ((0, 1), 0, 0), ((5, 8), 0, 0)], []),
   ([((27, 1), 6, 0), ((35, 1), 6, 0), ((3, 0), 0, 0), ((0, 0), 0, 0), ((0, 5), 0, 0)],
     [("indicatorRest", [": !\n-", "? !\n-"], []), ("colonRest", ["?\n :", "? \n :"], [])])]
@@ -361,9 +360,13 @@ which leaves the side's conclusion undecided there.  It is not a refutation of t
       "? &x !t # c\n  : c", "?\n :", "? \n :", "?\n- :", "? ?\n  : - :", "a: b\n?\n :", "&a a: b\n? \n :"],
     ["? &x !t\n  :\na", "? &x !t\n  : :", "? &x !t\n  :\n  b", "? &x !t # c\n  :\n  b"]),
   ("key", [], []),
-  ("aheadRest",
-    ["a: &x\n  !t\n&y !u b: c", "a: &x\n  !t\n\n&y !u b: c", "a: &x !t\n!u &y b: c", "a: &x !t # c\n!u &y b: c"], []),
-  ("closeKeyRest", [], [])]
+  ("aheadRest", [], []), ("closeKeyRest", [], [])]
+
+/-- The four inputs the mirror stopped `aheadRest` at before item 1043 corrected `P287.propRunClearB`
+are clear on it; `ContentTransports.sideAheadRest` covers them, as every input. -/
+def aheadCleared : List String :=
+  ["a: &x\n  !t\n&y !u b: c", "a: &x\n  !t\n\n&y !u b: c", "a: &x !t\n!u &y b: c", "a: &x !t # c\n!u &y b: c"]
+#guard aheadCleared.all fun r => P869.cls r == 0 && !(arms r).any isStop
 
 #guard classHist (shapes ++ opens ++ named) ==
  [("closeKeyRest | a tab in the landing's run, key saved at the open | no `:` next", 1, 0),
@@ -386,7 +389,7 @@ which leaves the side's conclusion undecided there.  It is not a refutation of t
   ("key | at or left of the level, a property | no `:` next", 0, 3),
   ("key | on the park's line behind `---`, a property | no `:` next", 0, 1),
   ("key | on the park's line behind `:`, a property | no `:` next", 18, 6),
-  ("key | on the park's line behind a property, a property | no `:` next", 9, 0)]
+  ("key | on the park's line behind a property, a property | no `:` next", 5, 0)]
 
 #guard [shapes, opens, named].map closeLineTally ==
  [((0, 0), 3, 3), ((6, 6), 11, 11), ((0, 0), 5, 5)]

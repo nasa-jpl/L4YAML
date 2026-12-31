@@ -76663,7 +76663,173 @@ The content family now reads 231 written plus 200 to 400 for these, plus S2 and 
 
 **NEXT — item 1042 as ruled changes shape and wants a word from the coordinator first.**  Proposed: 1042 = S0 and the plain scalar at `:` behind a closer (rows of the saved key's line first); S2 with the closer inside flow, S3's line premise, S4 and the glue follow in two items of at most 400 lines, and `start` moves to 16/18 only at the last.
 
-### Item 1046 (2026-12-30)
+### Item 1042 (2026-12-30)
+
+**Two of the five parts of `StartBehindNode` BUILT, as facts of the scanner alone: S2, inside flow no content arm steps from behind a finished node, a closed collection included (`no_content_in_flow`); S0, a content step whose front is no property, no indicator and not the stream's start alone stands behind a finished node (`front_finished`).  Before the proof every open residue of the content family was priced by sorried build, S4 by its own: the family reads 1,101 to 1,801 lines over five items, not item 1041's 650 to 1,050.  `StartBehindNode` is not proved, nothing is paid, `start=9/18`.**  Full build 3,566 jobs, 142 warnings; one population pin moved (`expectedGateVocab`, two mentions).
+
+**The mandate.**  Item 1041's NEXT: "item 1042 as ruled changes shape and wants a word from the coordinator first."  The rulings, in order: "before 1042's proof, price ALL open residues (S0, plain-at-`:`, S2 incl. in-flow closer, S3 line premise, S4, glue) by one sorried build to a fixpoint, with rows on each new statement first … no PR for the pricing alone; it goes into 1042's entry"; "S4 (`cursor_line`) by its own sorried build BEFORE 1042's proof, with the comment/blank-line case split built as statements and rows on each"; "Four-item cut accepted: 1042, 1051, 1052, 1053", then "1053 = scanner half (`gap`, `lineStart_col`, `cursor_startAt`; stop 300), 1054 = grammar half (`head_done`, `done_stop`, `tails_nil`/`tails_skip`, `rest_skip`, glue; stop 450)"; "1042 starts now: predictions, rows and the sorried-build price".  1042 is the shared scanner sides, S2 and S0.
+
+**Predictions** (written before the readings they score).
+
+- Q1 — the pricing: the glue of `StartBehindNode` reaches a fixpoint within three builds on 6 to 8 sorried sides; the family stays within item 1041's 650 to 1,050 lines.
+- Q2 — S3's restated line premise is false at no member step of the four inputs the ruling named.
+- Q3 — S4: 170 to 310 lines.
+- U1 — this item: at most 400 lines of proof.
+- U2 — its dearest side is the unfolding of `scanNextToken` (`content_path`), 40 to 80 lines.
+- U3 — S0 needs an invariant along `ScanPrefix`.
+- U4 — no pin moves.
+- V1 — no plain scalar at `:` steps where `isValueCandidate` holds in front.
+- V2 — no content step at a blank, a break or `#`.
+- V3 — a placeholder is last at some state; a block start, a block end, a second stream start at none.
+- V4 — no content step behind the stream's end, a directive or a placeholder.
+- V5 — outside flow some content step is at `,` `]` or `}`.
+
+**The pricing, by rows and sorried builds** (scratch, not in the tree; the rows that stay are below).
+
+Three of the residues are refusals of the scanner, on members and non-members alike, not facts of the grammar.  S2: `scanNextToken_checkFlowAdjacency` refuses a content step in flow behind a finished node (reached at 0 of 1,426 content steps behind a finished node in the 12,719-input sweep).  The plain scalar at `:`: `scanNextToken_checkAdjacentValue` refuses it unless a key is allowed, and none is where one is saved on the line behind a finished node (0 of 7,076 states).  S3's line premise: false at 0 of 145 member and 0 of 667 other steps.  S0: no content step has a directive, a placeholder, a block start or a block end in front.
+
+S3's premise on the inputs the ruling named (`v.pos.line`, `p.line`): `a: |⏎ b⏎c: d` 0 < 2; `a: "b⏎ c"⏎d: e` 0 < 2; `a: 'b⏎⏎ c'⏎d: e` 0 < 3; `a: [b,⏎ c]⏎d: e` has a closer in front, so S1 and not S3; `{"a⏎ b": c}` and `{a⏎ b: c}` are members with no such step; `["a⏎ b": c]` and `[a⏎ b: c]` are no members.
+
+The roster of the first skeleton (the glue compiles at the second build on 13 sorried sides, 22 lines of glue):
+
+| side | what | lines, by reading |
+|---|---|---|
+| `step_checks` | a content step passed both adjacency checks | 40 – 80 |
+| `last_real` | preprocessing keeps the last real token | 20 – 40 |
+| `pre_flow` | preprocessing keeps the flow level | 10 – 20 |
+| `content_char` | a content arm's character is no blank, break or `#` | 15 – 30 |
+| `flow_char` | in flow it is no `,` `]` `}`, and at `:` no value candidate | 25 – 50 |
+| S2 | from the above | 8 |
+| S0: `last_kind`, `no_step_behind`, `front_finished` | | 85 – 180 |
+| `key_line` | a key saved on the line means no key allowed | 60 – 120 |
+| `colon_same` | reading the key's `:` crosses no break | 40 – 80 |
+| `no_colon_fin` and the guard on `behind_closer` | the plain scalar at `:` closed | 18 |
+| `line_behind_body` | S3's premise | 180 – 330 |
+| `cursor_line` | S4 | 170 – 310 |
+
+S4 by its own skeleton (the glue compiles at the second build on eight sides).  `Done` may stop before the line start `L` that `rewind` answers, leaving comment lines to the stream's rest, so both the tails and the rest are moved across those lines:
+
+| side | what | lines, by reading |
+|---|---|---|
+| `head_done` | with the key refuted the head read `Done` to some `b` | 20 – 35 |
+| `gap` | from the cursor to `L` there is the rest of the line and whole comment or blank lines; `L` is no comment line | 90 – 160 |
+| `lineStart_col` | `L` is at column 0 | 10 – 20 |
+| `done_stop` | `b` is `L`, or a line start with only comment lines up to `L` | 45 – 80 |
+| `tails_nil`, `tails_skip` | the open levels' tails read nothing at a comment line | 55 – 95 |
+| `rest_skip` | the rest reads from `L` what it read from `b` | 70 – 120 |
+| `cursor_startAt` | the relation at the state `rewind` builds | 35 – 60 |
+| glue | | 22 |
+
+S4 is 347 to 592.  Its rows: on 33 directed inputs (blank lines, comment lines, both, a trailing comment, tabs in the blank run, CRLF and a lone CR, no trailing break, `---` and `...` between) the cursor at the line start `rewind` builds holds at 31 of 31 member steps; `gap` is false at 0 of 176 member and 0 of 668 other steps.  The three sides of the grammar have no Boolean mirror and were checked by reasoning, which found `rest_skip` false without `fin.chars = []`: before item 1054 each is instantiated as a `Prop`.
+
+**The reading** for this item.  Rows in `Tests/AdversarialInstantiation/StartBehindScanRows.lean`, on the runner by `P1042.collect`: 39 directed inputs (directives, a `:` wherever a plain scalar may start, flow indicators behind a node, dedents).
+
+| | states | placeholder last | block start or end last | second stream start | directive last | content steps | plain at `:` | value candidate | blank, break, `#` | behind end, directive, placeholder | `,` `]` `}` in flow / out |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| members | 113 | 1 | 0 | 0 | 3 | 48 | 10 | 0 | 0 | 0 | 0 / 0 |
+| others | 21 | 0 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 / 0 |
+
+The same columns on the 12,719-input sweep, not pinned: 4,134 member and 17,360 other content steps, every refusal column 0.
+
+**What is proved** (`Tests/Guards/Proofs/StartBehindScan.lean`, about 200 lines of proof).
+
+| lemma | says | premises beyond the leaf's and the split's |
+|---|---|---|
+| `content_last`, `other_last` | a content arm ends on a property or a node's body; the structural, flow and block dispatchers on neither | none |
+| `content_path` | a content step fell through the flow and block dispatchers, passed `scanNextToken_checkAdjacentValue`, and had no directive pending | none |
+| `flow_none`, `block_none` | the flow dispatcher falls through behind its adjacency check at no `,` `]` `}`; the block dispatcher at a `:` that is no value's | none |
+| `last_real_flow` | inside flow the last real token behind preprocessing is the finished token in front | `s.flowLevel ≠ 0` |
+| `no_content_in_flow` | S2 | none |
+| `lastKind_step` | every step leaves pending directives, or an indicator, a property or a finished node last | none |
+| `front_finished` | S0 | none |
+
+Two changes against the roster.  S0 took no invariant along the scan: the fact is of one step, so `last_kind` and `no_step_behind` are not needed.  `last_real` is **false outside flow as priced**: there preprocessing may push block ends, which `lastRealTokenVal?` does not skip; this item uses it inside flow only, and item 1051 restates it where no break is crossed.  `content_char` is spent only by item 1051 and moves there; the library's `dispatchContent_ok_charFacts` gives it.
+
+**What is open.**  Items 1051 (the plain scalar at `:` behind a closer: `key_line`, `colon_same`; 118 to 218), 1052 (S3's premise; 180 to 330), 1053 (S4's scanner half; 135 to 240, stop 300), 1054 (S4's grammar half and the glue; 212 to 352, stop 450).  `start` moves to 16/18 at 1054 and not before.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| Q1 | HELD on the fixpoint, REFUTED on both numbers | second build; 13 sides; 924 to 1,519, then 1,101 to 1,801 with S4 priced |
+| Q2 | HELD | |
+| Q3 | REFUTED | 347 to 592: `Done` may stop before `L` |
+| U1 | HELD | about 200 |
+| U2 | HELD | `other_last` and `content_path` together, about 80 |
+| U3 | REFUTED | a fact of one step: every arm leaves one of four kinds last |
+| U4 | REFUTED | `expectedGateVocab` mentions 582 → 584: the item names two scanner checks; no census of `Owed` moved |
+| V1, V2, V4 | HELD | 0 at 58 directed and 21,494 swept content steps |
+| V3 | HELD | 1 placeholder |
+| V5 | REFUTED | 0 outside flow as well; no statement depended on it |
+
+**Gates.**  One pin moved, `Tests/Guards/Proofs/GateVocabulary.lean`: `expectedGateVocab` mentions 582 → 584, the two adjacency checks of the scanner named once each by this item.  `StartBehindNode` stays one open hypothesis, `payment` and `OwedLeafPaid.lean` are untouched, and the new guard module is read by no census.  New: `Tests/Guards/Proofs/StartBehindScan.lean` (imported by `Tests/Guards.lean`), `Tests/AdversarialInstantiation/StartBehindScanRows.lean` (rows and `#guard`s) and `StartBehindScanRowsCollect.lean` (`P1042.collect`, two checks, on `P1041.collect`; the runner and `suiterunner` read it).  Figures on integration head `31b61301`: full build 3,566 jobs, exit 0, 142 `warning:` lines; the eleven text gates exit 0 (`check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`); `dead-census --check` agrees; `check-hygiene` 22,346 theorems, 0 sorries, 0 unvalidated axioms, 733/733; `run-all-tests` exit 0; `adversarialinstantiation` 66,236 / 66,236 (66,234 and the two checks of `P1042.collect`); `suiterunner` 869 / 0 / 151; `eventscore` 347/358; `census-dashboard --diff` 0 directed, 1 population.  Axioms, by `#guard_msgs` in the file: `content_path`, `no_content_in_flow` and `front_finished` (which between them read every other lemma of the file) depend on `propext`, `Classical.choice`, `Quot.sound`; no `sorryAx`, no `native_decide`.  No paid declaration takes an open premise: none is paid.
+
+**NEXT — item 1051, the plain scalar at `:` behind a closer.**  Rows first on `key_line` (a key saved on the line behind a finished node means `simpleKeyAllowed` is false) and on `colon_same` (reading the saved key's `:` crosses no break), and on `last_real` restated where no break is crossed; then the proof, at most 400 lines, stop 500.  Then 1052, 1053, 1054 in that order.
+
+### Item 1043 (2026-12-31)
+
+**`closeKeyRest`'s planned route is NOT refuted: the walk's mirror was stale, and it is corrected where it lives; nothing paid, `TraceSidesCensus` stays 23 of 25.  `P287.propRunClearB` decided `PropRunOwed`'s fourth disjunct by `fullB` (`PropFull`, placeholders skipped) after item 1010 narrowed the statement to `PropRunFull` (the last two tokens); it now reads `P287.runFullB`, tied both ways (`P287.runFull_iff : runFullB sc = true ↔ PropRunFull sc`).  At the two inputs that separated them the proposition is decided: `P1043.w1_notOwed`, `P1043.w2_notOwed` (`¬ KeyOpenOwed` at `a: &y⏎&x !t [a]: b` and `- &y⏎  &x !t [a]: b`).  Four pins of a PAID side's reach moved; no stop count of an open side moved.  Tests and docs only.**
+
+**The mandate.**  Item 1036's NEXT, as ruled: `closeKeyRest` — statement, mirror and rows for the refusal `UnsavedOnLine` owes, then a line price.  Departed from, as ruled: the rows on a new population (`aim`) read 224 stops of `closeKeyRest` at accepted inputs, so the item became "refute or find the instrument wrong" before any price.  The instrument was wrong.  The line price moves to item 1044.  Item 1041's NEXT (item 1042) is another lane's; 1039 and 1042 are declared gaps.
+
+**Predictions.**  P1 and P2 were written before `aim` was read; P3 to P6 after the first reading of `aim` and before the proposition was decided, so they are not blind.
+
+* P1: `UnsavedOnLine`'s rows on `aim` fall in one class of open, as item 1036 read on its populations.
+* P2: `closeKeyRest` stops nowhere on `aim`.
+* P3: at `w1` the proposition `KeyOpenOwed` is true and `SideCloseKeyRest`'s conclusion false: a refutation like `P1036.not_sides_propSeq`.
+* P4: the correction moves no stop count of `indicatorRest` or `closeKeyRest` on any population.
+* P5: it moves asked counts of `key` and `aheadRest` only, none to 0.
+* P6: `w2` at the proposition costs under 60 lines beside `w1`.
+
+**The reading.**  `aim` (`Tests/AdversarialInstantiation/RunFullMirror.lean`, namespace `P1043`): 49 heads × 20 property runs × 2 flow keys × 5 tails, 9,800 inputs, 3,273 accepted; a flow key behind a property run behind every landing the heads leave, a property across a break among them.  Through the mirror as item 1036 left it (`staleRunB`, kept only to pin the divergence) `closeKeyRest` stops at 224 accepted and 32 refused inputs, every one behind three properties with the first across a break (`- &y⏎  &x !t [a]: b`).  At the `!t` step the tokens end `&y, placeholder, placeholder, &x`: `fullB` skips the two placeholders behind `&x` and reads the property `&y`, while `PropRunFull` reads the last two tokens, a placeholder and `&x`, and is false.  Item 1010 narrowed the statement and kept the broad reading apart on purpose (`PropRunFullCollect`); the default walk never followed.
+
+At the proposition (`w1_notOwed`, `w2_notOwed`; 37 and 41 axioms, the standard three and `native_decide` sites): the property step behind the crossed property is `PropStepClear`, so the open behind it is not `KeyOpenOwed`, and `SideCloseKeyRest` — which asks only on `KeyOpenPathOn` — is not asked there.  **The stale mirror over-approximated `PropRunOwed`; the statement is untouched and unrefuted.**  This decides two inputs, not the side.
+
+Through the corrected mirror, each read twice with identical output: on `aim` every side has (0, 0) stops; `UnsavedOnLine`'s rows (`P1036.uHist aim`) are one class of open, `marker` (18, 72) and `NEITHER` (0, 810), no accepted input reading neither.
+
+**The large populations** (`tracesidesweep reading`, twice each on the merged tree, identical; against item 957's table).  Stops of `indicatorRest` — `pop2` (63, 0), `pop 3` (80, 0), `P901.pop 5` (18, 0), `two` (704, 0), `P926.pop` (0, 0) — and of `colonRest` are unmoved, with their asked counts.  `closeKeyRest`: `two` asked (48, 315), stops (0, 0), vacuous on the other four: unmoved.  Moved:
+
+| population | `key` asked | `aheadRest` asked | `aheadRest` stops |
+|---|---|---|---|
+| `P918.pop2` | (1617, 4263) → (1617, 3495) | (151, 1193) → (151, 425) | (0, 0) |
+| `P918.pop 3` | unmoved | unmoved | (0, 0) |
+| `P901.pop 5` | unmoved | vacuous | — |
+| `P926.pop` | (7045, 16040) → (5875, 13220) | (1755, 4650) → (585, 1830) | (1170, 0) → (0, 0) |
+| `two` | (14053, 9358) → (13365, 9306) | (3920, 2631) → (3232, 2579) | (688, 0) → (0, 0) |
+
+Each fall of `key` equals the fall of `aheadRest` on the same population, and on `P926.pop` and `two` the accepted fall equals item 957's stop count: the steps that left are the second property of a run behind a property across a break, which both sides asked through `PropRunOwed`.  Item 957's column is that item's reading; the old mirror was not re-run on these five, so a move by an item between 957 and this one is not excluded on them (on `aim` and the pinned inputs both mirrors are read on this tree).
+
+**What stands of the earlier items.**
+
+* **957** — `closeKeyRest` cheapest, no stop, reach (53, 328): stands, unmoved.  `aheadRest`'s stops (1170 on `P926.pop`, 688 on `two`, 4 pinned): mirror stops of the stale reading; item 961 decided two of them at the proposition and item 1017 proved the side, so no conclusion rested on them.  `key` "no stop": stands, on a smaller reach.
+* **960** — `P960`'s guards (`CloseKeyLineRows`) are unmoved by the build; `CloseLine` is a proof and does not read the mirror.
+* **990** — `SavedOnLine` and `closeKeyRest_of` are proofs; the rows' guards are unmoved.
+* **1036** — `OpenSidesPrice`'s guards are unmoved: the one class of `indicatorRest` stop, the four refuters, `uHist` on its four populations.  "No stop at any row" for `closeKeyRest` stands and now also holds on `aim`.
+* **1010** — `PropRunFullCollect`'s broad-against-narrow comparison now compares the narrow reading with itself on the default side; its guard and collector line say so.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | one class of open | HELD through the corrected mirror; the stale one read a second (`seqKey=false`, `NEITHER`) at accepted inputs |
+| P2 | no stop on `aim` | HELD corrected; REFUTED on the stale mirror (224, 32), which is what found the defect |
+| P3 | `KeyOpenOwed` true at `w1`, the side refuted | REFUTED: `w1_notOwed`.  A mirror stop is a search reading; here the mirror, not the statement, was wrong |
+| P4 | no open side's stop count moves | HELD on `aim`, the pinned inputs and five large populations |
+| P5 | `key` and `aheadRest` asked only | REFUTED in part: `aheadRest`'s stops also fell (4 → 0 pinned; 1170 and 688 → 0); no asked count of a paid side fell to 0 |
+| P6 | `w2` under 60 lines | HELD: 35 lines (`AtSeq`, `notKeyOwed3'`, `clear4'`) |
+
+**Gates.**  Pins moved, each re-read twice, all by the one cause (`propRunClearB` reads `PropRunFull`):
+
+* `TraceSidePrice.lean` (`P957`): `reading` on `shapes`, `key` asked (19, 6) → (15, 6) and `aheadRest` asked (9, 0) → (5, 0), stops (4, 0) → (0, 0); `stops`' `aheadRest` list of four inputs → empty; `classHist`'s `key | on the park's line behind a property, a property | no ':' next` (9, 0) → (5, 0).  The four rows that left `key` are one step of that class at each of four inputs; the inputs are pinned as `aheadCleared` (accepted, no stop), and `ContentTransports.sideAheadRest` covers them as it covers every input.
+* `PropKeyRows.lean`: the class `fold: silent, PropRunOwed: PropFull` (7) is now `fold: run` (7), and item 994's input 1 with it.
+* `AheadRestClasses.lean`: the `aheadRest` stop class on the pinned population (4, 0) → none.
+* `PropRunFullCollect.lean`: `notAsked false` [(4, 5)] → [(8, 5)]; the collector's line on the default reading now expects no `aheadRest` stop.
+
+New: `Tests/AdversarialInstantiation/RunFullMirror.lean` and its collector `RunFullMirrorCollect.lean` (`P1043.collect`, two rows, now the adversarial chain's last link; two roots in `suite/lakefile.lean`).  No `L4YAML/` file, no census pin (`census-dashboard -- --diff`: 0 directed, 0 population), `TraceSidesCensus` 23 / 2.  On the tree merged with `31b61301`: full build 3,564 jobs, 142 warning lines; the text gates 0; hygiene 22,346 theorems, 0 sorries, 0 unvalidated axioms (733/733); adversarial 66,236 / 66,236; `suiterunner` 869 / 0 / 151; `eventscore` 347/358.
+
+**NEXT — item 1044, `UnsavedReads`: statement, mirror and rows on every population including `aim`, the producer priced by a sorried build, a move trial for the chain 960 / 967 / 979–990, then a line price and a stop for a ruling.**  After it: item 1045, the adversarial-instantiation skill gains the three-properties-across-a-break shape and "check a stop at the proposition before believing it"; item 1046, `indicatorRest`'s flip pricing.
+
+### Item 1046 (2026-12-31)
 
 **Leaf `shape.41` (`undefinedAlias`) PAID: a scan whose trace passes the state check is not refused with `undefinedAlias` (`UndefinedAliasUnraised.scan_unraised`), registered as `shapeAt_41` with the premises of leaf 39's payer and no other.  `shape` 45/49 → 46/49, paid 58 → 59.**
 
@@ -76684,7 +76850,7 @@ The content family now reads 231 written plus 200 to 400 for these, plus S2 and 
 
 **Departures.**  (1) No sorried skeleton was built for this item: the proof file was written whole from item 844's stream proof and built at the first clean pass, so the price is the proof's own size (422 lines, 384 without comments and blanks, under the stop of 450); the ruled order "sorried price, then proof" was not kept and P6 is scored on the proof.  (2) The statement read on rows and proved is not P1/P2's wording: the guard is said forward (*marked*: each alias stands behind an anchor of its name with no document marker between; equal to the replay's guard on the 567,586 arrays of row J) and the loop carries `Start ts p` (each alias at or behind `p` stands behind an anchor of its name at or behind `p`) in place of "fresh and the replay empty"; no premise on the table is left anywhere.
 
-**The reading (rows, `Tests/AdversarialInstantiation/AliasRows.lean`, `P1046 J` to `O`; chained behind `P1039.collect`).**
+**The reading (rows, `Tests/AdversarialInstantiation/AliasRows.lean`, `P1046 J` to `O`; collected in `AliasRowsCollect.lean` behind `P1051.collect`, the chain's last link on head `c97d6c0f`).**
 
 | Row | Reading |
 |---|---|
@@ -76732,3 +76898,103 @@ A guard in `IffGapCensus.lean` (this item) checks that the type of each of the t
 
 **NEXT —** `Phase` as a Boolean mirror with rows, nothing more (the coordinator's ruling on route G), for the three leaves left in `shape`: 27, 30, 36.
 
+### Item 1047 (2026-12-31)
+
+**`ValStartR`, the open grammar hypothesis of the leaf `here × plain`: PROVED (`ValStartRight.valStartR`, 7 proof lines, the standard three axioms), rows first on the exact constant, price first by sorried fixpoint.  NOT done: the hypothesis is NOT removed from the signature of any user (each still takes `hV : ValStartR`; two are shown fed by the lemma); no leaf is paid, `IffGapCensus` stays 58/97 and `OwedLeafPaid.lean` is untouched; the `CP` → `PlainP` flip, `AllowedPlain`, `MarkerSide`, `KeyStop`, `Pick`, `RouteA` and `BlankDone` are not started.**
+
+**The mandate.**  Item 1035's NEXT: "item 1047: THE FLIP `CP` → `PlainP` (the order stands: the list of paid dependents above is empty), tests-only: the 12 lemmas restated at `PlainP` […] `ValStartR` on the plain chain only; 93 lines net ESTIMATED, stop 143; it STOPS if a declaration proved today would acquire an open hypothesis. […] Then, in order: item 1048, `AllowedPlain` at bare steps (80, stop 120) with `MarkerSide` discharged (8) […]; item 1049, `KeyStop` glue and `ValStartR` (70, stop 105); item 1050, `Pick` (120, stop 180)."  **Departure, by the coordinator's ruling:** the order is changed to 1047 = `ValStartR` proved (this item), 1048 = the flip, 1049 = `AllowedPlain` + `MarkerSide` + `KeyStop` glue, 1050 = `Pick`.  The reason: several lemmas PROVED today (`blockBare`, `blockProp`, `cursor_alias`, `cursor_node_stop_tail`) use `colonVal_clash` with no hypothesis, item 1035 found that `colonVal_clash` read at `PlainP` compiles only under `ValStartR` (`P1035.colonVal_clashP`), and the standing rule is that no declaration proved today acquires an open premise; proving `ValStartR` first removes the premise instead of routing around it.  Items 1042 to 1046 belong to other lanes and are declared in `Scripts/Docs/ClosureLog.lean` (`declaredGaps`).
+
+**Predictions, written from the source alone, before any instrument or build of this item.**  The statement: `PlainSidesCorrected.ValStartR : Prop := ∀ k r col y e, Val k ⟨r, col + 1⟩ y e → colonEnd r = true`.  "A reading" below is an instance of that exact constant: `ValStartR ↔ ∀ r col, At r col` is compiled, and a row is `At r col` compiled at one position `⟨r, col + 1⟩` of a directed input, by cases on the reading with no general lemma.  A Bool mirror is not counted as a reading.
+
+| | prediction | number |
+|---|---|---|
+| P1 | `ValStartR` on the directed inputs (the brief's list: the `:` forms, `?` forms, nested mappings, values at column 1 and deeper, CR and CRLF, a value behind a property, an empty value and a dedent, the eight inputs of the four pairs, flow with and without tabs, `- &y⏎  &x !t a: b` and `a:b`), at every position right of column 0 | false at 0; between 150 and 260 positions over about 42 inputs; every row compiles on the exact constant |
+| P2 | the positions right of column 0 whose head is no blank, no break and not the end: is a `Val` read there at all | at none (compiled `¬ Val` for every `k`, end and events); in particular behind the `:` of `a:b`, `a::`, `{a:b}`, `{"a":b}`, `[a:b]`, `["a":b]`, `? a⏎:b` and `- &y⏎  &x !t a:b` no `Val` is read |
+| P3 | `ValStart` (unrestricted, not edited) at column 0 | REFUTED at every column-0 position of the directed inputs whose head is no blank and no break and that is not the end, through the comments alternative (`SSLComments.startOfLine`, as `not_valStart`); between 40 and 70 such positions; true at the others |
+| P4 | flow: is `Val` asked there by the cursor | not by the statement read at `OwedStatement.Head` (inside flow the head is `FlowHead`, which does not name `ColonVal`; read off the source, not a row); the grammar's `Val` at a position does not know the context: at `{a: b}` and the tab inputs the head behind `:` is a blank, the instance holds, and whether a `Val` exists there is not read |
+| P5 | the price, by sorried fixpoint | 1 build; `valStartR` stated with `sorry` in a new module that nothing imports: 0 declarations broken, 0 users patched, 0 unrelated guards red (`OwedLeafOrder`, `QuoteSitesPrice` do not import it); only this module's own axiom guard is neutralised |
+| P6 | the proof | 20 proof lines or fewer, stop 60 not reached; no induction; from the library's `comments_sepHead'`, `sepLines_shape'` (or `sepInLine_shape`) and the six arms of `TBlockNode`; one tie from `SepHead` right of column 0 to `colonEnd` |
+| P7 | the hypothesis at its users | NOT removed from `first_key_sideR`, `next_key_sideR`, `cursor_plain_sidesR`, `walk_bare_plain_of` (each is more than one line: a signature and a body); one new consumer, `walk_bare_plain_of` applied to `valStartR`, 1 line |
+| P8 | reuse of `StartBehindNode.no_colon` and `behindCloser_of_prefix` | neither gives the fact: `no_colon` refutes the `:` of `ColonVal` from the scanner's stop character, and says nothing of where `Val` starts; `behindCloser_of_prefix` is a fact of the tokens.  Dependence, read by build on the constants each reaches: neither reaches `colonVal_clash`, neither reaches `cursor_node` (`no_colon` repeats `colonVal_clash`'s four lines in its own body) |
+| P9 | jobs of the full build; `warning:` lines | the merged head's count plus 2 (one guards module, one rows module); `warning:` lines unchanged |
+| P10 | pins moved in `Tests/Guards/Proofs/*`; suiterunner; eventscore | 0 directed, 0 population; 869 / 0 / 151; 347 / 358 |
+| P11 | axioms of this item's declarations; `native_decide` sites inherited | `propext`, `Classical.choice`, `Quot.sound` or fewer; 0 before, 0 after; no `sorry`, no custom axiom, no library edit |
+
+**Before and after the merge.**  The predictions (commit `b22595f9`) were written on head `35e4e173`, before the merge and before any build.  The announced head `31b61301` was merged once (`7e93cf08`) before the first row compiled: EVERY reading below (rows, price, proof, reach, axioms, battery) is taken on the merged tree; no figure of this entry was read before the merge.  No scratch worktree was used: `StartBehindNode.lean` is in the merged head.
+
+**Rows before proof** (`Tests/AdversarialInstantiation/ValStartRows.lean`, namespace `P1047`; inputs in `ValStartInputs.lean`; pushed as `8c092d77` before the lemma existed).  The tie is compiled both ways: `valStartR_iff : ValStartR ↔ ∀ r col, At r col`, where `At r col` is the constant's body at one position; no Bool twin is read.  41 directed inputs (the brief's list, with CR and CRLF, the property forms, the four pairs, the five flow inputs and their tab forms, `- &y⏎  &x !t a: b` and `a:b`), every suffix of each, at every column `col + 1`: **299 rows, all compiled, 0 false.**  At 176 of the 299 the head is no blank, no break and not the end, and there the row is a compiled `¬ Val` for every `k`, end and events, by cases on the constructors of `TBlockNode` and `SSLComments` with no library lemma: behind the `:` of `a:b`, `a::`, `{a:b}`, `{"a":b}`, `[a:b]`, `["a":b]`, `? a⏎:b` and `- &y⏎  &x !t a:b` no `Val` is read.  Flow: the statement does not know the context; at `{a: b}` and the tab inputs the head behind `:` is a blank and the instance holds by `colonEnd`, and whether the cursor asks a `Val` inside flow is not a row (`FlowHead` does not name `ColonVal`: a source reading).  **Column 0:** 57 line starts of the same inputs; the unrestricted `ValStart` (not edited) is REFUTED at the 47 whose head is no blank, no break and not the end (`not_at0`, through `SSLComments.startOfLine`, as `not_valStart`), and true at the other 10.  The counts are pinned by `#guard` and by three checks of `P1047.collect`, chained on `P1041.collect` (the tree's last collector; `Runner.lean` and `suiterunner` read it).  The rows are measurements; the lemma below is the proof.
+
+**Price before proof**, by sorried fixpoint in the uncommitted tree on `8c092d77`: `lemma valStartR : ValStartR := sorry` in a new module `Tests/Guards/Proofs/ValStartRight.lean` (imported by `Tests/Guards.lean` and by the rows module), the two fed users stated.  Two builds: the first stopped at a wrong namespace in this item's own scratch text; the second is the fixpoint, `lake -d suite build` exit 0, 3,568 jobs, exactly one `declaration uses sorry`.  0 declarations broken, 0 users patched, 0 statements restated, 0 pins moved, 0 unrelated guards red (`OwedLeafOrder`, `QuoteSitesPrice` and the axiom audits do not read the module); only this module's own axiom guard was neutralised.  The tree was restored by writing the proof over the `sorry`; nothing sorried was committed.
+
+**The proof** (`L4YAML.Tests.Guards.ValStartRight.valStartR`, 7 proof lines, stop 60 not approached, no induction).  `Val` is `TAlt (TBlockNode (k + 1) .blockOut) (Lift SSLComments)`.  The node alternative gives `SepHead` by the library's `node_sepHead` (its six arms each open with a separation), the comments alternative by `comments_sepHead'`, both right of column 0; right of column 0 the `#` disjunct of `SepHead` is closed by the column, and the four others are `colonEnd`.  No scanner fact, no `ScanPrefix`, no index: the statement is about the grammar alone.
+
+**The hypothesis at its users.**  NOT removed from any signature: `first_key_sideR`, `next_key_sideR`, `cursor_plain_sidesR`, `walk_bare_plain_of`, `P1033.walk_bare_plain` and `P1035.colonVal_clashP` are unchanged (each is a signature and a body, not one line).  Two one-line consumers are added in the rows module: `P1047.walk_bare_plain_right (h : BareSides) : WalkM .bare .plain := P1033.walk_bare_plain h valStartR`, and `P1047.colonVal_clashP`, item 1035's `colonVal_clash` at `PlainP` with NO hypothesis: the premise the flip would have handed to today's proved lemmas is gone.
+
+**Reuse of item 1041** (read by build: a walk over the constants each declaration uses, with a control).  None of `cursor_keyless`, `behind_closer`, `rewind_body`, `content_pos`, `no_colon`, `behindCloser_of_prefix`, `behind_closer_named` reaches `colonVal_clash` (0 of 7), `cursor_node` (0 of 7), nor `node_sepHead`, `comments_sepHead'`, `sep_sepHead` or `SepHead` (0 of 7 each); `valStartR` reaches none of the seven; the control: `valStartR` reaches `node_sepHead`, `comments_sepHead'` and `SepHead`.  So neither `no_colon` nor `behindCloser_of_prefix` nor a helper gives the fact `ValStartR` needs (`no_colon` refutes the `:` of `ColonVal` from the scanner's stop character and says nothing of where `Val` starts), and neither depends on `colonVal_clash` or `cursor_node`.  The fact was already in the library, as `node_sepHead`.  `StartBehindNode.lean` is not edited.
+
+**Predictions, scored.**
+
+| | scored | reading |
+|---|---|---|
+| P1 | HELD on the claim (0 false, every row on the constant, 41 inputs); REFUTED on the count | 299 positions, not 150 to 260: the suffixes were under-counted from the source |
+| P2 | HELD | `¬ Val` compiled at all 176 |
+| P3 | HELD | REFUTED at 47 of 57 line starts |
+| P4 | HELD, as a source reading | no row reads the cursor inside flow |
+| P5 | HELD on the price (0 / 0 / 0); REFUTED on "1 build" and on "nothing imports" | 2 builds (own scratch typo); the module is imported by `Tests/Guards.lean` and the rows |
+| P6 | HELD | 7 lines; `node_sepHead` already holds the six arms, so none is opened here |
+| P7 | HELD | no signature changed; 2 one-line consumers, not 1, and through `P1033.walk_bare_plain` |
+| P8 | HELD | 0 of 7 on each; that `no_colon` repeats `colonVal_clash`'s lines is not read |
+| P9 | REFUTED on jobs; HELD on warnings | 3,568 jobs, the head's 3,558 plus 10, not plus 2: four modules (the proof, the inputs, the rows, the collector), whose jobs are not one per module (the split is not read); 142 `warning:` lines, as item 1041 read |
+| P10 | HELD | 0 directed, 0 population; 869 / 0 / 151; 347/358 |
+| P11 | HELD for `valStartR` and seven others; REFUTED for `walk_bare_plain_right` | it inherits 29 `native_decide` axioms from item 1033's `walk_bare_plain`: what the prediction missed is that feeding a user inherits the user's profile |
+
+**Gates.**  No pin moved in `Tests/Guards/Proofs/*`: no leaf is paid, `payment`, `IffGapCensus` (58/97) and `QuoteSitesPrice` are not read by the new module.  New: `Tests/Guards/Proofs/ValStartRight.lean`; `Tests/AdversarialInstantiation/ValStartInputs.lean`, `ValStartRows.lean`, `ValStartRowsCollect.lean` (rooted in `suite/lakefile.lean`).  No edit under `L4YAML/`; `OwedLeafPaid.lean` untouched.  Figures on pushed A, clean tree, one run, against the coordinator's battery on `31b61301` (3,558 jobs; adversarial 66,234 / 66,234; suiterunner 869 / 0 / 151; eventscore 347/358; dashboard 58/97): full build `lake -d suite build` 3,568 jobs (3,558 + 10: this item's four modules), exit 0, 142 `warning:` lines; the eleven text gates exit 0 (`check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab` at the first run, `check-pack-births`, `census-dashboard`, `check-scripts-lean`); `collect-stats` then `check-hygiene` exit 0; `run-all-tests` exit 0; `adversarialinstantiation` 66,237 / 66,237 (66,234 + the three checks of `P1047.collect`); `suiterunner` 869 / 0 / 151 (unchanged); `eventscore` 347/358 (unchanged); `census-dashboard` `IffGapCensus` `expectedLeaves.open` 39, that is 58/97 (unchanged); `census-dashboard --diff origin/fix-a-grammar-completeness` 0 directed, 0 population.  The delta of this item against the coordinator's figures is +10 jobs and +3 adversarial checks, nothing else.
+
+**Axioms** (`run_cmd` guards in both modules, failing the build otherwise).  `valStartR`, `valStartR_iff`, `at0_of_valStart`, `endB_eq`, `rows` (and through it `r00` to `r40`), `not_at0`, `at0_of`, `P1047.colonVal_clashP`: `propext`, `Classical.choice`, `Quot.sound` or fewer; no `sorryAx`, no custom axiom, no `native_decide`.  `P1047.walk_bare_plain_right` inherits 29 `native_decide` axioms, the same 29 as `P1033.walk_bare_plain` before this item (guarded: a subset of that list, and 29), from 12 library declarations: `ScalarProduction.canStartPlainScalar_not_ws` (3), `canStartPlain_implies_safe` (6), `consumeNewline_line_succ` (2), `isPlainSafe_not_newline` (2); `ScannerPlainContent.getLast_append_space` (1), `head_space` (1), `noColonSpaceProp_space` (1), `noFlowIndicatorsProp_space` (1), `noSpaceHashProp_space` (1); `ScannerPlainScalar.canStart_not_linebreak` (3), `canStart_not_whitespace` (3); `ScannerProofs.isFlowIndicator_implies_isIndicator` (5).  Before 29, after 29; this item adds no call site.  Hygiene read 22,307 theorems on items 1033 and 1034 and 22,346 on item 1035's merge; on this item 22,346 theorems, 0 sorries, 0 unvalidated axioms, 733/733 raw nonstandard axioms replay-validated: the count did not move.
+
+**NEXT — item 1048: THE FLIP `CP` → `PlainP`**, as item 1035 priced it (93 lines net estimated, stop 143), now with `valStartR` in hand so that `colonVal_clash` at `PlainP` takes no hypothesis and no declaration proved today acquires one.  Its FIRST step, before any proof: the four feeders of the new `¬ SCForbidden` premise of `cursor_node_stop` (`walk_bare_doubleQuoted`, `hereLeaf_doubleQuoted_of`, `walk_bare_singleQuoted`, `hereLeaf_singleQuoted_of`) compiled, one example per user.  Then item 1049, `AllowedPlain` + `MarkerSide` + `KeyStop` glue; item 1050, `Pick`.
+
+### Item 1051 (2026-12-31)
+
+**One more part of `StartBehindNode` BUILT: outside flow, behind a closed flow collection, all seven content arms have their start with no premise beyond the leaf's (`behind_closer_all`); the plain scalar at `:` is refused by the scanner there (`no_colon_fin`).  `last_real` as item 1042 priced it is REFUTED by a compiled `Prop` (`P1051.not_lastRealPriced`) and restated on a key saved on the line (`last_real_key`).  `StartBehindNode` is not proved, nothing is paid, `start=9/18`.**
+
+**The mandate.**  Item 1042's NEXT: "item 1051, the plain scalar at `:` behind a closer.  Rows first on `key_line` … and on `colon_same` …, and on `last_real` restated where no break is crossed; then the proof, at most 400 lines, stop 500."  The ruling on it: "1051 restates `last_real` for the no-break-crossed case, rows first, and commits a compiled refutation of the form 1040 priced (the preprocessing-pushed block end witness) so the price correction is on record; say in the entry what the crossed-break case then owes and to which item (1052/1054) it goes — it must not disappear."  One departure, forced by the rows: the restatement is not "no break crossed", which is false as well (W2 below), but "a key is saved on the line and the grammar reads its `:` from the cursor".
+
+**Predictions** (written before the readings they score; states are those whose last token is a finished node outside flow).
+
+- W1 — a key saved on the line and a key allowed: at 0 states; a key allowed alone: at some state, so the premise is needed.
+- W2 — where preprocessing stays on the line it pushes no token, keeps the key flag, and keeps the node the last real token: 0 exceptions each.
+- W3 — across a break the node stops being the last real token at some state, witness `a:⏎  - b⏎c: d`.
+- W4 — no plain scalar starts at `:` with a key saved on the line; some step at `:` does (the value indicator behind a quoted key).
+- W5 — at most 250 lines of proof (priced 118 to 218).
+
+**The reading.**  Rows in `Tests/AdversarialInstantiation/StartBehindColonRows.lean`, on the runner by `P1051.collect`: 52 directed inputs (item 1042's 39 and a `:` behind every kind of finished node, on its line and on the next), 27 member and 11 other states.  A key saved on the line with a key allowed: 0 and 0.  A key allowed alone: 1 (behind a block scalar, which ends at a line start).  At that one state preprocessing stays on the line and pushes tokens, so W2 is false as written; in the two sweeps (12,719 inputs of custom fronts; size 2), staying on the line the node stops being the last real token at 3 member and 9 other states, witness `- - |⏎...`: the block scalar ends at the start of the next line, preprocessing crosses no break and pushes the block ends there.  With a key saved on the line: tokens pushed at 0 of 1,062 member and 0 of 3,689 other states of the first sweep, 0 of 953 and 0 of 1,639 of the second; an indent check owed at 0.  A plain scalar at the saved key's `:`: 0 everywhere; a step at that `:`: 19 member, 7 other directed.
+
+**`last_real` REFUTED as priced, compiled.**  `LastRealPriced` is the statement of item 1042's roster as a `Prop`: for every state, if preprocessing answers and the last token is finished, the last real token behind preprocessing is that token.  `not_lastRealPriced : ¬ LastRealPriced`, by the state four steps into `a:⏎  - b⏎c: d` (behind `b`, across a break, preprocessing pushes a block end, which `lastRealTokenVal?` does not skip); `not_lastRealPriced_line`, by the state three steps into `- - |⏎...`, on the same line.  Each is `not_priced_of` at a concrete state, the state's reading by `native_decide`.  The price correction: the 20 to 40 lines read for `last_real` bought a false statement; what holds cost `key_line`, `colon_stay` and `pre_stay` together.
+
+**What was proved** (`Tests/Guards/Proofs/StartBehindColon.lean`, about 215 lines of proof).
+
+- `key_step`, `key_line`: a step that leaves a finished node last outside flow leaves pending directives, or no key saved, or no key allowed and no indent check owed; so along a scan, with no directive pending and a key saved on the line, no key is allowed and no indent check is owed.  A fact of one step, by arm.
+- `colon_stay`: where `ColonVal` reads from the cursor, `skipToContent` crossed no break (the first character behind the blanks is `:`, by `lead_colon`), so it kept both flags.
+- `pre_stay`: with no key allowed and no indent check owed, preprocessing pushes nothing and allows no key.
+- `last_real_key`: `last_real` restated.  With a key saved on the line and `ColonVal` at the cursor, the node is still the last real token behind preprocessing and no key is allowed.
+- `no_colon_fin`: at a content step behind a finished node outside flow there is no `ColonVal` of a key saved on the line.  At `:` by `last_real_key` and the scanner's adjacent-value check (through item 1042's `content_path`); elsewhere by item 1041's `no_colon` and `content_char`.
+- `behind_closer_all`: S1 outside flow for all seven arms.
+
+One edit of item 1041's file: the premise `hno` of `cursor_keyless` and `behind_closer` now asks the refutation only where `keyOk s` holds, which is all `Head` reads; `behind_closer_named` is unchanged in statement.
+
+**What the crossed-break case owes, and to whom.**  For the saved key's `:`, nothing: `colon_stay` shows the grammar reads no such `:` across a break, so the last real token is never asked there.  Behind a closer, nothing: `behind_closer_all` has no line premise and covers a step on a later line (`a: [b]⏎:c: d`).  Behind a scalar or an alias the start itself is owed, across a break (3 member steps of the directed rows) and on the line behind a block scalar (1): the line premise `v.pos.line < p.line` and with it `rewind_body` go to **item 1052**, the cursor at the line start `rewind` builds to **items 1053 and 1054**.  None of the three reads the last real token, so nothing of `last_real` is left over; the refuted form is not owed by any item.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| W1 | HELD | 0 of 27 and 11; a key allowed alone at 1 |
+| W2 | REFUTED | tokens pushed on the line at 1 directed state; the node not the last real token on the line at 3 + 9 swept states, `- - \|⏎...`.  Taught: the premise is the saved key, not the line |
+| W3 | HELD | the witness predicted |
+| W4 | HELD | 0; 19 steps at the key's `:` |
+| W5 | HELD | about 215 |
+
+**Gates.**  No pin moved: the item names no gate (`expectedGateVocab` stays at 584 mentions), `StartBehindNode` stays one open hypothesis, `payment` and `OwedLeafPaid.lean` are untouched, and the new guard module is read by no census.  Edited: `Tests/Guards/Proofs/StartBehindNode.lean` (the guard on `hno`).  New: `Tests/Guards/Proofs/StartBehindColon.lean` (imported by `Tests/Guards.lean`), `Tests/AdversarialInstantiation/StartBehindColonRows.lean` (rows, `#guard`s and the refutation) and `StartBehindColonRowsCollect.lean` (`P1051.collect`, two checks, on `P1042.collect`; the runner and `suiterunner` read it).  `Scripts/Docs/ClosureLog.lean` declares 1043 to 1050, numbers held by the trace and scanner lanes.  Figures on integration head `b06dc0fb`: full build 3,574 jobs, exit 0, 142 `warning:` lines; the eleven text gates exit 0 (`check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`); `dead-census --check` agrees; `check-hygiene` 22,346 theorems, 0 sorries, 0 unvalidated axioms, 733/733; `run-all-tests` exit 0; `adversarialinstantiation` 66,238 / 66,238 (66,236 and the two checks of `P1051.collect`); `suiterunner` 869 / 0 / 151; `eventscore` 347/358; `census-dashboard --diff` 0 directed, 0 population.  Axioms: `behind_closer_all` (which reads every other lemma of the file but `last_real_key`'s second half) depends on `propext`, `Classical.choice`, `Quot.sound`, by `#guard_msgs` in the file; the two refutations add one `native_decide` axiom each at their call site.
+
+**NEXT — item 1052, S3's line premise.**  Behind a scalar or an alias outside flow, a content step stands on a later line than the node (`v.pos.line < p.line`), a refusal of the scanner per scalar kind; rows first, on members and the others, including the step on the line behind a block scalar.  180 to 330 lines by reading, stop 500.  Then 1053 and 1054.

@@ -133,8 +133,8 @@ Read there, per (accepted, refused):
   ((1385, 2785) → (2555, 5605) on `P926.pop`, (6154, 4662) → (6842, 4714) on `two`), and `key`'s
   "asked, no `:` next" loses them. -/
 
-#guard ((stopRows false (P957.shapes ++ P957.opens ++ P957.named)).filter fun x => P957.sideOf x.1 == "aheadRest") ==
-  [("aheadRest | STOP || behind a clear run | `PropFull`, 2 reservations between the two properties", 4, 0)]
+-- Item 1043: `P287.propRunClearB` reads `PropRunFull`; the class's 4 stops here are gone (they were (4, 0)).
+#guard ((stopRows false (P957.shapes ++ P957.opens ++ P957.named)).filter fun x => P957.sideOf x.1 == "aheadRest") == []
 
 #guard ((stopRows true (P957.shapes ++ P957.opens ++ P957.named)).filter fun x => P957.sideOf x.1 == "aheadRest") == []
 

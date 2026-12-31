@@ -73,7 +73,12 @@ public import Tests.AdversarialInstantiation.ShapeLeafRows
 public import Tests.AdversarialInstantiation.ShapeFuelRows
 public import Tests.AdversarialInstantiation.OwedStartPriceCollect
 public import Tests.AdversarialInstantiation.StartBehindRowsCollect
+public import Tests.AdversarialInstantiation.StartBehindScanRowsCollect
+public import Tests.AdversarialInstantiation.RunFullMirrorCollect
 public import Tests.AdversarialInstantiation.AliasRows
+public import Tests.AdversarialInstantiation.ValStartRowsCollect
+public import Tests.AdversarialInstantiation.StartBehindColonRowsCollect
+public import Tests.AdversarialInstantiation.AliasRowsCollect
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket

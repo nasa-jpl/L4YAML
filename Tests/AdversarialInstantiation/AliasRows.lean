@@ -1,8 +1,8 @@
 module
 
-public import Tests.AdversarialInstantiation.StartBehindRowsCollect
+public import Tests.AdversarialInstantiation.RunFullMirrorCollect
 public import L4YAML.Proofs.Serialization.ParseCheckFrom
-public meta import Tests.AdversarialInstantiation.StartBehindRowsCollect
+public meta import Tests.AdversarialInstantiation.RunFullMirrorCollect
 
 /-!
 # Item 1039 — leaf `shape.41` (`undefinedAlias`): the two halves, rows
@@ -188,7 +188,7 @@ def rowFirst : Bool := firstWording aliasArrays == (83454, 11270, 3700, 7570, 0)
   firstWording arrays3s == (149014, 15690, 3749, 11756, 37)
 
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P1041.collect
+  let r ← P1043.collect
   let state ← IO.mkRef ({ category := "P1039" } : Tests.TestCollector)
   check state "P1039 A the seven classes (56 inputs): an alias before its anchor or behind a document marker refused by the scanner with 41; the five others scanned, guarded, accepted" rowClasses
   check state "P1039 B the scanner half on two sweeps (53,562 inputs, 15,326 scanned, 36 with an alias): no scan off `aliasGuarded`, none refused by the parser with 41" rowScans
@@ -275,15 +275,13 @@ def rowPrep : Bool := prepLine arrays3s == (108867, 0, 1352475, 0, 0) && prepLin
 def rowCheck : Bool := checkLine arrays2 == (54241, 32853, 0, 0) && checkLine arrays3 == (402234, 271449, 0, 15500) && checkLine aliasArrays == (111111, 72758, 0, 0)
 def rowInert : Bool := inertErrs == 0
 
-def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P1039.collect
-  let state ← IO.mkRef ({ category := "P1046" } : Tests.TestCollector)
+/-- the rows J to O; collected behind the chain's last link in `AliasRowsCollect` -/
+def checks (state : IO.Ref Tests.TestCollector) : IO Unit := do
   check state "P1046 J `marked` (an anchor of the name behind, no document marker between) is `aliasGuarded` on three lists (567,586 arrays)" rowSame
   check state "P1046 K the document line on marked arrays of both shapes, any table: no 41 where `start` holds or the token opens or is inert (2,381,414 states); off the three, 41 is raised (23,466 of 26,014)" rowDoc
   check state "P1046 L the loop line at every position, stream state, fuel 0, 1, 2 and the size: no 41 behind `afterDocument` or where `start` holds (2,527,036 states); off it 41 is raised" rowLoop
   check state "P1046 M `prepareDocumentState` keeps the array and the table, stays at a token that does not open, ends directly behind `---` at one that opens when directives are closed; not when they are not (273,420)" rowPrep
   check state "P1046 N an array whose trace passes the checker is marked (three lists, 0 exceptions); the converse fails (15,500)" rowCheck
   check state "P1046 O `parseNode` at an inert token raises no error at fuel 1, 2, 16, an unanchored alias behind it" rowInert
-  return { r with tests := r.tests ++ (← Tests.finish state) }
 
 end Tests.AdversarialInstantiation.P1046
