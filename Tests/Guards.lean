@@ -311,6 +311,7 @@ import Tests.Guards.Proofs.StartBehindNode
 import Tests.Guards.Proofs.StartBehindScan
 import Tests.Guards.Proofs.ValStartRight
 import Tests.Guards.Proofs.StartBehindColon
+import Tests.Guards.Proofs.StartBehindLine
 import Tests.Guards.Proofs.PerSitePrice
 import Tests.Guards.Proofs.NodeWalkPrice
 import Tests.Guards.Proofs.PlainTailSkeleton
@@ -354,3 +355,4 @@ import Tests.Guards.Proofs.IndentOpenStatement
 import Tests.Guards.Proofs.IndentBarFalse
 import Tests.Guards.Proofs.OwedLeafPaid
 import Tests.Guards.Proofs.UndefinedAliasUnraisedNode
+import Tests.Guards.Proofs.UndefinedAliasUnraised

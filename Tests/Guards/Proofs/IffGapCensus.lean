@@ -12,6 +12,7 @@ import Tests.Guards.Proofs.DoubleQuotedWalk
 import Tests.Guards.Proofs.FirstCharReading
 import Tests.Guards.Proofs.ParseRaised
 import Tests.Guards.Proofs.NestingDepthUnraised
+import Tests.Guards.Proofs.UndefinedAliasUnraised
 import Tests.Guards.Proofs.DuplicateAnchorUnraised
 import Tests.Guards.Proofs.DuplicateTagDirectiveRefused
 import Tests.Guards.Proofs.UndeclaredTagHandleRefused
@@ -366,6 +367,34 @@ lemma shapeAt_39 : ShapeAt 39 :=
       rw [hc] at hr
       exact nomatch hr
 
+/-- `shape.41` paid (item 1046): the scan's trace, well formed, passes the state check, so each alias of the
+scan stands behind an anchor of its name with no document marker between (`UndefinedAliasUnraised.marked_of_check`),
+and such an array of the scanner's two shapes is not refused with `undefinedAlias` (`unraised`). -/
+lemma shapeAt_41 : ShapeAt 41 :=
+  shapeAt_of_refusal fun input tokens e hs hp he ht _ hw => by
+    obtain ⟨B, BF, gt⟩ := ht
+    cases h : scan input with
+    | error e' => simp [scanFiltered, h] at hs
+    | ok raw =>
+      have hf : tokens = raw.filter fun t => t.val != .placeholder := by
+        simpa [scanFiltered, h] using hs.symm
+      have hc := (serializationWellFormed_iff_check _).1 (hw _ (scan_trace_of_gap input raw gt h))
+      rw [← tokenEvents_filter_placeholder, ← hf] at hc
+      exact UndefinedAliasUnraised.scan_unraised hs hc hp he
+
+/-- Item 1046: the payers of `shape.39` and `shape.41` are stated as `ShapeAt 39` and `ShapeAt 41`, one
+definition at two constructors, so the premises of the two are the same list; unfolded once, by `rfl`. -/
+example : ShapeAt 41 = ∀ input tokens e, scanFiltered input = .ok tokens → parseStream tokens = .error e →
+    e.ctorIdx = 41 → (∃ B BF, ScanTraceGap B BF input) → ExactSurfaceLanguage input → TraceWellFormed input →
+    TokenGrammar tokens := rfl
+open Lean in
+run_cmd do
+  let env ← getEnv
+  for (n, k) in [(``shapeAt_39, 39), (``shapeAt_41, 41)] do
+    let some ci := env.find? n | throwError "IffGapCensus: `{n}` is not declared"
+    unless ci.type == mkApp (mkConst ``ShapeAt) (mkNatLit k) do
+      throwError "IffGapCensus: `{n}` is not stated as `ShapeAt {k}`: {ci.type}"
+
 /-- Item 840: on a paid leaf the two statements agree, by the same term. -/
 example : ShapeAtBare 0 ∧ ShapeAt 0 :=
   ⟨fun _ _ e _ hp he => absurd he (by have h := ParseRaised.raised hp; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl),
@@ -389,14 +418,14 @@ def leafPayers : List (String × Name) :=
    ("shape.33", ``shapeAt_33),
    ("shape.34", ``shapeAt_34), ("shape.35", ``shapeAt_35), ("shape.37", ``shapeAt_37), ("shape.38", ``shapeAt_38),
    ("shape.39", ``shapeAt_39),
-   ("shape.40", ``shapeAt_40), ("shape.42", ``shapeAt_42), ("shape.43", ``shapeAt_43), ("shape.44", ``shapeAt_44),
+   ("shape.40", ``shapeAt_40), ("shape.41", ``shapeAt_41), ("shape.42", ``shapeAt_42), ("shape.43", ``shapeAt_43), ("shape.44", ``shapeAt_44),
    ("shape.45", ``shapeAt_45), ("shape.46", ``shapeAt_46)]
 
 /-- `(leaf, the declaration that proves its negation)`. -/
 def leafRefuters : List (String × Name) := []
 
 def expectedLeaves : String :=
-  "leaves=97 paid=58 open=39 refuted=0 scans=13/47 shape=45/49 trace=0/1"
+  "leaves=97 paid=59 open=38 refuted=0 scans=13/47 shape=46/49 trace=0/1"
 
 open Meta in
 run_cmd do

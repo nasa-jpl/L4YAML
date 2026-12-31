@@ -79,12 +79,15 @@ public import Tests.AdversarialInstantiation.AliasRows
 public import Tests.AdversarialInstantiation.ValStartRowsCollect
 public import Tests.AdversarialInstantiation.StartBehindColonRowsCollect
 public import Tests.AdversarialInstantiation.UnsavedReadsCollect
+public import Tests.AdversarialInstantiation.AliasRowsCollect
+public import Tests.AdversarialInstantiation.StartBehindLineRowsCollect
+public import Tests.AdversarialInstantiation.PlainFlipCollect
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P1044.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P1048.collect >>= reportSuite
 
 end Blanket
