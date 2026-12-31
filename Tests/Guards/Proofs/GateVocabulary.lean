@@ -185,8 +185,10 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- `Tests/Guards/Proofs/DeadDeclarationCensus.lean` (not spelled here).
 -- Item 1037 (2026-12-30): mentions 578 → 582 — the entry and its two files (`Tests/AdversarialInstantiation/ShapeLeafRows.lean`,
 -- `Tests/Guards/Proofs/ShapeLeafInventory.lean`) cite gates four times (traced to them by the gate before and after; not to the lines).
+-- Item 1042 (2026-12-30): mentions 582 → 584 — the two adjacency checks of the scanner, named once each by the item
+-- (traced to the two names by the gate's `--list` before and after; not to the lines).
 def expectedGateVocab : String :=
-  "names=129 mentions=582 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
+  "names=129 mentions=584 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 
