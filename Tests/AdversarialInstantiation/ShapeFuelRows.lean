@@ -81,17 +81,24 @@ def stateOf (ts : Array T) (i : Nat) : ParseState :=
 /-- every state of the rows: each array at each position and at its end -/
 def states : List ParseState := arrays.flatMap fun ts => (List.range (ts.size + 1)).map (stateOf ts)
 
+/-- `keyEntry`, `fseq`, `fmap` and `single` take a token by `advance` without reading it: their callers peeked it.  At
+the end of an array they are off the parser's path (and what they return there reads `tokens[size]!`), so the rows
+read them at the states with a token left. -/
+def onGrid (fn : Fn) (ps : ParseState) : Bool :=
+  ps.pos < ps.tokens.size || !(fn == .keyEntry || fn == .fseq || fn == .fmap || fn == .single)
+def statesOf (fn : Fn) : List ParseState := states.filter (onGrid fn)
+
 /-- per function: (states, states raising 28 at the bound, at the bound + 1, at fuel 0, 1 or 2 where the line holds) -/
-def above (fn : Fn) : Nat × Nat × Nat × Nat := states.foldl (fun (n, a, b, c) ps =>
+def above (fn : Fn) : Nat × Nat × Nat × Nat := (statesOf fn).foldl (fun (n, a, b, c) ps =>
   let k := bound fn ps
   let hit (f : Nat) : Nat := ([true, false].any fun x => raises fn ps x f).toNat
   (n + 1, a + hit k, b + hit (k + 1), c + ([0, 1, 2].filter (k ≤ ·)).foldl (· + hit ·) 0)) (0, 0, 0, 0)
 /-- per function: (states whose bound is positive, of them raising 28 at the bound less one) -/
-def below (fn : Fn) : Nat × Nat := states.foldl (fun (n, a) ps =>
+def below (fn : Fn) : Nat × Nat := (statesOf fn).foldl (fun (n, a) ps =>
   let k := bound fn ps
   if k == 0 then (n, a) else (n + 1, a + ([true, false].any fun x => raises fn ps x (k - 1)).toNat)) (0, 0)
 /-- per function at fuel `f`: (states, states raising 28) -/
-def atFuel (fn : Fn) (f : Nat) : Nat × Nat := states.foldl (fun (n, a) ps =>
+def atFuel (fn : Fn) (f : Nat) : Nat × Nat := (statesOf fn).foldl (fun (n, a) ps =>
   (n + 1, a + ([true, false].any fun x => raises fn ps x f).toNat)) (0, 0)
 /-- the first wording, `3 * r ≤ fuel` at `parseNode`, read at fuel `3 * r`:
 (states with `r = 0`, raising 28; states with `r ≥ 1`, raising 28) -/
@@ -125,17 +132,20 @@ def report : IO Unit := do
   IO.println s!"predicted line {predictedLine}"
   IO.println s!"streams {streams}"
 
-def rowAbove : Bool := Fn.all.all fun fn => above fn == (52294, 0, 0, 0)
+def rowAbove : Bool := Fn.all.all fun fn => above fn == ((statesOf fn).length, 0, 0, 0)
 def rowBelow : Bool := Fn.all.map below ==
   [(52294, 8934), (43952, 594), (52294, 16713), (43952, 36), (52294, 8378), (43952, 36), (52294, 16983), (52294, 38),
-   (52294, 17251), (52294, 568), (43952, 317), (52294, 17251), (52294, 8934), (43952, 279), (52294, 17251), (52294, 38),
-   (52294, 8934), (52294, 8934), (43952, 279), (52294, 17251)]
+   (43952, 8909), (52294, 568), (43952, 317), (43952, 8909), (52294, 8934), (43952, 279), (43952, 8909), (52294, 38),
+   (52294, 8934), (52294, 8934), (43952, 279), (43952, 8909)]
 def rowFuel0 : Bool := Fn.all.map (fun fn => (atFuel fn 0).2) ==
-  [52294, 13720, 52294, 0, 52294, 0, 52294, 2401, 50670, 31937, 0, 52294, 0, 0, 52294, 2411, 45394, 0, 0, 52294]
+  [52294, 13720, 52294, 0, 52294, 0, 52294, 2401, 42328, 31937, 0, 43952, 0, 0, 43952, 2411, 45394, 0, 0, 43952]
 def rowFuel1 : Bool := Fn.all.map (fun fn => (atFuel fn 1).2) ==
-  [14808, 0, 0, 2247, 0, 2064, 0, 1045, 14488, 13423, 4900, 0, 50882, 2682, 0, 1045, 14808, 50607, 2648, 48167]
+  [14808, 0, 0, 2247, 0, 2064, 0, 1045, 14488, 13423, 4900, 0, 50882, 2682, 0, 1045, 14808, 50607, 2648, 39825]
 def rowFuel2 : Bool := Fn.all.map (fun fn => (atFuel fn 2).2) ==
-  [0, 7899, 2039, 975, 2064, 963, 4470, 0, 0, 0, 2739, 51123, 20594, 1412, 50883, 0, 0, 20524, 1463, 14433]
+  [0, 7899, 2039, 975, 2064, 963, 4470, 0, 0, 0, 2739, 42781, 20594, 1412, 42541, 0, 0, 20524, 1463, 14433]
+def rowGrid : Bool := Fn.all.map (fun fn => (statesOf fn).length) ==
+  [52294, 52294, 52294, 52294, 52294, 52294, 52294, 52294, 43952, 52294, 52294, 43952, 52294, 52294, 43952, 52294,
+   52294, 52294, 52294, 43952]
 def rowFirstWording : Bool := firstWording == ((8342, 8342), (43952, 592))
 def rowNotMonotone : Bool := notMonotone == 8666
 def rowPredictedLine : Bool := predictedLine == (8342, 8342, 8342)
@@ -144,14 +154,14 @@ def rowStreams : Bool := streams == 0 && arrays.length == 8342 && states.length 
 def collect : IO Tests.VerifiedSuiteResult := do
   let r ← P1037.collect
   let state ← IO.mkRef ({ category := "P1038" } : Tests.TestCollector)
-  check state "P1038 A at the 52,294 states of 8,342 arrays none of the eighteen functions raises 28 at its bound, at its bound plus 1, or at fuel 0, 1, 2 where the line holds" rowAbove
-  check state "P1038 B each of the eighteen bounds is exact: some state raises 28 at the bound less one (36 to 17,251 states a function)" rowBelow
+  check state "P1038 A at the 52,294 states of 8,342 arrays (43,952, those with a token left, for the four that `advance` unread) none of the eighteen functions raises 28 at its bound, at its bound plus 1, or at fuel 0, 1, 2 where the line holds" (rowAbove && rowGrid)
+  check state "P1038 B each of the eighteen bounds is exact: some state raises 28 at the bound less one (36 to 16,983 states a function)" rowBelow
   check state "P1038 C at fuel 0 the seven entry functions raise 28 at every state, the five loops at none, the six that pass their fuel on at some" rowFuel0
   check state "P1038 D at fuel 1, per function, the states raising 28" rowFuel1
   check state "P1038 E at fuel 2, per function, the states raising 28" rowFuel2
   check state "P1038 F REFUTED the first wording, `3 * r <= fuel` at `parseNode`: 28 at fuel `3 * r` at each of the 8,342 end states and at 592 of the 43,952 others" rowFirstWording
   check state "P1038 G raising 28 is not monotone in the fuel: 8,666 states of `parseNode` have 28 at a fuel above one without" rowNotMonotone
-  check state "P1038 H REFUTED the predicted line of `parseFlowSequence` and `parseFlowMapping`, `1 <= fuel` and `3 * r <= fuel`: 28 at fuel 2 at the end state of each array" rowPredictedLine
+  check state "P1038 H REFUTED the predicted line of `parseFlowSequence` and `parseFlowMapping`, `1 <= fuel` and `3 * r <= fuel`: 28 at fuel 2 at the end state of each array, a state off the parser's path; with a token left the two lines agree" rowPredictedLine
   check state "P1038 I `parseStream` refuses none of the 8,342 arrays with 28" rowStreams
   return { r with tests := r.tests ++ (← Tests.finish state) }
 
