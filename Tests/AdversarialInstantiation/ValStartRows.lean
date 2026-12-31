@@ -23,8 +23,6 @@ def At0 (r : List Char) : Prop := ∀ k y e, Val k ⟨r, 0⟩ y e → colonEnd r
 /-- **The tie**: the constant is its instances, both ways. -/
 lemma valStartR_iff : ValStartR ↔ ∀ r col, At r col :=
   ⟨fun h r col k y e => h k r col y e, fun h k r col y e => h r col k y e⟩
-/-- the unrestricted constant gives every instance at column 0 -/
-lemma at0_of_valStart (h : ValStart) (r : List Char) : At0 r := fun k y e => h k r 0 y e
 
 /-- `P` at every suffix of a text, the empty one included. -/
 def Suf (P : List Char → Prop) : List Char → Prop
@@ -145,7 +143,7 @@ lemma at0_of {r : List Char} (hr : colonEnd r = true) : At0 r := fun _ _ _ _ => 
 
 /-- `ValStart` refuted at the first input's column 0, and with it the constant -/
 example : ¬ At0 ['a', ':', ' ', 'b'] := not_at0 rfl
-example : ¬ ValStart := fun h => not_at0 (r := ['a', ':', ' ', 'b']) rfl (at0_of_valStart h _)
+example : ¬ ValStart := fun h => not_at0 (r := ['a', ':', ' ', 'b']) rfl (fun k y e => h k _ 0 y e)
 
 #guard (inputs.length, rowCount, col0Count) == (41, (299, 176), (57, 47))
 
@@ -163,7 +161,7 @@ lemma colonVal_clashP {k : Nat} {a b : SurfPos} {e : List Event} (h : ColonVal k
 
 run_cmd Lean.Elab.Command.liftCoreM do
   let std := [``propext, ``Classical.choice, ``Quot.sound]
-  let ns := [``valStartR_iff, ``at0_of_valStart, ``endB_eq, ``rows, ``not_at0, ``at0_of, ``walk_bare_plain_right,
+  let ns := [``valStartR_iff, ``endB_eq, ``rows, ``not_at0, ``at0_of, ``walk_bare_plain_right,
     ``colonVal_clashP, ``L4YAML.Tests.Guards.ValStartRight.valStartR]
   let l ← ns.mapM fun n => do return (n, (← Lean.collectAxioms n).toList.filter (!std.contains ·))
   -- `walk_bare_plain_right` inherits the `native_decide` sites of item 1033's `walk_bare_plain`, and adds none

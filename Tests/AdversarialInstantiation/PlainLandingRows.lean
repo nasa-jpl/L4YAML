@@ -252,7 +252,6 @@ run_cmd Lean.Elab.Command.liftCoreM do
   let l ← [``plain_ns, ``question_blank, ``entry_keyP, ``entries_keyP, ``node_landP, ``indented_landP, ``val_landP,
     ``bare_landP, ``explicit_marker, ``optAnyLandM, ``parkLandM, ``asked_iff, ``markerSide, ``walk_bare_plain,
     ``follow_marker, ``cp_markerFree, ``optAny_land, ``park_land, ``suffixes_land, ``rest_land,
-    ``L4YAML.Tests.Guards.PlainSides.next_key_side, ``L4YAML.Tests.Guards.PlainSides.cursor_plain_sides,
     ``L4YAML.Tests.Guards.PlainSidesCorrected.next_key_sideR, ``L4YAML.Tests.Guards.PlainSidesCorrected.cursor_plain_sidesR,
     ``L4YAML.Tests.Guards.PlainKeyPieces.walk_bare_plain_of].mapM fun n => do
       return (n, (← Lean.collectAxioms n).toList)

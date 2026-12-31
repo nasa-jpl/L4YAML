@@ -122,7 +122,7 @@ run_cmd Elab.Command.liftTermElabM do
     throwError "item 1048: the lemmas that state `PlainP` moved: {at_}"
   let all := flipped.map (·.1) ++ dropped.map (·.1) ++ users.map (·.1) ++ flipped.map (old ·.1) ++ new ++
     [``val_sepHead, ``question_blank, ``PlainP, ``BareSides, ``old_iff, ``opener_land, ``walk_bare_same,
-      ``star_cp, ``cp_markerFree, ``L4YAML.Tests.Guards.PlainSides.next_key_side, ``cursor_plain_sides]
+      ``star_cp, ``cp_markerFree]
   let ax ← all.mapM fun n => return (n, ((← collectAxioms n).filter (!std.contains ·)).size)
   logInfo m!"ITEM-1048-AXIOMS {all.length} declarations; outside the standard three: {ax.filter (·.2 != 0)}"
   -- the call sites each inherits from the library, as many as before the flip

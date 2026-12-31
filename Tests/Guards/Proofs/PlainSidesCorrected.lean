@@ -53,8 +53,8 @@ def KeySavedE (i : String) (s s' : ScannerState) : Prop :=
   ∀ u e r col, TImplicitKey (skipSep (surf i s)) u e → u = ⟨':' :: r, col⟩ → colonEnd r = true →
     keyOk s' = true ∧ s'.simpleKey.pos.col = (skipSep (surf i s)).col
 
-/-- The statements as first written give the corrected ones: the correction asks less. -/
-lemma valStartR_of (h : ValStart) : ValStartR := fun k r col => h k r (col + 1)
+/-- The statement as first written gives the corrected one: the correction asks less.  (`ValStart` as first written is
+false, `not_valStart`: a lemma from it to `ValStartR` was vacuous, and item 1049 deleted it.) -/
 lemma keySavedE_of {i : String} {s s' : ScannerState} (h : KeySaved i s s') : KeySavedE i s s' :=
   fun u e r col hk hu _ => h u e r col hk hu
 
