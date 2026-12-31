@@ -47,11 +47,8 @@ def ContentAllowedP : Prop := ∀ (c : Char) (i : String) (s p : ScannerState), 
 
 /-! ## Exact readings -/
 
-/-- the one fact the eight indicator sites read off `PlainP`: its head is no block indicator -/
-lemma plainP_ind {d ch : Char} {r : List Char} (hd : d = '-' ∨ d = ':' ∨ d = '?') (p : PlainP ch r)
-    (q : IndP d ch r) : False := by
-  have := p.1.2.2.2.2 (by rcases hd with rfl | rfl | rfl <;> simp [q.1])
-  simp [q.2] at this
+-- the one fact the eight indicator sites read off `PlainP`: its head is no block indicator
+export L4YAML.Tests.Guards.OwedHere (plainP_ind)
 
 def dashA : SurfPos := ⟨['-', 'a'], 0⟩
 def dots : SurfPos := ⟨['.', '.', '.'], 0⟩

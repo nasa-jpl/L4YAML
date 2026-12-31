@@ -442,6 +442,16 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.StartBehindAllRowsCollect,
     `Tests.AdversarialInstantiation.PhaseRows,
     `Tests.AdversarialInstantiation.PhaseRowsCollect,
+    `Tests.AdversarialInstantiation.PlainFlipInputs,
+    `Tests.AdversarialInstantiation.PlainFlipCollect,
+    `Tests.AdversarialInstantiation.PhaseStepRows,
+    `Tests.AdversarialInstantiation.PhaseStepRowsCollect,
+    `Tests.AdversarialInstantiation.PhaseAppendRows,
+    `Tests.AdversarialInstantiation.PhaseAppendRowsCollect,
+    `Tests.AdversarialInstantiation.PhaseFinalRows,
+    `Tests.AdversarialInstantiation.PhaseFinalRowsCollect,
+    `Tests.AdversarialInstantiation.PhaseEndRows,
+    `Tests.AdversarialInstantiation.PhaseEndRowsCollect,
     `Tests.AdversarialInstantiation.OpensFrameRows,
     `Tests.AdversarialInstantiation.OpensFrameRowsCollect]
 
@@ -494,6 +504,12 @@ lean_lib «Tests.PlainHeadRepair» where
   roots := #[`Tests.AdversarialInstantiation.PlainHeadRepair, `Tests.AdversarialInstantiation.PlainLandingRows,
     `Tests.AdversarialInstantiation.IndClashRows, `Tests.AdversarialInstantiation.PlainLeafReprice,
     `Tests.AdversarialInstantiation.ValStartRows]
+
+-- A library of its own: the readings import `Tests.Guards` and `Lean`, which no executable should link.
+@[default_target]
+lean_lib «Tests.PlainFlip» where
+  roots := #[`Tests.AdversarialInstantiation.ValStartRoster, `Tests.AdversarialInstantiation.PlainFlipFeeders,
+    `Tests.AdversarialInstantiation.PlainFlipRows]
 
 -- A library of its own: it imports `ScanSweep`, whose root-level `main` keeps it out of the runner.
 @[default_target]

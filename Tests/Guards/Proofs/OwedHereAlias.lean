@@ -113,7 +113,7 @@ lemma done_skip {bl : Bool} {a b : SurfPos} {e : List Event} (h : Done bl a b e)
   · rw [optText_comment_skip (.some _ _ ht) hb, gstar_slComment_skip hg]
 
 /-- No `:` of an implicit key where the separations end at a content character. -/
-lemma colonVal_clash {k : Nat} {a b : SurfPos} {e : List Event} (h : ColonVal k a b e) (hq : Hd CP (skipSep a)) : False := by
+lemma colonVal_clash {k : Nat} {a b : SurfPos} {e : List Event} (h : ColonVal k a b e) (hq : Hd PlainP (skipSep a)) : False := by
   cases h; rename_i hl _
   obtain ⟨⟨m, ho, hc⟩, -⟩ := hl
   cases hc; rename_i r col hv
@@ -123,7 +123,8 @@ lemma colonVal_clash {k : Nat} {a b : SurfPos} {e : List Event} (h : ColonVal k 
     | some _ hs => rw [sepInLine_skip hs]; exact skipSep_stop (s := ⟨':' :: r, col⟩) (by simp [SepStop])
   rw [this] at hq
   obtain ⟨_, _, _, heq, hcp⟩ := hq
-  cases heq; exact hcp.2.2.2.2.2.2.2 rfl
+  cases heq; cases hv; rename_i hval _
+  exact plainP_ind (.inr (.inl rfl)) hcp ⟨rfl, sepHead_blank (val_sepHead hval (Nat.succ_pos _)) (Nat.succ_pos _)⟩
 
 /-- The tails read the `?` states of the levels' widths only. -/
 lemma tails_congr_on {i : String} {s s' : ScannerState} : ∀ ls : List FrameLevel,
@@ -134,26 +135,22 @@ lemma tails_congr_on {i : String} {s s' : ScannerState} : ∀ ls : List FrameLev
 
 /-- A block node read at a content character lands at its indentation or right of it. -/
 lemma node_col {n : Nat} {c : YamlContext} {a b : SurfPos} {e : List Event} (hn : n ≤ a.col)
-    (h : TBlockNode n c a b e) (hq : Hd CP (skipSep a)) : (SSLComments a b ∧ e = []) ∨ n ≤ (skipSep a).col := by
+    (h : TBlockNode n c a b e) (hq : Hd PlainP (skipSep a)) : (SSLComments a b ∧ e = []) ∨ n ≤ (skipSep a).col := by
   rcases node_shape hn h with hc | ⟨hge, -⟩ | hb | ⟨hge, -⟩
   · exact .inl hc
   · exact .inr hge
   · rcases hb with ⟨-, hs, -⟩ | ⟨k, s₂, c₂, -, hi, he⟩ | ⟨k, s₂, c₂, -, hi, he⟩
-    · exact (hq.clash (scl_head hs) fun _ _ p q => by rcases q with rfl | rfl <;> simp [CP, FlowP] at p).elim
-    · exact (hq.clash (seq_head_at hi he) fun _ _ p q => p.2.2.2.1 q.1).elim
+    · exact (hq.clash (scl_head hs) fun _ _ p q => by rcases q with rfl | rfl <;> simp [PlainP, FlowP] at p).elim
+    · exact (hq.clash (seq_head_at hi he) fun _ _ => plainP_ind (.inl rfl)).elim
     · exact .inr (by rw [sindent_col hi, c₂]; omega)
   · exact .inr hge
 
 /-- A block-indented production read at a content character lands right of its indicator's column `n`. -/
 lemma indented_col {n : Nat} {c : YamlContext} {a b : SurfPos} {e : List Event} (hcol : a.col = n + 1)
-    (h : TBlockIndented n c a b e) (hq : Hd CP (skipSep a)) : (SSLComments a b ∧ e = []) ∨ n ≤ (skipSep a).col := by
+    (h : TBlockIndented n c a b e) (hq : Hd PlainP (skipSep a)) : (SSLComments a b ∧ e = []) ∨ n ≤ (skipSep a).col := by
   cases h with
   | compactSeq _ _ m _ s₁ _ _ hi hs =>
-    cases hs; rename_i hl _
-    cases hl
-    rw [sindent_skip hi, skipSep_stop (by simp [SepStop])] at hq
-    obtain ⟨_, _, _, heq, hcp⟩ := hq
-    cases heq; exact absurd rfl hcp.2.2.2.1
+    exact (ind_clash hi (compactSeq_head hs) (.inl rfl) hq).elim
   | compactMap _ _ m _ s₁ _ _ hi hs =>
     cases hs; rename_i x e₁ e₂ he ht
     have hs₁ : skipSep a = s₁ := by
@@ -166,7 +163,7 @@ lemma indented_col {n : Nat} {c : YamlContext} {a b : SurfPos} {e : List Event} 
 nothing but comments, or lands (`Land`) at the top level's column or right of it. -/
 lemma park_at {i : String} {s : ScannerState} {a b : SurfPos} {e : List Event}
     (hb : parkOf s = .value ∨ parkOf s = .blockEntry ∨ parkOf s = .key)
-    (h : Node i s a b e) (hq : Hd CP (skipSep a))
+    (h : Node i s a b e) (hq : Hd PlainP (skipSep a))
     (hv : parkOf s = .value → explicitKey i s (topWidth s) = false → topWidth s + 1 ≤ a.col)
     (hi : parkOf s = .blockEntry ∨ parkOf s = .key ∨ (parkOf s = .value ∧ explicitKey i s (topWidth s) = true) →
       a.col = topWidth s + 1) :
@@ -221,7 +218,7 @@ lemma TailAt.cons {i : String} {s : ScannerState} {ls : List FrameLevel} {a b : 
 /-- **`tails_land` with the indentation's start**: the levels inside the mapping level read nothing, so its
 next entry's indentation starts where the tails start. -/
 lemma tails_key {i : String} {s : ScannerState} : ∀ (ls : List FrameLevel) {a b : SurfPos} {e : List Event},
-    Tails i s ls a b e → Hd CP (skipSep a) → (b = a ∧ e = []) ∨ TailAt i s ls a b
+    Tails i s ls a b e → Hd PlainP (skipSep a) → (b = a ∧ e = []) ∨ TailAt i s ls a b
   | [], _, _, _, h, _ => .inl h
   | l :: ls, a, b, e, h, hq => by
     cases h; rename_i a₁ e₁ e₂ hl ht
@@ -359,9 +356,9 @@ lemma cursor_alias {i : String} {s s' : ScannerState} (hf : s.flowLevel = 0) (hp
   have tail : skipSep m = skipSep (surf i s) → (m.col = 0 ∨ m.chars = [] ∨ levelsOf s = []) → Cursor i s' := by
     intro hsk hst
     have hcm : Hd CP (skipSep m) := hsk ▸ hcp
-    rcases tails_key (levelsOf s) hTl hcm with ⟨rfl, -⟩ |
+    rcases tails_key (levelsOf s) hTl (hd_plain hcm) with ⟨rfl, -⟩ |
       ⟨pre, l, post, m₁, m₂, k₁, k₂, k₃, hls, hseq, hind, ⟨u, x₁, x₂, hk, -, hcv⟩, hmt, hpost⟩
-    · have h1 := rest_land hR hcm (cp_markerFree hcm)
+    · have h1 := rest_land hR (cp_markerFree hcm)
       rw [skipSep_stop (s := fin) (by simp [SepStop, hfin])] at h1
       obtain ⟨_, _, _, h2, -⟩ := hcm
       rw [h1, h2] at hfin; cases hfin
@@ -393,10 +390,10 @@ lemma cursor_alias {i : String} {s s' : ScannerState} (hf : s.flowLevel = 0) (hp
   · simp only [hfinp, ↓reduceIte] at hH
     cases hH with
     | left _ _ _ h => exact tail (done_skip h).1 ((done_stop h).imp id .inl)
-    | right _ _ _ h => exact (colonVal_clash h.2 hcp).elim
+    | right _ _ _ h => exact (colonVal_clash h.2 (hd_plain hcp)).elim
   · simp only [hfinp, ↓reduceIte] at hH
     by_cases hb : parkOf s = .value ∨ parkOf s = .blockEntry ∨ parkOf s = .key
-    · rcases park_at hb hH hcp hv hi with ⟨hc, -⟩ | ⟨hl, hw⟩
+    · rcases park_at hb hH (hd_plain hcp) hv hi with ⟨hc, -⟩ | ⟨hl, hw⟩
       · refine tail (sslComments_skip hc).symm ?_
         rcases comments_stop hc with h | h | ⟨h, h'⟩
         · exact .inl h
@@ -406,7 +403,7 @@ lemma cursor_alias {i : String} {s s' : ScannerState} (hf : s.flowLevel = 0) (hp
     · have hnil : levelsOf s = [] := by
         cases hpk : parkOf s <;> simp_all [Node]
         exact hH.elim
-      rcases park_land hp hH hcp (cp_markerFree hcp) hv hi with ⟨h1, -⟩ | hl
+      rcases park_land hp hH (hd_plain hcp) (cp_markerFree hcp) hv hi with ⟨h1, -⟩ | hl
       · exact tail h1 (.inr (.inr hnil))
       · exact land hl (by simp [topWidth, hnil])
 
