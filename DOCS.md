@@ -77049,12 +77049,48 @@ One edit of item 1041's file: the premise `hno` of `cursor_keyless` and `behind_
 
 **NEXT — item 1052, S3's line premise.**  Behind a scalar or an alias outside flow, a content step stands on a later line than the node (`v.pos.line < p.line`), a refusal of the scanner per scalar kind; rows first, on members and the others, including the step on the line behind a block scalar.  180 to 330 lines by reading, stop 500.  Then 1053 and 1054.
 
+### Item 1052 (2026-12-31)
+
+**One more part of `StartBehindNode` BUILT, as a fact of the scanner: behind a scalar or an alias outside flow, a content step stands on a later line than the node, and where preprocessing stayed on the state's line the state stood at column 0 (`behind_body`, `line_behind_body`).  True off the language too.  `StartBehindNode` is not proved, nothing is paid, `start=9/18`.**
+
+**The mandate.**  Item 1051's NEXT: "item 1052, S3's line premise.  Behind a scalar or an alias outside flow, a content step stands on a later line than the node (`v.pos.line < p.line`), a refusal of the scanner per scalar kind; rows first, on members and the others, including the step on the line behind a block scalar.  180 to 330 lines by reading, stop 500."  One addition, by the coordinator's ruling: `same_col` (where preprocessing crossed no break the state is at column 0), which item 1053's `gap` reads, is a conjunct of this item's lemma, on condition that the file stays at or under 500 physical lines.  It is 496.
+
+**Predictions** (written before the readings they score; steps are content steps whose state has a scalar or an alias last outside flow).
+
+- X1 — the line premise is false at 0 member and 0 other steps.
+- X2 — a step on the state's own line exists only behind a block scalar, which ends at a line start.
+- X3 — behind a one-line body, no step with preprocessing on the state's line.
+- X4 — 180 to 330 lines of proof, one refusal per scalar kind, carried along the scan or read per step.
+
+**The reading.**  Rows in `Tests/AdversarialInstantiation/StartBehindLineRows.lean`, on the runner by `P1052.collect`: 113 directed inputs (item 1051's 52, and every kind of body with a step behind it on its line and on a later one, aliases defined and not, block scalars at the end of input, a non-printable character or a byte order mark behind a body), 73 member and 29 other states with a body last outside flow.  The carried fact `G` is false at 0 and 0.  The state is on a later line than the node at 9 and 2; the stop character behind the blanks holds at 67 and 27.  Content steps there: 14 and 6; on the state's line 3 and 2, each behind a block scalar; of those at a non-printable character or a byte order mark 0 and 0, at `:` 0 and 0.  An earlier form of the rows (the premise itself, by kind of body) read 14 member and 5 other steps with the premise false at 0 and 0; it is not pinned.  One sweep (12,719 inputs of custom fronts), read twice (in scratch on head `b06dc0fb` and on this tree, identical) and not pinned: 1,452 member and 4,638 other states, `G` false at 0 of 6,090; 145 and 667 content steps, 36 and 164 on the state's line, 3 and 17 of those at `:`.  The `:` rows of the sweep are steps behind a block scalar on a later line than the node; the lemma covers them.  An undefined alias is refused at its own scan, so the alias rows define the anchor first.
+
+**What was proved** (`Tests/Guards/Proofs/StartBehindLine.lean`, 496 physical lines).
+
+- `Stop`: what ends a node on its line (the end of input, `:`, `#`, a break, a character no plain scalar holds).  `G s v`: the node is on no later line than the state, and the state is on a later line at column 0 or with the rest of its line stopping off the line, or the input ends behind the blanks, or no key is allowed, no indent check is owed and `Stop` holds behind the blanks.
+- `body_step`, `body_line`: a step that leaves a scalar or an alias last outside flow leaves `G`; so `G` holds along a scan.  By arm: alias and the two quoted scalars from the library's follower lemmas, plain from its follower (at a document boundary on a later line), the block scalar from `block_line` (it ends on a later line, at column 0 or with the rest stopping off the line, by the library's `scanBlockScalar_restOffLine`).
+- `content_printable`: a content step's character is printable and no byte order mark.  `content_struct`: a content step is no structure step.
+- `behind_body`: at a content step behind a body outside flow, `v.pos.line < p.line`, and `p.line = s.line → s.col = 0`.  `line_behind_body` is its first half.
+
+Three lemmas restate library lemmas whose conclusions are too narrow here, and say so in their docstrings: `stop_of_plain` (`ColFloor.PlainFollower.keyFollower`), `loop_nic` (`StreamBridge.skipToContentLoop_allowed_of_line_eq`), `body_follow` with `content_block` (`ColFloor.dispatchContent_LiveKeyTop`, `StreamAccum.dispatchContent_blockScalar_ska`).  No library file is edited.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| X1 | HELD | 0 of 14 and 5 directed steps |
+| X2 | HELD | 3 and 2 steps on the state's line, each behind a block scalar |
+| X3 | HELD | 0 |
+| X4 | REFUTED on size | 461 lines without `same_col`, 496 with it, against 180 to 330.  Taught: the refusal is not per step; it is a fact carried along the scan (`G`), and the block scalar needs its own loop fact (`loop_nic`, `block_line`) |
+
+**Gates.**  No pin moved: the item names no gate, `StartBehindNode` stays one open hypothesis, `payment` and `OwedLeafPaid.lean` are untouched, and the new guard module is read by no census.  New: `Tests/Guards/Proofs/StartBehindLine.lean` (imported by `Tests/Guards.lean`), `Tests/AdversarialInstantiation/StartBehindLineRows.lean` (rows and `#guard`s) and `StartBehindLineRowsCollect.lean` (`P1052.collect`, two checks, on `P1044.collect`; the runner and `suiterunner` read it).  `declaredGaps` is unchanged: 1052 follows 1051, and this lane held no row for it.  Figures on integration head `cf021914`: full build 3,609 jobs, exit 0, 142 `warning:` lines; the eleven text gates exit 0 (`check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`); `dead-census --check` agrees; `check-hygiene` 22,346 theorems, 0 sorries, 0 unvalidated axioms, 733/733; `run-all-tests` exit 0; `adversarialinstantiation` 66,256 / 66,256 (66,254 and the two checks of `P1052.collect`); `suiterunner` 869 / 0 / 151; `eventscore` 347/358; `census-dashboard --diff` 0 directed, 0 population.  Axioms, by `#print axioms` in a scratch file (an in-file guard would take the file past 500 lines): `behind_body` and `line_behind_body` read `propext`, `Classical.choice`, `Quot.sound` and four `native_decide` sites of the library, `ScalarProduction.consumeNewline_line_succ` (two) and `ScalarProduction.isPlainSafe_not_newline` (two); no `sorryAx`.
+
+**NEXT — item 1053, the scanner half of the cursor at the line start.**  `gap`: at a content step behind a body outside flow, `Done` reads from the cursor to the start of the step's line and that line is a stop line, on one named premise `CommentBlank` (a `def … : Prop`: at `#` off column 0 with the comment gate open, a blank stands behind the cursor), with the every-state `#` rows pinned against it; the 84-input rows read only states that step on and are corrected there.  Then 1055 (`lineStart_col`, `cursor_startAt`), 1056 (`CommentBlank` on one named premise for the plain kind), 1057 (the plain kind), 1054 (the grammar half and the glue), one PR each.  Later clean-up, not owed by these items: the three restated lemmas above go back to the library as strengthened forms of the lemmas they copy.
 
 ### Item 1058 (2026-12-31)
 
 **Side `closeKeyRest` PAID, `TraceSidesCensus` 24 of 25: its chain moved from the test tree to the library as one module, `L4YAML/Proofs/Serialization/TraceOf/CloseKeySide.lean` (106 declarations, 1,415 lines; payer `closeKeyRest_all := CloseKeySide.sideCloseKeyRest`).  No statement changed, no scanner change, one proof line edited.  `SideIndicatorRest` remains refuted as stated (item 1036): the `trace` leaf stays OPEN, one side from closed, and that side cannot be paid as written.**
 
-**The mandate.**  Item 1044's NEXT: "the library move: `closeKeyRest_of_unsaved`'s chain (95 declarations, 1,085 lines, measured) and this item's proof (about 150 lines) move to `L4YAML/`, and the side `closeKeyRest` is paid, 24 of 25."  Done as a trial build first, priced, ruled, then landed as built.  Items 1045 and 1046, named before it there, are other lanes' and stay declared gaps; 1052 to 1057 are the start lane's and are declared here.
+**The mandate.**  Item 1044's NEXT: "the library move: `closeKeyRest_of_unsaved`'s chain (95 declarations, 1,085 lines, measured) and this item's proof (about 150 lines) move to `L4YAML/`, and the side `closeKeyRest` is paid, 24 of 25."  Done as a trial build first, priced, ruled, then landed as built.  Items 1045 and 1046, named before it there, are other lanes' and stay declared gaps; 1053 to 1057 are the start lane's and are declared here (1052 landed before this item merged).
 
 **Predictions.**  The only predictions written before the trial are item 1044's NEXT: 95 declarations, 1,085 + about 150 lines, 24 of 25.  No prediction was written for which pins move; those readings are unscored.
 
@@ -77083,6 +77119,6 @@ Nothing was made `private`: the module is public like `KeySide`.  By a text sear
 | `DispatchPrice.expectedPerFn` | block indicators 187 → 189, content 254 → 256, preprocess 481 → 495 | `blockInd_doc`, `indicator_last`; `contentArm`, `content_flag`; the fourteen holders of the preprocess step named at the pin |
 | `ParkGapWidth` ladder | 187 → 189, 254 → 256, 480 → 494 | the same lemmas |
 
-All population moves are a move of existing proof text into the censuses' scope, not new obligations.  `census-dashboard -- --diff`: 1 directed (toward), 12 population.  Axioms of `closeKeyRest_all` and of `CloseKeySide.sideCloseKeyRest`, pinned in `TraceSidesCensus` (`expectedCloseKeyRestAxioms`): the standard three and 20 `native_decide` call sites in the ten library lemmas item 1044 named; none new.  `declaredGaps` gains 1052 to 1057.  @@BATTERY@@
+All population moves are a move of existing proof text into the censuses' scope, not new obligations.  `census-dashboard -- --diff`: 1 directed (toward), 12 population.  Axioms of `closeKeyRest_all` and of `CloseKeySide.sideCloseKeyRest`, pinned in `TraceSidesCensus` (`expectedCloseKeyRestAxioms`): the standard three and 20 `native_decide` call sites in the ten library lemmas item 1044 named; none new.  `declaredGaps` gains 1053 to 1057.  @@BATTERY@@
 
 **NEXT — `indicatorRest`, the last open side.**  Its statement is refuted at accepted inputs (`a: &x !t⏎- b`, item 1036), so the next trace item restates it before any proof: the flip pricing numbered 1046 (another lane's number at this writing), rows first on item 1036's 879 stops and on `P1043.aim`, then a line price and a stop for a ruling.  Until it is paid the `trace` leaf does not move.
