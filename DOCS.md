@@ -77480,3 +77480,297 @@ All population moves are a move of existing proof text into the censuses' scope,
 **Gates.**  On the merge with the integration head `184f2cc3` (rows chained behind `P1052.collect`, gaps 1053 to 1058 declared beside 1045 and 1048 to 1050), one battery: full build 3,620 jobs, exit 0, 142 warning lines; the ten text gates exit 0; hygiene 22,346 theorems, 0 sorries, 0 unvalidated axioms (733/733); the test runner exit 0 with 0 `index out of bounds`; adversarial 66,268 / 66,268 (66,262 + 6 rows); suiterunner 869 / 0 / 151; eventscore 347/358; dashboard diff against the head 0 directed, 1 population (the `GateVocabulary` pin).  One pin moved: `GateVocabulary` `mentions=584` → `587`, the cause being the three gate names this entry's prose mentions; a first battery on the earlier head `5138c242` (3,612 jobs, 66,266 / 66,266) found that pin at 584 and failed its gate, which is how the move was read.  No lemma added, so no axiom census.
 
 **NEXT —** as ruled by the coordinator: rows first, predictions before them, on the spine rewrite across the overwriting step (the third clause of P6) and on `DirectiveHandlesUnique` with a sweep that holds directive pieces; no `Phase` statement is priced before those are read.  What these rows say such a statement must be: (i) stated on the reading of the live reserved pair, not on the dropped array; (ii) with the scanner's later refusal excluded.
+
+
+### Item 1060 (2026-12-31)
+
+**The `Phase` mirror across the overwriting step and behind directives, rows only, no proof, nothing paid: the overwriting step is an append under the reading of its pair (0 exceptions at 1,485 steps), and a `%TAG` handle declared twice scans, so the phase FAILS in an input that scans (26 scans, refused by the parser with 11).**
+
+**The mandate.**  Item 1059's NEXT, as ruled by the coordinator: rows first, predictions before them, on the spine rewrite across the overwriting step (the third clause of item 1059's P6) and on `DirectiveHandlesUnique` with a sweep that holds directive pieces; no `Phase` statement is priced before those are read; stop and report after the rows.  The number 1060 is provisional until the coordinator confirms it.
+
+**Vocabulary.**  As item 1059: the *phase* of an array, its *spine* when open, the *readings* of a state's array (placeholders dropped, or one reserved pair read as `key` or as `blockMappingStart` `key`, the other placeholders dropped).  An *overwriting step* is a step of `P930.steps` that changes an earlier slot (`scanValuePrepare` writing the saved key into its reserved pair).  The *overwritten pair* of such a step is the pair of slots it writes into.  The *directive sweep* is every word of at most four pieces over `%YAML 1.2⏎`, `%TAG !a! x⏎`, `%TAG !b! y⏎`, `---⏎`, `...⏎`, `a⏎`, `!a!t `.
+
+**Predictions (before any row or build of this item; from reading `scanValuePrepareIx`, `saveSimpleKeyIx`, `TokenGrammar.check` and `DirectiveHandlesUnique`; no scanner check on a repeated `%TAG` handle was found by reading, which is a search and not a build).**
+
+- **P1** the step as an append: at every overwriting step, one reading of the old state's array with the overwritten pair read as the key (`key` when the indentation stack does not grow at the step, `blockMappingStart` `key` when it does) followed by `value` is the new state's array with its placeholders dropped, token kinds compared: 0 exceptions on the 285 overwriting steps of item 1059's sweeps and on a fourth-length sweep of its third alphabet.
+- **P2** which pair: on item 1059's sweeps the overwritten pair is the last reserved pair of the old array at all 285 steps; on the larger list (fourth length, and flow collections standing as keys such as `[a]: b`, `{a: b}: c`, `[a, [b]]: c`) at least one step overwrites a pair that is not the last.  Item 1059's readings took the last pair only, so its "0 under every reading" is then a statement about its sweeps, not about the scanner.
+- **P3** the spine across the step: with `S` the spine of that reading of the old array and `S'` the spine of the new array, both are open, their flow frames are equal and their block frames are equal at every overwriting step (0 exceptions); `S` and `S'` agree but for at most their last two symbols (one is the other with its tail of at most two symbols replaced by at most two); they are equal at more than half of the steps.
+- **P4** a repeated handle scans: the scanner accepts an input that declares one `%TAG` handle twice in one document (`%TAG !a! x⏎%TAG !a! x⏎---⏎a⏎`); for every such scan `checkTokenGrammar` is false and the parser refuses it, with a constructor that is none of 27, 30, 36.  More than 0 such scans in the directive sweep; the count is not predicted.
+- **P5** so the phase fails in an input that scans: for each scan of P4 some scan state fails under every reading, and the first such state is the one whose last token is the `documentStart` behind the directives (the reading asks `DirectiveHandlesUnique` only once the directives have ended), not the state of the second directive.  This refutes "no state of an input that scans fails under every reading" beyond item 1059's sweeps; a `Phase` statement needs the handles' uniqueness as a premise or as a refusal of the scanner it does not have today.
+- **P6** with unique handles: in the scans of the directive sweep whose handles are unique in every document, 0 states fail under every reading, and the phase is done at the last position exactly where `checkTokenGrammar` holds (0 differences); every such scan the parser accepts has `checkTokenGrammar`.
+- **P7** pins: none moves but the adversarial count (this entry names no gate); no `index out of bounds`.
+- **P8** size and time: under 150 lines of rows; share of the adversarial exe under two minutes.
+
+**The reading.**  Rows G to R in `Tests/AdversarialInstantiation/PhaseStepRows.lean`, on the runner by `P1060.collect` (`PhaseStepRowsCollect.lean`, behind `P1059.collect`).
+
+- **G, the step on item 1059's sweeps.**  7,742 steps, 285 overwriting.  At all 285 the old array with the overwritten pair read as the key, followed by `value`, is the new array (kinds).  The spine of that reading and the spine of the new array are both open, have the same flow frames and the same block frames, and differ by tails of at most two symbols (compared by constructor); they are equal at 158.  At 4 steps the overwritten pair is not the last reserved pair (`[]: `, `{}: `: the pair saved in front of the collection is written while a later pair, saved inside it, is still reserved).
+- **H, the same on the larger list** (fourth-length words over item 1059's third alphabet, and 16 inputs with flow collections as keys): 41,684 steps, 1,485 overwriting, 0 exceptions on the append, the open spines, the frames and the tails; 704 equal spines; 71 pairs not the last.
+- **I, the directive sweep.**  2,801 inputs, 870 scans.  26 scans declare a handle twice in one document: none has `checkTokenGrammar`, the parser refuses all 26 with constructor 11 (`duplicateTagDirective`, the leaf `shape.11`, already paid; by which premise was not read here), each has a scan state failing under every reading, and the first such state is the one ending in `documentStart`.  In the 844 scans with unique handles: 0 states fail under every reading, 0 differences between the phase done at the end and `checkTokenGrammar`, 0 accepted by the parser without it.
+- **J, every pair.**  With any one reserved pair read as the key (not only the last): in the scanning inputs of the larger list 2 states fail with the placeholders dropped and 0 under every reading of the last pair; in its refused inputs 111, 20 and 20.  In the directive sweep 34 states of scanning inputs fail under every reading of any pair (they are the states of row I), 6 in refused inputs.
+- **K, the witnesses, compiled:** `[]: ` and `%TAG !a! x⏎%TAG !a! x⏎---⏎a`.
+
+**Predictions, scored.**
+
+| | Prediction | Verdict | What it taught |
+|---|---|---|---|
+| P1 | the step is an append under the reading of its pair | HELD (0 of 285, 0 of 1,485) | the overwriting step needs no rewrite of the spine beyond the choice of reading |
+| P2 | pair is the last on item 1059's sweeps; not always on the larger list | REFUTED on the first clause (4 of 285, `[]: `), HELD on the second (71 of 1,485) | the pair is not the last even at length three; yet row J finds the last pair's reading enough for "no fail", since the array with the placeholders dropped does not fail there |
+| P3 | both open, frames equal, tails of at most two, equal at more than half | HELD on the first three; the fourth HELD on item 1059's sweeps (158 of 285) and REFUTED on the larger list (704 of 1,485) | the frames are untouched by the step; only the innermost symbols move |
+| P4 | a repeated handle scans, has no grammar, is refused with none of 27, 30, 36 | HELD (26 scans, constructor 11) | the scanner has no refusal for it |
+| P5 | such a scan has a state failing under every reading, first at `documentStart` | HELD (26 of 26) | "no state of an input that scans fails" is false without the handles' uniqueness |
+| P6 | with unique handles 0 failing states, 0 differences | HELD | |
+| P7 | no pin moves but the adversarial count | see Gates | |
+| P8 | under 150 lines, under two minutes | see Gates | |
+
+**What a `Phase` statement must be, after these rows** (none is priced here): (i) on the reading of a reserved pair, where the last pair is enough for "not fail" on these rows although the step may write an earlier one; (ii) kept by the overwriting step as an append under that reading, the frames unchanged; (iii) with the scanner's later refusal excluded (item 1059); (iv) with the uniqueness of the `%TAG` handles of each document as a premise, or behind the refusal with 11 that `shape.11` pays, since the scanner does not refuse a repeated handle.
+
+**The repeated handle, read after the coordinator's ruling (no uniqueness premise on the leaf; read how `shape.11` is paid).**
+
+- **How `shapeAt_11` is paid.**  Through `shapeAt_of_refusal`, with the six premises of every refusal payer: `DuplicateTagDirectiveRefused.refused` gives `checkFrom {} (tokenEvents ts) = false` for a stream refused with 11, with `TagUsesShaped` and `DirectivesClosed` discharged from the scan; the trace premises (`ScanTraceGap`, `TraceWellFormed`) give `true`.  `#print axioms shapeAt_11`: the standard three and call-site `native_decide` axioms, no `sorryAx`.
+- **The parser's premise does not exclude it; the trace's does.**  "The parser raised 27 on these tokens" says nothing of a handle declared twice in a later document.  The state check does: row L, of the 26 scans with a handle declared twice 0 pass `checkFrom {} (tokenEvents ts)` (of the 844 with unique handles 574 pass).  Read once on the fifth-length directive sweep, not pinned: 19,608 inputs, 5,140 scans, 194 with a repeated handle, 0 passing the check, all 194 refused by the parser with 11; of the scans passing the check the parser refuses none.
+- **So uniqueness is derivable from the leaf's own premises on these rows**, by the same route as `shape.11`: the trace is well formed, so the state check passes, so each directive run's handles are distinct (`declare_ok` is that step for one run of `.declareTag`).  The statement `checkFrom {} (tokenEvents ts) = true → TG ts .directives i d → DirectiveHandlesUnique ts i d` elaborates sorried in a scratch file (not on the tree); it is not proved and not priced.  Not read: that statement on token arrays that are not scans.
+- Rows I and K pin the constructor: the 26 are refused with 11, never 27, 30 or 36.
+
+**`unique_of_check` on arrays that are not scans, and the sorried price (second ruling: rows first, then the price; no proof).**
+
+- **Rows M and N, read twice (under the interpreter, then on the runner).**  M: thirteen hand-built arrays with the state check and the uniqueness of each directive run pinned for each: the empty array, a lone `documentStart`, directives in two documents, the same handle in two documents (passes, unique), `%TAG` behind content with no `---`, a handle repeated in the second document only, `%YAML` between two `%TAG`, the built-in handles `!` and `!!` repeated.  N: all 66,430 arrays of at most five tokens over nine kinds, 25,545 pass the check, 10,794 repeat a handle in a run, 0 do both.  The statement holds bare; `TagUsesShaped` and `DirectivesClosed` are not needed for it.  The converse is false and is not used: `%TAG !a!`, a scalar, `%TAG !a!`, `---` fails the check with both runs unique (the checker's pending handles run across the content).
+- **Rows O and P, read for the skeleton's statements.**  O: in refused inputs every state failing under every reading is the last state the scanner reaches (6, 20 and 6 on the three lists, all at distance 0), so "the scan goes on to its end from the next state" is enough to exclude them.  P: every scan passing the state check has `checkTokenGrammar` and a closed phase (2,113 of 2,113; 5,623 of 5,623; 574 of the 870 scans of the directive sweep pass the check, 574 of 574).
+- **The skeleton** (scratch file, not on the tree; it elaborates in one pass, no restatement was needed, `#print axioms shapeAt_27` there: the accepted profile plus `sorryAx`).  `HU ts`: each directive run's handles are distinct.  `Open s`: some reading of the state's array (`variants`) is open.  `Alive s`: `scanLoop` from `s` ends `.ok`.  Seven sorried statements: `unique_of_check` (check → `HU`), `open_init`, `open_step` (`scanNextToken s = .ok (some s')`, `Alive s'`, `HU (real s'.tokens)`, `Open s` → `Open s'`), `hu_prefix` (`HU` of the scan's array → `HU` at each state), `closed_final` (the unwinding and `streamEnd`), `closed_sound` (`closed ts` → `checkTokenGrammar ts`), `scan_start`.  Proved on them: the induction on `scanLoop`'s fuel, `scan_grammar` (a scan passing the state check has `TokenGrammar`), and `shapeAt_all k : ShapeAt k` for every `k` with exactly the six premises of `ShapeAt` (the trace premises give the state check as in `shapeAt_11`; no premise added).  The three leaves are its instances at 27, 30 and 36.
+- **Lines, measured:** the skeleton is 65 lines without blanks, of which the proved glue and the definitions are about 45; the mirror to move from the rows module into a proof module (`Res`, `checkP`, `phase`, `closed`, `real`, `variants`) is 97.
+- **Lines, estimated (nothing proved; sized by reading, against item 1046's 384 and item 1039's 382):** `unique_of_check` 60 to 120 (`declare_ok` is the step for one run); `open_init` and `scan_start` 20 to 40; `hu_prefix` 80 to 160; `closed_sound` 150 to 300; `closed_final` 150 to 300, and it needs `Open` strengthened by the frames of item 1059's rows C and D; `open_step` 1,500 to 4,000: the spine's step on one appended token (300 to 600) and the walk of the arms of `scanNextToken` (preprocessing's unwind, document markers and directives, five flow indicators, block entry, key and value with the overwriting step, anchor, tag, alias, four scalars), each showing the emitted token is one the spine's top admits.  Total 2,000 to 4,900 estimated beside 162 measured.  `open_step` is not split in the skeleton, so its price is the least supported figure here; it is far above every stop ruled so far in this lane.
+
+**The split price and the two routes side by side (third ruling: `open_step` split by arm in a second sorried skeleton, the per-leaf refusal route read beside it; no proof).**
+
+- **The split skeleton** (scratch file, not on the tree; it elaborates in one pass, `#print axioms open_step` there: the standard three plus `sorryAx`).  `open_step` is proved in it, in 37 lines, from the library's `step_kind` (item 790) and 22 sorried statements: 19 arms (preprocessing; the `%` directive; `---`; `...`; `[`, `]`, `{`, `}`, `,`; `-`, `?`, `:`; `&`, `*`, `!`; the block scalar, the two quoted scalars, the plain scalar), 2 rosters (the characters the flow and the block dispatch take) and `spine_append` (the phase of an array extended by one token, read off the spine and the token).  Measured: 146 lines without blanks, 28 sorried statements with the six of the first skeleton.
+- **What is on the tree for each arm** (each name resolved by the skeleton's build or by `#check`): the appended tokens are given at every arm, by `unwindIndents_tokens_shape`, `saveSimpleKey_tokens_shape`, `closeStaleExplicitKey_shape` (preprocessing), `scanDirective_fields`, `scanDocumentStart_tokens`, `scanDocumentEnd_tokens`, `scanFlowSequenceStart_tokens` and its four siblings, `scanBlockEntry_tokens`, `scanKey_tokens`, `scanValue_tokens`, `scanAnchorOrAlias_tokens`, `scanTag_pushNonDir`, `scanBlockScalar_tokens_push`, `scanDoubleQuoted_tokens_push`, `scanSingleQuoted_tokens`, `scanPlainScalar_tokens`.  What is on the tree nowhere is the phase's own step on an appended token: `ScanTraceGap`, `scan_trace_of_gap` and the walks of items 1039 and 1046 speak of the event trace and of anchors, not of `TG` frames.
+- **Row R, `spine_append` REFUTED as stated on the spine.**  Over the appends at an open prefix of a scan of item 1059's first sweep, keyed by the spine and the token: 130 of 8,141 differ from the first append with their key (1,232 keys); with the token's positions in the key, 12 (1,952 keys).  Witness, compiled: `&a  : ` against ` &b : `, same spine and same fifth token at the same positions, different phases behind it.  On the fourth-length sweep, read once and not pinned: 499 and 156 of 23,815.  So the step reads earlier tokens of the array; the statement on the array is the next item's rows.  Read once, not pinned: no preprocessed state of a scan passing the state check fails to be open (3,661, 10,367 and 1,372 states on the three lists).
+- **Lines, estimated for `open_step` (by reading; nothing proved):** `spine_append` restated on the array 600 to 1,200; the `:` arm with the overwriting step 300 to 600; preprocessing 200 to 400; `---` and `...` 200 to 400; `]` and `}` 200 to 400; the frames added to `Open` 150 to 300; the eleven arms that push one token 330 to 880; the `%` arm and the rosters 80 to 160.  Together 2,060 to 4,340 beside 81 measured (the first price said 1,500 to 4,000); with the six other statements at their first price, 2,500 to 5,300.  The split did not lower the price.
+- **Row Q, the per-leaf refusal route REFUTED for 27, 30 and 36.**  The route of leaves 11, 39 and 41 is `refused with k → checkFrom {} (tokenEvents ts) = false` on every array.  Of every array of at most four tokens over eleven kinds between the stream markers, the parser refuses 3,373 with 27, 10,537 with 30 and 1,660 with 36, and every one of them passes the state check (witnesses, compiled: a lone `[`, a lone `]`, two scalars; the same holds of the 143 refused with 31 and the 192 with 32).  The state check reads tags and anchors, not brackets, frames or document boundaries.  A payer by refusal therefore needs, for each leaf, that a scan is never refused with it, which is that leaf's slice of the same invariant beside a walk of the parser: item 1037 priced it (its route W) at 3,850 to 6,750 for the three, against 3,200 to 5,700 for the uniform route.
+- **Consumers outside `shape`, by reading the statements and not by build:** `ScansAt k` starts from `scan input = .error e` and concludes on the surface language; `SideIndicatorRest` concludes `¬ IndicatorOwed` at a `-` or `?` step.  Neither mentions `TG`, `TokenGrammar` or a phase, and `scan_grammar` needs a scan that succeeded.  No shortening of either was attempted.
+- **Ruled:** the uniform route is funded in stages; this item stays rows only.
+
+
+**Gates.**  Scratch tree (item 1059's branch on the integration head `184f2cc3`, plus this item): full build 3,626 jobs, exit 0, 142 warning lines; adversarial 66,278 / 66,278 (66,268 + 10 rows), 0 `index out of bounds`, re-run with rows L to P (full build 3,626 jobs, 142 warning lines; 66,273 / 66,273 before them).  P7: REFUTED on one pin: `GateVocabulary` `mentions` moved (587 → 594), the cause being the gate names this paragraph mentions; no other guard pin was reported moved by that build; the text gates other than the closure log and the gate vocabulary, hygiene, the suiterunner and the eventscore were not run on this tree, the battery being run on the head the coordinator announces.  P8: REFUTED on size (161 lines with rows G to K, 231 with rows L to P; not under 150), HELD on time (the adversarial exe took 11 min 7 s with rows G to K and 9 min 54 s with all ten, one reading each, against 11 min 44 s and 11 min 48 s read for item 1059; the rows' share is not separable at that precision; the rows read alone under the interpreter took 14 s).  With rows Q and R (298 lines): full build 3,626 jobs, exit 0, 142 warning lines; adversarial 66,280 / 66,280, 0 `index out of bounds`, 10 min 2 s (one reading); both rows were read under the interpreter before the runner; `GateVocabulary` `mentions` unmoved at 594.  No lemma added, so no axiom census.
+
+**NEXT —** as ruled by the coordinator: rows, predictions first, on `spine_append` restated on the array (what bounded part of the array the step reads; if it is not bounded, the component `Open` is missing, the reserved pairs' positions being the candidate) and on `Open` strengthened by the frames at every scan state; no proof before them.  Then the proof in separate items on the test tree, each priced by its own sorried build with a stop: `unique_of_check` and `hu_prefix`; `closed_sound` and `closed_final`; the eleven pushing arms and `%`; `]` and `}`; `---` and `...`; preprocessing; `:`; `spine_append`.  No leaf is registered before `shapeAt_all` closes without `sorryAx`; then 27, 30 and 36 are registered per leaf and the paid leaves keep their payers.
+
+### Item 1062 (2026-12-31)
+
+**The append restated on the array and `Open` with the frames, rows only, no proof, nothing paid: the component the spine is missing is the position each of its symbols is read from (keyed by each frame's first two tokens and the appended token, 0 appends differ on three lists); the reading fixed by the state's saved key is NOT always open (stale saved keys), but it or the dropped reading is, with the state's frames, at every state of a checked scan.**
+
+**The mandate.**  Item 1060's NEXT, as ruled by the coordinator: rows, predictions first, on `spine_append` restated on the array (what bounded part of the array the step reads; if none, the component `Open` is missing) and on `Open` strengthened by the frames at every scan state; no proof.  Item 1061 is another lane's.
+
+**Vocabulary.**  As items 1059 and 1060.  The *window* of an append is the last `w` tokens of the old array, with their positions.  The *state's reading* of a scan state is the reading its own fields fix: placeholders dropped when `simpleKey.possible` is false; else the pair at `simpleKey.tokenIndex` read as `blockMappingStart` `key` when the state is out of flow and the saved key's column is right of the current indent, as `key` otherwise, the other placeholders dropped.
+
+**Predictions (before any row or build of this item; from reading `checkP`, `saveSimpleKey` and `scanValuePrepare`, and from item 1060's row R).**
+
+- **P1** keyed by the spine, the window and the appended token with its positions, the appends of row R's sweep that differ from the first with their key: more than 0 at `w = 0` (row R's 12) and at `w = 1`; 0 at `w = 3` (the checker looks behind at a property run of two tokens and at a `key`).
+- **P2** the same on the fourth-length sweep: 0 at `w = 3`.
+- **P3** keyed by the window and the token without the spine: more than 0 at every `w ≤ 4`; the spine is read.
+- **P4** the state's reading is open at every state of every scan passing the state check, on the three lists: 0 exceptions.
+- **P5** under the state's reading the flow frames are `flowReplay` at every such state, and the block frames are `indents` less its base when the pair is read as `key` or dropped, with one more mapping frame when it is read as `blockMappingStart` `key`: 0 exceptions.
+- **P6** at every overwriting step the pair overwritten is the pair of the state's reading of the state the step leaves: 0 exceptions at the 1,485 steps of item 1060's row H.
+- **P7** no guard pin moves but the adversarial count and, if the entry names gates, `GateVocabulary` `mentions`.
+- **P8** the rows file is under 200 lines; the adversarial exe gains under one minute.
+
+**The reading.**  Rows A to K in `Tests/AdversarialInstantiation/PhaseAppendRows.lean`, on the runner by `P1062.collect` (`PhaseAppendRowsCollect.lean`, behind `P1060.collect`).  Each row was read under the interpreter, then on the runner.
+
+- **What the append reads, found before the rows (read once, not pinned).**  With an earlier token's position moved by three lines or three columns, the old phase unchanged and the phase behind the append changed: on item 1059's first sweep the moved token is a `key` in every case, at a distance of 1 to 7 tokens from the appended one.  It is the `key` of the innermost open `keyEntry`, whose position enters the spine only when its `entryValue` opens.  The instrument is one-sided: it sees a read only where the moved position changes the answer.
+- **Row A, the indexed phase.**  `checkI` is `checkP` with each symbol of an open spine carrying the position it is read from.  Forgetting the positions gives the phase at every prefix of every scan: 0 of 12,367 (first sweep) and 0 of 4,877 (directive sweep) differ.
+- **Row B, the append on the indexed spine.**  Keyed by each frame's symbol with its first `t` tokens (values and positions, those the old array holds) and by the appended token, the appends whose result differs from the first with their key: at `t = 0` 12 of 8,141 and 33 of 3,103 (row R of item 1060 and the directive runs); at `t = 1` 0 of 8,141, 0 of 3,103 and 1 of 23,815; at `t = 2` 0 on the three lists (3,535, 1,735 and 9,705 keys).  So the step reads a bounded part of the array for each frame, not a bounded part of the array: the spine, two tokens at each frame's position, the appended token.  The directive run is read through its frames, one `directives` symbol for each directive.  This is a search: 0 differing appends is not a proof that the step is a function of the key.
+- **Row C, the window.**  Keyed by the spine and the last `w` tokens: 12, 3, 3, 1, 0 of 8,141 at `w` = 0 to 4, and 29 of 23,815 at `w = 3`; without the spine 1,367, 622, 347, 194, 84.  A window of the array's end is not the part the step reads (witness at `w = 3`, read once: `?   : ` against `  ? : `, the `key` six tokens back).
+- **Row D, the state's reading.**  At the states of scans passing the state check, the reading fixed by the state's saved key is not open at 328 of 5,774, 1,090 of 15,990 and 163 of 1,946 states (witnesses, compiled: `- `, `- x`); every one of them is open when the placeholders are dropped.  `simpleKey.possible` stays set behind a `-`, a scalar or a directive, where no `:` will use the pair.  Where the state's reading is open, its flow frames are `flowReplay` and its block frames are `indents` less its base, with one more mapping frame when the pair is read as `blockMappingStart` `key`: 0 exceptions.  The dropped reading is open with the state's frames at all but 2 states of each of the first two lists.  No state has neither: 0 of 5,774, 15,990 and 1,946.
+- **Row E, the pair.**  At the 285 and 1,485 overwriting steps the pair overwritten is the one at the left state's `simpleKey.tokenIndex`: 0 exceptions.
+
+**Rows F to H, added on the coordinator's ruling on rows A to E** (the carried statement read at the preprocessed states, and which reading is open before and after each step, per arm; no prediction was written for them).  A step is two halves: `pre`, from a state to its preprocessed state, and `arm`, from there to the next state.  The lists are the three of row D, 15,400 steps of checked scans in all; `disj` is 1 for the dropped reading alone, 2 for the saved key's alone, 3 for both.
+
+- **Row F, the preprocessed states.**  Neither reading open with the state's frames: 0 of 3,661, 10,367 and 1,372.  The saved key's alone: 2, 2 and 0; the dropped alone: 144, 333 and 326; both at the rest.
+- **Row G, the table.**  `expectedTable` pins, for each of 15 arms and each half, the steps by `disj` before and after.  Read off it: (a) the `pre` half gains the saved key's reading (1 to 3) in front of every arm and loses it (3 to 1) only in front of `-`, `---` and `...`, each time with the saved key's fields changed; (b) the `arm` half loses it with the fields UNCHANGED at 1,088 `-` arms and 117 `%` arms, and at no other arm: `scanBlockEntry` and the directive leave `simpleKey.possible` set on a pair that no longer reads as a key; (c) `]` and `}` gain it (1 to 3, 49 and 60); (d) the dropped reading is lost at 4 arms (one each of `!`, `&`, `*`, a scalar; `&a x: 1⏎*a : 2`, `&a ⏎&a : `) and regained at the 4 `:` arms that overwrite there.
+- **Row H, what fixes the saved key's reading.**  It is not the saved key's fields: at 141, 287 and 326 preprocessed states the key is possible and its reading is not open (witness `&a : x`, in front of `x`: the scanner refuses `&a : x: y` with `nestedMappingOnLine`).  It is not "a `:` here would be accepted" either: a key that survives `scanValueClearKey` and that `scanValueValidate` accepts has its reading not open at 12, 0 and 326 preprocessed states (witness `x⏎---⏎`, in front of the marker; every directive).  In front of a `:` it is: of 479 and 1,324 such states, the 471 and 1,303 with a usable key all have its reading open, and the others all have the dropped reading open.
+
+**What rows F to H say of the carried statement.**  The disjunction holds at every state and every preprocessed state read, so it is not refuted as an invariant.  It is not enough for the `:` arm as it stands: that arm needs the saved key's reading, and the disjunction does not give it where both the fields and the validation are silent.  The third component is what the `:` arm's own guards give: under `scanValueClearKey` and `scanValueValidate`, the saved key's reading is open.  It holds on the rows in front of `:` and fails elsewhere, so it is a fact of the `:` arm (to be derived there from the dropped reading and the guards), not a clause of the state invariant; whether the dropped reading and the guards imply it is not read here, and at the 4 states where the dropped reading is not open they cannot.  The `-` and `%` arms are where the saved key's reading is dropped silently; the preprocess arm is where it is gained.
+
+
+**Rows I to K, added on the coordinator's ruling on rows F to H and on item 1063's skeleton** (no prediction written; each read under the interpreter, then on the runner).
+
+- **Why row I.**  Item 1063's sorried skeleton stopped at `hu_prefix` (the handles of a scan's states are unique when the final array's are): it holds on rows (0 of 3,009 and 5,774 states of scans with unique handles, read once), but its array-level core is false, `%x %x` with the reserved pair dropped against `%x key %x`, and a pair is reserved in front of every directive (2,744 of 8,516 states, read once).  The ruling: DROP `hu_prefix`; the phase on prefixes loses the uniqueness test, which is applied once to the final array.
+- **Row I, the phase without the test** (`checkN`, `checkP` less the one test).  Arrays: "closed and handles unique" is `checkTokenGrammar` on all 66,430 arrays of at most five tokens over row N's nine kinds (75 with the grammar) and on all 16,105 of at most four over row Q's eleven between the stream markers (110 with the grammar); on a unique array the two phases agree, 0 exceptions.  States: under every reading of any pair, 0 of 3,137 states of the directive sweep fail, its 26 repeated-handle scans included (34 fail with the test, item 1060's row I), and 0 of 5,774 of the first sweep.
+- **Row J, the `:` arm's guard fact.**  In front of a `:`, a key that survives `scanValueClearKey` and that `scanValueValidate` accepts has its reading open with the state's frames, and without such a key the dropped reading is open: 0 exceptions at the 1,803 `:` steps of checked scans (1,774 usable) and at the 5,171 `:` steps of refused inputs up to the refusal (5,105 usable).  The 4 states with the saved key's reading alone are usable; their inputs are named in the row (`&a x: 1⏎*a : 2`, `&a ⏎&a : `, `!t ⏎!t : `, `&a x: &a y⏎z: *a⏎`).  The step that is itself refused is not a step of the sweep.
+- **Row K, the silent loss.**  The arms losing the saved key's reading with the saved key's fields unchanged are 1,088 `-` and 117 `%` and no other; the dropped reading is open behind each.
+
+**The statement carried after rows I to K.**  The phase without the uniqueness test, on the indexed spine; `Open` the disjunction of the two readings with the state's frames; the `:` arm takes the saved key's reading from its guards (row J) and the `-` and `%` arms fall to the dropped reading (row K); uniqueness enters once, at the end, from `unique_of_check` on the final array.
+
+
+**Predictions, scored.**
+
+| | Prediction | Reading | |
+|---|---|---|---|
+| P1 | more than 0 at `w = 0` and `w = 1`, 0 at `w = 3` | 12, 3, then 1 at `w = 3` | REFUTED at `w = 3`: the `key` read is not within three tokens |
+| P2 | 0 at `w = 3` on the fourth-length sweep | 29 of 23,815 | REFUTED |
+| P3 | without the spine, more than 0 at every `w ≤ 4` | 1,367 to 84 | HELD |
+| P4 | the state's reading open at every state of a checked scan | 328, 1,090 and 163 not open | REFUTED: a saved key left possible is not a key to come |
+| P5 | frames under the state's reading | 0 exceptions where it is open | HELD where open |
+| P6 | the overwritten pair is the state's | 0 of 285 and 1,485 | HELD |
+| P7 | no pin but the adversarial count and `GateVocabulary` | see Gates | |
+| P8 | under 200 lines, under one minute | see Gates | |
+
+**What `Open` must be, after rows A to E** (nothing is priced here; rows F to H above qualify (ii)): (i) on the indexed spine, so that the append is stated on the array and reads the spine, two tokens at each frame's position and the appended token; (ii) a disjunction, the dropped reading or the reading of the pair at the saved key's index, each with the state's frames (the mapping frame to come counted when the pair is read with `blockMappingStart`); the saved key's fields alone do not say which; (iii) the overwriting step takes the second disjunct, its pair being the state's.
+
+**Gates.**  Scratch tree (item 1060's local branch, plus this item): full build 3,632 jobs, exit 0, 142 warning lines; adversarial 66,291 / 66,291 (66,280 + 11 rows; 66,285 with rows A to E alone, 66,288 with A to H), 0 `index out of bounds`.  P7: HELD on rows A to H, no guard pin moved (`GateVocabulary` `mentions` stayed 594); with rows I to K one pin moves, `mentions` 594 → 595, the grammar's Boolean check named once in row I's paragraph.  P8, scored on rows A to E: REFUTED on size (243 lines, about 105 of them the indexed copy of `checkP`), HELD on time (9 min 45 s against 10 min 2 s for item 1060, one reading each).  With rows F to H the file is 333 lines and the run 9 min 6 s.  With rows I to K, 485 lines (about 100 of them `checkN`, the copy of `checkP` less the test) and 9 min 18 s.  The top of the sorried skeleton re-elaborated on `phaseN` in scratch (not on the tree): `shapeAt_all : ∀ k, ShapeAt k` closes in one pass on 27 `sorry` (28 less `hu_prefix`), `open_step` and the arms without the uniqueness premise, `closed_sound` taking it for the final array; `#print axioms`: the standard three, call-site `native_decide`, `sorryAx`.  The closure log and the gate vocabulary were read; the rest of the battery is run on the head the coordinator announces.  No lemma added, so no axiom census.  Gap 1061 declared.
+
+**NEXT —** item 1063: `unique_of_check` alone, proved on the test tree (stop 300 measured lines, axiom guard, no leaf touched).  Then, in the ruled order, each priced by its own sorried build: `closed_sound` and `closed_final`; the eleven push arms and `%`; `]` `}`; `---` `...`; preprocess; `:` (on row J's guard fact); `spine_append`.
+
+### Item 1063 (2026-12-31)
+
+**`unique_of_check` BUILT, nothing paid: a token array passing the state check has distinct `%TAG` handles in every directive run (`Tests/Guards/Proofs/UniqueOfCheck.lean`, 142 lines, the standard three axioms).  First proof item of the uniform route for leaves 27, 30 and 36; `hu_prefix`, priced beside it, is DROPPED by ruling (item 1062, row I).  No leaf touched, `shape` stays 46/49.**
+
+**The mandate.**  Item 1062 ends: "NEXT — item 1063: `unique_of_check` alone, proved on the test tree (stop 300 measured lines, axiom guard, no leaf touched)."  The coordinator's words: "`unique_of_check` alone: GO to proof as item 1063, stop 300 measured, test tree, axiom guard."
+
+**Rows before the proof (Rule 2).**  The statement is over any array, so it was read on arrays that are no scan before it was priced: item 1060's row M (thirteen hand-built arrays: directives split across documents, a `%TAG` behind content with no `---`, a repeated handle in the second document only, the empty array, a lone `---`, `%YAML` between two `%TAG`, the built-in handles repeated) and row N (all 66,430 arrays of at most five tokens over nine kinds: 25,545 pass the check, 10,794 repeat a handle in a run, 0 do both).  The converse is false and not stated: `%TAG !a!`, scalar, `%TAG !a!`, `---` fails the check with both runs unique (row M).
+
+**Predictions.**  Written with the sorried skeleton, before the proof.  P1 the statement needs no restatement and no premise from the scan.  P2 110 to 170 lines.  P3 five lemmas under it, on `declare_ok` of `DuplicateTagDirectiveRefused`.  P4 `hu_prefix` beside it at 300 to 550 lines, with a scanner fact not in the library.  P5 the standard three axioms.
+
+**The sorried price.**  The skeleton of both (`unique_of_check` from five sorried lemmas; `hu_prefix` from a token-stability relation along the scan, four sorried lemmas) elaborated in one pass: 62 nonblank lines, 9 `sorry`.  `hu_prefix` stopped there: it holds on rows (0 of 3,009 and 5,774 states of scans with unique handles), but its array-level core is false (`%x %x` with the reserved pair dropped against `%x key %x`), and a pair is reserved in front of every directive (2,744 of 8,516 states), so it needs "a pair in front of a directive is never overwritten".  Ruling: drop it; the phase on prefixes loses the uniqueness test (item 1062, row I) and `unique_of_check` is applied once, to the final array.
+
+**The proof.**  `tokenEvents ts` is `go ts.toList []`; `go` holds the handles of a run pending and emits them as `.declareTag` at the next `---` or at the end.
+- `check_tail`: a check passing on `e :: l` passes on `l` from some environment.  `go_other`: behind a token that is neither a `%TAG` nor a `---` the check goes on with the same pending handles.
+- `declare_append`: `declare_ok` with a rest behind the declarations (the library's lemma is stated on the declarations alone, so it is re-proved with the rest, 14 lines).
+- `go_pending`: where the check passes on `go l p`, the pending handles followed by the handles of the directives `l` starts with (`lead l`) are distinct.  Induction on `l`.
+- `go_suffix`: where the check passes on `go (a ++ l) p`, it passes on `go l p'` for some environment and pending list.
+- `handles_lead`: at `TG ts .directives i d`, `directiveHandles ts i d` is `lead (ts.toList.drop i)`, by induction on the derivation.
+- `unique_of_check`: split the array at `i`, `go_suffix`, `go_pending`, the second half of the `Nodup`.
+
+**Predictions, scored.**
+
+| | Prediction | Reading | |
+|---|---|---|---|
+| P1 | no restatement | none; the statement is the skeleton's | HELD |
+| P2 | 110 to 170 lines | 142 lines, 128 nonblank, the module comment and the axiom guard included | HELD |
+| P3 | five lemmas, on `declare_ok` | six (`go_other` added); `declare_ok` not used, re-proved with a rest as `declare_append` | REFUTED: the library's lemma has no rest behind the declarations |
+| P4 | `hu_prefix` 300 to 550 | not built; dropped by ruling | not scored |
+| P5 | the standard three | `propext`, `Classical.choice`, `Quot.sound`, pinned in the file by `#guard_msgs` | HELD |
+
+**Gates.**  Scratch tree (item 1062's local branch, plus this item): full build 3,634 jobs, exit 0, 142 warning lines; no guard pin moved by the new module.  The adversarial runner was not re-run: this item adds no row and edits none (66,291 / 66,291 on item 1062's tree).  The closure log, the gate vocabulary, the keyword gate and the import closure were read; the rest of the battery is run on the head the coordinator announces.  Axiom census: `unique_of_check`, the standard three, by `#guard_msgs` in the module.
+**NEXT —** in the ruled order, each priced by its own sorried build on the phase without the uniqueness test, with a stop the coordinator sets: `closed_sound` and `closed_final`; the eleven push arms and `%`; `]` `}`; `---` `...`; preprocess; `:` (on item 1062's row J); `spine_append`.  Nothing registered until `shapeAt_all` closes without `sorryAx`; then leaves 27, 30 and 36 per leaf through the existing payers.
+
+### Item 1064 (2026-12-31)
+
+**`closed_sound` BUILT on the test tree (89 lines, stop 320; `propext`, `Classical.choice`, `Quot.sound`), nothing paid; `closed_final` on rows (A to D, pinned) and PRICED by a sorried build, not proved: it takes the library's `DirInv` of the last state, carried by the loop and never a leaf premise, and its estimate (455 to 1,030 lines) passed the stop of 600 for the pair, so the coordinator split the item.  No leaf touched.**
+
+**The mandate.**  Item 1063 ends: "NEXT — in the ruled order, each priced by its own sorried build on the phase without the uniqueness test, with a stop the coordinator sets: `closed_sound` and `closed_final`; …".  The coordinator's words: "GO for the sorried-build price of item 1064 = `closed_sound` + `closed_final` (with `Open` strengthened by the frames), stop 600 measured for the pair; if the sorried fixpoint is at or under it with no restatement, proceed to proof; otherwise stop.  Rows first on `closed_final` at the last state of every checked scan (frames empty/closed at end of stream), pinned."
+
+**Predictions.**  Written before any row of this item ran.
+- **P1** at the last state of every checked scan (the state `scanNextToken` answers `none` at) the dropped reading is open with the state's frames: 0 exceptions on the three lists of item 1062.
+- **P2** the flow frames are empty there, and the saved key's reading alone never occurs (0).
+- **P3** the final array of every scan, checked or not, is closed under the phase without the uniqueness test: 0 exceptions, the 26 repeated-handle scans included.
+- **P4** on arrays the step is false: of the arrays over row N's nine kinds, without the stream's end, open with no flow frame, some do not close when one `blockEnd` per block frame and the stream's end are appended; every one of them ends inside a directive run with no `---` (the scanner refuses those by its own flag), and no other kind fails.
+- **P5** rows under 80 lines; no pin moves but `GateVocabulary`.
+- **P6** the sorried price: `closed_sound` 150 to 300 lines, `closed_final` 150 to 300, the pair under the stop of 600.
+
+**Rows A to D** (`Tests/AdversarialInstantiation/PhaseFinalRows.lean`, namespace `P1064`; each read under the interpreter, then on the runner).
+
+- **Row A, the last state.**  At the state `scanNextToken` answers `none` at, of every checked scan: the dropped reading is open with the state's frames (553 scans with it alone and 1,560 with both of 2,113; 1,127 and 4,496 of 5,623; 228 and 346 of 574), never the saved key's alone; the flow frames are empty; the scan's array is the dropped array followed by one `blockEnd` per block frame and the stream's end, and it is closed.  0 exceptions.  The same at all 870 scans of the directive sweep, its 296 unchecked ones included (304 and 566).
+- **Row B, on arrays the closing is false in one shape.**  Of the arrays of at most five tokens over row N's nine kinds, without the stream's end, 1,495 are open with no flow frame and 1,081 of them do not close when a `blockEnd` per block frame and the stream's end are appended: 1,080 end in a directive, the other is the empty array.  Over nineteen kinds (row Q's eleven and eight more) behind the stream's start, at most four tokens: 896 of 3,335 do not close, every one ending in a directive.
+- **Row C, the scanner's side of that shape.**  The last token of a state is a directive only with `directivesPresent` set: 0 of the 2,269 such states of the directive sweep have it off (refused inputs included; the other two lists hold no such state, 14,443 and 72,641 states).  The loop refuses a last state with the flag set, and the library holds the fact as `DirInv` (`L4YAML/Proofs/Scanner/DirectiveRuns.lean`: `DirInv.closed`, `DirInv_scanNextToken` under `AllKeysValid`, `DirInv_init`).
+- **Row D, the closing restated.**  For a non-empty array that does not end in a directive, row B's closing has no exception: 0 of 414 over nine kinds, 0 of 2,439 over nineteen behind the stream's start.  This is the statement `close_of_open` takes (below); the coordinator moved it to the `spine_append` item, as that step's restriction to `blockEnd` and the stream's end.
+- **Read once, not pinned.**  The positions of the appended tokens do not matter: with the `blockEnd` run and the stream's end placed at line 0 column 0, at line and column 10^6, and at line 10^6 column 0, the final array is closed at every last state (0 of 2,113, 5,623 and 870).
+
+**The sorried skeleton** (scratch, not on the tree; 70 nonblank lines, 8 `sorry`, one pass; `#print axioms`: `propext`, `Classical.choice`, `Quot.sound`, `sorryAx`).
+
+- `closed_sound` is proved from one sorried lemma: `checkN_done`, where the phase without the test is done the grammar's checker answers the same position, the handles being unique.  No restatement.
+- `closed_final` is proved from six sorried lemmas and one sorried side fact (the last state's array is not empty), with `Open` as the disjunction of the two readings with the frames, and **one premise added: `DirInv s`**.  The lemmas: `final_tokens` (the loop's last branch: flow level 0, flag off, the array's shape); `last_dropped` (at the last state the dropped reading is the open one); `last_noDir` (flag off, so the last token is no directive, from `DirInv.closed`); `flow_empty` (flow level 0, so `flowReplay` is empty); `framesOk_iff`; `close_of_open` (row B's statement on arrays).
+- **What the premise costs above it.**  `loop_closed` carries `AllKeysValid s` and `DirInv s` beside `Open s`; both have a start lemma and a step lemma in the library (`AllKeysValid_init`, `scanNextToken_preserves_AllKeysValid`, `DirInv_init`, `DirInv_scanNextToken`), so `open_step` is not restated.  Not built.
+
+**The price** (the first column by build, the rest by reading).
+
+| Part | Lines | Kind |
+|---|---|---|
+| skeleton: statements and proved glue | 70 | measured |
+| `checkN_done` (eighteen symbols, beside the library's `check_sound`, 280 lines) | 150 to 280 | estimated |
+| `close_of_open` (the spine's step on `blockEnd` and the stream's end; an induction on the checker's fuel) | 250 to 500 | estimated |
+| `last_dropped` (needs the loop's end checks; no row says which) | 100 to 300 | estimated |
+| `final_tokens`, `last_noDir`, `flow_empty`, `framesOk_iff`, the non-empty array | 105 to 230 | estimated |
+
+`close_of_open` is `spine_append` restricted to two token kinds, and the least supported figure; `last_dropped` is the second: the saved key's reading alone occurs inside scans (4 states, item 1062 row J) and no row yet says which of the loop's checks excludes it at the end.
+
+**Predictions, scored.**
+
+| | Prediction | Reading | |
+|---|---|---|---|
+| P1 | dropped reading open with the frames at every last state | 0 exceptions on the three lists | HELD |
+| P2 | flow frames empty; never the saved key's alone | 0 and 0 | HELD |
+| P3 | every scan's array closed, the 26 included | 0 exceptions at 870 | HELD |
+| P4 | on arrays false exactly inside a directive run | 1,080 of 1,081 and 896 of 896; the other is the empty array | REFUTED on "no other kind": the empty array, which no state holds |
+| P5 | rows under 80 lines; no pin but `GateVocabulary` | 81 lines at the price (91 with row D); no pin moved (`GateVocabulary` `mentions` stays 595) | REFUTED on size by one line; HELD on the pins |
+| P6 | 150 to 300 each, the pair under 600 | `closed_sound` 150 to 280; `closed_final` 455 to 1,030 | REFUTED on `closed_final`: the array lemma and the last state's reading were not in the estimate |
+
+**The ruling on the price.**  The coordinator: "Split. (a) Item 1064 = rows A–C + `closed_sound` with `checkN_done`: GO to proof now, stop 320 measured … (b) `DirInv s` as a premise of `closed_final`: accepted ONLY as a carried scanner invariant, never as a leaf premise … (c) `last_dropped`: rows first on which end check excludes the saved-key-only reading (item 1065, rows only), then re-price `closed_final` … (d) `close_of_open`: move it to the `spine_append` item … Row B's empty-array exception must be in the restated statement (non-empty or behind stream start), pinned."
+
+**`closed_sound`, proved** (`Tests/Guards/Proofs/ClosedSound.lean`, 89 lines, 78 nonblank; the stop was 320).  `closed_sound : closedN ts = true → HU ts → checkTokenGrammar ts = true`, from `checkN_done : checkN ts f s i = .done j → check ts f s i = some j` under `HU ts`.  `checkN_done` is one induction on the fuel: the document rule is walked by hand (its run is read by the library's `check_sound`, and `HU` pays the test there); the other seventeen symbols close by one block that splits the hypothesis and peels `rd`, `bnd` and `ite'` by three `↔` lemmas, rewritten rather than applied (applied, the unifier unfolds `checkN` and times out).  The estimate was 150 to 280.  `#print axioms closed_sound`: `propext`, `Classical.choice`, `Quot.sound`, pinned in the file by `#guard_msgs`.
+
+**`DirInv` carried by the loop, by build** (scratch, not on the tree).  The top skeleton of item 1062 re-elaborated with `loop_closed` taking `AllKeysValid s` and `DirInv s` beside `Open s`, the step paid by the library's `scanNextToken_preserves_AllKeysValid` and `DirInv_scanNextToken`: `shapeAt_all : ∀ k, ShapeAt k` elaborates in one pass with exactly `ShapeAt`'s premises, on 27 `sorry` (no more than before).  No library step lemma is missing.  At the start the library's `scan_inv` gives both invariants of the state `scan` hands the loop, but not that its array is the stream's start alone; the skeleton's sorried `scan_start` therefore carries the two as conjuncts, to be proved beside `scan_inv`'s twenty lines.
+
+**Gates.**  Scratch tree (item 1063's local branch, plus this item): full build 3,642 jobs, exit 0, 142 warning lines; adversarial 66,295 / 66,295 (66,291 + 4 rows), 0 `index out of bounds`, 11 min 32 s.  `closed_sound`'s axioms are pinned in its file.  The closure log, the gate vocabulary, the theorem keyword and the import closure were read; the rest of the battery is run on the head the coordinator announces.  No pin moved.
+**NEXT —** item 1065, rows only: which of the loop's end checks excludes the saved key's reading alone at the last state (`last_dropped`); then `closed_final` re-priced by a sorried build, with `DirInv` carried and `close_of_open` left to the `spine_append` item.
+
+### Item 1065 (2026-12-31)
+
+**The dangling-node check is the end check that excludes the saved key's reading alone, and it does so at every state, not only the last: rows A to C, pinned.  `closed_final` RE-PRICED by a sorried build with the saved key's disjunct of `Open` carrying "a dangling node is named": 54 measured lines, 105 to 230 estimated beside them, `close_of_open` left to the `spine_append` item.  No proof, nothing paid, no leaf touched.**
+
+**The mandate.**  Item 1064 ends: "NEXT — item 1065, rows only: which of the loop's end checks excludes the saved key's reading alone at the last state (`last_dropped`); then `closed_final` re-priced by a sorried build, with `DirInv` carried and `close_of_open` left to the `spine_append` item."
+
+**Read before the predictions, in scratch, once.**  At the states `scanNextToken` answers `none` at, refused inputs included, tabled by which reading is open against the first end check of `scanLoop` that fires: the saved key's reading alone occurs at 15, 51 and 0 such states of the three lists, and `scanLoop_checkDanglingNode` refuses every one.  The predictions below are of what was not read.
+
+**Predictions.**
+- **P1** the table, pinned, repeats the scratch reading: saved key's reading alone only under the dangling-node check.
+- **P2** the check is not a state fact: at states of checked scans that are not last, the saved key's reading alone occurs (item 1062 row J's 4) and `danglingNodePos?` is `none` at some of them.
+- **P3** at a last state `danglingNodePos? s = none` and flow level 0 imply the dropped reading open with the frames, with no use of the directive flag: 0 exceptions, refused inputs included.
+- **P4** neither reading open occurs at some last states, each refused by the flow-level or the dangling-node check.
+- **P5** on the extra inputs of item 1062 row J (the four saved-reading-only inputs, each cut before its `:`), the last state has the saved key's reading alone and the dangling-node check refuses each.
+- **P6** rows under 60 lines; no pin moves.
+
+**Rows A to C** (`Tests/AdversarialInstantiation/PhaseEndRows.lean`, namespace `P1065`; each read under the interpreter, then on the runner).
+
+- **Row A, the last states against the end checks.**  The states `scanNextToken` answers `none` at, refused inputs included (2,894, 9,896 and 1,067), tabled by which reading is open with the frames against the first of `scanLoop`'s end checks that refuses (none, the flow level, the directive flag, the dangling node, the flow value's indent):
+
+  | reading | list | none | flow level | flag | dangling | indent |
+  |---|---|---|---|---|---|---|
+  | neither | first sweep | 0 | 6 | 0 | 4 | 0 |
+  | | fourth-length | 0 | 26 | 0 | 14 | 0 |
+  | dropped alone | first sweep | 553 | 491 | 0 | 5 | 0 |
+  | | fourth-length | 1,127 | 2,807 | 0 | 36 | 2 |
+  | | directive sweep | 304 | 0 | 197 | 0 | 0 |
+  | saved key's alone | first sweep | 0 | 0 | 0 | 15 | 0 |
+  | | fourth-length | 0 | 0 | 0 | 51 | 0 |
+  | both | first sweep | 1,560 | 247 | 0 | 13 | 0 |
+  | | fourth-length | 4,496 | 1,258 | 0 | 75 | 4 |
+  | | directive sweep | 566 | 0 | 0 | 0 | 0 |
+
+  The saved key's reading alone is refused by `scanLoop_checkDanglingNode` at each of its 66 last states (witnesses `&a \n&a `, `: a\na`).  Flow level 0 and `danglingNodePos? s = none` with the dropped reading not open: 0.
+- **Row B, the same at the states a step leaves.**  The dropped reading is not open only where the saved key's alone is (2, 2 and 0 states of checked scans; 2, 10 and 0 of 7,742, 41,684 and 5,715 with the refused inputs), and `danglingNodePos?` names a node at every one.  So "no dangling node, so the dropped reading is open" is read as a fact of every state, not of the loop's end.
+- **Row C, item 1062 row J's four inputs, every prefix** (46): the saved key's reading alone at 8 last states, each refused by the dangling-node check; the other 38 have the dropped reading and pass every check.
+
+**The sorried skeleton, re-priced** (scratch, not on the tree; 54 nonblank lines, 6 `sorry`, one pass; `#print axioms closed_final`: `propext`, `Classical.choice`, `Quot.sound`, `sorryAx`).  `Open` is the dropped reading with the frames, or the saved key's with the frames *and a dangling node named*.  `last_dropped` is then proved in four lines from the loop's last branch, which hands `danglingNodePos? s = none`.  `DirInv s` is a premise carried by the loop (item 1064).  The six: `final_tokens` (now also handing the dangling-node check), `last_noDir`, `flow_empty`, `framesOk_iff`, the non-empty array, and `close_of_open`, which stays sorried here and is priced with `spine_append`.
+
+| Part | Lines | Kind |
+|---|---|---|
+| skeleton: statements and proved glue | 54 | measured |
+| `final_tokens`, `last_noDir`, `flow_empty`, `framesOk_iff`, the non-empty array | 105 to 230 | estimated |
+| `close_of_open` | with `spine_append` (item 1064: 250 to 500) | not here |
+
+**What moved to the arms.**  The saved key's disjunct now carries the dangling node, so each arm that leaves the saved key's reading alone must name one.  Item 1062 row G: that is 4 arms (`!`, `&`, `*`, a scalar).  Not priced here; no row yet reads `danglingNodePos?` at the preprocessed states.
+
+**Predictions, scored.**
+
+| | Prediction | Reading | |
+|---|---|---|---|
+| P1 | the table repeats the scratch reading | it does | HELD |
+| P2 | not a state fact: saved key's alone with no dangling node at some state that is not last | 0 of 2 and 2 (0 of 2 and 10 with refused inputs) | REFUTED: it is a state fact on the rows, which is what lets `Open` carry it |
+| P3 | flow level 0 and no dangling node give the dropped reading at a last state | 0 exceptions | HELD |
+| P4 | neither reading at some last states, refused by the flow level or the dangling node | 10 and 40, so refused | HELD |
+| P5 | the four inputs cut before their `:`: saved key's alone, refused by the dangling node | 8 last states, each so refused | HELD |
+| P6 | rows under 60 lines; no pin moves | 67 lines; no pin moved | REFUTED on size by 7 lines; HELD on the pins |
+
+**Gates.**  Scratch tree (item 1064's local branch, plus this item): full build 3,648 jobs, exit 0, 142 warning lines; adversarial 66,298 / 66,298 (66,295 + 3 rows), 0 `index out of bounds`, 10 min 47 s.  No lemma added.
+On the integration head `6bc7a8f0`, items 1060 to 1065 merged, one battery: full build 3,703 jobs, exit 0, 142 warning lines; adversarial 66,310 / 66,310, 0 `index out of bounds`, 9 min 54 s; the nine text gates exit 0; the dead-declaration census check exit 0, agreeing with both of its pins (no library declaration added).  Suite runner, first run: 867 passed, 2 failed, 151 skipped, exit 1, the two failures being timeouts ("possible infinite loop") on the first two cases of the scalar stage, 2EBW and 2G84; second run, same tree, nothing rebuilt: 869 / 0 / 151, exit 0.  Two readings that disagree: the cause of the first is not established.  Event score 347/358.
+**NEXT —** by the coordinator's ruling, `Open` with the dangling node in the saved key's disjunct is the statement carried forward.  Rows first, predictions before: the dangling node at the preprocessed states of the four arms (`!`, `&`, `*`, a scalar) that leave the saved key's reading alone, with the four-way table of readings by arm.  Then `closed_final` priced by a sorried build (stop 260 measured lines, `close_of_open` a named premise until the `spine_append` item, `DirInv` and `AllKeysValid` carried by the loop, no new leaf premise), reported before any proof.

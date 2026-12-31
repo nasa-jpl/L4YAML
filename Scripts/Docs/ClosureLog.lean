@@ -89,7 +89,9 @@ def declaredGaps : List (Nat × String) :=
    -- 1045 is taken by another lane or free; it drops its row when it lands.
    (1045, "item-1047-2026-12-31"),
    -- 1050 is not landed (the `AllowedPlain` + `MarkerSide` + `KeyStop` glue); it drops its row when it lands.
-   (1050, "item-1051-2026-12-31")]
+   (1050, "item-1051-2026-12-31"),
+   -- 1061 is another lane's; it drops its row when it lands.
+   (1061, "item-1062-2026-12-31")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
 structure Entry where
