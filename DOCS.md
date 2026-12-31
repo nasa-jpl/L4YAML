@@ -78332,8 +78332,8 @@ The fuel lemma is the part item 1082 did not see: `phaseN` reads a prefix at the
 | P4 | the fuel `enough` | HELD (0 differences; 175,842 at half) |
 | P5 | 150–250 and 200–300 lines, under 500 together | REFUTED: 404 for `frames_of_open` alone; the stop is reached before `open_prefix`'s lemmas |
 | P6 | the `&` arm 150–250 | not read |
-| P7 | the instrument under 90 lines | REFUTED (101) |
+| P7 | the instrument under 90 lines | REFUTED (92) |
 
-**Gates.**  GATES
+**Gates.**  No pin moved.  Full build 3,777 jobs, exit 0, 149 warning lines.  Adversarial runner 66,344 / 66,344, 0 `index out of bounds`; `P1084.collect` chained behind `P1083.collect`.  The nine text gates and `lake run dead-census -- --check` exit 0.  Suite runner 869 / 0 / 151; event score 347/358.  `check-hygiene` after `collect-stats --emit-lean`: 22,435 theorems, 0 sorries, 0 unvalidated axioms, 733/733.  Axioms of `frames_of_open`: the standard three, guarded in `Tests/Guards/Proofs/FramesOfOpen.lean`; the scratch `open_prefix` carries `sorryAx` and is not on the tree.
 
 **NEXT —** a ruling: whether `open_prefix`'s three lemmas are funded past the stop (210–400 lines estimated), and whether the `&` arm is started before or after the fact tying the spine to the scanner state is named and read.
