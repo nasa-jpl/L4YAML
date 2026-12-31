@@ -77750,3 +77750,20 @@ All population moves are a move of existing proof text into the censuses' scope,
 **Gates.**  Scratch tree (item 1064's local branch, plus this item): full build 3,648 jobs, exit 0, 142 warning lines; adversarial 66,298 / 66,298 (66,295 + 3 rows), 0 `index out of bounds`, 10 min 47 s.  No lemma added.
 On the integration head `6bc7a8f0`, items 1060 to 1065 merged, one battery: full build 3,703 jobs, exit 0, 142 warning lines; adversarial 66,310 / 66,310, 0 `index out of bounds`, 9 min 54 s; the nine text gates exit 0; the dead-declaration census check exit 0, agreeing with both of its pins (no library declaration added).  Suite runner, first run: 867 passed, 2 failed, 151 skipped, exit 1, the two failures being timeouts ("possible infinite loop") on the first two cases of the scalar stage, 2EBW and 2G84; second run, same tree, nothing rebuilt: 869 / 0 / 151, exit 0.  Two readings that disagree: the cause of the first is not established.  Event score 347/358.
 **NEXT —** by the coordinator's ruling, `Open` with the dangling node in the saved key's disjunct is the statement carried forward.  Rows first, predictions before: the dangling node at the preprocessed states of the four arms (`!`, `&`, `*`, a scalar) that leave the saved key's reading alone, with the four-way table of readings by arm.  Then `closed_final` priced by a sorried build (stop 260 measured lines, `close_of_open` a named premise until the `spine_append` item, `DirInv` and `AllKeysValid` carried by the loop, no new leaf premise), reported before any proof.
+
+### Item 1066 (2026-12-31)
+
+**The dangling node at the preprocessed states and across the four arms that leave the saved key's reading alone: rows (in progress).**
+
+**The mandate.**  Item 1065's NEXT: "Rows first, predictions before: the dangling node at the preprocessed states of the four arms (`!`, `&`, `*`, a scalar) that leave the saved key's reading alone, with the four-way table of readings by arm."  Rows only; no proof, nothing paid, no leaf touched.
+
+**The statement read.**  `Open` as carried from item 1065: the dropped reading is open with the state's frames, or the saved key's reading is open with them and `danglingNodePos?` names a node.  Each state is classed by which reading is open (neither, dropped alone, saved key's alone, both) and by whether a node is named.
+
+**Predictions, written before any reading.**
+
+- **P1.**  The carried statement holds at every state, every preprocessed state and every state a step leaves, of checked scans: 0 failures on the three sweeps.
+- **P2.**  It holds also on refused inputs up to the refusal: 0 failures.  (Item 1065's row B read the states a step leaves; the preprocessed states are not read.)
+- **P3.**  The saved key's reading is left alone only by the arms `!`, `&`, `*` and a scalar, refused inputs included; in front of each such step the preprocessed state has both readings and no node named, and behind it a node is named.  So the arm names the node; the preprocessing does not.
+- **P4.**  A state with the saved key's reading alone is left only by a `:` arm, into the dropped reading, or by a refusal; the preprocessing in front of it keeps the class.
+- **P5.**  A named node is not the saved key's reading alone: some states with the dropped reading open name one.
+- **P6.**  The rows take under 70 lines; no pin moves.
