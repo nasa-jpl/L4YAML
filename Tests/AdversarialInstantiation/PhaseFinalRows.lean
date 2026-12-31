@@ -48,6 +48,11 @@ def atArr (ws : List (List YamlToken)) : Nat × Nat × Nat × List (List Nat) :=
     if closedN fin then (n + 1, b, d, w) else
     (n + 1, b + 1, d + (isDir x.getLast?).toNat, if isDir x.getLast? then w else w ++ [x.map (·.ctorIdx)])
   | _ => (n, b, d, w)) (0, 0, 0, [])
+/-- `atArr` on the arrays the restated closing speaks of, non-empty and not ending in a directive: (arrays, not
+closed) -/
+def atArrNE (ws : List (List YamlToken)) : Nat × Nat :=
+  let (n, b, _, _) := atArr (ws.filter fun x => !x.isEmpty && !isDir x.getLast?)
+  (n, b)
 def alphaF : List YamlToken := alphaR ++ [tA, .versionDirective 1 2, .documentEnd, .alias "a", .blockSequenceStart,
   .blockEntry, .flowMappingEnd, .tag "!" "t"]
 def wordsF : Nat → List (List YamlToken)
@@ -69,13 +74,17 @@ def rowLast : Bool :=
 def rowArr : Bool :=
   atArr ((List.range 6).flatMap wordsU) == (1495, 1081, 1080, [[]]) &&
   atArr (((List.range 5).flatMap wordsF).map fun w => YamlToken.streamStart :: w) == (3335, 896, 896, [])
+def rowArrNE : Bool :=
+  atArrNE ((List.range 6).flatMap wordsU) == (414, 0) &&
+  atArrNE (((List.range 5).flatMap wordsF).map fun w => YamlToken.streamStart :: w) == (2439, 0)
 def rowDir : Bool :=
   tieD ins3 == (14443, 0, 0, 0) && tieD piecesC4 == (72641, 0, 0, 0) && tieD insD == (8516, 2269, 0, 0)
 
-/-- the rows A to C; collected behind the chain's last link in `PhaseFinalRowsCollect` -/
+/-- the rows A to D; collected behind the chain's last link in `PhaseFinalRowsCollect` -/
 def checks (state : IO.Ref Tests.TestCollector) : IO Unit := do
   check state "P1064 A at the last state of every checked scan the dropped reading is open with the state's frames, the flow frames are empty, and the scan's array is that reading with a `blockEnd` per block frame and the stream's end, closed: 0 exceptions at 2,113, 5,623 and 574 scans, and at all 870 scans of the directive sweep" rowLast
   check state "P1064 B an array open with no flow frame closes with a `blockEnd` per block frame and the stream's end unless it ends in a directive: 1,081 of 1,495 over nine kinds do not (1,080 end in a directive, the other is the empty array), 896 of 3,335 over nineteen behind the stream's start (all end in a directive)" rowArr
   check state "P1064 C the last token of a state is a directive only with the scanner's directive flag set: 0 of 2,269 such states of the directive sweep have it off (none on the other two lists, 14,443 and 72,641 states, refused inputs included)" rowDir
+  check state "P1064 D restated for a non-empty array that does not end in a directive, the closing of row B has no exception: 0 of 414 over nine kinds, 0 of 2,439 over nineteen behind the stream's start" rowArrNE
 
 end Tests.AdversarialInstantiation.P1064

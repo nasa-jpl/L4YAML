@@ -5,7 +5,7 @@ public meta import Tests.AdversarialInstantiation.PhaseFinalRows
 public import Tests.AdversarialInstantiation.PhaseAppendRowsCollect
 public meta import Tests.AdversarialInstantiation.PhaseAppendRowsCollect
 
-/-! Item 1064: rows A to C of `PhaseFinalRows` on the runner, chained behind `P1062.collect`. -/
+/-! Item 1064: rows A to D of `PhaseFinalRows` on the runner, chained behind `P1062.collect`. -/
 
 @[expose] public section
 
