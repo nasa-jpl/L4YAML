@@ -382,6 +382,19 @@ lemma shapeAt_41 : ShapeAt 41 :=
       rw [← tokenEvents_filter_placeholder, ← hf] at hc
       exact UndefinedAliasUnraised.scan_unraised hs hc hp he
 
+/-- Item 1046: the payers of `shape.39` and `shape.41` are stated as `ShapeAt 39` and `ShapeAt 41`, one
+definition at two constructors, so the premises of the two are the same list; unfolded once, by `rfl`. -/
+example : ShapeAt 41 = ∀ input tokens e, scanFiltered input = .ok tokens → parseStream tokens = .error e →
+    e.ctorIdx = 41 → (∃ B BF, ScanTraceGap B BF input) → ExactSurfaceLanguage input → TraceWellFormed input →
+    TokenGrammar tokens := rfl
+open Lean in
+run_cmd do
+  let env ← getEnv
+  for (n, k) in [(``shapeAt_39, 39), (``shapeAt_41, 41)] do
+    let some ci := env.find? n | throwError "IffGapCensus: `{n}` is not declared"
+    unless ci.type == mkApp (mkConst ``ShapeAt) (mkNatLit k) do
+      throwError "IffGapCensus: `{n}` is not stated as `ShapeAt {k}`: {ci.type}"
+
 /-- Item 840: on a paid leaf the two statements agree, by the same term. -/
 example : ShapeAtBare 0 ∧ ShapeAt 0 :=
   ⟨fun _ _ e _ hp he => absurd he (by have h := ParseRaised.raised hp; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl),
