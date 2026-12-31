@@ -315,6 +315,7 @@ import Tests.Guards.Proofs.StartBehindLine
 import Tests.Guards.Proofs.StartCursor
 import Tests.Guards.Proofs.StartBehindGap
 import Tests.Guards.Proofs.StartBehindHash
+import Tests.Guards.Proofs.StartBehindPlain
 import Tests.Guards.Proofs.PerSitePrice
 import Tests.Guards.Proofs.NodeWalkPrice
 import Tests.Guards.Proofs.PlainTailSkeleton
