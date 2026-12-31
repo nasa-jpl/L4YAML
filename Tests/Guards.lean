@@ -312,6 +312,7 @@ import Tests.Guards.Proofs.StartBehindScan
 import Tests.Guards.Proofs.ValStartRight
 import Tests.Guards.Proofs.StartBehindColon
 import Tests.Guards.Proofs.StartBehindLine
+import Tests.Guards.Proofs.StartCursor
 import Tests.Guards.Proofs.PerSitePrice
 import Tests.Guards.Proofs.NodeWalkPrice
 import Tests.Guards.Proofs.PlainTailSkeleton
