@@ -77374,3 +77374,65 @@ All population moves are a move of existing proof text into the censuses' scope,
 **Gates.**  On the merge with the integration head `184f2cc3` (rows chained behind `P1052.collect`, gaps 1053 to 1058 declared beside 1045 and 1048 to 1050), one battery: full build 3,620 jobs, exit 0, 142 warning lines; the ten text gates exit 0; hygiene 22,346 theorems, 0 sorries, 0 unvalidated axioms (733/733); the test runner exit 0 with 0 `index out of bounds`; adversarial 66,268 / 66,268 (66,262 + 6 rows); suiterunner 869 / 0 / 151; eventscore 347/358; dashboard diff against the head 0 directed, 1 population (the `GateVocabulary` pin).  One pin moved: `GateVocabulary` `mentions=584` → `587`, the cause being the three gate names this entry's prose mentions; a first battery on the earlier head `5138c242` (3,612 jobs, 66,266 / 66,266) found that pin at 584 and failed its gate, which is how the move was read.  No lemma added, so no axiom census.
 
 **NEXT —** as ruled by the coordinator: rows first, predictions before them, on the spine rewrite across the overwriting step (the third clause of P6) and on `DirectiveHandlesUnique` with a sweep that holds directive pieces; no `Phase` statement is priced before those are read.  What these rows say such a statement must be: (i) stated on the reading of the live reserved pair, not on the dropped array; (ii) with the scanner's later refusal excluded.
+
+### Item 1060 (2026-12-31)
+
+**The carried fact of the close family BUILT on two named premises, nothing paid: `Opens`, the cursor relation at the start of every open flow collection, is carried beside `Owed` along the scan (`owedAlong_of_carried`), given `KeyInAlong` and `KeepTokens`; the opener's own start (`OpenStart`) is a third premise, the opener item's.  The shared `rewind` fact, the walk and the three frames are proved.  `afterNode_walk` as first stated was false at depth 0 and is restated.  `start=16/18`, `Owed` 57 of 72, unchanged.**
+
+**The mandate.**  Item 1054's payment left the two close arms of `start` (`seqEnd`, `mapEnd`) open.  As ruled by the coordinator: no edit of `OwedStatement`; a first item with the carrier and its frames and nothing paid; the candidate `KeyIn` as a named premise; no landed file edited.  Item 1059's NEXT is another lane's and is not answered here.
+
+**The shape.**  `closeTop s` closes the innermost open collection of `s` by the scanner's own closer, `closeN k` does it `k` times, and `Opens i s` says: for every `k` below the stack's size, `rewind` off `closeN (k + 1) s` is a state with `Cursor`.  The index is the depth of `s.flowStack`, a projection of the scanner state.  At a closer step the `start` field of `Owed` behind it is `Opens` in front of it at `k = 0` (`close_start`), so the two leaves are glue once `Opens` is carried.
+
+**Predictions** (written before the readings they score).
+
+- F — on every state of every input, members or not: the twin of `KeyIn` false at 0; the frame violated at 0 opener, 0 closer and 0 other steps (an opener pushes one start and keeps the outer ones, a closer pops one, any other step keeps all).
+- W — `target_closed` false at 0 states, over every `k` up to the stack's size plus one; `afterNode_walk` over every split of a state's real tokens false at `d = 0` at more than 0, at `d = 1, 2, 3` at 0.
+- T — among inputs that are no members, no opener step from a state on `Owed`'s twin (the directed rows read before had 0).
+- S — 325 to 385 lines with `KeyIn` as a premise, by reading the sides left open in a first build (stop 400).
+
+**The reading, rows first.**  `Tests/AdversarialInstantiation/OpensFrameRows.lean`; the directed rows are `#guard`s and on the runner by `P1060.collect`, the sweeps are read by `lake -d suite exe startrestsweep frame|walk|twinopen f2|a2` (5,833 and 4,191 inputs).  Bool twins, none proved against its `Prop`; `closeN`, `walk` and `realFrom` there are copies of the proof file's, which a `module` cannot import.
+
+| | directed (52) | `f2` | `a2` |
+|---|---|---|---|
+| states | 310 | 19,977 | 22,582 |
+| twin of `KeyIn` false | 0 | 0 | 0 |
+| opener / closer / other steps | 51 / 41 / 218 | 3,070 / 1,827 / 15,080 | 2,106 / 921 / 19,555 |
+| frame violated | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| `target_closed` false | 0 | 0 | 0 |
+| `afterNode_walk` false at `d = 0` | more than 0 | 36,183 | 66,902 |
+| false at `d = 1, 2, 3` | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| others / their opener steps / from a twin state | — | 3,703 / 2,290 / 0 | 2,979 / 1,776 / 0 |
+
+The sweeps were read twice (in scratch, then by the instrument on this tree), identical.  The row of `KeyIn` has no negative control yet: nothing here shows that its twin can read false, so it supports no proof of `KeyIn`; that control and a second reading come before item 1061's proof.
+
+**The false instance.**  `afterNode_walk` was priced for every depth: `walk Y d = some d' → afterNode (Y ++ X) d = afterNode X d'`.  At `d = 0` a single plain token `t` in front refutes it: the walk gives depth 0, and `afterNode ([t] ++ X) 0 = X`, not `afterNode X 0`.  Found by reading the definitions, then read on the sweeps, and pinned (`plainTok`, a `#guard`, and row R of the collector).  Restated with `0 < d`.  Every use has it by arithmetic (the closed state's depth is `k + 1`), and no premise was added above it; the build shows it.
+
+**What was proved** (`Tests/Guards/Proofs/OpensCarrier.lean`, 230 physical lines, and `OpensFrames.lean`, 384; 555 in scratch).
+
+- The shared `rewind` fact: `start_congr` (two states with the same tokens in front of the node, the same node, the same flow and a node pending have the same start), `closeN_fields`, `target_closers`, `target_closed`.
+- The walk: `afterNode_walk` (`0 < d`), `afterNode_closers`, `walk_br` (the walk reads the brackets only), `walk_mono`.
+- `same_split`: two states on one front, with the same target inside it and the same flow, have the same start.
+- `real_of_flow` (from the library's `FlowReplay`), `first_real`, `front` (what preprocessing keeps), `closer_level`: a closer step has `flowLevel ≠ 0`, read off the dispatcher.
+- The frames: `same_open`, `same_close`, and `same_keep` on `KeepTokens` and `KeyIn`; `opens_seed`.
+- The glue: `opens_keep`, `opens_open`, `opens_pop`, `close_start`, `opens_step`, `owedAlong_of_carried`.
+
+**The premises, by name.**  None is proved here and nothing counts as paid until all three are discharged for every input.
+
+- `KeyInAlong`: along the scan, from a saved key's slot on, no opener is open except those opened above the key's level.  Needed because a `:` step in flow writes `.key` into an old slot (1,095 and 762 such steps on the sweeps), so a step that is no bracket does not only append.
+- `KeepTokens`: a step that is no bracket keeps the tokens in front of the old size or of the live key's slot, the brackets, and the flow.  A fact of the scanner alone.
+- `OpenStart`: behind an opener, the start of the collection it opens holds `Cursor`.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| F | HELD | 0 at every column, three populations |
+| W | HELD | 36,183 and 66,902 at `d = 0`; 0 elsewhere |
+| T | HELD | 0 of 2,290 and 0 of 1,776; none in the sweep, which is not "none" |
+| S | REFUTED | 555 lines, and with `KeepTokens` left as a premise |
+
+The stop rose from 400 to 520 and was passed at 557 (scratch, before `KeepTokens` became a premise); the coordinator accepted the item as it stands.  Three causes.  (i) The keep frame needs, per arm, that a step that is no bracket appends no bracket; the landed `Disp` gives the old slots and not the values of the new tokens.  That restatement is `KeepTokens`, now a premise.  (ii) That the scanner refuses a closer at level 0 had no landed lemma; `closer_level` reads it off the dispatcher (49 lines).  (iii) The glue of the keep frame, 60 lines: the walk depends on the brackets only, it is monotone in the depth, and the first token of a scan is real.
+
+**Gates.**  On `6bc7a8f0`, one battery: full build 3,685 jobs, exit 0, 130 warning lines; the ten text gates and the dashboard's check exit 0; the dead-declaration census agrees with its pin (no library declaration added or removed); hygiene 22,435 theorems, 0 sorries, 0 unvalidated axioms (733/733); the test runner exit 0 with 0 `index out of bounds`; adversarial 66,283 / 66,283 (66,280 + 3 rows); suiterunner 869 / 0 / 151; eventscore 347/358.  No pin moved: `payment` is not touched, `expectedLeaves` stays at 57 of 72 and `start` at 16 of 18.  New: `Tests/Guards/Proofs/OpensCarrier.lean` and `OpensFrames.lean` (imported by `Tests/Guards.lean`; legacy files, as `OwedLeafPaid.lean` which they import), `Tests/AdversarialInstantiation/OpensFrameRows.lean` and `OpensFrameRowsCollect.lean` (`P1060.collect`, three checks, on `P1059.collect`); `startrestsweep` gains `frame`, `walk`, `twinopen`.  Axioms, guarded name by name in `OpensFrames.lean`: the 24 proved sides read the standard three or fewer; `owedAlong_of_carried` reads the standard three and the `native_decide` call sites inherited through `leaf_of_paid`; no `sorryAx`.  `declaredGaps` is unchanged.
+
+**NEXT — item 1061: `KeepTokens` and `KeyInAlong`** (seed and step), on one shared per-arm restatement of the library's key lemmas, no landed file edited, priced by a build with the sides left open first.  Before its proof: a negative control that the twin of `KeyIn` reads false on a mutated state or a weakened predicate, and its second reading, both pinned.  Then the price of `OpenStart` (the chain of items 1041 to 1057 at an opener), then the payment of the two close leaves by a new constructor of `payment`.  The clean-up left: the row file's copies of `closeN`, `walk` and `realFrom`.
