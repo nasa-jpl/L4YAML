@@ -77169,7 +77169,7 @@ Each guard lost the deleted names or their count and nothing else; none was weak
 
 ### Item 1050 (2026-12-31)
 
-**The plain leaf, next three parts — `AllowedPlain`, `MarkerSide` on the closed path, the `KeyStop` glue: PREDICTIONS ONLY so far.  This item stops at the price; no part is proved, NO leaf is paid, `BareSides` and `MarkerSide` are still the open hypotheses of `walk_bare_plain_of`.**
+**The plain leaf, next three parts — `AllowedPlain`, `MarkerSide` on the closed path, the `KeyStop` glue: rows read, PRICED by a sorried build, nothing proved.  `AllowedPlain` as stated is FALSE (compiled witness `!t a`) and is restated on the bare walk; `MarkerSide` and `KeyStop` have no false row.  This item stops at the price; NO leaf is paid, `BareSides` and `MarkerSide` are still the open hypotheses of `walk_bare_plain_of`.**
 
 **The mandate.**  Item 1049's NEXT: "item 1050: `AllowedPlain`, `MarkerSide` on the closed path, and the `KeyStop` glue, for the bare plain walk.  The rows of the `:` head come first, and predictions before them; the price of the proof is read off a sorried build and reported before any proof line is written."  Capstone served: `parse_iff_grammar`, through the `Owed` `here × plain` leaf (`OwedLeafPaid`, `here` at 5/18).  Not in this item: `Pick`, `RouteA`, `BlankDone`, `KeySaved`, `LevelsCut`, `KeysKept`.
 
@@ -77193,6 +77193,62 @@ Each guard lost the deleted names or their count and nothing else; none was weak
 | P14 | full build of what this session commits (inputs, rows, collector) | 3,725 jobs (3,717 + 8), 142 `warning:` lines |
 | P15 | adversarial checks | 66,317 / 66,317 (66,313 + 4); suiterunner 869 / 0 / 151; eventscore 347/358; hygiene 0 sorries, 0 custom axioms |
 | P16 | rows | at least 60 directed inputs; every scanner step of each read on the three statements through twins tied both ways; false rows: only those of P1 as stated |
+
+**The rows (`Tests/AdversarialInstantiation/PlainGlueInputs.lean`, `PlainGlueRows.lean`, `PlainGlueCollect.lean`; base `2a3b2e60`).**  224 distinct inputs in nine lists: 55 of the `:` head (`P1050.colon`), 84 standing (`P1050.standing`), items 1029's five lists, item 1015's `directed`, item 1051's `colonRows`.  320 plain steps (286 at members of `Tests.TraceEnum.traces`, 34 at non-members).  What each column is to the constant it reads:
+
+| statement | column | tie | asked | false |
+|---|---|---|---|---|
+| `AllowedPlain` as stated | `p.simpleKeyAllowed` at every plain step | both ways (`P1023T.allowed_iff`) | 320 | 20 (19 + 1), all behind a property |
+| `AllowedPlain` restated, bare | the same where `s.flowLevel = 0` and no property is in front | both ways | 244 | 0 |
+| the same, head `:` | | both ways | 43 | 0 |
+| `MarkerSide` | `!markB` | both ways (`P1023T.mark_iff`) | 320 | 0 |
+| `KeyStop` outside flow | `stopB`: no key the reader builds refutes it | ONE way: false is `¬ KeyStop` (`P1050.keyStop_refuted`) | 264 | 0 refuted |
+| the same, a key built | | one way | 107 | 0 refuted |
+| `KeyStop` outside flow | `noKey`: no `:` on the line asks | ONE way: true is `KeyStop` (`P1050.keyStop_of_noKey`) | 264 | 157 hold asking nothing; 107 are asked |
+| `KeyStop`, head `:` | `stopB` | one way | 46 | 0 refuted |
+
+`KeyStop` has NO two-way twin: at the 107 steps where a `:` asks, the rows say "not refuted by any key the reader builds" and no more.  The converse is that the grammar reads no key but the reader's, which is the glue.  The witness of `AllowedPlain` as stated is compiled twice: `example : ¬ ∀ s s', AllowedPlain s s'` at `!t a` and at `&x a` (`P1050.not_allowed_of`, one `native_decide` each, on the scanner's own state).  At `:` alone, `: a`, `:` before CR, CRLF, LF, the end and ` #` the plain arm takes no step at the `:`: nothing is asked.  Inside flow (`[:a]`, `{:a: b}`, with tabs) a key is allowed at the `:` and no marker stands; `KeyStop` is not read there (the glue is stated outside flow).
+
+**The saved-key supplier at the head `:`.**  None in the tree, by build: `content_allowed` asks `∀ r, PlainP c r`, and `example : ¬ ∀ r, PlainP ':' r` compiles; `content_allowed_ns` asks `c ≠ ':'`.  The lemma that would supply it is `content_allowed_ns` with `Hd PlainP (skipSep (surf i s))` in place of `c ≠ ':'`.  Its premises and conclusion read on the rows: bare plain steps 244, no directive pending at 244, the preprocessed state at the content character at 244, the head `PlainP`'s at 244, a key allowed at 244; the head is `:` at 43 of them.  Not proved.  Read in the source, not built: `hcol` is used once in `content_allowed_ns` (the `ColonVal` arm of the cursor's head), and `OwedHere.colonVal_clash` has the shape that closes that arm.
+
+**The price (scratch `Tests/Guards/Proofs/PlainGlue.lean`, rooted in `Tests.PlainPieceAudit`, never committed; `sorry` itself).**  One build, 957 jobs, exit 0, no fixpoint iteration needed: nothing broke.
+
+| | |
+|---|---|
+| sorries | 6: `plain_head` (item 1029's `plainHeadAt`, which stands in an adversarial module), `markerSide`, `content_allowed_hd` (the `:` supplier), `allowedPlain` (restated), `possiblePlain` (item 1030's, adversarial module), `keyStop` |
+| files | 1 new, 0 changed (the root line of `suite/lakefile.lean` aside) |
+| sites broken, callers patched | 0, 0 |
+| axiom guards neutralized | 0 (none stopped the build) |
+| declarations gaining, losing or weakening a premise | none.  New: `BareRest` (`Pick ∧ RouteA ∧ BlankDone` at a bare plain step of a member), `bareSides_of : BareRest → BareSides`, `walk_bare_plain_rest : BareRest → WalkM .bare .plain` |
+| axioms of `walk_bare_plain_rest` | the standard three, `sorryAx`, and the 29 `native_decide` sites `walk_bare_plain_of` inherits |
+| pins that would move | 0 on the dashboard; no `here` case of `OwedLeafPaid` (the bare walk still takes `BareRest`, and three other walks are open) |
+| restored | `suite/lakefile.lean` and `PlainKeyPieces.lean` sha256 equal before and after, tree `9b0d4c4c` both sides |
+
+Lines.  MEASURED (existing proofs to be moved under `Tests/Guards/Proofs`, counted in their files): `plain_land` 13, `plainP_of_start` 26, `plainHeadAt` 5, `structural_at_marker` 21, `markerFreeAt` 3, `kept_plain` 12, `possiblePlain` 2: 82; the wiring compiled in scratch (`BareRest`, `bareSides_of`, `walk_bare_plain_rest`): 12; `content_allowed_ns`, whose body the `:` supplier repeats but for one arm: 67.  ESTIMATED: `allowedPlain` from the supplier (`content_no_directive`, the landing) 25; the `KeyStop` glue 120, of which about 80 are a lemma the tree does not have (two one-line plains from the same position, neither followed by an in-line entry, end at the same place); item 1035 and P7 counted none of it.  Total about 305, of which 161 are moved or repeated text.  Proposed STOP: 450 lines, or 200 in the `KeyStop` glue alone.
+
+**Conjuncts of `BareSides` after the item, if it is proved as priced:** open `Pick`, `RouteA`, `BlankDone`; paid `Hd PlainP` (item 1029, moved), `KeyStop`, `KeySavedE` (from `AllowedPlain` and `PossiblePlain` by `keySavedE_of_possible`).  `MarkerSide` and `ValStartR` are no longer hypotheses of the new walk.
+
+**Predictions, scored.**
+
+| | scored | |
+|---|---|---|
+| P1 | HELD | 20 false as stated, 0 of 244 restated |
+| P2 | HELD | 0 of 320 |
+| P3 | HELD as far as a refuter reads: 0 refuted of 264 | |
+| P4 | HELD | no supplier; the candidate's premises hold at 244 of 244 |
+| P5 | not scored (no proof) | revised to 25 + 67 repeated |
+| P6 | HELD on its second branch | 37 measured lines to move for `MarkerSide` |
+| P7 | REFUTED before any proof | 45 → 120: the determinism lemma was not counted |
+| P8 | REFUTED | 6, not 3 or 4: the head and `PossiblePlain` are proved only in adversarial modules |
+| P9, P10, P11, P13 | HELD | |
+| P12 | HELD by inference (no pin read on the scratch tree) | |
+| P14 | HELD | suite build 3,725 jobs, exit 0 |
+| P15 | HELD for the adversarial count: 66,317 / 66,317, 0 `index out of bounds`, 12 min 42 s | suiterunner, eventscore, hygiene not run in this item so far |
+| P16 | REFUTED in part | 224 inputs; `KeyStop`'s twins are tied one way each |
+
+**Gates.**  `PlainGlueRows`' six lemmas: the standard three axioms.  Commits: predictions `f2481f9f`, rows `b275b709`.  Not run: the full root build, hygiene, suiterunner, eventscore, the dashboard.
+
+**NEXT —** item 1100, on a ruling: prove the three parts as priced in a new `Tests/Guards/Proofs` module (the `:` supplier first, then `allowedPlain`, `markerSide` with the moved lemmas, then the `KeyStop` glue behind its determinism lemma), stop at 450 lines; `Pick`, `RouteA`, `BlankDone` stay open and no `here` case moves.
 
 ### Item 1051 (2026-12-31)
 
