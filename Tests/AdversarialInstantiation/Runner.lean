@@ -82,13 +82,13 @@ public import Tests.AdversarialInstantiation.UnsavedReadsCollect
 public import Tests.AdversarialInstantiation.AliasRowsCollect
 public import Tests.AdversarialInstantiation.StartBehindLineRowsCollect
 public import Tests.AdversarialInstantiation.PhaseRowsCollect
-public import Tests.AdversarialInstantiation.PhaseStepRowsCollect
+public import Tests.AdversarialInstantiation.PhaseAppendRowsCollect
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P1060.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P1062.collect >>= reportSuite
 
 end Blanket

@@ -77207,7 +77207,7 @@ Three lemmas restate library lemmas whose conclusions are too narrow here, and s
 
 ### Item 1062 (2026-12-31)
 
-**The append restated on the array and `Open` with the frames, rows only, no proof, nothing paid: predictions (the readings follow).**
+**The append restated on the array and `Open` with the frames, rows only, no proof, nothing paid: the component the spine is missing is the position each of its symbols is read from (keyed by each frame's first two tokens and the appended token, 0 appends differ on three lists); the reading fixed by the state's saved key is NOT always open (stale saved keys), but it or the dropped reading is, with the state's frames, at every state of a checked scan.**
 
 **The mandate.**  Item 1060's NEXT, as ruled by the coordinator: rows, predictions first, on `spine_append` restated on the array (what bounded part of the array the step reads; if none, the component `Open` is missing) and on `Open` strengthened by the frames at every scan state; no proof.  Item 1061 is another lane's.
 
@@ -77223,3 +77223,31 @@ Three lemmas restate library lemmas whose conclusions are too narrow here, and s
 - **P6** at every overwriting step the pair overwritten is the pair of the state's reading of the state the step leaves: 0 exceptions at the 1,485 steps of item 1060's row H.
 - **P7** no guard pin moves but the adversarial count and, if the entry names gates, `GateVocabulary` `mentions`.
 - **P8** the rows file is under 200 lines; the adversarial exe gains under one minute.
+
+**The reading.**  Rows A to E in `Tests/AdversarialInstantiation/PhaseAppendRows.lean`, on the runner by `P1062.collect` (`PhaseAppendRowsCollect.lean`, behind `P1060.collect`).  Each row was read under the interpreter, then on the runner.
+
+- **What the append reads, found before the rows (read once, not pinned).**  With an earlier token's position moved by three lines or three columns, the old phase unchanged and the phase behind the append changed: on item 1059's first sweep the moved token is a `key` in every case, at a distance of 1 to 7 tokens from the appended one.  It is the `key` of the innermost open `keyEntry`, whose position enters the spine only when its `entryValue` opens.  The instrument is one-sided: it sees a read only where the moved position changes the answer.
+- **Row A, the indexed phase.**  `checkI` is `checkP` with each symbol of an open spine carrying the position it is read from.  Forgetting the positions gives the phase at every prefix of every scan: 0 of 12,367 (first sweep) and 0 of 4,877 (directive sweep) differ.
+- **Row B, the append on the indexed spine.**  Keyed by each frame's symbol with its first `t` tokens (values and positions, those the old array holds) and by the appended token, the appends whose result differs from the first with their key: at `t = 0` 12 of 8,141 and 33 of 3,103 (row R of item 1060 and the directive runs); at `t = 1` 0 of 8,141, 0 of 3,103 and 1 of 23,815; at `t = 2` 0 on the three lists (3,535, 1,735 and 9,705 keys).  So the step reads a bounded part of the array for each frame, not a bounded part of the array: the spine, two tokens at each frame's position, the appended token.  The directive run is read through its frames, one `directives` symbol for each directive.  This is a search: 0 differing appends is not a proof that the step is a function of the key.
+- **Row C, the window.**  Keyed by the spine and the last `w` tokens: 12, 3, 3, 1, 0 of 8,141 at `w` = 0 to 4, and 29 of 23,815 at `w = 3`; without the spine 1,367, 622, 347, 194, 84.  A window of the array's end is not the part the step reads (witness at `w = 3`, read once: `?   : ` against `  ? : `, the `key` six tokens back).
+- **Row D, the state's reading.**  At the states of scans passing the state check, the reading fixed by the state's saved key is not open at 328 of 5,774, 1,090 of 15,990 and 163 of 1,946 states (witnesses, compiled: `- `, `- x`); every one of them is open when the placeholders are dropped.  `simpleKey.possible` stays set behind a `-`, a scalar or a directive, where no `:` will use the pair.  Where the state's reading is open, its flow frames are `flowReplay` and its block frames are `indents` less its base, with one more mapping frame when the pair is read as `blockMappingStart` `key`: 0 exceptions.  The dropped reading is open with the state's frames at all but 2 states of each of the first two lists.  No state has neither: 0 of 5,774, 15,990 and 1,946.
+- **Row E, the pair.**  At the 285 and 1,485 overwriting steps the pair overwritten is the one at the left state's `simpleKey.tokenIndex`: 0 exceptions.
+
+**Predictions, scored.**
+
+| | Prediction | Reading | |
+|---|---|---|---|
+| P1 | more than 0 at `w = 0` and `w = 1`, 0 at `w = 3` | 12, 3, then 1 at `w = 3` | REFUTED at `w = 3`: the `key` read is not within three tokens |
+| P2 | 0 at `w = 3` on the fourth-length sweep | 29 of 23,815 | REFUTED |
+| P3 | without the spine, more than 0 at every `w ≤ 4` | 1,367 to 84 | HELD |
+| P4 | the state's reading open at every state of a checked scan | 328, 1,090 and 163 not open | REFUTED: a saved key left possible is not a key to come |
+| P5 | frames under the state's reading | 0 exceptions where it is open | HELD where open |
+| P6 | the overwritten pair is the state's | 0 of 285 and 1,485 | HELD |
+| P7 | no pin but the adversarial count and `GateVocabulary` | see Gates | |
+| P8 | under 200 lines, under one minute | see Gates | |
+
+**What `Open` must be, after these rows** (nothing is priced here): (i) on the indexed spine, so that the append is stated on the array and reads the spine, two tokens at each frame's position and the appended token; (ii) a disjunction, the dropped reading or the reading of the pair at the saved key's index, each with the state's frames (the mapping frame to come counted when the pair is read with `blockMappingStart`); the saved key's fields alone do not say which; (iii) the overwriting step takes the second disjunct, its pair being the state's.
+
+**Gates.**  Scratch tree (item 1060's local branch, plus this item): full build 3,632 jobs, exit 0, 142 warning lines; adversarial 66,285 / 66,285 (66,280 + 5 rows), 0 `index out of bounds`.  P7: HELD, no guard pin moved (`GateVocabulary` `mentions` stays 594; this paragraph names no gate).  P8: REFUTED on size (243 lines, about 105 of them the indexed copy of `checkP`), HELD on time (9 min 45 s against 10 min 2 s for item 1060, one reading each).  The closure log and the gate vocabulary were read; the rest of the battery is run on the head the coordinator announces.  No lemma added, so no axiom census.  Gap 1061 declared.
+
+**NEXT —** stop and report to the coordinator, as ruled; no proof.  Then, in the ruled order, the first proof item priced by its own sorried build: `unique_of_check` and `hu_prefix`.  Before the pushing arms are priced, the statement of `Open` of (i) to (iii) is to be read on rows at the preprocessed states, where the arms start.
