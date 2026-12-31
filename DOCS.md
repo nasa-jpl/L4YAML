@@ -77051,7 +77051,7 @@ One edit of item 1041's file: the premise `hno` of `cursor_keyless` and `behind_
 
 ### Item 1059 (2026-12-31)
 
-**`Phase` as a Boolean mirror, rows only: the prefix reading of `TokenGrammar.check` at every state of every scan prefix.  This commit holds the predictions only; nothing of this item has been run.**
+**`Phase` as a Boolean mirror, rows only: the prefix reading of `TokenGrammar.check` at every state of every scan prefix.  BUILT as rows, nothing proved, nothing paid.  The phase of a scan state's array is open at every state and its frames are the two replays; read with the placeholders dropped it fails at 27 of 14,443 states, and in inputs that scan it never fails once the live reserved pair is read as the key it may become; in inputs the scanner refuses 6 states fail under every reading, so the invariant holds only up to the scanner's refusal.**
 
 **The mandate.**  Item 1046's NEXT, as ruled by the coordinator: the Boolean `Phase` mirror with rows for leaves 27, 30 and 36, predictions first, no proof.  It is item 1037's W1.  The predictions below were first committed as item 1055 in scratch (`7b6a6e4f`, 2026-12-30) before any reading; the coordinator renumbered the item 1059, the wording is unchanged.  Numbers 1052 to 1058 are other lanes' and are declared as gaps.
 
@@ -77067,3 +77067,30 @@ One edit of item 1041's file: the premise `hno` of `cursor_keyless` and `behind_
 - **P6** the step: a step that overwrites no earlier slot only appends, and every step that overwrites one emits a `value`; behind an overwriting step the new spine keeps the old spine's frames outside the node the saved key started and inserts a `blockMap` (block) or a pair (flow) there.  0 exceptions on the first two; the third is the statement of the saved key's rewrite and is read, not predicted to the unit.
 - **P7** pins: none moves but the adversarial count; `StepsPrefixAudit` does not move (the rows module is imported by the runner only).  No `index out of bounds`.
 - **P8** size and time: a rows module of 200 to 300 lines; its share of the adversarial exe under two minutes.
+
+**The reading (`Tests/AdversarialInstantiation/PhaseRows.lean`, rows `P1059` A to F; pinned on the sweeps of pieces A, B and a new list C to length 3 plus item 1039's 56 class inputs, 6,701 inputs; the length-4 sweeps were read once by hand and are not pinned readings).**
+
+- **Whole arrays (A, B).**  On item 1039's 54,241 arrays the phase is *done* at the last position exactly where `checkTokenGrammar` holds (1,412), and none of the 8,161 proper prefixes of those fails.  Each of the 2,113 scans of the pinned inputs has `checkTokenGrammar`; none of their 10,254 proper prefixes fails.  Read once and not pinned: 0 differences and 0 failing prefixes on the 513,345 arrays of the two other lists (402,234 and 111,111) and on the 20,977 scans of the length-4 sweeps.
+- **Scan states (C).**  14,443 states: 14,416 *open*, 0 *done*, 27 *fail*.  At every open state the flow frames of the spine are `flowReplay` of the tokens, the kinds of its block frames are those of the indentation replay, and those of `indents` less its first entry: 0 exceptions on each.  Read once at length 4: 188,994 states, 744 fail, 0 frame exceptions.
+- **The failing states (E, F).**  With the placeholders dropped the array of a state can fail though the scan ends well: `&a x: 1⏎*a : 2` at the state holding `*a` on a new line before its `:` rewrites the reserved pair (2 pinned states in inputs that scan, 17 at length 4).  Reading the last reserved pair as `key` or as `blockMappingStart key` leaves 0 failing states in inputs that scan (pinned and at length 4).  In inputs the scanner refuses, 25 states fail, 6 under every reading (`- a⏎a`; at length 4: 727 and 206).  So the invariant the scanner keeps is not "the phase of the tokens is not *fail*" but "some reading of the live reserved pair is not *fail*", and it holds only up to the scanner's refusal.
+- **What is pinned of the refutation.**  Row F compiles the witness of P3's refutation, `&a x: 1⏎*a : 2` (it scans; one of its states fails with the placeholders dropped and not under the reading of the reserved pair as a key), and the witness of the limit, `- a⏎a` (the scanner refuses it; one of its states fails under every reading).  Row E pins the counts: 2 and 0 in inputs that scan, 25 and 6 in inputs the scanner refuses.  The limit: the invariant holds only up to the scanner's refusal.
+- **Steps (D).**  Of 7,742 steps 285 overwrite an earlier slot, each ending in `value`; a step that overwrites none only appends; before an overwriting step the phase is open 283 times and fail twice, behind it never fail.
+
+**Not read.**  The third clause of P6 (how the spine behind an overwriting step relates to the spine before it) has no row.  The block-frame row compares kinds, not columns.  No state behind a second `%TAG` of one handle is in the sweeps (no directive piece), so `DirectiveHandlesUnique` was not exercised at the states.
+
+**Predictions, scored.**
+
+| | Prediction | Verdict |
+|---|---|---|
+| P1 | phase done at the end iff `checkTokenGrammar` | HELD (0 differences) |
+| P2 | no failing proper prefix of a grammatical array | HELD (0) |
+| P3 | no state fails but behind a second `%TAG` | REFUTED: 27 of 14,443 fail with the placeholders dropped; the reserved pair must be read as a key, and states of refused inputs fail under every reading |
+| P4 | flow frames are `flowReplay` | HELD (0) |
+| P5 | block frames are the replay and `indents` less its base | HELD, on kinds (0, no shift by a constant) |
+| P6 | append-only or `value`; the spine rewrite | first two HELD (0); third not read |
+| P7 | no pin but the adversarial count | HELD: `StepsPrefixAudit` stays `(142, 52, 36, 54)`; 0 `index out of bounds` |
+| P8 | 200 to 300 lines, under two minutes | HELD: 238 lines; the adversarial exe 11 min 48 s → 11 min 44 s (one reading each) |
+
+**Gates.**  Adversarial 66,255 / 66,255 (66,249 + 6 rows).  No guard pin moved; no lemma added, so no axiom census.  The full battery is not run for this scratch item; it is run on the head the coordinator announces.
+
+**NEXT —** as ruled by the coordinator: rows first, predictions before them, on the spine rewrite across the overwriting step (the third clause of P6) and on `DirectiveHandlesUnique` with a sweep that holds directive pieces; no `Phase` statement is priced before those are read.  What these rows say such a statement must be: (i) stated on the reading of the live reserved pair, not on the dropped array; (ii) with the scanner's later refusal excluded.
