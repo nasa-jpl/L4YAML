@@ -77169,7 +77169,7 @@ Each guard lost the deleted names or their count and nothing else; none was weak
 
 ### Item 1050 (2026-12-31)
 
-**The plain leaf, next three parts — `AllowedPlain`, `MarkerSide` on the closed path, the `KeyStop` glue: rows read, PRICED by a sorried build, nothing proved.  `AllowedPlain` as stated is FALSE (compiled witness `!t a`) and is restated on the bare walk; `MarkerSide` and `KeyStop` have no false row.  This item stops at the price; NO leaf is paid, `BareSides` and `MarkerSide` are still the open hypotheses of `walk_bare_plain_of`.**
+**The plain leaf, two of three parts BUILT on the closed path: `MarkerSide`, the head and the saved key at a bare plain step (`Tests/Guards/Proofs/PlainGlue.lean`).  `P1023R.AllowedPlain` as stated is FALSE (compiled witnesses `!t a`, `&x a`) and is NOT proved; its restatement at a bare step has a new name, `AllowedBare`, and is proved.  `KeyStop` was priced, split off by ruling to item 1100, and stays a named open hypothesis.  NO leaf is paid, no dashboard row moves, `here` stays 5/18.**
 
 **The mandate.**  Item 1049's NEXT: "item 1050: `AllowedPlain`, `MarkerSide` on the closed path, and the `KeyStop` glue, for the bare plain walk.  The rows of the `:` head come first, and predictions before them; the price of the proof is read off a sorried build and reported before any proof line is written."  Capstone served: `parse_iff_grammar`, through the `Owed` `here × plain` leaf (`OwedLeafPaid`, `here` at 5/18).  Not in this item: `Pick`, `RouteA`, `BlankDone`, `KeySaved`, `LevelsCut`, `KeysKept`.
 
@@ -77248,7 +77248,40 @@ Lines.  MEASURED (existing proofs to be moved under `Tests/Guards/Proofs`, count
 
 **Gates.**  `PlainGlueRows`' six lemmas: the standard three axioms.  Commits: predictions `f2481f9f`, rows `b275b709`.  Not run: the full root build, hygiene, suiterunner, eventscore, the dashboard.
 
-**NEXT —** item 1100, on a ruling: prove the three parts as priced in a new `Tests/Guards/Proofs` module (the `:` supplier first, then `allowedPlain`, `markerSide` with the moved lemmas, then the `KeyStop` glue behind its determinism lemma), stop at 450 lines; `Pick`, `RouteA`, `BlankDone` stay open and no `here` case moves.
+**The ruling on the price.**  The stop of 450 was not granted and the item was split: proof of everything except `KeyStop`, stop at 240 lines by `git diff --numstat` over the proof files.  What follows was built after it, on the integration head `9d4ca281` merged once in front of the proof commit.
+
+**Rows first (commit `77225c4d`, before any proof line).**  `P1050.rs` reads, at every plain step, whether the step is bare (the restatement and the supplier ask), whether a key is allowed, and the supplier's three premises.  Over the 224 inputs: 320 plain steps; 244 bare, a key allowed at 244, the three premises at 244; 43 of them at the head `:`, a key allowed at 43; 76 not bare, 20 of those with no key allowed.  Negative controls: at `!t a`, `&x a`, `!t :a` the step is not bare and no key is allowed — the restatement does not ask there.  `:a` in front of CR, CRLF, LF and the end of input: asked, allowed.  `:` in front of CR, CRLF and alone: no plain step.
+
+**What stands on the closed path now.**
+
+| declaration (`L4YAML.Tests.Guards.PlainGlue` unless said) | what it is |
+|---|---|
+| `plain_land`, `plainP_of_start`, `plainHeadAt`, `structural_at_marker`, `markerFreeAt` | item 1029's, MOVED from `PlainArmConclusions.lean`; `P1029P` re-exports them, no second copy |
+| `kept_plain`, `possiblePlain` | item 1030's, MOVED from `PlainHeadRepair.lean`; `P1030` re-exports them |
+| `markerSide : MarkerSide` | from `markerFreeAt` |
+| `OwedStepFacts.content_allowed_of` | the shared supplier: `content_allowed_ns`'s body with `c = ':' → Hd PlainP (skipSep (surf i s))` in place of `c ≠ ':'`; the `ColonVal` arm closes by `colonVal_clash` |
+| `OwedStepFacts.content_allowed_ns` | statement unchanged, now one line off `content_allowed_of` |
+| `content_allowed_hd` | the supplier at a `PlainP` head, `:` included |
+| `AllowedBare i s s'`, `allowedBare` | the restatement: a scan prefix, a bare front, the cursor, the step ⟹ a key is allowed at the plain arm's preprocessed state.  The 20 steps behind a property are NOT covered; they belong to the property walk |
+| `BareRest` | `Pick ∧ RouteA ∧ BlankDone` at a bare plain step of a member.  It is NOT the whole remainder |
+| `KeyStopBare` | `KeyStop` at the same steps: OPEN, item 1100 |
+| `walk_bare_plain_rest (h : BareRest) (hK : KeyStopBare) : WalkM .bare .plain` | `walk_bare_plain_of` with the head, `KeySavedE`, `MarkerSide` and `ValStartR` supplied |
+
+`P1023R.AllowedPlain` keeps its name and definition, and `example : ¬ ∀ s s', AllowedPlain s s'` still compiles twice in `PlainGlueRows.lean`.
+
+**Derived or copied.**  The trial came first: one shared lemma costs 18 added lines (12 in `OwedAliasStep.lean`, 6 for `content_allowed_hd`), a copy of `content_allowed_ns`'s body 67.  The shared lemma was taken.
+
+**Statements unchanged, by build.**  The hash of the type and the size of the axiom set of each, read before the change and after the full build, are equal: `content_allowed_ns`, `content_allowed`, `plainHeadAt`, `markerFreeAt`, `plain_land`, `plainP_of_start`, `structural_at_marker`, `kept_plain`, `possiblePlain` (3 axioms each), `walk_bare_plain_of`, `P1033.walk_bare_plain`, `P1047.walk_bare_plain_right` (32 each: the standard three and 29 `native_decide` sites).  No declaration that was proved acquired a premise.
+
+**Lines, measured by `git diff --numstat` on the proof commit.**  Proof files: `PlainGlue.lean` +164, `OwedAliasStep.lean` +12 −3: 176 added, under the stop of 240.  Apart: `PlainArmConclusions.lean` +2 −71 and `PlainHeadRepair.lean` +1 −13 (the moves' other side), `PlainFlipRows.lean` +3 −1, `PlainLeafReprice.lean` +3 −2 (pins).
+
+**Gates.**  Two pins moved, both in adversarial modules, both because a lemma was added: item 1035's direct users of `colonVal_clash` 7 → 8 (`content_allowed_of`); item 1048's lemmas of the guard tree that state `PlainP`, three more (`content_allowed_of`, `content_allowed_hd`, `plainP_of_start`).  `PlainGlue.lean`'s guard: 14 declarations, the standard three axioms each, but `walk_bare_plain_rest`, which inherits `walk_bare_plain_of`'s 29 per-call-site `native_decide` axioms of the library's plain scan.  `here`: item 1048's `#guard paidHere.length == 5` compiles, 5/18; `OwedLeafPaid.lean` is not touched.  On the proof commit: `lake -d suite build` exit 0, 3,767 jobs, 131 warning lines; root `lake build` exit 0, 989 jobs; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-pack-births`, `check-scripts-lean` green; hygiene 22,435 / 0 / 0, 733/733; `dead-census -- --check` agrees; `run-all-tests` exit 0; `census-dashboard -- --diff`: 0 directed, 0 population pins moved, 59 of 97 leaves.  `check-gate-vocab` was NOT read on this machine: the root build tree holds an `.olean` of `Tests.AdversarialGrammarTests.Runner` from an earlier toolchain that no root target rebuilds, and the gate stops at its header.
+
+**Conjuncts of `BareSides` after the item:** open `Pick`, `RouteA`, `BlankDone`, `KeyStop`; supplied `Hd PlainP` and `KeySavedE`.  `MarkerSide` and `ValStartR` are supplied.
+
+**Predictions, re-scored after the proof.**  P5 (70 lines for `AllowedPlain` restated) REFUTED low side: 18 for the supplier and 15 for `allowedBare`, because the body is shared, not repeated.  P6 HELD on its second branch (the lemmas were moved).  P9 REFUTED: the price build broke nothing, the proof moved two pins the price did not see, because the price did not build the adversarial modules above it.  P12 HELD by build.  P14 and P15 are superseded by the merged head: 3,767 jobs (the head's 3,757 and ten: the item's four adversarial modules and `PlainGlue`, each a module and its objects), adversarial 66,339 / 66,339 (the head's 66,333 and six), suiterunner 869 / 0 / 151, eventscore 347/358.
+
+**NEXT —** item 1100: `KeyStop`.  The determinism lemma is stated (two one-line plains from one position, neither followed by an in-line entry, end at the same place); rows with a two-way tie; the 107 "not refuted" steps re-read with a twin that can say yes; then the sorried price of the glue alone, and a stop for a ruling.  `Pick`, `RouteA`, `BlankDone` stay open after it.
 
 ### Item 1051 (2026-12-31)
 
