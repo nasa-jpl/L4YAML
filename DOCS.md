@@ -76353,3 +76353,69 @@ Two membership guesses made while writing the directed rows were wrong and the b
 **Points for a ruling.**  (1) S3 as restated (`v.pos.line < p.line`), the first form recorded REFUTED.  (2) Where the close arms' `opens` is carried: (a) a fifth field of `Owed` (18 new leaves, `OwedStatement` and the twin edited, the file every lane reads); (b) a side relation proved along `ScanPrefix` jointly with `Owed` in a file of this lane, `Leaf .start .seqEnd` and `.mapEnd` taking it as a premise and `owedAlong_of_open` assembling both — no `OwedStatement` edit, two `start` rows restated; (c) the two left until the `here` leaves are paid.  This lane's reading favours (b).  (3) A and B before the ruling on (2) lands, or the close arms first.  (4) Whether the size 3 sweeps are wanted before A (about three hours of machine time).
 
 **NEXT — nothing before the coordinator rules on this pricing.**  Then item A: S0, S1 and S3 of `StartBehindNode`, rows of the restated S3 first, stop 400 lines.
+
+### Item 1041 (2026-12-30)
+
+**The front of `StartBehindNode` BUILT in part: behind a flow closer, outside flow, the six arms that name their character have their start with no premise left (`behind_closer_named`); the cursor one byte behind a last `]` or `}` is proved of every state of a scan; `rewind`'s answer behind a scalar or an alias is computed on the restated line premise.  Item 1040's price for S1 was wrong and the rows said why: behind a closer the saved key is live at 11 of 11 states, and three members take a plain scalar at `:` there.  S0, the line premise, a plain scalar behind a closer and a closer inside flow stay open; `StartBehindNode` is not proved, nothing is paid, `start=9/18`.**
+
+**The mandate.**  Item 1040's NEXT: "nothing before the coordinator rules on this pricing.  Then item A: S0, S1 and S3 of `StartBehindNode`, rows of the restated S3 first, stop 400 lines."  The ruling: "S3 restated on `v.pos.line < p.line`: accepted, with the refuter `a: |⏎ b⏎c: d` of the first statement pinned" (pinned by item 1040's `rowLine`); "A (item 1041: S0, S1, S3) starts now, then B (1042).  Rows before proof, predictions before readings, each ≤ 400 lines, stop at 500 and report."  And a question first: whether `Leaf .start .seqEnd` as stated quantifies over the non-members item 1040 recorded as REFUTED.  **Departure:** S0 and the line premise of S3 are not proved here; the item stops at 231 lines of proof with what S1 needed that the price did not have.
+
+**The question, answered.**  `Leaf f a` opens with `(∃ ev, TraceOf i ev)` (`OwedStepSplit.Leaf`), and `owedStepFree_of_open` asks that statement.  The witnesses are non-members: the leaf does not quantify over them and `refuted=0` stands.  What item 1040 recorded is the statement with that premise dropped.  Second reading (§9), per witness, `&x a: []:`, `&x a: []: `, `&x a: [a]:`, `- ⏎[]`, `k: ⏎[]`: no trace by the enumerator and refused by `TokenParser.parseYaml`, each (`#guard seqEndFive.all isRefused`).  Non-membership is by instrument only: no lemma ties the enumerator's "no trace" to `¬ ∃ ev, TraceOf i ev`, so neither `¬ Leaf .start .seqEnd` nor the non-membership is compiled as a `Prop`.
+
+**Predictions** (written before the new rows; P1, P3 and P5 were not blind: item 1040 and the answer above had read them).
+
+- P1 — S0: the last token in front is a finished node at every member step; at non-members more than 0 steps have another.
+- P2 — S1: at the directed member closer states the saved key is live at more than 0 (all of them), so S1 must refute the key's alternative of the head and is not a copy of `start_behind_indicator`.
+- P3 — S3 restated: `v.pos.line < p.line` false at 0 of 205 member steps.
+- P4 — lines: S1 80 to 130, S3 100 to 180, S0 60 to 120; 240 to 430 in all, stop 500.
+- P5 — the parser refuses the five `seqEnd` witnesses.
+- P6 — no pin moves; one module more, and the rows.
+
+**The reading.**  Rows in `Tests/AdversarialInstantiation/StartBehindRows.lean`, on the runner by `P1041.collect`.
+
+| row | reading |
+|---|---|
+| states with `StartBehindNode`'s hypotheses and a last `]` or `}`, over item 1040's members and three more | 11; saved key live at 11; inside flow 2; cursor not one byte behind the closer 0 |
+| `a: [b]⏎:c: d`, `a: "b"⏎:c: d`, `:c: d` | members, parsed; 2 plain steps behind a node, 1 behind a closer; the five parts false at 0 |
+| `[a]#b`, `a: [b]#c`, `[a] :b`, `a: [b] :c`, `"a"#b`, `a: [b]⏎:c`, `- [a]⏎:b` | no trace, refused; 2 plain steps behind a closer, the start twin false at both |
+| the five `seqEnd` witnesses | no trace, refused |
+
+What the rows changed.  Behind an indicator the head in front reads no saved key (`OwedStart.head_plain`), so the state `rewind` builds, which has none, is the same head.  Behind a closer the key is live, the head is `Done ∨ ColonVal` and the rebuilt state's is `Done` alone: the `ColonVal` side has to be refuted.  Where the step's character is no blank, no break, no `#` and no `:`, it is refuted by where preprocessing lands (`no_colon`).  A plain scalar may start at `:` (`a: [b]⏎:c: d`), and there the refutation is that this `:` is on a later line than the key: a fact about the saved key's line that no lemma on the tree states.
+
+**What is proved** (`Tests/Guards/Proofs/StartBehindNode.lean`, 231 lines of proof).
+
+| lemma | says | premises beyond the leaf's and the split's |
+|---|---|---|
+| `cursor_keyless` | the cursor behind a finished node, outside flow, holds of the state without its saved key | no `ColonVal` at the key's column |
+| `behind_closer` | S1 outside flow: the start is the state in front | the closer's offset; no `ColonVal` |
+| `no_colon` | no `ColonVal` at any column where the step's character is no blank, break, `#`, `:` | none |
+| `behindCloser_of_prefix` | the cursor is one byte behind a last `]` or `}` at every state of a scan | none |
+| `behind_closer_named` | S1 outside flow for `anchor`, `alias`, `tag`, `blockScalar`, `doubleQuoted`, `singleQuoted` | `s.flowLevel = 0` |
+| `content_pos` | the pushed token stands at the preprocessed position | none |
+| `rewind_body` | S3's computation: `rewind` answers the tokens in front at the start of the pushed token's line | `v.pos.line < T.pos.line` |
+
+**What is open, and its price by reading** (no sorried build was run for these; item 1040's skeleton reached its fixpoint on S0 to S4 as stated there, and these are what S0, S1 and S3 turned into).
+
+| residue | what it needs | lines |
+|---|---|---|
+| S1, `plain` at `:` | the saved key's line against the cursor's: `ColonVal` reads its `:` on the key's line | 60 – 120 |
+| S1 inside flow | members reach no content step there (`[[a] b]` is refused): moves to S2 | in S2's 80 – 160 |
+| S3's line premise | a fact of the grammar: behind a scalar or an alias outside flow, the next node of a member is on a later line | 80 – 160 |
+| S0 | seven token kinds in front, each refuted by the scanner or by the grammar | 60 – 120 |
+
+The content family now reads 231 written plus 200 to 400 for these, plus S2 and S4 as item 1040 priced them (222 to 420) and the glue: 650 to 1,050 against item 1040's 462 to 832.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| P1 | HELD at members; REFUTED on the rows read off the language | 0 of the 2 non-member steps has a front that is no finished node: the instrument reaches only steps from a state on the twin |
+| P2 | HELD | 11 of 11 |
+| P3 | HELD | item 1040's pin, not read again; 0 at the three new members |
+| P4 | REFUTED | S1 alone took 231 lines with one arm left; S0 and S3's premise were not reached |
+| P5 | HELD | |
+| P6 | HELD in the pins, REFUTED in the modules | 0 pins moved; three modules more, not one and the rows: the proof file, the rows and their collector |
+
+**Gates.**  No pin moved: `StartBehindNode` stays one open hypothesis, `payment` and `OwedLeafPaid.lean` are untouched, and the new guard module is read by no census.  New: `Tests/Guards/Proofs/StartBehindNode.lean` (imported by `Tests/Guards.lean`), `Tests/AdversarialInstantiation/StartBehindRows.lean` (rows and `#guard`s) and `StartBehindRowsCollect.lean` (`P1041.collect`, three checks, on `P1040.collect`; the runner and `suiterunner` read it).  Figures on integration head `35e4e173`: full build 3,551 jobs, exit 0, 142 `warning:` lines; the eleven text gates exit 0 (`check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`); `dead-census --check` agrees; `check-hygiene` 22,346 theorems, 0 sorries, 0 unvalidated axioms, 733/733; `run-all-tests` exit 0; `adversarialinstantiation` 66,225 / 66,225 (66,222 and the three checks of `P1041.collect`); `suiterunner` 869 / 0 / 151; `eventscore` 347/358; `census-dashboard --diff` 0 / 0.  Axioms, by `#guard_msgs` in the file: `behind_closer_named` (which reads `cursor_keyless`, `behind_closer`, `no_colon`), `behindCloser_of_prefix`, `rewind_body` and `content_pos` depend on `propext`, `Classical.choice`, `Quot.sound`; no `sorryAx`, no `native_decide`.  No paid declaration takes an open premise: none is paid.
+
+**NEXT — item 1042 as ruled changes shape and wants a word from the coordinator first.**  Proposed: 1042 = S0 and the plain scalar at `:` behind a closer (rows of the saved key's line first); S2 with the closer inside flow, S3's line premise, S4 and the glue follow in two items of at most 400 lines, and `start` moves to 16/18 only at the last.
