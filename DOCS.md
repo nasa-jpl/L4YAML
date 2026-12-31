@@ -76019,7 +76019,7 @@ The pairs read as they should: `:` has the indicator side and no head, `::` has 
 
 ### Item 1035 (2026-12-30)
 
-**The plain leaf `here × plain`, RE-PRICED — IN PROGRESS: pricing only, nothing proved; the predictions below are committed before any instrument or build of this item; the fixpoint method, the readings, the prices and the figures follow.**
+**The plain leaf `here × plain`, RE-PRICED on `11c689b9`: pricing only, NOTHING PROVED (no leaf piece, no flip, no split).  The flip is 16 sites, 12 lemmas, 4 files, 190 declaration lines at a sorried fixpoint; 93 lines net as a proof item.  The leaf: at least 1,443 lines, 510 paid, 933 open, two lines unpriced.  The predictions below were committed before any instrument or build of this item.**
 
 **The mandate.**  Item 1034's: "**NEXT — no numbered proof: the remaining pieces of the plain leaf are to be RE-PRICED, by build, before any of them gets a number.**  (a) The flip `CP` → `PlainP`: its brief must price the 9 `cp_markerFree` supplier sites explicitly, one line each, and drop the unread `_hq` of `suffixes_land`.  (b) `AllowedPlain` at bare steps, after naming who supplies "no property" at the bare walk.  (c) `KeyStop` glue and `ValStartR`.  (d) `Pick` / `RouteA` / `BlankDone`, to be split before numbering.  `MarkerSide` stays one named open hypothesis of the leaf until one of these pays it."  Item 1032 belongs to another lane and has not landed on this base: its declared gap stays.
 
@@ -76043,3 +76043,77 @@ The pairs read as they should: `:` has the indicator side and no head, `::` has 
 | P14 | jobs of the full build; `warning:` lines | 3,527 (the base's 3,526 and one new suite module); 142 |
 | P15 | pins moved in `Tests/Guards/Proofs/*`; suiterunner; eventscore; adversarial total | 0 directed, 0 population; 869 / 0 / 151; 347 / 358; 66,208 / 66,208 |
 | P16 | axioms of this item's declarations | `propext`, `Classical.choice`, `Quot.sound`; no `sorry`, no custom axiom, no library edit |
+
+**Base.**  Every figure of this entry is read on the tree `11c689b9` (the integration head this branch was cut from) plus this entry's predictions commit; the later integration head (item 1032) is NOT merged here and no figure was read on it.  The scanner fix for flow plain scalars before `#`, `,`, `]`, `}` and a terminating `:` (`44c703bd`) is an ancestor of `11c689b9`: every flow row below is read on a tree that has it.  No lemma priced here cites `ContentTransports.noColon_saved` (its citations under `Tests/` are in `DispatchPrice`, `ParkGapWidth`, `ExplicitRoutePrice` and the key-replay rows, none on the plain leaf's chain).  No part priced here edits `Tests/Guards/Proofs/OwedLeafPaid.lean`: the leaf `here × plain` stays open until its last piece, so no `here` row moves before then, and no `start` row is priced at all.
+
+**The method, said before the figures.**  (a) the flip: a SORRIED FIXPOINT in the uncommitted tree, reached at the ninth build (3,526 jobs, exit 0), one build at a time; MEASURED.  The two guards item 1033 named were not enough: neutralised in the scratch tree only were the `#guard_msgs` of `OwedLeafOrder`, the pin of `QuoteSitesPrice`, the rejection example of `LeadingChar`, and the axiom audits of items 1019, 1023, 1033 and 1034.  The 9 `cp_markerFree` sites and the drop of `_hq`: a second scratch pass (the lemma deleted, the hypothesis dropped), the four guard modules built by name to a fixpoint (442 jobs, exit 0); MEASURED.  The scratch tree was then restored: the 21 edited files equal their blobs at `HEAD`, the 522 files of `Tests/Guards/Proofs` equal their hashes taken before the first edit.  (b), (e), (f): committed, sorry-free compiled readings in `Tests/AdversarialInstantiation/PlainLeafReprice.lean`; their prices are ESTIMATED off those readings.  (c), (d): hypotheses of the leaf, no lemma to sorry, so no fixpoint exists; ESTIMATED from the analogues' line counts.
+
+**(a) The flip, at the fixpoint on `11c689b9`.**  16 sites, 12 lemmas, 4 files, 190 declaration lines (item 1030: 21, 14, 4, 238): `entry_key`, `node_land`, `indented_land`, `cp_markerFree`, `optAny_land`, `park_land` (`OwedHereBlock`); `star_cp`, `colonVal_clash`, `node_col`, `indented_col` (`OwedHereAlias`); `content_allowed` (`OwedAliasStep`); `node_opens` (`BlockBareWalk`).  `cp_markerFree` read at `PlainP` is FALSE, compiled witness `...` at the margin.  The 9 sites, each confirmed red by the build once the lemma is gone:
+
+| | site | what supplies `¬ SCForbidden` once `CP` is gone |
+|---|---|---|
+| 1 | `NodeWalkPrice.cursor_node_stop`, at `rest_land` | STARVED at the site (it holds `Hd CP` and nothing else of the character); one new premise on the lemma, fed by its caller `walk_bare_of` |
+| 2 | `NodeWalkPrice.cursor_node_stop`, at `park_land` | the same premise as 1 |
+| 3 | `OwedHereAlias.cursor_alias`, at `rest_land` | the alias's `*`: `P1035.head_markerFree`, compiled example |
+| 4 | `OwedHereAlias.cursor_alias`, at `park_land` | the same as 3 |
+| 5 | `BlockBareWalk.park_opens`, at `park_land` | the quote character (`Hd Q`): compiled example |
+| 6 | `BlockBareWalk.blockBare`, at `rest_land` | the same as 5 |
+| 7 | `BlockPropWalk.tail_opens`, at `rest_land` | the same as 5 |
+| 8 | `OwedLeafOrder.cursor_node`, at `rest_land` | STARVED at the site; one new premise on the lemma, fed by its caller |
+| 9 | `OwedLeafOrder.cursor_node`, at `park_land` | the same premise as 8 |
+
+5 supplied by the character the site holds, 4 STARVED at the site and fed by one new premise on each of two lemmas; at the plain arm that premise is `MarkerSide`, at the quoted arms the quote character.  **The drop of `_hq` from `suffixes_land`, counted apart**: 1 statement, 2 callers, both in `rest_land`; 3 lines; nothing outside `OwedHereBlock`; MEASURED.  **Broken by the flip**: 2 ties (`PlainPieceTie.not_cp_of_row`, `cp_iff`), 1 example (`LeadingChar`, the characters `CP` rejects), 6 pin files (`OwedLeafOrder`, `QuoteSitesPrice`, and the audits of items 1019, 1023, 1033, 1034).  **A statement change the flip carries**: `colonVal_clash` at `PlainP` compiles only UNDER `ValStartR` (a `:` that heads a plain scalar has no blank behind it; only `ValStartR` says a `:` in front of a value has one); its two callers are `cursor_node_stop` and `cursor_node`.
+
+**(b) `AllowedPlain` at bare steps.**  THE SUPPLIER of "no property": `Front.bare.At s`, the hypothesis `BareSides` and `WalkM .bare` take of the state in front of the step; its conjuncts are `s.flowLevel = 0` and `(propsOf s).isEmpty = true`.  Exhibited by a compiled example: with the cursor, they feed `OwedStepFacts.content_allowed_ns`, which gives `p.simpleKeyAllowed = true` at every `PlainP` head except `:`.  Not STARVED for the property.  Two residues, priced as their own lines: the lemma's `hdp` and `hland` at the plain arm; the head `:` (`:a`), which `content_allowed_ns` does not cover (`c ≠ ':'`) and no lemma supplies: STARVED for that head.
+
+**(e) `MarkerSide`.**  It stays the leaf's one named open hypothesis.  The closed-path statement that discharges it (statement only): `def MarkerSideClosed : Prop := ∀ i, P1023H.MarkerFreeAt i`, i.e. for every input, every state of a scan prefix at which the plain arm fires has no document marker where the separations end.  It is `MarkerSide` both ways (compiled), and it compiles on this head off `P1029P.markerFreeAt`, in a tests library that is not on the leaf's path.  Rows, on the twins `armB`, `hdB`, `markB` (tied both ways by `P1023T.arm_iff`, `hd_iff`, `mark_iff`), per family `[inputs, inputs where the arm takes a state, states, head false, marker, last states]`: margin `[8, 6, 6, 0, 0, 0]`; behind a property `[8, 8, 8, 0, 0, 0]`; non-zero column `[8, 8, 10, 0, 0, 0]`; in flow `[8, 6, 7, 0, 0, 0]`; the four pairs `[8, 7, 7, 0, 0, 0]`.  A marker at 0 of 38 states; no row reads false.  The plain arm takes no state at `...`, `---`, `:`, and at a marker on the margin inside flow.
+
+**(f) The six grammar-side statements.**  Compiled at `PlainP` on the committed head, sorry-free, tests-only: `entry_key`, `node_land`, `indented_land` (item 1033's `entry_keyP`, `node_landP`, `indented_landP`); `node_col`, `indented_col` (this item's `node_colP`, `indented_colP`).  `colonVal_clash`: compiled UNDER `ValStartR` only (`colonVal_clashP`); as item 1030 wrote it, with no such premise, it stays NOT READ.  5 read as written, 1 read under an open hypothesis, 0 refuted.
+
+**The prices (all on `11c689b9`).**
+
+| part | piece | price | stop | analogue | measured / estimated |
+|---|---|---|---|---|---|
+| (a) | the 12 lemmas at `PlainP` | 190 lines rewritten, of which 179 are compiled today in tests modules (`entry_keyP` 21, `node_landP` 13, `indented_landP` 24, `optAnyLandM` 15, `parkLandM` 56, `node_colP` 10, `indented_colP` 17, `colonVal_clashP` 19, the `content_allowed` example 4); net added 45 | 70 | items 1033 and 1034 | roster MEASURED; price ESTIMATED |
+| (a) | the 9 sites: 5 one-line edits, 2 new premises and their callers | 20 | 30 | item 1033's premise | sites MEASURED; price ESTIMATED |
+| (a) | `_hq` dropped | 3 | 3 | — | MEASURED |
+| (a) | 2 ties, 1 example, 6 pin files | 25 | 40 | item 1023's flip | list MEASURED; price ESTIMATED |
+| (a) | **the flip** | **93 net (238 lines touched)** | 143 | | |
+| (b) | `hdp`, `hland` at the plain arm, glued to `content_allowed_ns` | 40 | 60 | `content_allowed`'s caller in `OwedAliasStep` | supplier compiled; price ESTIMATED |
+| (b) | the head `:` | 40 | 60 | `content_allowed_ns` | STARVED; ESTIMATED |
+| (c) | `KeyStop` glue | 30 | 45 | item 1023 (`end_no_entry_r`, `key_end`) | ESTIMATED |
+| (c) | `ValStartR` | 40 | 60 | `not_valStart`'s reading of `Val` | ESTIMATED |
+| (d) | `Pick` | 120 | 180 | item 1019 | ESTIMATED |
+| (d) | `RouteA`: the line fact | 150 | 225 | item 1022's loop facts | ESTIMATED |
+| (d) | `RouteA`: the route off the line fact | 69 | 104 | item 1019 | ESTIMATED |
+| (d) | `BlankDone` | 43 | 64 | item 1019 | ESTIMATED |
+| (e) | `MarkerSide` discharged at the leaf | 8 (`P1033.markerSide` 3, `walk_bare_plain` 5, compiled) | 15 | item 1033 | MEASURED |
+
+(d) is NOT split here.  The proposal: four parts, none over 150 lines: `Pick` (120); `RouteA`'s line fact (150); `RouteA` off it (69) with `BlankDone` (43), 112 together.  The 382 of item 1030 is unchanged in sum: no part of it could be read without stating it.
+
+**The leaf's lower bound, restated on `11c689b9`.**  Item 1030: at least 1,465 lines, two lines unpriced, 428 paid or compiled, 1,037 open.  Since: item 1033 paid 64 (priced 60), item 1034 paid 18 (priced 60).  Now: **at least 1,443 lines, the same two lines unpriced** (`FlowKeySaved`, refuted; the cursor sides of the three other walks): 510 paid or compiled (345, 20, 52, 11, 64, 18) and 933 open: the flip 93, `AllowedPlain` 80, `KeyStop` and `ValStartR` 70, `Pick` / `RouteA` / `BlankDone` 382, `MarkerSide` 8, the rest of the leaf outside the bare walk 300 (item 1030's 1,037 less its bare walk's 737).  All ESTIMATED but the paid lines.
+
+**Predictions, scored.**
+
+| | scored | |
+|---|---|---|
+| P1 | REFUTED in part | reachable, but at build 9, not 6; seven guards neutralised, not two: every axiom audit that names a lemma downstream of a `sorry` goes red |
+| P2 | HELD | 16, 12, 4, 190; the roster as predicted |
+| P3 | HELD | compiled witness `...` |
+| P4 | HELD | 3, 2, 4; 0 without a feeder |
+| P5 | HELD | 1, 2, 3 |
+| P6 | REFUTED | 9, not 7: 6 pin files, not 4 (the audits of items 1033 and 1034 are new since item 1030) |
+| P7 | HELD on the range | 93 net, stop 143, against 85, stop 130 |
+| P8 | REFUTED | the supplier reaches `p.simpleKeyAllowed`: `content_allowed_ns` asks an ns character, not `CP`; `-` and `?` are covered, only `:` is not |
+| P9 | not scored | no reading was possible |
+| P10 | REFUTED | four parts, not three: `RouteA` alone is 219 |
+| P11 | HELD | 3 lines; 0 rows false; 0 markers |
+| P12 | REFUTED in part | 5 of 6 as written; `colonVal_clash` only under `ValStartR`; 46 lines for 45 |
+| P13 | HELD on the total | 1,443; 510 paid; 933 open, not 917: the flip is 93 for 85 and `MarkerSide` 8 is a line of its own |
+| P14 | REFUTED by one | 3,528 jobs (the module and its library facet), exit 0; 142 `warning:` lines, HELD |
+| P15 | not run | the battery follows the ruling on this entry |
+| P16 | HELD | the standard three on the four lemmas; no `sorry`, no custom axiom, no library edit |
+
+**Gates.**  Hygiene theorem count: 22,307 on item 1033 and on item 1034 (unchanged); not re-read here.  Suite build on this commit (`lake -d suite build`): 3,528 jobs, exit 0, 142 `warning:` lines (the base: 3,526, 142).  The root build, the suites and the remaining gates are not re-run here: they follow the ruling on this entry.  No pin under `Tests/Guards/Proofs` is edited.  One module added, to the suite library `Tests.PlainHeadRepair`.
+
+**NEXT — item 1047: THE FLIP `CP` → `PlainP`**, tests-only: the 12 lemmas restated at `PlainP` (nine of them from the compiled tests-module versions), `cp_markerFree` replaced at its 9 sites (5 by the site's character, 4 by one premise on `cursor_node_stop` and `cursor_node`), `_hq` dropped, the 2 ties, the example and the 6 pin files repaired, `colonVal_clash` taking `ValStartR`; 93 lines net, stop 143.  `MarkerSide` stays the leaf's named hypothesis through it.  Then, in order: item 1048, `AllowedPlain` at bare steps (80, stop 120; the head `:` first, as its own reading) with `MarkerSide` discharged (8); item 1049, `KeyStop` glue and `ValStartR` (70, stop 105); item 1050, `Pick` (120, stop 180).  `RouteA` (two parts) and `BlankDone` are priced above and carry no number: this lane's block ends at 1050.  No proof is started here.
