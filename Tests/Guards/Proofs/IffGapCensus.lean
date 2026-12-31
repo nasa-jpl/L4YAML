@@ -11,6 +11,7 @@ import Tests.Guards.Proofs.QuotedSites
 import Tests.Guards.Proofs.DoubleQuotedWalk
 import Tests.Guards.Proofs.FirstCharReading
 import Tests.Guards.Proofs.ParseRaised
+import Tests.Guards.Proofs.NestingDepthUnraised
 import Tests.Guards.Proofs.DuplicateAnchorUnraised
 import Tests.Guards.Proofs.DuplicateTagDirectiveRefused
 import Tests.Guards.Proofs.UndeclaredTagHandleRefused
@@ -252,6 +253,9 @@ lemma shapeAt_23 : ShapeAt 23 := shapeAt_of_unraised (by intro e h; cases e <;> 
 lemma shapeAt_24 : ShapeAt 24 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
 lemma shapeAt_25 : ShapeAt 25 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
 lemma shapeAt_26 : ShapeAt 26 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+/-- `shape.28` paid (item 1038): `nestingDepthExceeded` is raised at fuel 0, and the fuel `parseDocument` hands
+`parseNode` is three units a token and more (`NestingDepthUnraised.unraised`); no premise on the array is read. -/
+lemma shapeAt_28 : ShapeAt 28 := fun _ _ _ _ hp he => (NestingDepthUnraised.unraised hp he).elim
 lemma shapeAt_29 : ShapeAt 29 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
 /-- `shape.31` paid (item 833): `duplicateAnchor` needs two adjacent anchors, which no scan has. -/
 lemma shapeAt_31 : ShapeAt 31 :=
@@ -380,7 +384,7 @@ def leafPayers : List (String × Name) :=
    ("shape.13", ``shapeAt_13), ("shape.14", ``shapeAt_14), ("shape.15", ``shapeAt_15), ("shape.16", ``shapeAt_16),
    ("shape.17", ``shapeAt_17), ("shape.18", ``shapeAt_18), ("shape.19", ``shapeAt_19), ("shape.20", ``shapeAt_20),
    ("shape.21", ``shapeAt_21), ("shape.22", ``shapeAt_22), ("shape.23", ``shapeAt_23), ("shape.24", ``shapeAt_24),
-   ("shape.25", ``shapeAt_25), ("shape.26", ``shapeAt_26), ("shape.29", ``shapeAt_29), ("shape.31", ``shapeAt_31),
+   ("shape.25", ``shapeAt_25), ("shape.26", ``shapeAt_26), ("shape.28", ``shapeAt_28), ("shape.29", ``shapeAt_29), ("shape.31", ``shapeAt_31),
    ("shape.32", ``shapeAt_32),
    ("shape.33", ``shapeAt_33),
    ("shape.34", ``shapeAt_34), ("shape.35", ``shapeAt_35), ("shape.37", ``shapeAt_37), ("shape.38", ``shapeAt_38),
@@ -392,7 +396,7 @@ def leafPayers : List (String × Name) :=
 def leafRefuters : List (String × Name) := []
 
 def expectedLeaves : String :=
-  "leaves=97 paid=57 open=40 refuted=0 scans=13/47 shape=44/49 trace=0/1"
+  "leaves=97 paid=58 open=39 refuted=0 scans=13/47 shape=45/49 trace=0/1"
 
 open Meta in
 run_cmd do

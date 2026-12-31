@@ -2,8 +2,8 @@ module
 
 public import Tests.AdversarialInstantiation.OwedStartPrice
 public meta import Tests.AdversarialInstantiation.OwedStartPrice
-public import Tests.AdversarialInstantiation.ShapeLeafRows
-public meta import Tests.AdversarialInstantiation.ShapeLeafRows
+public import Tests.AdversarialInstantiation.ShapeFuelRows
+public meta import Tests.AdversarialInstantiation.ShapeFuelRows
 
 /-! Item 1040: the directed rows of the pricing of the nine open `start` cases, on the runner.  The same rows the
 `#guard`s of `OwedStartPrice` pin; measurements, not proofs. -/
@@ -23,7 +23,7 @@ def rowCloseOut : Bool := ((startRow false closeOthers).take 2).map (·.take 4) 
   opensRow false closeOthers == [6, 4, 4, 4, 4]
 
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P1037.collect
+  let r ← P1038.collect
   let state ← IO.mkRef ({ category := "P1040" } : Tests.TestCollector)
   check state "P1040 L the open `start` cases off `payment`: the two close arms and the seven content arms, each with no last token" (rowList && openStart.all fun a => a.last.isNone)
   check state "P1040 S members, a content step behind a finished node: 16 steps, 6 behind a flow closer; the five parts of `StartBehindNode` false at none but the line premise as first stated" rowSkel
