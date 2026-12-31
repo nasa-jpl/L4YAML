@@ -44,6 +44,7 @@ public import Tests.AdversarialInstantiation.AboveLeftRows
 public import Tests.AdversarialInstantiation.TraceSidePrice
 public import Tests.AdversarialInstantiation.CloseKeyLineRows
 public import Tests.AdversarialInstantiation.SavedOnLineRows
+public import Tests.AdversarialInstantiation.OpenSidesPrice
 public import Tests.AdversarialInstantiation.KeyRunRows
 public import Tests.AdversarialInstantiation.KeyRunIndex
 public import Tests.AdversarialInstantiation.SlotTokenRows
@@ -68,6 +69,7 @@ public import Tests.AdversarialInstantiation.LoopFactCollect
 public import Tests.AdversarialInstantiation.PlainArmCollect
 public import Tests.AdversarialInstantiation.PlainHeadAtCollect
 public import Tests.AdversarialInstantiation.PlainHeadRepairCollect
+public import Tests.AdversarialInstantiation.ShapeLeafRows
 public import Tests.AdversarialInstantiation.OwedStartPriceCollect
 public import Tests.VerifiedResult
 
