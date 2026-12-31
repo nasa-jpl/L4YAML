@@ -73,12 +73,13 @@ public import Tests.AdversarialInstantiation.ShapeLeafRows
 public import Tests.AdversarialInstantiation.ShapeFuelRows
 public import Tests.AdversarialInstantiation.OwedStartPriceCollect
 public import Tests.AdversarialInstantiation.StartBehindRowsCollect
+public import Tests.AdversarialInstantiation.ValStartRowsCollect
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
 
 open Tests
 
-def main : IO Unit := Tests.AdversarialInstantiation.P1041.collect >>= reportSuite
+def main : IO Unit := Tests.AdversarialInstantiation.P1047.collect >>= reportSuite
 
 end Blanket
