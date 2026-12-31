@@ -77791,3 +77791,20 @@ On the integration head `6bc7a8f0`, items 1060 to 1065 merged, one battery: full
 **Gates.**  On this tree (integration head `e652da1a` plus this item): full build 3,723 jobs, exit 0, 142 warning lines; adversarial 66,317 / 66,317 (the four rows of `P1066` behind `P1065.collect`), 0 `index out of bounds`, 10 min 41 s; the nine text gates exit 0; `lake run dead-census -- --check` exit 0 (no library declaration added); suite runner 869 passed, 0 failed, 151 skipped; event score 347/358.  No pin moved.  No declaration proved, so no axiom census.
 
 **NEXT —** a ruling on the carried statement: `Open` as "some set of the possible saved keys, `simpleKeyStack` included, reads open with the state's frames", or another component.  Before it is carried: rows on which set is open (whether it is determined by the state), and on that statement across each arm.  `closed_final` is priced by sorried build only after that ruling (stop 260 measured, `close_of_open` a named premise, `DirInv` and `AllKeysValid` carried by the loop).
+
+### Item 1067 (2026-12-31)
+
+**The set of saved keys a reading uses, as a function of the scanner state: rows (in progress).**
+
+**The mandate.**  Item 1066's NEXT, as ruled: "some set of the saved keys reads open" is a search and is not carried; the statement must name the set as a function of the scanner state.  Rows only, predictions first, each read twice: (a) how many sets are open at a state; (b) whether a state-determined function picks an open one at every state of the sweeps, of item 1066 row C's 540 scans and of refused inputs up to the refusal, with the 6 last-state failures explained; (c) that function's transitions by arm, the flow arms included; (d) the standing sweeps widened with checked scans holding a property and a flow collection as a key.  No proof, nothing paid, no leaf touched, `closed_final` not priced.
+
+**The function read.**  `pick s`: of the possible saved keys (the entries of `simpleKeyStack`, then `simpleKey`), a key is taken exactly when it is at flow level 0 and `danglingNodePos?` names a node at the state cut to that level: for `simpleKey`, the state itself; for the stack's outermost entry, the state with its tokens cut in front of the outermost unmatched flow opening and its flow level set to 0.  Keys saved inside a flow collection are never taken.
+
+**Predictions, written before any reading.**
+
+- **P1.**  The open set is not unique: more than one set is open at some states of checked scans (a possible key that no `:` has yet used reads open both ways).  At every state with an open set, the sets open have a least one: their intersection is open.
+- **P2.**  `pick s` is open with the state's frames at every state and preprocessed state of the checked scans of the three sweeps and of row C's 540 scans: 0 exceptions.
+- **P3.**  On refused inputs up to the refusal `pick s` fails only at last states.  The 6 states of item 1066 row D with no open set are states where the phase of every reading has failed (not merely the frames differing), each the last state of an input the scanner refuses at an end check.
+- **P4.**  By arm, the set `pick` names changes only so: `!`, `&`, `*` and a scalar at flow level 0 add `simpleKey`; `:` at flow level 0 removes it; `[` and `{` keep the set (the key moves to the stack); `]` and `}` keep it (the key moves back); `,` and `:` inside a flow collection keep it; every other arm keeps it or empties it.
+- **P5.**  The widened list (row C's generator, its checked scans) is not empty and no row of items 1062 (F), 1065 (B) and 1066 (A) read on it holds without exception: row A of item 1066 fails on it, the other two hold.
+- **P6.**  The rows take under 150 lines; no pin moves.
