@@ -77363,3 +77363,19 @@ Three lemmas restate library lemmas whose conclusions are too narrow here, and s
 
 **Gates.**  Scratch tree (item 1063's local branch, plus this item): full build 3,642 jobs, exit 0, 142 warning lines; adversarial 66,295 / 66,295 (66,291 + 4 rows), 0 `index out of bounds`, 11 min 32 s.  `closed_sound`'s axioms are pinned in its file.  The closure log, the gate vocabulary, the theorem keyword and the import closure were read; the rest of the battery is run on the head the coordinator announces.  No pin moved.
 **NEXT —** item 1065, rows only: which of the loop's end checks excludes the saved key's reading alone at the last state (`last_dropped`); then `closed_final` re-priced by a sorried build, with `DirInv` carried and `close_of_open` left to the `spine_append` item.
+
+### Item 1065 (2026-12-31)
+
+**Which end check excludes the saved key's reading alone at the last state: rows (in progress).**
+
+**The mandate.**  Item 1064 ends: "NEXT — item 1065, rows only: which of the loop's end checks excludes the saved key's reading alone at the last state (`last_dropped`); then `closed_final` re-priced by a sorried build, with `DirInv` carried and `close_of_open` left to the `spine_append` item."
+
+**Read before the predictions, in scratch, once.**  At the states `scanNextToken` answers `none` at, refused inputs included, tabled by which reading is open against the first end check of `scanLoop` that fires: the saved key's reading alone occurs at 15, 51 and 0 such states of the three lists, and `scanLoop_checkDanglingNode` refuses every one.  The predictions below are of what was not read.
+
+**Predictions.**
+- **P1** the table, pinned, repeats the scratch reading: saved key's reading alone only under the dangling-node check.
+- **P2** the check is not a state fact: at states of checked scans that are not last, the saved key's reading alone occurs (item 1062 row J's 4) and `danglingNodePos?` is `none` at some of them.
+- **P3** at a last state `danglingNodePos? s = none` and flow level 0 imply the dropped reading open with the frames, with no use of the directive flag: 0 exceptions, refused inputs included.
+- **P4** neither reading open occurs at some last states, each refused by the flow-level or the dangling-node check.
+- **P5** on the extra inputs of item 1062 row J (the four saved-reading-only inputs, each cut before its `:`), the last state has the saved key's reading alone and the dangling-node check refuses each.
+- **P6** rows under 60 lines; no pin moves.
