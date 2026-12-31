@@ -325,6 +325,7 @@ import Tests.Guards.Proofs.PropScanFacts
 import Tests.Guards.Proofs.QuotedPropPrice
 import Tests.Guards.Proofs.DirectiveReplayAxioms
 import Tests.Guards.Proofs.ParseStops
+import Tests.Guards.Proofs.ShapeLeafInventory
 import Tests.Guards.Proofs.ContentOnDocStartLineUnraised
 import Tests.Guards.Proofs.TraceSidesCensus
 import Tests.Guards.Proofs.ExplicitRoutePrice
