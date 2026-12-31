@@ -77303,3 +77303,17 @@ Three lemmas restate library lemmas whose conclusions are too narrow here, and s
 
 **Gates.**  Scratch tree (item 1062's local branch, plus this item): full build 3,634 jobs, exit 0, 142 warning lines; no guard pin moved by the new module.  The adversarial runner was not re-run: this item adds no row and edits none (66,291 / 66,291 on item 1062's tree).  The closure log, the gate vocabulary, the keyword gate and the import closure were read; the rest of the battery is run on the head the coordinator announces.  Axiom census: `unique_of_check`, the standard three, by `#guard_msgs` in the module.
 **NEXT —** in the ruled order, each priced by its own sorried build on the phase without the uniqueness test, with a stop the coordinator sets: `closed_sound` and `closed_final`; the eleven push arms and `%`; `]` `}`; `---` `...`; preprocess; `:` (on item 1062's row J); `spine_append`.  Nothing registered until `shapeAt_all` closes without `sorryAx`; then leaves 27, 30 and 36 per leaf through the existing payers.
+
+### Item 1064 (2026-12-31)
+
+**`closed_final` on rows, then the sorried price of `closed_sound` and `closed_final` (in progress).**
+
+**The mandate.**  Item 1063 ends: "NEXT — in the ruled order, each priced by its own sorried build on the phase without the uniqueness test, with a stop the coordinator sets: `closed_sound` and `closed_final`; …".  The coordinator's words: "GO for the sorried-build price of item 1064 = `closed_sound` + `closed_final` (with `Open` strengthened by the frames), stop 600 measured for the pair; if the sorried fixpoint is at or under it with no restatement, proceed to proof; otherwise stop.  Rows first on `closed_final` at the last state of every checked scan (frames empty/closed at end of stream), pinned."
+
+**Predictions.**  Written before any row of this item ran.
+- **P1** at the last state of every checked scan (the state `scanNextToken` answers `none` at) the dropped reading is open with the state's frames: 0 exceptions on the three lists of item 1062.
+- **P2** the flow frames are empty there, and the saved key's reading alone never occurs (0).
+- **P3** the final array of every scan, checked or not, is closed under the phase without the uniqueness test: 0 exceptions, the 26 repeated-handle scans included.
+- **P4** on arrays the step is false: of the arrays over row N's nine kinds, without the stream's end, open with no flow frame, some do not close when one `blockEnd` per block frame and the stream's end are appended; every one of them ends inside a directive run with no `---` (the scanner refuses those by its own flag), and no other kind fails.
+- **P5** rows under 80 lines; no pin moves but `GateVocabulary`.
+- **P6** the sorried price: `closed_sound` 150 to 300 lines, `closed_final` 150 to 300, the pair under the stop of 600.
