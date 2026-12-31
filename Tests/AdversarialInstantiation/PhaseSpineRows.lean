@@ -314,7 +314,7 @@ def rowE : Bool := framesOf all4 == [146388, 0, 0]
 
 /-- the rows; collected behind the chain's last link in `PhaseSpineRowsCollect` -/
 def checks (state : IO.Ref Tests.TestCollector) : IO Unit := do
-  check state "P1082 row A: between the states of the four sweeps, refused inputs included, a preprocessing adds 0 tokens to the reading taken (1 at 45) and an arm adds 1, 2 or 3 at its end, except 8,645 `:` arms with a saved key not taken, one `!`, one `&` and four closings" rowA
+  check state "P1082 row A: between the states of the four sweeps, refused inputs included, a preprocessing adds 0 tokens to the reading taken (1 at 39) and an arm adds 1, 2 or 3 at its end, except 8,645 `:` arms with a saved key not taken, one `!`, one `&` and four closings" rowA
   check state "P1082 row B: every `:` that is not an append puts `key` or `blockMappingStart key` 1 to 8 tokens back and `value` at the end; replayed from the part in front, that part and every array of the replay is open: 0 exceptions of 8,627" rowB
   check state "P1082 row C: 16,814 one-token appends of the scanner: every intermediate array open, one phase for each indexed spine with two tokens a frame (0 differ; 84 without the tokens, the control); the frames move by the token's kind alone, and on 280,440 arbitrary appends the 141,468 open ones move the same way: 0 exceptions" rowC
   check state "P1082 row D: whether an arbitrary append is open is not read off the spine (17,830 of 280,440 differ with the whole spine, 45,031 with its innermost symbol) and is read off the indexed spine with two tokens a frame and the last token: 0 differ" rowD

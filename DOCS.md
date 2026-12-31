@@ -78157,7 +78157,7 @@ Total: 195 measured plus 2,185 to 4,870 estimated.  Least supported: `between_st
 
 ### Item 1082 (2026-12-31)
 
-**`spine_append`: rows on the append at each arm class, then the sorried price (in progress).**
+**`spine_append` PRICED in four parts, rows A to E on the append at each arm class: the `:` arm that uses a saved key not taken is an insertion, not an append; no proof, nothing paid.**
 
 **The mandate.**  Item 1081's NEXT, as ruled: the split is accepted along table (c) with the risk first.  Every arm is an append on the phase and `spine_append` is unproved, so no arm is priced before it: rows first (the append at each arm class on the four sweeps and refused inputs, a negative control), then the sorried price, reported before proof.  The 35-sorry skeleton stays scratch.
 
@@ -78172,3 +78172,48 @@ Total: 195 measured plus 2,185 to 4,870 estimated.  Least supported: `between_st
 - **P5** negative control: the same keyed without the frames' tokens: more than 0 differ.
 - **P6** keyed by the flow frames, the block frames and the kind of the token added only, the frames behind the append: more than 0 differ, so the frames alone are not what an arm can append on.
 - **P7** the rows module is under 120 nonblank lines; no pin moves but the adversarial count.
+
+**The reading** (`Tests/AdversarialInstantiation/PhaseSpineRows.lean`, namespace `P1082`; the four sweeps `ins3`, `piecesC4`, `insD`, `insK`, every input up to refusal; read twice, the interpreter then the runner).
+
+- **Row A, how the reading taken moves at each half.**  A preprocessing adds 0 tokens (1 at 39 preprocessings, all at class 0).  An arm adds 1, 2 or 3 tokens at the end, except: 8,645 `:` arms whose saved key was not taken (8,061 at class 0, 560 inside a flow collection, 24 at class 3 to 3), one `!` and one `&` from class 0 to 1 (the key's tokens go in one token back), and four closings (`]`, `}` twice each, class 2 to 0).  The whole table by half, arm and class is pinned (`expectedMoves`).
+- **Row B, the insertion.**  Each of those `:` arms puts `key` or `blockMappingStart` `key` 1 to 8 tokens back from the end and `value` at the end (`expectedInserts`).  Replayed from the part in front (the key's tokens, then the old tokens behind, then `value`), of 8,627 insertions between states not doomed: the part in front is not open at 0; some array of the replay is not open at 0; the old tokens behind are not one node of the old reading at 4, and of the new reading at 0.
+- **Row C, the scanner's appends.**  16,814 distinct one-token appends (2,183, 7,509, 1,066, 6,056).  An intermediate array not open: 0.  Keyed by the indexed spine with two tokens at each frame and the token: 0 differ from the first with their key.  The control, keyed without the frames' tokens: 8, 65, 11 and 0 differ.  Keyed by the frames and the token's kind only: 0 differ, and the move of the frames is fixed by the kind (`expectedDeltas`: the four flow tokens push or pop a flow frame, the two block starts push and `blockEnd` pops a block frame, every other kind leaves both).  Second control: each of 19 kinds appended at three positions to every reached reading, 280,440 appends the scanner did not choose; 141,468 are open, and 0 of them move the frames other than the table says.
+- **Row D, what decides openness.**  On the same 280,440 appends, keyed by the kind, the position's variant and the innermost 1, 2, 3, 4 symbols of the spine or the whole spine: 45,031, 23,096, 19,439, 18,760 and 17,830 differ in whether the append is open.  Keyed by the indexed spine with two tokens a frame and the last token: 0.
+- **Row E, the frames of an open array.**  At 146,388 open arrays (the reached readings and the control's open appends) the flow frames are `flowReplay` of the array and the block frames are the array's block starts less its `blockEnd`s: 0 exceptions.
+
+**What it means.**  "Every arm is an append on the phase" is false as item 1081 said it, and too coarse.  It comes apart into four statements:
+
+1. `frames_of_open` (row E): the frames of an open array are a fold over the array.  The frames half of every arm is then a scanner fact about the tokens appended and needs no fact of the spine.
+2. `open_prefix` (row B): the part in front of an array that does not fail is open.
+3. `spine_append` proper (rows C and D): whether an append is open is read off the indexed spine with two tokens a frame and the last token.  The spine without positions does not decide it, so an arm cannot be stated on `Sym`s alone.
+4. `colon_insert` (row B): the `:` that uses a saved key not taken is a replay from the part in front; the old tokens behind are one node and stay one behind `key` (`node_shift`).
+
+**The price** (scratch skeleton, one pass, not on the tree): 47 nonblank lines, 7 sorries, `frames_append` closed from `frames_of_open` by build (axioms: the standard three and `sorryAx`).  `close_of_open` is stated in it as ruled: the reading open with no flow frame and no directive last, then as many `blockEnd`s as block frames and the stream's end, is closed.  Only the 47 lines are measured.
+
+| Part | Sorries | Lines | |
+|---|---|---|---|
+| `frames_of_open` | 1 | 150–300 | estimated |
+| `open_prefix` | 1 | 100–200 | estimated |
+| the indexed `checkN` and `Alike` (definitions, with the lemma that forgets the positions) | 1 | 120–200 | estimated |
+| `spine_append` | 1 | 400–900 | estimated |
+| `node_shift` | 1 | 150–350 | estimated |
+| `colon_insert` | 1 | 100–250 | estimated |
+| `close_of_open` | 1 | 150–300 | estimated |
+
+Total: 47 measured plus 1,170 to 2,500 estimated.  Item 1081's table had no line for any of these but `close_of_open`, so the family estimate rises from 2,400–5,100 to about 3,600–7,400 if all four parts are needed.  Least supported: `spine_append`, because `checkN` runs on fuel over the whole array and a statement local to the spine's frames has no library precedent; and whether it is needed at all, since an arm may prove its append open directly from the arm's own guards with `open_prefix` and `frames_of_open` only.
+
+**Predictions, scored.**
+
+| | Prediction | Scored |
+|---|---|---|
+| P1 | an append but where class 1 is left other than by `:` | REFUTED: the non-appends are the `:` arms with a saved key not taken, six others |
+| P2 | the numbers added | REFUTED in part: 39 preprocessings add one; the arms add 1, 2 or 3 |
+| P3 | intermediate arrays open | HELD |
+| P4 | one phase for each indexed spine with two tokens a frame | HELD (0 of 16,814) |
+| P5 | the control without the tokens differs | HELD on three sweeps (8, 65, 11), 0 on `insK` |
+| P6 | the frames and the kind do not fix the frames behind | REFUTED: 0 differ; row E says why |
+| P7 | under 120 lines | REFUTED on size (313 nonblank lines) |
+
+**Gates.**  GATES
+
+**NEXT —** a ruling on the four parts: whether `spine_append` proper (part 3) is proved, or dropped for arms that prove their append open from their own guards on `frames_of_open` and `open_prefix`; and whether `colon_insert` goes with the `:` arm's item.  Then, as ruled, the invariant at flow level 0 behind `between_step`, stated and read, and the price of part 1.
