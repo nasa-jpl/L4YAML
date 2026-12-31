@@ -190,7 +190,7 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- Item 1056 (2026-12-31): mentions 584 → 585 — `content_cases` of `Tests/Guards/Proofs/StartBehindHash.lean` names in its
 -- docstring the content dispatcher whose split it restates (read off the item's diff: the one new backticked gate name).
 def expectedGateVocab : String :=
-  "names=129 mentions=588 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
+  "names=129 mentions=596 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 

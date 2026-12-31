@@ -137,7 +137,7 @@ def BareRead (a : Arm) : Prop := ∀ i s s' p c, ScanPrefix i s → s.flowLevel 
 behind it and `hY` only of a key a `:` follows: `cursor_node`'s own `hN` and `hY` fail at a single-quoted scalar
 with a `''` (the shorter reading stops at the first of the pair) and at a plain scalar with a blank. -/
 lemma cursor_node_stop {i : String} {s s' : ScannerState} (hf : s.flowLevel = 0) (hp : (propsOf s).isEmpty = true)
-    (hC : Cursor i s) (hcp : Hd CP (skipSep (surf i s)))
+    (hC : Cursor i s) (hcp : Hd PlainP (skipSep (surf i s))) (hmk : ¬ SCForbidden (skipSep (surf i s)))
     (hv : parkOf s = .value → explicitKey i s (topWidth s) = false → topWidth s + 1 ≤ (surf i s).col)
     (hi : parkOf s = .blockEntry ∨ parkOf s = .key ∨ (parkOf s = .value ∧ explicitKey i s (topWidth s) = true) →
       (surf i s).col = topWidth s + 1)
@@ -193,10 +193,10 @@ lemma cursor_node_stop {i : String} {s s' : ScannerState} (hf : s.flowLevel = 0)
   -- line start: the mapping's level stands at the alias's column, and the cut stops at it or above it
   have tail : skipSep m = skipSep (surf i s) → (m.col = 0 ∨ m.chars = [] ∨ levelsOf s = []) → Cursor i s' := by
     intro hsk hst
-    have hcm : Hd CP (skipSep m) := hsk ▸ hcp
+    have hcm : Hd PlainP (skipSep m) := hsk ▸ hcp
     rcases tails_key (levelsOf s) hTl hcm with ⟨rfl, -⟩ |
       ⟨pre, l, post, m₁, m₂, k₁, k₂, k₃, hls, hseq, hind, ⟨u, x₁, x₂, hk, -, hcv⟩, hmt, hpost⟩
-    · have h1 := rest_land hR hcm (cp_markerFree hcm)
+    · have h1 := rest_land hR (hsk ▸ hmk)
       rw [skipSep_stop (s := fin) (by simp [SepStop, hfin])] at h1
       obtain ⟨_, _, _, h2, -⟩ := hcm
       rw [h1, h2] at hfin; cases hfin
@@ -241,7 +241,7 @@ lemma cursor_node_stop {i : String} {s s' : ScannerState} (hf : s.flowLevel = 0)
     · have hnil : levelsOf s = [] := by
         cases hpk : parkOf s <;> simp_all [Node]
         exact hH.elim
-      rcases park_land hp hH hcp (cp_markerFree hcp) hv hi with ⟨h1, -⟩ | hl
+      rcases park_land hp hH hcp hmk hv hi with ⟨h1, -⟩ | hl
       · exact tail h1 (.inr (.inr hnil))
       · exact land hl (by simp [topWidth, hnil])
 
@@ -252,7 +252,7 @@ lemma walk_bare_of {a : Arm} (hF : BareFacts a) (hR : BareRead a) : Walk .bare a
   obtain ⟨hv, hi, hD⟩ := bareFront path hf hp
   obtain ⟨hcp, hf', hp', hpk', hE, hL, hK⟩ := hF i s s' p c path hf hp hC hs hpre ha
   obtain ⟨hN, hY⟩ := hR i s s' p c path hf hp hC hs hpre ha
-  exact cursor_node_stop hf hp hC hcp hv hi hD hf' hp' hpk' hN hY (fun l _ => hE l.width) hL hK
+  exact cursor_node_stop hf hp hC (hd_plain hcp) (cp_markerFree hcp) hv hi hD hf' hp' hpk' hN hY (fun l _ => hE l.width) hL hK
 
 /-! ## The alias: what is proved, and item 930's statements -/
 

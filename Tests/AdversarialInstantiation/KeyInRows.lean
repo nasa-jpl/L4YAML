@@ -4,10 +4,10 @@ public import Tests.AdversarialInstantiation.OpensFrameRows
 public meta import Tests.AdversarialInstantiation.OpensFrameRows
 
 /-!
-# Item 1061 — the negative control of the `KeyIn` twin
+# Item 1066 — the negative control of the `KeyIn` twin
 
 Rows only, on every state of every input.  The control mutates the state (the live key set possible at slot 0) and
-weakens the predicate (a stacked key walked one level too shallow); the twin `P1060.keyInB` must read false on both.
+weakens the predicate (a stacked key walked one level too shallow); the twin `P1061.keyInB` must read false on both.
 The sweeps are read by `lake -d suite exe startrestsweep keyctl POP`.
 -/
 
@@ -15,8 +15,8 @@ The sweeps are read by `lake -d suite exe startrestsweep keyctl POP`.
 
 open L4YAML L4YAML.Scanner
 
-namespace Tests.AdversarialInstantiation.P1061
-open P1060 (walk realFrom keyInB directed)
+namespace Tests.AdversarialInstantiation.P1066
+open P1061 (walk realFrom keyInB directed)
 open P930 (steps)
 
 /-- The state with its live key set possible at slot 0. -/
@@ -58,7 +58,7 @@ def sideRow (rows : List String) : List Nat := Id.run do
     for (s, s') in (steps i).1 do
       if let .ok (some (p, _)) := scanNextToken_preprocess s then
         n := (n.modify 8 (· + 1)).modify 9 (· + (!keyInB p).toNat)
-      if P1060.cls s == some 2 then
+      if P1061.cls s == some 2 then
         let A := s.tokens.toList; let B := s'.tokens.toList
         let brk := B.zipIdx.all fun (t, j) => !brB t || (A[j]?.map (·.val)) == some t.val
         let key := !s'.simpleKey.possible || (s.simpleKey.possible && s'.simpleKey.tokenIndex == s.simpleKey.tokenIndex) ||
@@ -74,4 +74,4 @@ def sideRow (rows : List String) : List Nat := Id.run do
 preprocessing `keyInB` is false at 0 of 310. -/
 #guard sideRow directed == [218, 0, 0, 0, 0, 0, 0, 0, 310, 0]
 
-end Tests.AdversarialInstantiation.P1061
+end Tests.AdversarialInstantiation.P1066

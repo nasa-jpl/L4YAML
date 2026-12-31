@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import Tests.Guards.Proofs.OpensCarrier
 
 /-!
-# Item 1060 — the three frames of `Opens` and the joint induction, on two named premises
+# Item 1061 — the three frames of `Opens` and the joint induction, on two named premises
 
 Capstone: `parse_iff_grammar`, through `Owed.start` at the two close arms.  An opener pushes one start and keeps
 the outer ones (`same_open`), a closer pops one (`same_close`, with `closer_level` read off the dispatcher), any
