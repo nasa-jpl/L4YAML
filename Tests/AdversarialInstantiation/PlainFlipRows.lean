@@ -115,7 +115,9 @@ run_cmd Elab.Command.liftTermElabM do
   let us ← users.mapM fun (n, _) => return (n, binders (← getConstInfo n).type)
   unless us == users do throwError "item 1048: the binders of the users moved: {us}"
   -- the lemmas of the guard tree that state `PlainP` are the 21 and the three small ones about it
-  let new := [``CP.plain, ``hd_plain, ``plainP_ind]
+  -- and item 1050's three: the shared supplier, its `PlainP` form, and item 1029's `plainP_of_start` moved to the guard tree
+  let new := [``CP.plain, ``hd_plain, ``plainP_ind, ``L4YAML.Tests.Guards.OwedStepFacts.content_allowed_of,
+    ``L4YAML.Tests.Guards.PlainGlue.content_allowed_hd, ``L4YAML.Tests.Guards.PlainGlue.plainP_of_start]
   let at_ := ((← getEnv).constants.toList.filter fun (n, ci) => (`L4YAML.Tests.Guards).isPrefixOf (privateToUserName n) &&
     ci matches .thmInfo _ && !n.isInternalDetail && ci.type.getUsedConstants.contains ``PlainP).map (·.1)
   unless at_.length == flipped.length + new.length && at_.all fun n => new.contains n || (flipped.map (·.1)).contains n do

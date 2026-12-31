@@ -81,19 +81,7 @@ lemma optAny_asked : TOpt TLAnyDocument dashes dotsEnd [.beginDocument] :=
 
 /-! ## The saved key at the plain step (the fourth question) -/
 
-/-- the plain arm keeps the saved key: the dispatcher's last branch is `scanPlainScalar`, which keeps it (landed) -/
-lemma kept_plain {p s' : ScannerState} {c : Char} (hat : L4YAML.Tests.Guards.OwedStepSplit.Arm.plain.At p c s') : s'.simpleKey = p.simpleKey := by
-  obtain ⟨-, ⟨h1, h2, h3, h4, h5, h6, h7⟩, hc⟩ := hat
-  have had : (adOf p).simpleKey = p.simpleKey := by unfold adOf; split <;> rfl
-  rw [← had]
-  unfold scanNextToken_dispatchContent at hc
-  simp only [beq_iff_eq, Bool.or_eq_true, h1, h2, h3, h4, h5, h6, h7, or_self, ↓reduceIte] at hc
-  split at hc
-  · exact L4YAML.Proofs.ScannerCorrectness.scanPlainScalar_preserves_simpleKey _ _ hc
-  · simp at hc
-/-- `PossiblePlain` at every step: the landed save `P1026L.atSave` cites (it takes no scan prefix), kept by the arm -/
-lemma possiblePlain (s s' : ScannerState) : P1023R.PossiblePlain s s' := fun p c hpre hat ha hfl => by
-  rw [kept_plain hat]; exact (StreamBridge.preprocess_saved_key_post ha hfl hpre).1
+export L4YAML.Tests.Guards.PlainGlue (kept_plain possiblePlain)
 
 run_cmd Lean.Elab.Command.liftCoreM do
   let std := [``propext, ``Classical.choice, ``Quot.sound]
