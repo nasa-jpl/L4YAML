@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import Tests.Guards.Proofs.HereBlockFold
 import Tests.Guards.Proofs.OwedHereFlowFold
+import Tests.Guards.Proofs.HereSeqStartFold
 import Lean
 
 /-!
@@ -26,6 +27,14 @@ elab "#std_axioms " a:ident : command => do
   let x ← liftCoreM (collectAxioms (← liftCoreM (realizeGlobalConstNoOverloadWithInfo a)))
   unless x.all (· ∈ [``propext, ``Classical.choice, ``Quot.sound]) do throwError "axioms: {x}"
 
+open Lean Elab Command in
+/-- `#inherited_axioms a`: the standard three and `native_decide` call sites of the library only. -/
+elab "#inherited_axioms " a:ident : command => do
+  let x ← liftCoreM (collectAxioms (← liftCoreM (realizeGlobalConstNoOverloadWithInfo a)))
+  unless x.all (fun n => n ∈ [``propext, ``Classical.choice, ``Quot.sound] ||
+      ((n.toString.splitOn "native_decide").length > 1 && (n.toString.splitOn "L4YAML.Proofs").length > 1)) do
+    throwError "axioms: {x}"
+
 #std_axioms levels_eq
 #std_axioms explicit_eq
 #std_axioms park_eq
@@ -34,6 +43,7 @@ elab "#std_axioms " a:ident : command => do
 #std_axioms plain_run
 #std_axioms quiet_run
 #std_axioms L4YAML.Tests.Guards.OwedHereFold.cursor_flowEntry'
+#inherited_axioms L4YAML.Tests.Guards.HereSeqStartFold.leaf_seqStart
 #same_axioms L4YAML.Tests.Guards.HereBlockFold.here_blockScalar' L4YAML.Tests.Guards.ScalarReadSkeleton.here_blockScalar
 
 
