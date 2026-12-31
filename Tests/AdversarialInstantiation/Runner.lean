@@ -75,6 +75,9 @@ public import Tests.AdversarialInstantiation.OwedStartPriceCollect
 public import Tests.AdversarialInstantiation.StartBehindRowsCollect
 public import Tests.AdversarialInstantiation.StartBehindScanRowsCollect
 public import Tests.AdversarialInstantiation.RunFullMirrorCollect
+public import Tests.AdversarialInstantiation.AliasRows
+public import Tests.AdversarialInstantiation.ValStartRowsCollect
+public import Tests.AdversarialInstantiation.StartBehindColonRowsCollect
 public import Tests.AdversarialInstantiation.UnsavedReadsCollect
 public import Tests.VerifiedResult
 

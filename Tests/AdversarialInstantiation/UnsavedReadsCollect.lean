@@ -2,8 +2,8 @@ module
 
 public import Tests.AdversarialInstantiation.UnsavedReads
 public meta import Tests.AdversarialInstantiation.UnsavedReads
-public import Tests.AdversarialInstantiation.RunFullMirrorCollect
-public meta import Tests.AdversarialInstantiation.RunFullMirrorCollect
+public import Tests.AdversarialInstantiation.StartBehindColonRowsCollect
+public meta import Tests.AdversarialInstantiation.StartBehindColonRowsCollect
 
 /-! Item 1044: `UnsavedReads`' rows and `propOpen`'s rows, on the runner.  The same rows the `#guard`s
 of `UnsavedReads` pin; measurements on Boolean mirrors, not proofs. -/
@@ -21,7 +21,7 @@ def rowOpen : Bool :=
     l == "sameLine=true holds=true col0=false offEq=false" || l.startsWith "sameLine=false"
 
 def collect : IO Tests.VerifiedSuiteResult := do
-  let r ← P1043.collect
+  let r ← P1051.collect
   let state ← IO.mkRef ({ category := "P1044" } : Tests.TestCollector)
   check state "P1044 R an open that saved no key behind a possible key on its line: the marker, or a key at the sequence's column at no accepted input" rowReads
   check state "P1044 L a base open behind a property on its line: off column 0, past the property, key and stack kept" rowOpen

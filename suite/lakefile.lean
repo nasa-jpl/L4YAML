@@ -349,6 +349,7 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.OwedStartPrice,
     `Tests.AdversarialInstantiation.StartBehindRows,
     `Tests.AdversarialInstantiation.StartBehindScanRows,
+    `Tests.AdversarialInstantiation.StartBehindColonRows,
     `Tests.AdversarialInstantiation.OwedRestatement,
     `Tests.AdversarialInstantiation.NodeWalkRows,
     `Tests.AdversarialInstantiation.DoubleQuotedBareRows,
@@ -421,6 +422,10 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.StartBehindRowsCollect,
     `Tests.AdversarialInstantiation.StartBehindScanRowsCollect,
     `Tests.AdversarialInstantiation.RunFullMirrorCollect,
+    `Tests.AdversarialInstantiation.AliasRows,
+    `Tests.AdversarialInstantiation.ValStartInputs,
+    `Tests.AdversarialInstantiation.ValStartRowsCollect,
+    `Tests.AdversarialInstantiation.StartBehindColonRowsCollect,
     `Tests.AdversarialInstantiation.UnsavedReadsCollect]
 
 -- A library of its own: the audit imports `Tests.Guards`, which no executable should link for it.
@@ -470,7 +475,8 @@ lean_lib «Tests.PlainPieceAudit» where
 @[default_target]
 lean_lib «Tests.PlainHeadRepair» where
   roots := #[`Tests.AdversarialInstantiation.PlainHeadRepair, `Tests.AdversarialInstantiation.PlainLandingRows,
-    `Tests.AdversarialInstantiation.IndClashRows, `Tests.AdversarialInstantiation.PlainLeafReprice]
+    `Tests.AdversarialInstantiation.IndClashRows, `Tests.AdversarialInstantiation.PlainLeafReprice,
+    `Tests.AdversarialInstantiation.ValStartRows]
 
 -- A library of its own: it imports `ScanSweep`, whose root-level `main` keeps it out of the runner.
 @[default_target]
