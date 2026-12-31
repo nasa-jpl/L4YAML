@@ -163,7 +163,46 @@ def atCheck (l : List String) : Nat × Nat × Nat × Nat × Nat := l.foldl (fun 
     if handlesUnique ts then (sc + 1, du, dc, uq + 1, uc + c.toNat) else (sc + 1, du + 1, dc + c.toNat, uq, uc)) (0, 0, 0, 0, 0)
 def rowCheck : Bool := atCheck insD == (870, 26, 0, 844, 574)
 
-/-- the rows G to L; collected behind the chain's last link in `PhaseStepRowsCollect` -/
+/-- a token at a default position; `chk` is the state check on the array's events -/
+def pt (v : YamlToken) : PT := ⟨default, v, default⟩
+def chk (ts : Array PT) : Bool := L4YAML.Proofs.Serialization.SerializationWellFormed.checkFrom {}
+  (L4YAML.Proofs.Serialization.TokenEvents.tokenEvents ts)
+def tA : YamlToken := .tagDirective "!a!" "x"
+def tB : YamlToken := .tagDirective "!b!" "y"
+def sc : YamlToken := .scalar "a" .plain
+/-- hand-built arrays that are not scans, each with (state check, handles unique) -/
+def handBuilt : List (List YamlToken × Bool × Bool) :=
+  [([], true, true),
+   ([.documentStart], true, true),
+   ([tA, .documentStart, sc, .documentEnd, tB, .documentStart, sc], true, true),
+   ([tA, .documentStart, sc, .documentEnd, tA, .documentStart, sc], true, true),
+   ([sc, tA], true, true),
+   ([sc, tA, tA], false, false),
+   ([tA, sc, tA, .documentStart], false, true),
+   ([tA, .documentStart, sc, .documentEnd, tB, tB, .documentStart, sc], false, false),
+   ([tA, .versionDirective 1 2, tB, .documentStart], true, true),
+   ([tA, .versionDirective 1 2, tA, .documentStart], false, false),
+   ([tA, tA], false, false),
+   ([.tagDirective "!" "x", .tagDirective "!" "y", .documentStart], false, false),
+   ([.tagDirective "!!" "x", .tagDirective "!!" "y", .documentStart], false, false)]
+def rowHand : Bool := handBuilt.all fun (w, c, u) =>
+  let ts := (w.map pt).toArray
+  chk ts == c && handlesUnique ts == u && (!chk ts || handlesUnique ts)
+/-- every array of at most `n` tokens over nine kinds: (arrays, passing the check, a handle repeated, passing with a handle repeated) -/
+def alphaU : List YamlToken := [tA, .tagDirective "!" "x", .tagDirective "!!" "x", .versionDirective 1 2,
+  .documentStart, .documentEnd, .streamStart, .streamEnd, .alias "a"]
+def wordsU : Nat → List (List YamlToken)
+  | 0 => [[]]
+  | n + 1 => (wordsU n).flatMap fun w => alphaU.map (· :: w)
+def atUnique (n : Nat) : Nat × Nat × Nat × Nat :=
+  ((List.range (n + 1)).flatMap wordsU).foldl (fun (a, c, d, x) w =>
+    let ts := (w.map pt).toArray
+    let k := chk ts
+    let u := handlesUnique ts
+    (a + 1, c + k.toNat, d + (!u).toNat, x + (k && !u).toNat)) (0, 0, 0, 0)
+def rowUnique : Bool := atUnique 5 == (66430, 25545, 10794, 0)
+
+/-- the rows G to N; collected behind the chain's last link in `PhaseStepRowsCollect` -/
 def checks (state : IO.Ref Tests.TestCollector) : IO Unit := do
   check state "P1060 G at the 285 overwriting steps of item 1059's sweeps the old array, its overwritten pair read as the key, followed by `value` is the new array; both spines open, same flow and block frames, tails of at most two symbols, 158 equal; 4 steps overwrite a pair that is not the last" rowOver3
   check state "P1060 H the same at 1,485 overwriting steps of the fourth-length sweep and the flow keys: 0 exceptions, 704 equal spines, 71 pairs not the last" rowOver4
@@ -171,5 +210,7 @@ def checks (state : IO.Ref Tests.TestCollector) : IO Unit := do
   check state "P1060 J failing states under every reading of any reserved pair: 0 in the scanning inputs of the fourth-length sweep (20 in refused ones), 34 in the scanning inputs of the directive sweep" rowFailAll
   check state "P1060 K the two witnesses, compiled: `[]: ` (overwritten pair not the last) and `%TAG !a! x⏎%TAG !a! x⏎---⏎a` (scans, refused by the parser with 11, failing under every reading)" rowWitness
   check state "P1060 L the state check refuses the repeated handle: of the 26 scans with a handle declared twice 0 pass `checkFrom {} (tokenEvents ts)`; of the 844 with unique handles 574 pass" rowCheck
+  check state "P1060 M thirteen hand-built arrays that are not scans (empty, lone `documentStart`, directives in two documents, `%TAG` behind content with no `---`, a handle repeated in the second document only, `%YAML` between two `%TAG`, the built-in handles): the state check and the handles' uniqueness as pinned, and no array passes the check with a handle repeated" rowHand
+  check state "P1060 N every array of at most five tokens over nine kinds: 66,430 arrays, 25,545 pass the state check, 10,794 repeat a handle in a directive run, 0 do both" rowUnique
 
 end Tests.AdversarialInstantiation.P1060
