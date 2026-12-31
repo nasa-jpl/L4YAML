@@ -77902,7 +77902,7 @@ On the integration head `6bc7a8f0`, items 1060 to 1065 merged, one battery: full
 
 ### Item 1080 (2026-12-31)
 
-**The index the function of item 1071 reads back, against the scanner state: rows (in progress).**
+**No field of the scanner state holds the index item 1071's function reads back, but the outermost stack entry fixes it: the opening is the first token that is not a property behind the two placeholders at that entry's `tokenIndex`, 0 exceptions on rows.  No doomed state is of a scan.  Rows A and B; no proof, nothing paid, `closed_final` not priced; stopped for a ruling.**
 
 **The mandate.**  Item 1071's NEXT, as ruled: `Doomed s ∨ PickOpen s` is a candidate only, and stands or falls on the read-back.  The function reads the token index of the outermost unmatched flow opening, and by Rule 8 that index must be a surface position, an obligation, or a projection of the scanner state.  Rows only, predictions first, each read twice, on the four sweeps (`insK` included) and on refused inputs up to the refusal: whether that index equals a named projection of the state at every state where the function reads it, the count of disagreements, a negative control; that every doomed state, last or not, is of a refused input; that no scan that succeeds ends doomed.  If no existing field equals the index, the field that would be needed is named and the item stops: no scanner field and no ghost index is added.  Items 1072 to 1079 are another lane's block.
 
@@ -77918,3 +77918,30 @@ On the integration head `6bc7a8f0`, items 1060 to 1065 merged, one battery: full
 | P6 | every doomed state is of an input that does not scan (0 in scans, checked or not; 14, 182, 0 and 2,798 on all inputs as in item 1071), and no scan ends doomed |
 | P7 | under 80 lines, no pin moves except `declaredGaps` (1072 to 1079) |
 
+**Rows A and B** (`Tests/AdversarialInstantiation/PhaseOuterRows.lean`, namespace `P1080`; each read under the interpreter first, then on the runner).  States and preprocessed states of the four sweeps (`ins3`, `piecesC4`, `insD`, `insK`), checked scans and all inputs up to the refusal.  The function reads the index only inside a flow collection: 506, 1,436, 0 and 1,026 states of checked scans; 3,536, 29,523, 0 and 27,756 of all inputs (60,815).
+
+- **Row A, the index against the state.**
+  - `simpleKeyStack.size = flowLevel` at every state (0 exceptions of 398,163); inside a flow collection the opening and the outermost entry exist, and that entry is possible, at every state.
+  - *No field equals the index.*  It differs from the outermost entry's `tokenIndex` at every one of the 60,815 states, not only behind a property: the two tokens at that `tokenIndex` are the placeholders the saved key reserved (0 exceptions), and the opening comes behind them.  The distance is 2 at 40,991 states, 3 at 19,620 (one property), 4 at 204 (two).
+  - *The entry fixes it.*  `behind e` — from `e.tokenIndex + 2`, skip at most two property tokens — is the index at every state: 0 disagreements of 60,815 (0 of 2,968 in checked scans).  It reads at most two tokens of the array forward from a field of the state.
+  - *Negative control.*  `behind` of the innermost entry where the stack holds more than one (56, 40 and 4 states of checked scans; 320, 4,500 and 5,740 of all inputs) gives the index at 0 of them; `behind simpleKey` gives it at 0 of 60,815.
+  - Cutting at the entry's `tokenIndex` itself, the properties dropped, is not the function: read once in scratch, it differs on "a node is named" at 364 states of the fourth sweep's checked scans.
+- **Row B, doomed.**  Doomed states: 14, 182, 0 and 2,798 (2,994); of inputs that scan, checked or not: 0.  Last states of scans: 2,113, 5,623, 870 and 2,817 (11,423); doomed: 0.
+
+**What field would be needed.**  None, if a bounded forward read of the token array from a field counts as a projection of the state: the index is `behind (simpleKeyStack[0])`.  If only a field does, the missing one is the token index of the opening itself, saved with the key at `[` and `{` (`scanFlowSequenceStart` and `scanFlowMappingStart` push `simpleKey` and nothing else).  Neither is added here.  The step lemma would owe two scanner facts the rows show and no library lemma states: the placeholder pair at a possible saved key's `tokenIndex`, and "only properties between the pair and the opening".
+
+**Predictions, scored.**
+
+| | Prediction | Scored |
+|---|---|---|
+| P1 | stack size is the flow level; the opening exists | HELD |
+| P2 | the index is not the outermost entry's `tokenIndex` wherever a property stands in front | HELD and wider than predicted: it differs at every state, because of the reserved pair, which I had not predicted |
+| P3 | the entry's `tokenIndex` is at most the index, with only anchors and tags between | REFUTED: two placeholders stand between as well; HELD behind them |
+| P4 | the function cut at the entry's `tokenIndex` agrees; states where the entry is not possible exist | REFUTED twice: that cut differs (364), and the entry is possible at every state inside a flow collection |
+| P5 | the negative control disagrees | HELD (it agrees nowhere) |
+| P6 | no doomed state in scans, no scan ends doomed; 14, 182, 0, 2,798 | HELD |
+| P7 | under 80 lines, no pin moves except `declaredGaps` | HELD (67 nonblank lines) |
+
+GATES_1080
+
+**NEXT —** a ruling on whether `behind (simpleKeyStack[0])` is a projection of the state under Rule 8.  If it is: the sorried-build price of `closed_final` on `Doomed s ∨ PickOpen s` with that index, to fixpoint, reported before any proof, split by arm class if over 600 lines.  If it is not: the library change (a saved opening index) is ruled on separately, and nothing is priced before it.
