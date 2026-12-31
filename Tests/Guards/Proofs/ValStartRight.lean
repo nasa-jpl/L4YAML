@@ -3,7 +3,7 @@ import Tests.Guards.Proofs.StartBehindNode
 /-! Item 1047: `PlainSidesCorrected.ValStartR` PROVED.  Right of column 0 a block value behind a `:` starts at a
 blank, a break or the end: each of the six arms of `TBlockNode` and the comments alternative of `Val` starts with a
 separation (the library's `node_sepHead`, `comments_sepHead'`), and right of column 0 a separation starts at one of
-those.  No scanner fact is used.  The users of the hypothesis keep it; see `P1047.walk_bare_plain_paid`. -/
+those.  No scanner fact is used.  The users of the hypothesis keep it; see `P1047.walk_bare_plain_right`. -/
 open L4YAML L4YAML.Surface
 open L4YAML.Proofs.Serialization.TraceOf
 open L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.PlainSides L4YAML.Tests.Guards.PlainSidesCorrected
