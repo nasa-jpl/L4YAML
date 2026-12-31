@@ -187,6 +187,8 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- `Tests/Guards/Proofs/ShapeLeafInventory.lean`) cite gates four times (traced to them by the gate before and after; not to the lines).
 -- Item 1042 (2026-12-30): mentions 582 → 584 — the two adjacency checks of the scanner, named once each by the item
 -- (traced to the two names by the gate's `--list` before and after; not to the lines).
+-- Item 1056 (2026-12-31): mentions 584 → 585 — `content_cases` of `Tests/Guards/Proofs/StartBehindHash.lean` names in its
+-- docstring the content dispatcher whose split it restates (read off the item's diff: the one new backticked gate name).
 def expectedGateVocab : String :=
   "names=129 mentions=595 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
 

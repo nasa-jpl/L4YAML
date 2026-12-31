@@ -2,6 +2,7 @@ module
 
 public import Tests.AdversarialInstantiation.StartBehindColonRows
 public meta import Tests.AdversarialInstantiation.StartBehindColonRows
+public import Tests.Guards.Proofs.StartBehindLine
 
 /-!
 # Item 1052 — rows for the line behind a scalar or an alias
@@ -61,5 +62,17 @@ state's line (6) only behind a block scalar, never at a non-printable character 
 at `:` (8). -/
 #guard gRow true lineRows == [73, 0, 9, 67, 22, 14, 3, 0, 0]
 #guard gRow false lineRows == [29, 0, 2, 27, 12, 6, 2, 0, 0]
+
+/-! The axiom profile of item 1052's lemma: the standard three and four `native_decide` sites of the library
+(kept here, not in the proof file, which holds to 500 lines). -/
+/-- info: 'L4YAML.Tests.Guards.StartBehindLine.behind_body' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.consumeNewline_line_succ._native.native_decide.ax_1_2,
+ _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.consumeNewline_line_succ._native.native_decide.ax_1_3,
+ _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.isPlainSafe_not_newline._native.native_decide.ax_1_1,
+ _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.isPlainSafe_not_newline._native.native_decide.ax_1_2] -/
+#guard_msgs in
+#print axioms L4YAML.Tests.Guards.StartBehindLine.behind_body
 
 end Tests.AdversarialInstantiation.P1052

@@ -42,17 +42,21 @@ def frameConsts : List Name :=
    ``TResumeFrames.level]
 
 -- item 1017: `aheadRest` has its payer, `sideAheadRest`, and it reaches the frame.  Before: 20 of 21.
-def expectedReach : String := "sides=25 stmtReach=24 payerReach=22 of 23 off=[closeLine]"
+-- item 1058: `closeKeyRest` has its payer, `CloseKeySide.sideCloseKeyRest`, and it reaches the frame.  Before: 22 of 23.
+def expectedReach : String := "sides=25 stmtReach=24 payerReach=23 of 24 off=[closeLine]"
 
 -- item 879 (design (a) landed): `FrameLevel` gains `pend`, the frames stand over `pendLevels`; every count is
 -- population.  Before: 276/327, 67/129, 48/103, 8/14, 11/35, 2/16, 14/25, 6/12.
 -- item 896: `slots_ne_of_not_pendAt` reads the level off `levelsOf` / `frameOf`; population.  Before: 319/361,
 -- 61/132, 61/117, 9/20, 11/37, 13/39, 23/43, 6/17.
 -- item 1017: `noColon_saved` reads the top frame off `levelsOf`; population.  Before: 330/381, 67/148, 11/39, 23/43.
+-- item 1058: `CloseKeySide`'s `OffLevel`, `landing_free`, `parkLineAt`, `parkLineOff_of_token`, `savedOnLine_of_disjuncts` read
+-- `FrameLevel` and `levelsOf` in their values, `landing_free` also `frameOf` and `FrameLevel.mk`; population.
+-- Before: 330/382, 67/149, 11/40, 23/44.
 def expectedUse : String :=
-  "IndentStackCover.FrameLevel=330/382 StreamBridge.levelsOf=67/149 \
+  "IndentStackCover.FrameLevel=330/387 StreamBridge.levelsOf=67/154 \
 StreamBridge.TResumeFrames=61/120 StreamBridge.frameTail=9/20 \
-StreamBridge.frameOf=11/40 FrameLevel.isSeq=13/41 FrameLevel.mk=23/44 \
+StreamBridge.frameOf=11/41 FrameLevel.isSeq=13/41 FrameLevel.mk=23/45 \
 TResumeFrames.level=6/17"
 
 run_cmd do
