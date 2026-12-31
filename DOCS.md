@@ -78214,6 +78214,6 @@ Total: 47 measured plus 1,170 to 2,500 estimated.  Item 1081's table had no line
 | P6 | the frames and the kind do not fix the frames behind | REFUTED: 0 differ; row E says why |
 | P7 | under 120 lines | REFUTED on size (313 nonblank lines) |
 
-**Gates.**  GATES
+**Gates.**  On the integration head with item 1081 merged.  Full build 3,763 jobs, exit 0, 149 warning lines.  Adversarial runner 66,338 / 66,338, 0 `index out of bounds`; `P1082.collect` behind `P1081.collect`, its five rows passing on the runner (the second reading).  The nine text gates and `lake run dead-census -- --check` exit 0.  Suite runner 869 / 0 / 151; event score 347/358.  `check-hygiene` after `collect-stats --emit-lean`: 22,435 theorems, 0 sorries, 0 unvalidated axioms, 733/733.  No pin moved; no library declaration added; the skeleton is not on the tree.
 
 **NEXT —** a ruling on the four parts: whether `spine_append` proper (part 3) is proved, or dropped for arms that prove their append open from their own guards on `frames_of_open` and `open_prefix`; and whether `colon_insert` goes with the `:` arm's item.  Then, as ruled, the invariant at flow level 0 behind `between_step`, stated and read, and the price of part 1.
