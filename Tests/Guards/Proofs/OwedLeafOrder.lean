@@ -39,17 +39,17 @@ open L4YAML.Proofs.StepFacts (cutLevels)
 
 /-! ## The open leaves, by name -/
 
-/-- The leaves no lemma pays, in dispatch order: 13 of the cursor, 9 of the pending start. -/
+/-- The leaves no lemma pays, in dispatch order: 13 of the cursor, 2 of the pending start (item 1054 paid the seven content
+cases, downstream in `OwedLeafPaid.lean`). -/
 def openLeaves : List (Field × Arm) :=
   [(.here, .seqStart), (.here, .seqEnd), (.here, .mapStart), (.here, .mapEnd),
    (.here, .blockEntry), (.here, .key), (.here, .value), (.here, .anchor), (.here, .alias), (.here, .tag),
    (.here, .doubleQuoted), (.here, .singleQuoted), (.here, .plain),
-   (.start, .seqEnd), (.start, .mapEnd), (.start, .anchor), (.start, .alias), (.start, .tag),
-   (.start, .blockScalar), (.start, .doubleQuoted), (.start, .singleQuoted), (.start, .plain)]
+   (.start, .seqEnd), (.start, .mapEnd)]
 
 #guard openLeaves == (Field.all.flatMap fun f => Arm.all.map fun a => (f, a)).filter fun (f, a) => payment f a == .open
-#guard openLeaves.length == 22 && (openLeaves.filter (·.1 == .here)).length == 13 &&
-  (openLeaves.filter (·.1 == .start)).length == 9
+#guard openLeaves.length == 15 && (openLeaves.filter (·.1 == .here)).length == 13 &&
+  (openLeaves.filter (·.1 == .start)).length == 2
 
 /-! ## The pending start behind a content arm -/
 
