@@ -126,7 +126,7 @@ lemma role_after_push {s t : ScannerState} {tok : YamlToken}
 /-- The actual grammar's opening bracket, together with its prior role,
 constructs a successful native dispatcher outcome. No successful-step
 hypothesis. -/
-theorem open_seq_native {s : ScannerState} {q r : SurfPos}
+lemma open_seq_native {s : ScannerState} {q r : SurfPos}
     (hc : ScannerSurfCorr s q) (hl : GLit '[' q r)
     (hrole : Can s.inFlow .starter (nativeRole s)) :
     scanNextToken_dispatchFlowIndicators s '[' = .ok (some (scanFlowSequenceStart s)) ∧
@@ -137,7 +137,7 @@ theorem open_seq_native {s : ScannerState} {q r : SurfPos}
   simp [scanNextToken_dispatchFlowIndicators,bind,Except.bind,pure,Except.pure,
     role_adjacency_start (c:='[') hrole]
 
-theorem open_map_native {s : ScannerState} {q r : SurfPos}
+lemma open_map_native {s : ScannerState} {q r : SurfPos}
     (hc : ScannerSurfCorr s q) (hl : GLit '{' q r)
     (hrole : Can s.inFlow .starter (nativeRole s)) :
     scanNextToken_dispatchFlowIndicators s '{' = .ok (some (scanFlowMappingStart s)) ∧
@@ -149,7 +149,7 @@ theorem open_map_native {s : ScannerState} {q r : SurfPos}
     role_adjacency_start (c:='{') hrole]
 
 
-theorem close_seq_native {s : ScannerState} {q r : SurfPos} {stack : List Bool}
+lemma close_seq_native {s : ScannerState} {q r : SurfPos} {stack : List Bool}
     (hc : ScannerSurfCorr s q) (hl : GLit ']' q r)
     (hs : agrees s (true::stack)) (hf : FlowSync s)
     (hv : validateFlowClose (scanFlowSequenceEnd s) = .ok ()) :
@@ -164,7 +164,7 @@ theorem close_seq_native {s : ScannerState} {q r : SurfPos} {stack : List Bool}
   simp [scanNextToken_dispatchFlowIndicators,bind,Except.bind,pure,Except.pure,hne,htop,hv,
     checkFlowAdjacency_ok_of_sepChar (s:=s) (c:=']') (by simp)]
 
-theorem close_map_native {s : ScannerState} {q r : SurfPos} {stack : List Bool}
+lemma close_map_native {s : ScannerState} {q r : SurfPos} {stack : List Bool}
     (hc : ScannerSurfCorr s q) (hl : GLit '}' q r)
     (hs : agrees s (false::stack)) (hf : FlowSync s)
     (hv : validateFlowClose (scanFlowMappingEnd s) = .ok ()) :

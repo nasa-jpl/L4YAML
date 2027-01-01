@@ -62,7 +62,7 @@ lemma anchor_shape_all {q r : SurfPos} {a b ps rs : List Bool} {u v : Role}
 
 /-- Successful native anchor consumes the original grammar span and yields
 the correct property role. The anchor name set update cannot move the cursor. -/
-theorem native_anchor_span {p t : ScannerState} {q r : SurfPos}
+lemma native_anchor_span {p t : ScannerState} {q r : SurfPos}
     (hc : ScannerSurfCorr p q) (hpk : p.peek?=some '&') (hg : SCNsAnchorProperty q r)
     (hd : scanNextToken_dispatchContent p '&'=.ok t) :
     ScannerSurfCorr t r ∧ nativeRole t=.mid ∧ LastTokenReal t.tokens := by

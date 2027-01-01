@@ -139,7 +139,7 @@ lemma loop (fuel : Nat) {s t : ScannerState} {q : SurfPos}
       · rename_i hh
         cases h; rw [hh] at hc; contradiction
 
-theorem no_hash {i : String} {s p : ScannerState} {c : Char}
+lemma no_hash {i : String} {s p : ScannerState} {c : Char}
     (path : ScanPrefix i s) (hi : Inside i s)
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) : c≠'#' := by
   intro he
@@ -166,7 +166,7 @@ theorem no_hash {i : String} {s p : ScannerState} {c : Char}
       cases hl; cases hb
     · exact hcom
 
-theorem no_hash_all {i : String} {s p : ScannerState} {c : Char}
+lemma no_hash_all {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c))) : c≠'#' := by
   rcases GrammarStreamClosure.classify_clean hm path with hi|⟨_,_,gate⟩
   · exact no_hash path hi hp

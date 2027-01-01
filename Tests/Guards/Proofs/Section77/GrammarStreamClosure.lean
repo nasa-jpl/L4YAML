@@ -98,7 +98,7 @@ lemma prepend_comments {ready : Bool} {q r f : SurfPos} (h : GStar SLComment q r
   | nil => exact ht
   | cons _ _ _ hc _ ih => exact .trivia (slComment_suffix hc) (slComment_skip hc) (.inr (slComment_head hc)) (percent (SLComment_end_col0_or_eof hc)) (by intro h; rcases SLComment_end_col0_or_eof hc with hh|hh; exact hh; simp [hh] at h) (ih ht)
 
-theorem original_ready_stream {i : String} {ev : List Event} (h : TraceOf i ev) :
+lemma original_ready_stream {i : String} {ev : List Event} (h : TraceOf i ev) :
     ∃ col, StreamPlan true true (behindMark i.toList) ⟨[],col⟩ := by
   obtain ⟨col,ht⟩ := h
   obtain ⟨s₀,hpre,k⟩ := stream_chain ht
@@ -135,7 +135,7 @@ lemma finish_root {i : String} {s t : ScannerState} {q r : SurfPos}
     cases hmark
     exact ⟨by unfold NativeFloor; omega,L4YAML.Proofs.LineOpenGuard.scanDocumentEnd_simpleKeyAllowed hd,(L4YAML.Proofs.DirectiveRuns.scanDocumentEnd_fields _ _ hd).2.2.1,clean_corr hf'⟩
 
-theorem start_root {i : String} {s t : ScannerState} {q r : SurfPos}
+lemma start_root {i : String} {s t : ScannerState} {q r : SurfPos}
     (path : ScanPrefix i s) (hz : s.flowLevel=0) (hs : scanNextToken s=.ok (some t))
     (hstart : skipSep q=skipSep (surf i s)) (hm : SCDirectivesEnd q r)
     (hb : r.chars.head?.all L4YAML.CharPredicates.isBlankBool=true)
@@ -173,7 +173,7 @@ lemma directive_gate {p t : ScannerState} (h : scanDirective p=.ok t) : Gate t :
 
 /-- An unclassified prefix gives a finite route. Execute the source program
 along that route, releasing local owners at every document boundary. -/
-theorem no_route {i : String} {s z : ScannerState} {q f : SurfPos} {ready allow : Bool}
+lemma no_route {i : String} {s z : ScannerState} {q f : SurfPos} {ready allow : Bool}
     (plan : StreamPlan ready allow q f) (route : Route i s z) (hz : s.flowLevel=0)
     (ha : skipSep q=skipSep (surf i s)) (hp : q.chars <:+ (behindMark i.toList).chars)
     (gate : Clean s q) (hr : ready=true → NativeFloor s=0 ∧ s.simpleKeyAllowed=true ∧ Base q) (had : allow=true → s.allowDirectives=true ∧ Percent q) (hend : f.chars=[]) : False := by
@@ -217,7 +217,7 @@ theorem no_route {i : String} {s z : ScannerState} {q f : SurfPos} {ready allow 
     obtain ⟨_,rt,_,ht,gt,_⟩ := run.go route doc (initial_body ha) hb gate hbase (Nat.le_refl _) ⟨.inl hk,StreamAdjacent.armed hk⟩ (Nat.le_refl _)
     exact ih rt ht.depth ht.aligned (run.sub.trans hp) gt (by simp) (by simp) hend
 
-theorem classify_clean {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix i s)
+lemma classify_clean {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix i s)
     : Inside i s ∨ (s.flowLevel=0 ∧ Outside i s ∧ Gate s) := by
   apply Classical.byContradiction
   intro hx
@@ -250,19 +250,19 @@ theorem classify_clean {i : String} {s : ScannerState} (hm : Member i) (path : S
   all_goals repeat' split
   all_goals rfl
 
-theorem classify_prefix {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix i s)
+lemma classify_prefix {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix i s)
     : Inside i s ∨ (s.flowLevel=0 ∧ Outside i s) := by
   exact (classify_clean hm path).imp_right (fun h => ⟨h.1,h.2.1⟩)
 
 
 
-theorem stream_eof {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix i s)
+lemma stream_eof {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix i s)
     (stop : scanNextToken s=.ok none) : s.flowLevel=0 := by
   rcases classify_prefix hm path with ⟨_,_,_,_,_,_,h⟩|⟨hz,_⟩
   · exact (GrammarFloorInterior.collection_eof_impossible path h stop).elim
   · exact hz
 
-theorem scansAt33 : L4YAML.Tests.Guards.IffGapCensus.ScansAt 33 := by
+lemma scansAt33 : L4YAML.Tests.Guards.IffGapCensus.ScansAt 33 := by
   intro i e hr he hm
   obtain ⟨s,path,hx⟩ := refusal_local hr
   rcases hx with hx|⟨hn,hx⟩

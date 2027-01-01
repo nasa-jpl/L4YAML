@@ -66,7 +66,7 @@ structure FloorSourceStep (i : String) (s p : ScannerState) (c : Char) (e : Surf
   owner : OwnerReceipt s.flowStack.toList.reverse nextStack before phase nextPhase landing live explicit
   explicitQuiet : ∀ n ∈ nextExplicit, QuietAt n.depth s.flowStack.toList.reverse nextStack before after phase nextPhase
 
-theorem floor_source_step {i : String} {s p : ScannerState} {c : Char} {e : SurfPos}
+lemma floor_source_step {i : String} {s p : ScannerState} {c : Char} {e : SurfPos}
     {endStack endPS : List Bool} {minDepth : Nat} {locked : Bool}
     (path : ScanPrefix i s) (ht : FloorUntil i s e endStack endPS minDepth locked) (hf : s.inFlow=true)
     (hnend : skipSep (surf i s)≠skipSep e)
@@ -102,7 +102,7 @@ lemma floor_selected_within {i : String} {s p : ScannerState} {c : Char} {e : Su
   (tape_suffix src.rest).length_le
 
 /-- A tape cannot lower the real native depth beneath its certified floor. -/
-theorem floor_native_depth {i : String} {s : ScannerState} {e : SurfPos}
+lemma floor_native_depth {i : String} {s : ScannerState} {e : SurfPos}
     {endStack endPS : List Bool} {minDepth : Nat} {locked : Bool}
     (path : ScanPrefix i s) (h : FloorUntil i s e endStack endPS minDepth locked) :
     minDepth≤s.flowLevel := by

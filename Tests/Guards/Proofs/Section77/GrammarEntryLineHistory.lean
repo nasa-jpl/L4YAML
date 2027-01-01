@@ -43,7 +43,7 @@ lemma earlier_same_line_length {u p : ScannerState} {a q : SurfPos} {mid : List 
 
 /-- A line entry's exact indentation consists only of literal spaces.
 An earlier token's nonwhite head on that same physical line is impossible. -/
-theorem line_entry_no_earlier_content {i : String} {u p : ScannerState} {a b q : SurfPos} {n : Nat}
+lemma line_entry_no_earlier_content {i : String} {u p : ScannerState} {a b q : SurfPos} {n : Nat}
     (hu : ScannerSurfCorr u a) (hp : ScannerSurfCorr p q)
     (hiu : u.input=i) (hip : p.input=i) (hline : p.line=u.line)
     (ha : b.chars<:+i.toList) (hstart : AtLine b) (hind : SIndent n b q)
@@ -79,7 +79,7 @@ theorem line_entry_no_earlier_content {i : String} {u p : ScannerState} {a b q :
 
 /-- If the actual owner state and its next compact entry share a skip
 landing, there was no intervening native token-producing transition. -/
-theorem segment_same_landing_eq {i : String} {s t : ScannerState}
+lemma segment_same_landing_eq {i : String} {s t : ScannerState}
     (path : ScanPrefix i s) (h : Segment s t)
     (hal : skipSep (surf i s)=skipSep (surf i t)) : s=t := by
   cases h with

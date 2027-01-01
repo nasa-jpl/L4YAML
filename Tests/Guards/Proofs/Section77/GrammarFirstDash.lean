@@ -117,7 +117,7 @@ lemma counted_plan {n k : Nat} {q r : SurfPos} (h : CountedPrep n k q r) : PrepP
 
 /-- Original bounded source preparation transports the real preceding
 slot through exactly zero, one or two properties. -/
-theorem counted_slot {i : String} {s t : ScannerState} {q r : SurfPos} {n k l : Nat}
+lemma counted_slot {i : String} {s t : ScannerState} {q r : SurfPos} {n k l : Nat}
     (h : CountedPrep n k q r) (path : ScanPrefix i s) (hs : Segment s t)
     (hz : s.flowLevel=0) (hg : NativeFloor s=n)
     (hstart : skipSep q=skipSep (surf i s)) (hend : skipSep r=skipSep (surf i t))
@@ -174,7 +174,7 @@ theorem counted_slot {i : String} {s t : ScannerState} {q r : SurfPos} {n k l : 
       have hh := ih (.step path hstep) htail' hz' hf he.symm hend hSlot
       simpa [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using hh
 
-theorem first_dash_safe {i : String} {s p : ScannerState} {A : Warrant}
+lemma first_dash_safe {i : String} {s p : ScannerState} {A : Warrant}
     {o : Owner} {q a : SurfPos} {k : Nat}
     (path : ScanPrefix i s) (hb : AtBoundary i s A q) (ha : A o)
     (hstart : OwnerStart o a) (hprep : PrepPlan o.floor a q) (hcol : o.floor≤q.col+1)
@@ -357,7 +357,7 @@ lemma boundary_dash {i : String} {s p : ScannerState} {ready : Bool} {q f : Surf
     · exact hn
   | forget _ ih => exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash,hb.anchor,hb.landing⟩
 
-theorem member_dash {i : String} {s p : ScannerState} {c : Char}
+lemma member_dash {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s)
     (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hstr : scanNextToken_dispatchStructural p c=.ok none) (hc : c='-') :

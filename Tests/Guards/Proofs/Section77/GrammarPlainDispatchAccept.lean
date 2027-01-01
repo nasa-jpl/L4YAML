@@ -32,7 +32,7 @@ lemma first_dispatch {s : ScannerState} {q m : SurfPos} {c : Char}
 
 /-- Actual native content dispatch for an original flow-key plain scalar,
 including its real inline separator (the endpoint may borrow white). -/
-theorem native_flow_key_plain {s : ScannerState} {q m : SurfPos} {n : Nat} {c : Char}
+lemma native_flow_key_plain {s : ScannerState} {q m : SurfPos} {n : Nat} {c : Char}
     (hf : s.inFlow = true) (hc : ScannerSurfCorr s q) (hpk : s.peek?=some c)
     (hg : SNsPlain n .flowKey q m) (hstop : FStop n .flowKey m)
     (hdoc : s.col=0 → atDocumentBoundary s=false) :

@@ -43,7 +43,7 @@ inductive FlowClass (s p : ScannerState) (c : Char) (q r : SurfPos)
 
 /-- Exhaustive classification of the actual original significant in-flow
 fragment selected by the source cut at the real prepared scanner landing. -/
-theorem classify_flow {s p : ScannerState} {c : Char} {q r : SurfPos} {a b ps rs : List Bool} {u v : Role}
+lemma classify_flow {s p : ScannerState} {c : Char} {q r : SurfPos} {a b ps rs : List Bool} {u v : Role}
     (h : Significant q r a b u v ps rs) (ha : a≠[])
     (hc : ScannerSurfCorr p q) (hbyte : q.chars.head?=some c)
     (hrole : RoleRel a (nativeRole s) u) : FlowClass s p c q r a b u v ps rs := by

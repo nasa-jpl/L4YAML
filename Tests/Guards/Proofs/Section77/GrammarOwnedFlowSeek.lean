@@ -18,7 +18,7 @@ open L4YAML.Tests.Guards.GrammarRoleFlowSeek (FlowChar)
 open L4YAML.Tests.Guards.GrammarPhaseFlowAccept (Piece fragment_seek)
 namespace L4YAML.Tests.Guards.GrammarOwnedFlowSeek
 
-theorem seek {s f q : SurfPos} {a b ps rs : List Bool} {u v : Role} {c : Char}
+lemma seek {s f q : SurfPos} {a b ps rs : List Bool} {u v : Role} {c : Char}
     {live ex : List Origin} {floor : Nat} {lock : Bool}
     (h : Tape s f a b u v ps rs live ex floor lock) (hc : FlowChar c) (hq : skipSep s = q)
     (hch : q.chars.head? = some c) :

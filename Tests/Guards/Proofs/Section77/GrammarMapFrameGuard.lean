@@ -107,7 +107,7 @@ lemma value_scan_safe {s : ScannerState}
     split <;> try exact h'
     split <;> exact h'
 
-theorem block_dispatch_safe {s : ScannerState} {c : Char}
+lemma block_dispatch_safe {s : ScannerState} {c : Char}
     (h : c='?' ∨ c=':' → s.inFlow=false → atSequenceIndent s=false)
     (hkey : c=':' → s.inFlow=false → s.simpleKey.possible=true →
       ∀ top, s.indents.back?=some top → (top.isSequence && (s.simpleKey.pos.col:Int)==top.column)=false) :

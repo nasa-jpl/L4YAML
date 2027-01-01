@@ -63,7 +63,7 @@ lemma body_mid {i : String} {s p : ScannerState} {b e : SurfPos} {c : Char}
   | keyFlow _ _ _ hcut _ _ _ _ _ _ _ _ _ _ _ _ =>
     exact mid_flow (by have h := collection_depth path hcut; simp [ScannerState.inFlow]; omega)
 
-theorem member_mid {i : String} {s p : ScannerState} {c : Char}
+lemma member_mid {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c))) :
     Ok false (scanNextToken_checkDanglingNode s p) := by
   cases GrammarDanglingStream.stream_cursor hm path with
@@ -94,7 +94,7 @@ lemma eof_clean {s : ScannerState} (h : danglingNodePos? s=none) :
   simp [scanLoop_checkDanglingNode,h]
   exact ok_ok ()
 
-theorem member_end {i : String} {s : ScannerState}
+lemma member_end {i : String} {s : ScannerState}
     (hm : Member i) (path : ScanPrefix i s) (hs : scanNextToken s=.ok none) :
     Ok false (scanLoop_checkDanglingNode s) := by
   cases GrammarDanglingStream.stream_cursor hm path with
@@ -108,7 +108,7 @@ theorem member_end {i : String} {s : ScannerState}
     | keyFlow _ _ _ hcut _ _ _ _ _ _ _ _ _ _ _ _ =>
       exact (collection_eof_impossible path hcut hs).elim
 
-theorem leaf36_universal : ScansAt 36 :=
+lemma leaf36_universal : ScansAt 36 :=
   leaf36_reduces GrammarBareClosure.member_bare member_mid GrammarFirstDash.member_dash member_end
 
 end L4YAML.Tests.Guards.GrammarDanglingClosure

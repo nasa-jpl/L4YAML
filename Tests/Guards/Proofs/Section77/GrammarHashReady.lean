@@ -71,7 +71,7 @@ lemma ws_hash {s t : ScannerState} {q : SurfPos}
     obtain ⟨w,hback,hwhite⟩ := peekBack_white_of_whites hc hcorr hi (.mk _ _ _ hs ht)
     exact fun _ => .inr (.inr ⟨w,hback,by simp [hwhite]⟩)
 
-theorem skip_hash (fuel : Nat) : ∀ {s t : ScannerState} {q : SurfPos},
+lemma skip_hash (fuel : Nat) : ∀ {s t : ScannerState} {q : SurfPos},
     ScannerSurfCorr s q → fuel ≥ s.inputEnd-s.offset+1 → HashReady s →
     skipToContentLoop s fuel=.ok t → t.peek?≠some '#' := by
   induction fuel with

@@ -131,7 +131,7 @@ lemma bad_ws_full_line {s : ScannerState} {q : SurfPos} {e : ScanError}
       · exact (hst.2.2 hhash).elim
       · exact .inr ⟨d,rfl,hOff⟩
 
-theorem bad_loop_full_line {s : ScannerState} {q : SurfPos} {e : ScanError} {fuel : Nat}
+lemma bad_loop_full_line {s : ScannerState} {q : SurfPos} {e : ScanError} {fuel : Nat}
     (hc : ScannerSurfCorr s q) (hphase : TabPhase s) (he : skipToContentLoop s fuel=.error e) :
     FullLineBad s (skipSep q) := by
   induction fuel generalizing s q with
@@ -166,7 +166,7 @@ theorem bad_loop_full_line {s : ScannerState} {q : SurfPos} {e : ScanError} {fue
         · simp at he
       · simp at he
 
-theorem bad_preprocess_full_line {i : String} {s : ScannerState} {q : SurfPos} {l c : Nat}
+lemma bad_preprocess_full_line {i : String} {s : ScannerState} {q : SurfPos} {l c : Nat}
     (path : ScanPrefix i s) (hz : s.flowLevel=0) (hc : ScannerSurfCorr s q)
     (he : scanNextToken_preprocess s=.error (.tabInIndentation l c)) :
     FullLineBad s (skipSep q) := by

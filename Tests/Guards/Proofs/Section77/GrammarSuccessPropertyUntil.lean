@@ -101,7 +101,7 @@ lemma native_alias_tokens {s t : ScannerState} (hd : scanNextToken_dispatchConte
           exact L4YAML.Proofs.StreamAccum.scanAnchorOrAlias_tokens hd
     · rename_i h; exact absurd rfl h
 
-theorem native_alias_span {p t : ScannerState} {q r : SurfPos}
+lemma native_alias_span {p t : ScannerState} {q r : SurfPos}
     (hc : ScannerSurfCorr p q) (hpk : p.peek?=some '*') (hg : SCNsAliasNode q r)
     (hd : scanNextToken_dispatchContent p '*'=.ok t) :
     ScannerSurfCorr t r ∧ nativeRole t=.yaml ∧ LastTokenReal t.tokens := by
@@ -111,7 +111,7 @@ theorem native_alias_span {p t : ScannerState} {q r : SurfPos}
   · unfold nativeRole; rw [htok,lastRealTokenVal_push (by simp)]; rfl
   · rw [htok]; exact lastTokenReal_push (by simp)
 
-theorem native_tag_span {p t : ScannerState} {q r : SurfPos}
+lemma native_tag_span {p t : ScannerState} {q r : SurfPos}
     (hc : ScannerSurfCorr p q) (hpk : p.peek?=some '!') (hg : SCNsTagProperty q r) (hm : TagStop r)
     (hd : scanNextToken_dispatchContent p '!'=.ok t) :
     ScannerSurfCorr t r ∧ nativeRole t=.mid ∧ LastTokenReal t.tokens := by

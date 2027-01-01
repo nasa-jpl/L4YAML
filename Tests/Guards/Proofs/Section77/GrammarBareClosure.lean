@@ -231,7 +231,7 @@ lemma boundary_bare {i : String} {s p : ScannerState} {ready : Bool} {q f : Surf
     · exact hn
   | forget _ ih => exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash,hb.anchor,hb.landing⟩
 
-theorem member_bare {i : String} {s p : ScannerState} {c : Char}
+lemma member_bare {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hstr : scanNextToken_dispatchStructural p c=.ok none) : Ok false (scanNextToken_checkBareDocument p) := by
   cases stream_cursor hm path with

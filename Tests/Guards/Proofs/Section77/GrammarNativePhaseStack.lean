@@ -152,7 +152,7 @@ lemma preprocess_keyMarks {s p : ScannerState} {c : Char}
     unfold keyMark
     rw [valueAt_append_placeholders rfl rfl]
 
-theorem prep_sync {i : String} {s p : ScannerState} {c : Char} {ps : List Bool}
+lemma prep_sync {i : String} {s p : ScannerState} {c : Char} {ps : List Bool}
     (path : ScanPrefix i s) (h : Sync s ps (activeMark s))
     (hr : s.inFlow = true → L4YAML.Proofs.FlowAdjacency.LastTokenReal s.tokens)
     (hp : scanNextToken_preprocess s = .ok (some (p,c))) :
@@ -191,7 +191,7 @@ lemma map_open_mark (s : ScannerState) : activeMark (scanFlowMappingStart s) = f
   rw [scanFlowMappingStart_tokens,push_mark]
   rfl
 
-theorem seq_open_sync {s : ScannerState} {ps : List Bool}
+lemma seq_open_sync {s : ScannerState} {ps : List Bool}
     (h : Sync s ps (keyMark s.tokens s.simpleKey)) (hsize : s.simpleKeyStack.size = s.flowLevel) :
     Sync (scanFlowSequenceStart s) (false::ps) (activeMark (scanFlowSequenceStart s)) := by
   rw [seq_open_mark]
@@ -201,7 +201,7 @@ theorem seq_open_sync {s : ScannerState} {ps : List Bool}
   rw [scanFlowSequenceStart_tokens]
   exact marks_push_nonvalue s _ (by simp) k
 
-theorem map_open_sync {s : ScannerState} {ps : List Bool}
+lemma map_open_sync {s : ScannerState} {ps : List Bool}
     (h : Sync s ps (keyMark s.tokens s.simpleKey)) (hsize : s.simpleKeyStack.size = s.flowLevel) :
     Sync (scanFlowMappingStart s) (false::ps) (activeMark (scanFlowMappingStart s)) := by
   rw [map_open_mark]
@@ -211,7 +211,7 @@ theorem map_open_sync {s : ScannerState} {ps : List Bool}
   rw [scanFlowMappingStart_tokens]
   exact marks_push_nonvalue s _ (by simp) k
 
-theorem seq_close_sync {s : ScannerState} {p : Bool} {ps : List Bool}
+lemma seq_close_sync {s : ScannerState} {p : Bool} {ps : List Bool}
     (h : Sync s (p::ps) (keyMark s.tokens s.simpleKey))
     (hpos : 0 < s.flowLevel) (hsize : s.simpleKeyStack.size = s.flowLevel) :
     Sync (scanFlowSequenceEnd s) ps (activeMark (scanFlowSequenceEnd s)) := by
@@ -226,7 +226,7 @@ theorem seq_close_sync {s : ScannerState} {p : Bool} {ps : List Bool}
   rw [scanFlowSequenceEnd_tokens]
   exact marks_push_nonvalue s _ (by simp) k
 
-theorem map_close_sync {s : ScannerState} {p : Bool} {ps : List Bool}
+lemma map_close_sync {s : ScannerState} {p : Bool} {ps : List Bool}
     (h : Sync s (p::ps) (keyMark s.tokens s.simpleKey))
     (hpos : 0 < s.flowLevel) (hsize : s.simpleKeyStack.size = s.flowLevel) :
     Sync (scanFlowMappingEnd s) ps (activeMark (scanFlowMappingEnd s)) := by
@@ -252,7 +252,7 @@ lemma comma_mark {s t : ScannerState} (h : scanFlowEntry s = .ok t) :
   rw [L4YAML.Proofs.StreamAccum.scanFlowEntry_tokens h,push_mark]
   rfl
 
-theorem comma_sync {s t : ScannerState} {p : Bool} {ps : List Bool}
+lemma comma_sync {s t : ScannerState} {p : Bool} {ps : List Bool}
     (h : Sync s (p::ps) (keyMark s.tokens s.simpleKey)) (hf : s.inFlow = true)
     (hc : scanFlowEntry s = .ok t) :
     Sync t (false::ps) (activeMark t) := by
@@ -264,7 +264,7 @@ theorem comma_sync {s t : ScannerState} {p : Bool} {ps : List Bool}
   rw [L4YAML.Proofs.StreamAccum.scanFlowEntry_tokens hc]
   exact marks_push_nonvalue s _ (by simp) _
 
-theorem flow_question_sync {s t : ScannerState} {ps : List Bool}
+lemma flow_question_sync {s t : ScannerState} {ps : List Bool}
     (h : Sync s ps (keyMark s.tokens s.simpleKey)) (hf : s.inFlow = true)
     (hm : keyMark s.tokens s.simpleKey = false) (hc : scanKey s = .ok t) :
     Sync t ps (activeMark t) := by
@@ -285,7 +285,7 @@ open L4YAML.Tests.Guards.GrammarRoleIndicators
 
 /-- Content changes only the payload/position and disables new reservation.
 The old reservation's entry phase survives every actual flow content arm. -/
-theorem flow_content_sync {s t : ScannerState} {c : Char} {ps : List Bool}
+lemma flow_content_sync {s t : ScannerState} {c : Char} {ps : List Bool}
     (h : Sync s ps (keyMark s.tokens s.simpleKey)) (hf : s.inFlow = true)
     (hc : scanNextToken_dispatchContent s c = .ok t) :
     Sync t ps (activeMark t) := by
@@ -342,7 +342,7 @@ lemma flow_prepare_marks {s : ScannerState} (hf : s.inFlow = true)
     exact valueAt_set_key hs.2.1 (hs.2.2.2 hs.2.1) rfl
   · split <;> exact ⟨rfl,fun _ => rfl⟩
 
-theorem flow_value_sync {s t : ScannerState} {p : Bool} {ps : List Bool}
+lemma flow_value_sync {s t : ScannerState} {p : Bool} {ps : List Bool}
     (h : Sync s (p::ps) (keyMark s.tokens s.simpleKey)) (hf : s.inFlow = true)
     (hclear : scanValueClearKey s = s) (hslots : AllKeysPlaceholderInv s)
     (hc : scanValue s = .ok t) :
@@ -372,7 +372,7 @@ theorem flow_value_sync {s t : ScannerState} {p : Bool} {ps : List Bool}
 /-- Both native flow key-validation gates are now explicitly separated.
 The false phase of the actual scanner pays the predecessor gate; only
 the one-line witness for a sequence's implicit key remains. -/
-theorem prepared_value_iff_one_line {i : String} {s p : ScannerState} {r q : L4YAML.Surface.SurfPos}
+lemma prepared_value_iff_one_line {i : String} {s p : ScannerState} {r q : L4YAML.Surface.SurfPos}
     (path : ScanPrefix i s) (hf : s.inFlow = true)
     (hp : scanNextToken_preprocess s = .ok (some (p,':')))
     (hc : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p q)

@@ -116,7 +116,7 @@ lemma key_flow_program {q r : SurfPos} {ev : List Event}
     obtain ⟨xs,col,rfl,_⟩ := colonAt_shape hc
     exact key_properties hp (safeOptInline hh (safeColon (.mk xs col))) (hash_optInline hh (hash_safeColon (.mk xs col)))
 
-theorem original_key_program {q r : SurfPos} {ev : List Event}
+lemma original_key_program {q r : SurfPos} {ev : List Event}
     (h : TImplicitKey q r ev) (hc : colonAt r=true) : KeyProgram q r ev := by
   cases h with
   | yamlKey _ _ _ hp hs => exact key_join (key_single (.plain hp ⟨_,hs,hc⟩)) (key_inline hs)
@@ -128,7 +128,7 @@ lemma key_atom_line {q r : SurfPos} {ev : List Event} (h : KeyAtom q r ev) : Lin
   | ordinary _ hs _ => exact hs
   | plain h _ => exact plain_one h
 
-theorem key_program_line {q r : SurfPos} {ev : List Event} (h : KeyProgram q r ev) : LineSpan q r := by
+lemma key_program_line {q r : SurfPos} {ev : List Event} (h : KeyProgram q r ev) : LineSpan q r := by
   induction h with
   | nil => exact .refl _
   | cons h _ ih => exact (key_atom_line h).trans ih
@@ -142,7 +142,7 @@ lemma KeyProductive.line {q r : SurfPos} {ev : List Event} (h : KeyProductive q 
 
 /-- A key's original line span and source-specific native license stay
     aligned while inline zero-token trivia is removed. -/
-theorem key_next {i : String} {s : ScannerState} {A : Warrant} {key q f : SurfPos} {ev : List Event}
+lemma key_next {i : String} {s : ScannerState} {A : Warrant} {key q f : SurfPos} {ev : List Event}
     (h : KeyProgram q f ev) (hb : AtBoundary i s A q) (hl : LineSpan key q) :
     (AtBoundary i s A f ∧ LineSpan key f ∧ ev=[]) ∨
       ∃ a b now later, AtBoundary i s A a ∧ LineSpan key a ∧ ev=now++later ∧ KeyProductive a b now ∧ KeyProgram b f later := by

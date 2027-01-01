@@ -102,7 +102,7 @@ lemma dispatch_amp_exact (s t : ScannerState)
 
 /-- The entire native register update, independently of token-buffer
 bookkeeping. Only a source anchor or document boundary changes it. -/
-theorem anchor_step_exact {s t : ScannerState}
+lemma anchor_step_exact {s t : ScannerState}
     (h : scanNextToken s=.ok (some t)) :
     ∃ p c, scanNextToken_preprocess s=.ok (some (p,c)) ∧
       ((c='&' ∧ t.definedAnchors=s.definedAnchors.push (nativeName (adOf p))) ∨
@@ -162,7 +162,7 @@ lemma covered_quiet {env : Env} {s t : ScannerState}
 /-- Weakest direction of source/native anchor transport needed at the
 actual alias gate. No hypothesis about unobservable register order or
 exact equality of the two representations is necessary. -/
-theorem alias_guard_of_covered_source {s p : ScannerState} {q r : SurfPos}
+lemma alias_guard_of_covered_source {s p : ScannerState} {q r : SurfPos}
     {name : String} {env : Env} {rest : List Event}
     (hp : scanNextToken_preprocess s=.ok (some (p,'*')))
     (hc : ScannerSurfCorr p q) (h : TCNsAliasNode q r [.useAlias name])

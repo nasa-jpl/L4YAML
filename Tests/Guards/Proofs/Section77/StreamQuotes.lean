@@ -347,7 +347,7 @@ lemma sq_end {n : Nat} {ctx : YamlContext} {q r : SurfPos} (ht : SNbSingleText n
     | single _ _ h => exact sq_one_ge h hi
     | multi _ _ _ _ _ _ _ _ _ h _ ih => exact ih (Nat.le_trans hk (L4YAML.Proofs.Serialization.TraceOf.flowLinePrefix_col h))
 
-theorem double_bound {n : Nat} {ctx : YamlContext} {s : ScannerState} {q r : SurfPos}
+lemma double_bound {n : Nat} {ctx : YamlContext} {s : ScannerState} {q r : SurfPos}
     (hq : k≤q.col+1) (hk : k≤n) (hc : ScannerSurfCorr s q) (hg : SCDoubleQuoted n ctx q r)
     (free : SForbiddenFree q r) (e : ScanError) (h : scanDoubleQuoted s=.error e) : Errors k s.currentIndent e := by
   cases hg with
@@ -372,7 +372,7 @@ theorem double_bound {n : Nat} {ctx : YamlContext} {s : ScannerState} {q r : Sur
       all_goals exact trail_error (by assumption)
 
 
-theorem single_bound {n : Nat} {ctx : YamlContext} {s : ScannerState} {q r : SurfPos}
+lemma single_bound {n : Nat} {ctx : YamlContext} {s : ScannerState} {q r : SurfPos}
     (hq : k≤q.col+1) (hk : k≤n) (hc : ScannerSurfCorr s q) (hg : SCSingleQuoted n ctx q r) (hn : NotQuote r)
     (free : SForbiddenFree q r) (e : ScanError) (h : scanSingleQuoted s=.error e) : Errors k s.currentIndent e := by
   cases hg with
@@ -398,13 +398,13 @@ theorem single_bound {n : Nat} {ctx : YamlContext} {s : ScannerState} {q r : Sur
 
 def Remaining (e : ScanError) : Prop := e.ctorIdx=0 ∨ e.ctorIdx=20 ∨ e.ctorIdx=30
 
-theorem double_errors {n : Nat} {ctx : YamlContext} {s : ScannerState} {q r : SurfPos}
+lemma double_errors {n : Nat} {ctx : YamlContext} {s : ScannerState} {q r : SurfPos}
     (hc : ScannerSurfCorr s q) (hg : SCDoubleQuoted n ctx q r)
     (free : SForbiddenFree q r) (e : ScanError) (h : scanDoubleQuoted s=.error e) : Remaining e := by
   have h' := double_bound (Nat.zero_le _) (Nat.zero_le _) hc hg free e h
   exact h'.imp_right (fun a => a.imp_left And.right)
 
-theorem single_errors {n : Nat} {ctx : YamlContext} {s : ScannerState} {q r : SurfPos}
+lemma single_errors {n : Nat} {ctx : YamlContext} {s : ScannerState} {q r : SurfPos}
     (hc : ScannerSurfCorr s q) (hg : SCSingleQuoted n ctx q r) (hn : NotQuote r)
     (free : SForbiddenFree q r) (e : ScanError) (h : scanSingleQuoted s=.error e) : Remaining e := by
   have h' := single_bound (Nat.zero_le _) (Nat.zero_le _) hc hg hn free e h

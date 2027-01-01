@@ -37,7 +37,7 @@ lemma LastReceipt.index {s : ScannerState} {t : PT} (h : LastReceipt s t) :
 
 /-- A non-property barrier, or a different physical line outside flow,
 eliminates all four actual backwards-looking property guards. -/
-theorem no_active_property {s : ScannerState} {t : PT} (h : LastReceipt s t)
+lemma no_active_property {s : ScannerState} {t : PT} (h : LastReceipt s t)
     (hn : t.val.isNodeProperty=false ∨ (s.inFlow=false ∧ t.pos.line≠s.line)) :
     propertyRunHasAnchor s=false ∧ propertyRunHasTag s=false ∧
     propertyRunFull s=false ∧ lastTokenIsNodeProperty s=false := by
@@ -62,7 +62,7 @@ def PenultimateClear (s : ScannerState) (j : Nat) : Prop :=
   ∃ k u, prevRealIdx? s.tokens j=some k ∧ s.tokens[k]?=some u ∧
     (u.val.isNodeProperty=false ∨ (s.inFlow=false ∧ u.pos.line≠s.line))
 
-theorem full_guard_clear {s : ScannerState} {t : PT} {j : Nat}
+lemma full_guard_clear {s : ScannerState} {t : PT} {j : Nat}
     (h : s.tokens[j]?=some t) (hprev : prevRealIdx? s.tokens s.tokens.size=some j)
     (hp : PenultimateClear s j) : propertyRunFull s=false := by
   have hjlt : j<s.tokens.size := (Array.getElem?_eq_some_iff.mp h).1

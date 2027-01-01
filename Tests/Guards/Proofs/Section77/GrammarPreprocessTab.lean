@@ -14,7 +14,7 @@ open L4YAML.Tests.Guards.GrammarNativeLanding L4YAML.Tests.Guards.GrammarDocumen
 open L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedHere L4YAML.Tests.Guards.RefusalLocal
 namespace L4YAML.Tests.Guards.GrammarPreprocessTab
 
-theorem member_flow_preprocess_tab {i : String} {s : ScannerState}
+lemma member_flow_preprocess_tab {i : String} {s : ScannerState}
     (hm : Member i) (path : ScanPrefix i s) (hf : s.inFlow=true)
     (l c : Nat) : scanNextToken_preprocess s≠.error (.tabInIndentation l c) := by
   obtain ⟨r,hl⟩ := native_layout hm path hf
@@ -31,14 +31,14 @@ lemma bad_at_selected {i : String} {s : ScannerState} {A : Warrant} {q : SurfPos
   rw [←hal,skipSep_stop hstop] at hbad
   exact hbad
 
-theorem entry_preprocess_tab {i : String} {s : ScannerState} {A : Warrant} {q : SurfPos}
+lemma entry_preprocess_tab {i : String} {s : ScannerState} {A : Warrant} {q : SurfPos}
     (path : ScanPrefix i s) (hb : AtBoundary i s A q) (hstop : SepStop q)
     (hor : EntryOriginIn i A q) (l c : Nat) :
     scanNextToken_preprocess s≠.error (.tabInIndentation l c) := by
   intro he
   exact entry_cannot_bad_tab (prefix_input path) hor (bad_at_selected path hb hstop he)
 
-theorem custody_preprocess_tab {i : String} {s : ScannerState} {A : Warrant} {q : SurfPos}
+lemma custody_preprocess_tab {i : String} {s : ScannerState} {A : Warrant} {q : SurfPos}
     {o : Owner} (path : ScanPrefix i s) (hb : AtBoundary i s A q) (hstop : SepStop q)
     (ha : A o) (hcu : Custody o q) (henv : SourceEnv i A)
     (hroot : o.floor=0 → tabNextOk q.chars=true) (l c : Nat) :
@@ -66,7 +66,7 @@ lemma ordinary_owner {A : Warrant} {q r : SurfPos} (h : ValueOrdinary A q r) :
     ∃ o, A o ∧ Custody o q := by
   cases h <;> exact ⟨_,by assumption,by assumption⟩
 
-theorem ordinary_preprocess_tab {i : String} {s : ScannerState} {A : Warrant} {q r : SurfPos}
+lemma ordinary_preprocess_tab {i : String} {s : ScannerState} {A : Warrant} {q r : SurfPos}
     (path : ScanPrefix i s) (hb : AtBoundary i s A q) (h : ValueOrdinary A q r)
     (henv : SourceEnv i A) (l c : Nat) :
     scanNextToken_preprocess s≠.error (.tabInIndentation l c) := by
@@ -79,7 +79,7 @@ theorem ordinary_preprocess_tab {i : String} {s : ScannerState} {A : Warrant} {q
 receipt are plain scalars and block scalar headers. When the owner has
 a positive floor, those arms are already safe. Every original entry,
 property, alias, quote and flow collection is discharged. -/
-theorem productive_bad_tab_frontier {i : String} {s : ScannerState} {A B : Warrant}
+lemma productive_bad_tab_frontier {i : String} {s : ScannerState} {A B : Warrant}
     {m n : Option SurfPos} {q r : SurfPos} {l c : Nat}
     (path : ScanPrefix i s) (hb : AtBoundary i s A q)
     (h : SProductive i A B m n q r) (henv : SourceEnv i A)

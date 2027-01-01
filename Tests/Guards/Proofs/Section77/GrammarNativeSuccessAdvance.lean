@@ -89,7 +89,7 @@ lemma corr_strict_suffix {s t : ScannerState} {a b : SurfPos}
 /-- Every actual successful transition advances the logical separator cut
 strictly, regardless of the source certificate for that transition. The
 part-local preservation contract therefore does not need an advance oracle. -/
-theorem native_success_advance {i : String} {s t : ScannerState}
+lemma native_success_advance {i : String} {s t : ScannerState}
     (path : ScanPrefix i s) (hs : scanNextToken s=.ok (some t)) :
     (skipSep (surf i t)).chars <:+ (skipSep (surf i s)).chars ∧
     (skipSep (surf i t)).chars.length < (skipSep (surf i s)).chars.length := by

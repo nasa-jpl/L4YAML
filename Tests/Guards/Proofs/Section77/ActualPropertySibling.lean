@@ -240,7 +240,7 @@ lemma property_park_resolves_pair {input : String} {raw : Array PT} {s : Scanner
 /-- An actual first property at a completed block node's sibling
 landing is a dangling candidate; the scanner's successful continuation
 must resolve both reservation slots at the existing level. -/
-theorem rearmed_property_pair {input : String} {raw : Array PT}
+lemma rearmed_property_pair {input : String} {raw : Array PT}
     {s p q : ScannerState} {c : Char} (path : ScanPrefix input s)
     (hraw : scan input = .ok raw) (hf : s.flowLevel = 0) (hn : NodeLast s)
     (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
@@ -309,7 +309,7 @@ theorem rearmed_property_pair {input : String} {raw : Array PT}
 /-- All property-headed sibling landings, including property-only nodes,
 scalar nodes and nested flow collections, now have a real parser-facing
 key or block close. -/
-theorem actual_property_sibling_follower {input : String} {raw : Array PT}
+lemma actual_property_sibling_follower {input : String} {raw : Array PT}
     {s p q : ScannerState} {c : Char} (path : ScanPrefix input s)
     (hraw : scan input = .ok raw) (hf : s.flowLevel = 0) (hn : NodeLast s)
     (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
@@ -352,7 +352,7 @@ theorem actual_property_sibling_follower {input : String} {raw : Array PT}
 /-- Both ordinary and property contents at an actual rearmed sibling
 landing have the same parser-facing follower; no content-character
 exception or grammar hypothesis remains. -/
-theorem actual_content_sibling_follower {input : String} {raw : Array PT}
+lemma actual_content_sibling_follower {input : String} {raw : Array PT}
     {s p q : ScannerState} {c : Char} (path : ScanPrefix input s)
     (hraw : scan input = .ok raw) (hf : s.flowLevel = 0) (hn : NodeLast s)
     (hpre : scanNextToken_preprocess s = .ok (some (p,c)))

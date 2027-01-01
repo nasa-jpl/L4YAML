@@ -200,7 +200,7 @@ inductive PairCut (i : String) (s : ScannerState) (A : Warrant) (key colon : Sur
   | flowAt {r} : CollectionCut i s r → NativeEnv i s A → Parked s 0 key → LineSpan key r →
       KeyFollow r → KeyProgram r colon → PairCut i s A key colon
 
-theorem step_pair {i : String} {s t : ScannerState} {b e : SurfPos} {A : Warrant}
+lemma step_pair {i : String} {s t : ScannerState} {b e : SurfPos} {A : Warrant}
     {key q colon after : SurfPos} {ev : List Event}
     (path : ScanPrefix i s) (hdoc : DocumentWindow i b e) (hpos : InBody i s b)
     (hk : TImplicitKey key colon ev) (hc : colonAt colon=true) (hl : GLit ':' colon after)

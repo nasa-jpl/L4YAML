@@ -16,7 +16,7 @@ namespace L4YAML.Tests.Guards.GrammarLineStamp
 /-- Every line-origin entry is free of a remembered implicit colon on that
 line. The timestamp has a native producer, and the source proves that
 the entire prefix of this entry is indentation, not earlier content. -/
-theorem line_entry_no_implicit_stamp {i : String} {s p : ScannerState} {A : Warrant}
+lemma line_entry_no_implicit_stamp {i : String} {s p : ScannerState} {A : Warrant}
     {a q : SurfPos} {n : Nat} {c : Char}
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hc : ScannerSurfCorr p q) (hb : AtBoundary i s A q) (hstop : SepStop q)
@@ -57,7 +57,7 @@ open L4YAML.Proofs.StaleCursorFloor L4YAML.Proofs.ColFloor
 
 /-- A fresh source line cannot inherit a document-start marker from
 earlier content on that same line. -/
-theorem line_entry_no_doc_marker {i : String} {s p : ScannerState} {A : Warrant}
+lemma line_entry_no_doc_marker {i : String} {s p : ScannerState} {A : Warrant}
     {a q : SurfPos} {n : Nat} {c : Char}
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hc : ScannerSurfCorr p q) (hb : AtBoundary i s A q) (hstop : SepStop q)
@@ -81,7 +81,7 @@ theorem line_entry_no_doc_marker {i : String} {s p : ScannerState} {A : Warrant}
 /-- A compact entry consumes only literal source indentation after its
 owner. Equal productive landings imply the actual cursor is still the
 successful owner marker's state. -/
-theorem compact_entry_receipt {i : String} {s : ScannerState} {A : Warrant} {o : Owner}
+lemma compact_entry_receipt {i : String} {s : ScannerState} {A : Warrant} {o : Owner}
     {a q : SurfPos} {n : Nat}
     (hb : AtBoundary i s A q) (ha : A o) (hstart : OwnerStart o a)
     (hi : SIndent n a q) : OwnerReceipt i s o := by
@@ -182,7 +182,7 @@ lemma value_no_stamp_iff {s t : ScannerState} (hd : scanValue s=.ok t)
 /-- Every compact explicit-value entry reduces to the single
 classification bit of the actual preceding native colon, not an
 arbitrary hypothetical scanner state. -/
-theorem compact_explicit_stamp_frontier {i : String} {s p : ScannerState} {A : Warrant}
+lemma compact_explicit_stamp_frontier {i : String} {s p : ScannerState} {A : Warrant}
     {x a q : SurfPos} {n : Nat} {c : Char}
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hc : ScannerSurfCorr p q)
     (hb : AtBoundary i s A q) (ha : A (.explicitValue x))
@@ -248,7 +248,7 @@ lemma compact_no_doc {i : String} {t : ScannerState} {o : Owner}
   | implicitValue => cases ho
   | emptyValue => cases ho
 
-theorem compact_entry_no_doc_marker {i : String} {s p : ScannerState} {A : Warrant}
+lemma compact_entry_no_doc_marker {i : String} {s p : ScannerState} {A : Warrant}
     {o : Owner} {a q : SurfPos} {n : Nat} {c : Char}
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hc : ScannerSurfCorr p q)
     (hb : AtBoundary i s A q) (ha : A o) (hstart : OwnerStart o a) (hi : SIndent n a q)
@@ -264,7 +264,7 @@ theorem compact_entry_no_doc_marker {i : String} {s p : ScannerState} {A : Warra
 
 /-- Both the previous sequence/key guards and the exact compact entry
 receipt transport the absence of a same-line implicit colon. -/
-theorem compact_dq_entry_no_stamp {i : String} {s p : ScannerState} {A : Warrant}
+lemma compact_dq_entry_no_stamp {i : String} {s p : ScannerState} {A : Warrant}
     {o : Owner} {a q : SurfPos} {n : Nat} {c : Char}
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hc : ScannerSurfCorr p q)
     (hb : AtBoundary i s A q) (ha : A o) (hstart : OwnerStart o a) (hi : SIndent n a q)

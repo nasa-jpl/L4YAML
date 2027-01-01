@@ -29,7 +29,7 @@ lemma tag_stop_head {r : SurfPos} (h : TagStop r) : ∀ c, r.chars.head?=some c 
     | nil => cases hc
     | cons d ds => simp at hc; subst d; exact h
 
-theorem original_tag_ok {q r : SurfPos} (h : SCNsTagProperty q r) (hs : TagStop r) : TagOk q r := by
+lemma original_tag_ok {q r : SurfPos} (h : SCNsTagProperty q r) (hs : TagStop r) : TagOk q r := by
   cases h with
   | verbatim rest col s1 s2 f hl huri hr hesc =>
     exact .verbatim _ _ _ _ _ hl huri hr hesc

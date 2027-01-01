@@ -180,7 +180,7 @@ lemma first_stop {n : Nat} (l : SurfPos) (hz : l.col=0)
       obtain ⟨f,hp,hend⟩ := ih next.chars.length (by omega) next hcol hf' rfl
       exact ⟨f,.cons _ _ _ h hp,hend⟩
 
-theorem break_stop_from_follow {n : Nat} {s l : SurfPos}
+lemma break_stop_from_follow {n : Nat} {s l : SurfPos}
     (hb : SBBreakOk s l) (hf : DocFollow (skipSep s) ∨ (skipSep s).col<n) :
     SourceBreakStop n s := by
   have hf' : DocFollow (skipSep l) ∨ (skipSep l).col<n := by rwa [←break_skip hb]
@@ -208,7 +208,7 @@ lemma bcomment_plain_end {n : Nat} {w e : SurfPos} {b : Bool}
 
 /-- The original node's actual trailing comments and owner follow are
 sufficient to construct its decisive plain-scalar terminal observation. -/
-theorem comments_plain_end {n : Nat} {r e : SurfPos}
+lemma comments_plain_end {n : Nat} {r e : SurfPos}
     (hc : SSLComments r e) (hcol : 1≤r.col)
     (hf : DocFollow (skipSep e) ∨ (skipSep e).col<n) :
     ∃ (w : SurfPos) (b : Bool), GStar SSWhite r w ∧ SourcePlainEnd n b w ∧
@@ -282,7 +282,7 @@ lemma skip_blank_tab_stop {n : Nat} {b l a w e : SurfPos} {m : Nat}
         (by rw [hkeep.currentIndent]; exact hf) (by omega)
       exact ⟨sc₂,k+1,by simp only [skipBlankLinesLoop,hpeek,hbr,hgate,Bool.false_eq_true,ite_false,ite_true,hloop]; congr 1; omega,hc₂,hkeep.trans hk₂⟩
 
-theorem collect_block_tab_stop {n : Nat} {s : SurfPos} {sc : ScannerState}
+lemma collect_block_tab_stop {n : Nat} {s : SurfPos} {sc : ScannerState}
     (hcorr : ScannerSurfCorr sc s) (ht : TabBlankStop n s)
     (hf : n=(max 0 (sc.currentIndent+1)).toNat) :
     ∀ fuel content spaces,

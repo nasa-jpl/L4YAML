@@ -42,7 +42,7 @@ lemma phase_corr {i : String} {s : ScannerState} {r : SurfPos}
 
 /-- Strengthen the prior exact block plain receipt: the extra native
     characters at its endpoint are the actual inline-white span. -/
-theorem plain_owned_phase {i : String} {s p t : ScannerState}
+lemma plain_owned_phase {i : String} {s p t : ScannerState}
     {o : Owner} {q r e : SurfPos} {c : Char}
     (path : ScanPrefix i s) (hw : NativeWarrant i s o) (hc : Custody o q)
     (he : skipSep q=skipSep (surf i s)) (hcorr : ScannerSurfCorr p q)

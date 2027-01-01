@@ -13,7 +13,7 @@ namespace L4YAML.Tests.Guards.QuotedTabFold
 blank-line and indentation prefixes leave an actual tab in the retained
 source span. Since that tab cannot precede the source floor, the scanner's
 refusal is impossible. This proof applies to either quote style. -/
-theorem fold_accept {n : Nat} {s : ScannerState} {q z : SurfPos} {c : Char}
+lemma fold_accept {n : Nat} {s : ScannerState} {q z : SurfPos} {c : Char}
     {f : SurfPos → SurfPos} (hf : WsInv f)
     (hlen : ∀ b, f b=tail z → z.chars.length<b.chars.length)
     (hcorr : ScannerSurfCorr s q) (hspan : Span n q z)

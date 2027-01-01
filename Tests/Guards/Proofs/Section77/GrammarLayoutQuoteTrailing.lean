@@ -237,7 +237,7 @@ lemma boundary_safe {i : String} {s p : ScannerState} {ready : Bool} {q f : Surf
     · exact hn
   | forget _ ih => exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash,hb.anchor⟩
 
-theorem member_quote_safe {i : String} {s p : ScannerState} {c : Char}
+lemma member_quote_safe {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s)
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hc : QuoteChar c) : Safe p c := by
   cases stream_cursor hm path with

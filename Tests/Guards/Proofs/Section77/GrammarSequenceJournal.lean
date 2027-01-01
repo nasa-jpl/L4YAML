@@ -54,7 +54,7 @@ lemma flow_map_walk {i : String} {s t : ScannerState} {f : IndentEntry}
   cases h1 : sameIndentSequenceOpen t.tokens s.indents[j].column <;>
     cases h2 : sameIndentSequenceOpen s.tokens s.indents[j].column <;> simp_all
 
-theorem interior_walk_keeps {i : String} {s t : ScannerState} {f : IndentEntry}
+lemma interior_walk_keeps {i : String} {s t : ScannerState} {f : IndentEntry}
     (path : ScanPrefix i s) (hs : scanNextToken s=.ok (some t))
     (hm : f∈s.indents) (hkind : f.isSequence=false)
     (hopen : sameIndentSequenceOpen s.tokens f.column=true)
@@ -103,7 +103,7 @@ theorem interior_walk_keeps {i : String} {s t : ScannerState} {f : IndentEntry}
         exact hbefore
     · rw [L4YAML.Proofs.StreamAccum.ValueTail.content_walk hcontent]; exact hbefore
 
-theorem interior_segment_walk {i : String} {s t : ScannerState} {f : IndentEntry}
+lemma interior_segment_walk {i : String} {s t : ScannerState} {f : IndentEntry}
     (path : ScanPrefix i s) (h : KeyInterior f.column s t)
     (hm : f∈s.indents) (hkind : f.isSequence=false)
     (hopen : sameIndentSequenceOpen s.tokens f.column=true) :

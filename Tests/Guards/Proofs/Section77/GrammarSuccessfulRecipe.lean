@@ -7,7 +7,7 @@ namespace L4YAML.Tests.Guards.GrammarSuccessfulRecipe
 
 /-- Invert the real scanner's successful step into the exact dispatch receipt;
 we need not construct successful steps in order to preserve the source cut. -/
-theorem recipe_of_success {s : ScannerState} {out : Option ScannerState}
+lemma recipe_of_success {s : ScannerState} {out : Option ScannerState}
     (h : scanNextToken s = .ok out) : Recipe s out := by
   cases hp : scanNextToken_preprocess s with
   | error e => simp [scanNextToken,bind,Except.bind,hp] at h

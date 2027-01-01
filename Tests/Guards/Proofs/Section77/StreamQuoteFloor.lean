@@ -6,7 +6,7 @@ open L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedHere L4YAML.Tests
 open L4YAML.Tests.Guards.GrammarLayoutQuoteFloor
 namespace L4YAML.Tests.Guards.StreamQuoteFloor
 /-- Both branches use the exact common grammar source + native quote walk. -/
-theorem quotes {i : String} {s p : ScannerState} {c : Char}
+lemma quotes {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c))) :
     (c='"' → ∀ e, scanDoubleQuoted (adOf p)=.error e → e.ctorIdx≠20) ∧
     (c='\'' → ∀ e, scanSingleQuoted (adOf p)=.error e → e.ctorIdx≠20) := by

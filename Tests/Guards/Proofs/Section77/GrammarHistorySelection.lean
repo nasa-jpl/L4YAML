@@ -189,7 +189,7 @@ lemma boundary_property_marker {i : String} {s p : ScannerState} {ready : Bool} 
 
 /-- Two of the three reasons for scanner leaf 25's rejection are
 universally excluded on all actual original grammar members. -/
-theorem member_property_marker {i : String} {s p : ScannerState} {c : Char}
+lemma member_property_marker {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s)
     (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hstruct : scanNextToken_dispatchStructural p c=.ok none) : PropertyMarker p c := by
@@ -214,7 +214,7 @@ def StampOnly : Prop :=
 
 /-- The shared line-history theorem is EXACTLY a single stamp exclusion;
 the property and document-marker arms have no residual assumptions. -/
-theorem line_history_iff_stamp : LineHistory ↔ StampOnly := by
+lemma line_history_iff_stamp : LineHistory ↔ StampOnly := by
   constructor
   · intro h i s p c hm path hr hf hd
     have hh := h i s p c hm path hr hf
@@ -237,7 +237,7 @@ theorem line_history_iff_stamp : LineHistory ↔ StampOnly := by
 /-- Every selected original entry either has a clear stamp, or is
 compact after an actual explicit source colon that was misclassified
 as implicit. No other native source of a same-line stamp survives. -/
-theorem entry_stamp_failure_origin {i : String} {s p : ScannerState} {A : Warrant}
+lemma entry_stamp_failure_origin {i : String} {s p : ScannerState} {A : Warrant}
     {q : SurfPos} {c : Char}
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hc : ScannerSurfCorr p q) (hb : AtBoundary i s A q) (hstop : SepStop q)
@@ -432,7 +432,7 @@ lemma boundary_dq_stamp {i : String} {s p : ScannerState} {ready : Bool} {q f : 
 
 /-- Two of the three reasons for scanner leaf 25's rejection are
 universally excluded on all actual original grammar members. -/
-theorem member_dq_stamp {i : String} {s p : ScannerState} {c : Char}
+lemma member_dq_stamp {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s)
     (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hstruct : scanNextToken_dispatchStructural p c=.ok none) : DQStamp p c := by
@@ -445,7 +445,7 @@ theorem member_dq_stamp {i : String} {s p : ScannerState} {c : Char}
     · exact hn
 
 /-- Scanner leaf 25 is universally excluded, without assuming leaf 26. -/
-theorem scan25 : L4YAML.Tests.Guards.IffGapCensus.ScansAt 25 := by
+lemma scan25 : L4YAML.Tests.Guards.IffGapCensus.ScansAt 25 := by
   intro i e herr he hm
   obtain ⟨s,path,hx⟩ := refusal_local herr
   rcases hx with hx|⟨hn,hx⟩
@@ -609,7 +609,7 @@ lemma boundary_colon_stamp {i : String} {s p : ScannerState} {ready : Bool} {q f
   | forget _ ih => exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash,hb.anchor⟩
 
 
-theorem member_colon_stamp {i : String} {s p : ScannerState} {c : Char}
+lemma member_colon_stamp {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s)
     (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hstruct : scanNextToken_dispatchStructural p c=.ok none) : ColonStamp p c := by
@@ -621,12 +621,12 @@ theorem member_colon_stamp {i : String} {s p : ScannerState} {c : Char}
     · exact boundary_colon_stamp hm path hp ht he ⟨hd.depth,hd.aligned,by simp,hsub,cursor_hash path hcur hd.depth,doc_window_end_anchor hdoc⟩ hc hstruct
     · exact hn
 
-theorem stamp_closed : StampOnly := by
+lemma stamp_closed : StampOnly := by
   intro i s p c hm path hr hf hd
   rcases hd with hd|⟨hc,hv⟩
   · exact member_dq_stamp hm path hr.1 hr.2.2.2.1 hf hd
   · exact member_colon_stamp hm path hr.1 hr.2.2.2.1 hf hc hv
 
-theorem scan26 : ScansAt 26 := StreamSites.supports (line_history_iff_stamp.mpr stamp_closed) 26 (.inr rfl)
+lemma scan26 : ScansAt 26 := StreamSites.supports (line_history_iff_stamp.mpr stamp_closed) 26 (.inr rfl)
 
 end L4YAML.Tests.Guards.GrammarHistorySelection

@@ -76,7 +76,7 @@ lemma hash_key_plain {i : String} {s t : ScannerState} {A : Warrant} {q r : Surf
   have hsub : q.chars <:+ t.input.toList := ⟨pre,by rw [←hinput,hpre]⟩
   exact from_borrowed hct ((snsPlainOneLine_suffix hg).trans hsub) hw (hash_keyFollow hk)
 
-theorem hash_node_plain {i : String} {s p t : ScannerState}
+lemma hash_node_plain {i : String} {s p t : ScannerState}
     {o : Owner} {q r e : SurfPos} {c : Char}
     (path : ScanPrefix i s) (hw : NativeWarrant i s o) (hc : Custody o q)
     (he : skipSep q=skipSep (surf i s)) (hcorr : ScannerSurfCorr p q)

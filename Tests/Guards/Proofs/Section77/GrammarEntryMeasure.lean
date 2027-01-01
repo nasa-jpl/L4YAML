@@ -48,7 +48,7 @@ lemma span_total {q r : SurfPos} (h : LineSpan q r) :
   obtain ⟨a,ha,_,hc⟩ := h
   rw [ha,List.length_append,hc]; omega
 
-theorem same_line_total {i : String} {s p : ScannerState} {c : Char} {q : SurfPos}
+lemma same_line_total {i : String} {s p : ScannerState} {c : Char} {q : SurfPos}
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (_hc : ScannerSurfCorr p q) (hn : c≠'#') (ha : q=skipSep (surf i s)) (hl : p.line=s.line) :
     s.col + (surf i s).chars.length=q.col+q.chars.length := by

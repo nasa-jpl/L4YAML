@@ -51,7 +51,7 @@ inductive Recipe (s : ScannerState) : Option ScannerState → Prop where
       scanNextToken_checkAdjacentValue (adOf p) c = .ok () →
       scanNextToken_dispatchContent (adOf p) c = .ok t → Recipe s (some t)
 
-theorem Recipe.run {s : ScannerState} {out : Option ScannerState} (h : Recipe s out) :
+lemma Recipe.run {s : ScannerState} {out : Option ScannerState} (h : Recipe s out) :
     scanNextToken s = .ok out := by
   cases h with
   | endOfInput hp => simp [scanNextToken,bind,Except.bind,pure,Except.pure,hp]

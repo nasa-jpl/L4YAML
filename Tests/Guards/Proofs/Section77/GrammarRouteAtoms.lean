@@ -46,7 +46,7 @@ lemma ready_content {i : String} {s p t : ScannerState} {q r : SurfPos} {A : War
   · exact .inl ha.1
   · exact ready_corr (.step path hs) hr hc
 
-theorem ready_simple {i : String} {s t : ScannerState} {A : Warrant} {q r : SurfPos}
+lemma ready_simple {i : String} {s t : ScannerState} {A : Warrant} {q r : SurfPos}
     (path : ScanPrefix i s) (h : AtBoundary i s A q) (ho : SimpleOrdinary q r)
     (hs : scanNextToken s=.ok (some t)) : AtBoundary i t A r ∧ Clean t r ∧ Ready i t r := by
   obtain ⟨p,c,hp,hc,hhead⟩ := productive_native_landing path h (.ordinary ho.source) hs
@@ -83,7 +83,7 @@ theorem ready_simple {i : String} {s t : ScannerState} {A : Warrant} {q r : Surf
     exact ready_content path h hp hs hd (dispatch_quote_span (ad_corr hc) hpk (.double hg) hd).1 (by decide) (by decide)
 
 
-theorem ready_collection {i : String} {s z : ScannerState} {A : Warrant} {b e r : SurfPos}
+lemma ready_collection {i : String} {s z : ScannerState} {A : Warrant} {b e r : SurfPos}
     (route : Route i s z) (h : CollectionCut i s r) (he : NativeEnv i s A)
     (doc : DocumentWindow i b e) (hi : (skipSep (surf i s)).chars.length<b.chars.length)
     (hend : e.chars.length≤r.chars.length) :

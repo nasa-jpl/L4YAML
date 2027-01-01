@@ -54,7 +54,7 @@ private lemma piece_literal {c : Char} {q r : SurfPos} {a b : List Bool} {u v : 
     (h : L4YAML.Tests.Guards.GrammarRoleFlowSeek.Piece c q r a b u v) : GLit c q r := by
   cases h <;> assumption
 
-theorem accept_floor_flow {i : String} {s p : ScannerState} {e : SurfPos} {c : Char}
+lemma accept_floor_flow {i : String} {s p : ScannerState} {e : SurfPos} {c : Char}
     {endStack endPS : List Bool} {minDepth : Nat} {locked : Bool}
     (path : ScanPrefix i s) (ht : FloorUntil i s e endStack endPS minDepth locked)
     (hnend : skipSep (surf i s) ≠ skipSep e)

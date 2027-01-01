@@ -120,7 +120,7 @@ lemma unwind_prepare_armed {input : String} {s p : ScannerState} {c : Char}
 
 /-- A nonstructural landing after a real pop must be on an existing
 block column, and the new simple key is freshly reserved there. -/
-theorem unwind_landing {input : String} {s p q : ScannerState} {c : Char} {n : Nat}
+lemma unwind_landing {input : String} {s p q : ScannerState} {c : Char} {n : Nat}
     (path : ScanPrefix input s) (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
     (hP : Pre s p n) (hn : 0 < n) (hstep : scanNextToken s = .ok (some q))
     (hS : scanNextToken_dispatchStructural p c = .ok none) :
@@ -226,7 +226,7 @@ lemma armed_open_nodeLast {input : String} {s : ScannerState}
 /-- Every real pop to another block level crosses a line or starts at
 column zero. In particular no explicit-key mark can have been created on
 the landing line before this step. -/
-theorem unwind_landing_no_mark {input : String} {s p q : ScannerState} {c : Char} {n : Nat}
+lemma unwind_landing_no_mark {input : String} {s p q : ScannerState} {c : Char} {n : Nat}
     (path : ScanPrefix input s) (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
     (hP : Pre s p n) (hn : 0 < n)
     (hstep : scanNextToken s = .ok (some q)) (hS : scanNextToken_dispatchStructural p c = .ok none)
@@ -267,7 +267,7 @@ theorem unwind_landing_no_mark {input : String} {s p q : ScannerState} {c : Char
 
 /-- The real token immediately before a fresh reservation after an
 unwind is a block close. It offers no new node and is not a property. -/
-theorem unwind_nonOffer {input : String} {s p q : ScannerState} {c : Char} {n : Nat}
+lemma unwind_nonOffer {input : String} {s p q : ScannerState} {c : Char} {n : Nat}
     (path : ScanPrefix input s) (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
     (hP : Pre s p n) (hn : 0 < n)
     (hstep : scanNextToken s = .ok (some q)) (hS : scanNextToken_dispatchStructural p c = .ok none) :

@@ -11,7 +11,7 @@ namespace L4YAML.Tests.Guards.FlowPlainSuccessfulSpan
 /-- Induction along original continuation lines: actual success cannot have
 halted early on a real source continuation, nor passed the source terminal.
 All scanner floor checks remain in native code, not in the induction invariant. -/
-theorem successful_next_lines {n : Nat} {sp sp' : SurfPos}
+lemma successful_next_lines {n : Nat} {sp sp' : SurfPos}
     (hnext : GStar (ExactNextLine n) sp sp') (hstop : FStop n .flowIn sp') :
     ∀ (sc : ScannerState) (content : String) (ci fuel ie : Nat),
       ScannerSurfCorr sc sp → sc.inputEnd=ie → sp.col>0 → sp.chars.length<fuel →
@@ -51,7 +51,7 @@ theorem successful_next_lines {n : Nat} {sp sp' : SurfPos}
     subst result
     exact ⟨p,hcr,hw,(((hkw.trans hk').trans hkc).trans hk₂).trans hkr,by omega⟩
 
-theorem scan_plain_source_success {n : Nat} {q m f : SurfPos} (sc t : ScannerState)
+lemma scan_plain_source_success {n : Nat} {q m f : SurfPos} (sc t : ScannerState)
     (hflow : sc.inFlow=true) (hcorr : ScannerSurfCorr sc q)
     (hfirst : SNsPlainOneLine .flowIn q m) (hnext : GStar (ExactNextLine n) m f)
     (hstop : FStop n .flowIn f) (hdoc : sc.col=0 → atDocumentBoundary sc=false)
@@ -88,7 +88,7 @@ theorem scan_plain_source_success {n : Nat} {q m f : SurfPos} (sc t : ScannerSta
 /-- Complete successful lexical preservation for arbitrary original flow-in
 plain scalars, including root floor. Initial and continuation native floors
 are not premises; actual source marker exclusion remains exact. -/
-theorem scan_plain_original_success {n : Nat} {q f : SurfPos} (sc t : ScannerState)
+lemma scan_plain_original_success {n : Nat} {q f : SurfPos} (sc t : ScannerState)
     (hflow : sc.inFlow=true) (hcorr : ScannerSurfCorr sc q)
     (hder : SNsPlain n .flowIn q f) (hstop : FStop n .flowIn f)
     (hfree : SForbiddenFree q f) (hactual : scanPlainScalar sc=.ok t) :

@@ -91,7 +91,7 @@ lemma completed_gap_is_pair {input : String} {s : ScannerState} {raw : Array PT}
   have hh := final_same_level_pair hqpath hscan hval hadf hstack hclear hlevel' hb hph'
   rw [hadsk,hsk] at hh
   exact hh
-theorem rearmed_body_resolves_pair {input : String} {raw : Array PT}
+lemma rearmed_body_resolves_pair {input : String} {raw : Array PT}
     {s p q : ScannerState} {c : Char} (path : ScanPrefix input s)
     (hraw : scan input = .ok raw) (hf : s.flowLevel = 0) (hn : NodeLast s)
     (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
@@ -141,7 +141,7 @@ theorem rearmed_body_resolves_pair {input : String} {raw : Array PT}
   rwa [hki,hkp] at hh
 
 
-theorem rearmed_body_later_line_pair {input : String} {raw : Array PT}
+lemma rearmed_body_later_line_pair {input : String} {raw : Array PT}
     {s p q : ScannerState} {c : Char} (path : ScanPrefix input s)
     (hraw : scan input = .ok raw) (hf : s.flowLevel = 0) (hn : NodeLast s)
     (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
@@ -155,7 +155,7 @@ theorem rearmed_body_later_line_pair {input : String} {raw : Array PT}
     ((content_marks hC.2.2).trans (had.trans (preprocess_marks hpre)))
   exact rearmed_body_resolves_pair path hraw hf hn hpre hstep hG hC ha hAmp hTag hmark
 
-theorem rearmed_body_from_line_start_pair {input : String} {raw : Array PT}
+lemma rearmed_body_from_line_start_pair {input : String} {raw : Array PT}
     {s p q : ScannerState} {c : Char} (path : ScanPrefix input s)
     (hraw : scan input = .ok raw) (hf : s.flowLevel = 0) (hn : NodeLast s)
     (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
@@ -196,7 +196,7 @@ lemma prepared_final_slots {input : String} {raw : Array PT} {s p q : ScannerSta
 /-- At a rearmed ordinary sibling, the previous complete node is followed
 by a real block close or the real same-level key, never a spurious opener.
 Both facts are derived from the actual final scanner output. -/
-theorem rearmed_body_follower {input : String} {raw : Array PT}
+lemma rearmed_body_follower {input : String} {raw : Array PT}
     {s p q : ScannerState} {c : Char} (path : ScanPrefix input s)
     (hraw : scan input = .ok raw) (hf : s.flowLevel = 0) (hn : NodeLast s)
     (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
@@ -274,7 +274,7 @@ lemma filter_skip_placeholder {raw : Array PT} {i : Nat}
 
 /-- Parser-facing ordinary-sibling case: after removing reservations the
 cut is exactly a key or closing block token on the actual scan. -/
-theorem filtered_rearmed_body_follower {input : String} {raw : Array PT}
+lemma filtered_rearmed_body_follower {input : String} {raw : Array PT}
     {s p q : ScannerState} {c : Char} (path : ScanPrefix input s)
     (hraw : scan input = .ok raw) (hf : s.flowLevel = 0) (hn : NodeLast s)
     (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
@@ -485,7 +485,7 @@ lemma rearmed_content_off_line {input : String} {s p q : ScannerState} {c : Char
 
 /-- No supplied line or mark condition: the actual scanner and its
 successful continuation determine the filtered follower. -/
-theorem actual_ordinary_sibling_follower {input : String} {raw : Array PT}
+lemma actual_ordinary_sibling_follower {input : String} {raw : Array PT}
     {s p q : ScannerState} {c : Char} (path : ScanPrefix input s)
     (hraw : scan input = .ok raw) (hf : s.flowLevel = 0) (hn : NodeLast s)
     (hpre : scanNextToken_preprocess s = .ok (some (p,c)))

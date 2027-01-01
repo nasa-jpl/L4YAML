@@ -122,7 +122,7 @@ lemma prepend_comments {ready : Bool} {q r f : SurfPos} (h : GStar SLComment q r
   | nil => exact ht
   | cons _ _ _ hc _ ih => exact .trivia (slComment_suffix hc) (slComment_skip hc) (slcomment_atLine hc) (ih ht)
 
-theorem original_scheduled_stream {i : String} {ev : List Event} (h : TraceOf i ev) :
+lemma original_scheduled_stream {i : String} {ev : List Event} (h : TraceOf i ev) :
     ∃ col, RStreamPlan true (behindMark i.toList) ⟨[],col⟩ := by
   obtain ⟨col,ht⟩ := h
   obtain ⟨s₀,hpre,k⟩ := stream_chain ht

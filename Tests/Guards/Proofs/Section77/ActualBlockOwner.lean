@@ -53,7 +53,7 @@ lemma actual_colon_pending_free {s p q : ScannerState}
 
 /-- Every actual block-context colon is owned by a real mapping, either
 the retrospectively resolved live key or an explicit pending key. -/
-theorem actual_value_top {input : String} {s p q : ScannerState}
+lemma actual_value_top {input : String} {s p q : ScannerState}
     (path : ScanPrefix input s)
     (hpre : scanNextToken_preprocess s = .ok (some (p,':')))
     (hstep : scanNextToken s = .ok (some q)) (hf : p.inFlow = false)
@@ -76,7 +76,7 @@ theorem actual_value_top {input : String} {s p q : ScannerState}
 
 /-- At every actual value marker the final filtered replay has a mapping
 at its top. This is a token-consumer fact, not an inference from spelling. -/
-theorem filtered_value_owner {input : String} {ts : Array PT}
+lemma filtered_value_owner {input : String} {ts : Array PT}
     (hs : scanFiltered input = .ok ts) {i : Nat} (hi : i < ts.size)
     (hv : ts[i].val = .value) (hf : flowNesting ts i = 0) :
     ∃ col : Nat, (R ts i).getLast? = some ((col : Int),false) := by
@@ -253,7 +253,7 @@ lemma scan_entry_last_pos {p q : ScannerState} (h : scanBlockEntry (adOf p) = .o
 
 /-- The exact filtered block entry cut and its original column and type,
 including the two alternatives that authorize an indentationless sequence. -/
-theorem filtered_entry_receipt {input : String} {ts : Array PT}
+lemma filtered_entry_receipt {input : String} {ts : Array PT}
     (hs : scanFiltered input = .ok ts) {i : Nat} (hi : i < ts.size) (hv : ts[i].val = .blockEntry) :
     ∃ b : Bool, (R ts i).getLast? = some ((ts[i].pos.col : Int),b) ∧
     (b = false → ∃ p : ScannerState, (p.tokens.filter keep).toList = ts.toList.take i ∧

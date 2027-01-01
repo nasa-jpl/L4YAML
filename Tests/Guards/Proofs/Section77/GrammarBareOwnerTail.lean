@@ -83,7 +83,7 @@ lemma prep_tag_tail {i : String} {s t : ScannerState} {q r : SurfPos}
 
 /-- An original owner preparation consumes only property heads and
 separators. It never finishes a node before the node's real source start. -/
-theorem prep_tail {i : String} {s t : ScannerState} {q r : SurfPos} {n : Nat}
+lemma prep_tail {i : String} {s t : ScannerState} {q r : SurfPos} {n : Nat}
     (h : PrepPlan n q r) (path : ScanPrefix i s) (hs : Segment s t)
     (hstart : skipSep q=skipSep (surf i s)) (hend : skipSep r=skipSep (surf i t))
     (hbase : TailNonComplete s.tokens) : TailNonComplete t.tokens := by
@@ -132,7 +132,7 @@ theorem prep_tail {i : String} {s t : ScannerState} {q r : SurfPos} {n : Nat}
         obtain ⟨hct,_,_⟩ := native_tag_span (ad_corr hcorr) hpk h hstop hd
         exact ih (.step path hstep) htail (by rw [surf_of_corr (prefix_input (.step path hstep)) hct]) hend hprior
 
-theorem owner_prep_tail {i : String} {s : ScannerState} {A : Warrant} {o : Owner}
+lemma owner_prep_tail {i : String} {s : ScannerState} {A : Warrant} {o : Owner}
     {q a b : SurfPos}
     (hb : AtBoundary i s A q) (henv : WindowEnv i b A) (ha : A o)
     (hstart : OwnerStart o a) (hp : PrepPlan o.floor a q) :
@@ -174,7 +174,7 @@ lemma tail_not_complete {s p : ScannerState} {c : Char}
     saveSimpleKey_preserves_lastRealTokenVal u hreal,he,lastRealTokenVal_push hn]
   exact hc
 
-theorem bare_owner_tail {s p : ScannerState} {c : Char}
+lemma bare_owner_tail {s p : ScannerState} {c : Char}
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (h : TailNonComplete s.tokens) :
     BareDocumentAtStep.Ok false (scanNextToken_checkBareDocument p) := by
   unfold scanNextToken_checkBareDocument

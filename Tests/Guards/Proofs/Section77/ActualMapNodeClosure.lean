@@ -250,7 +250,7 @@ lemma map_node_from_smaller {input : String} {ts : Array PT} (hs : scanFiltered 
 
 /-- Both recursive child families are paid by the same single scanner
 law, via strong fuel induction over the real parser. -/
-theorem children_from_empty_head {input : String} {ts : Array PT} (hs : scanFiltered input = .ok ts)
+lemma children_from_empty_head {input : String} {ts : Array PT} (hs : scanFiltered input = .ok ts)
     (hSafe : EmptyHeadSafe ts) : ∀ n, EntryChild ts n ∧ MapChild ts n := by
   intro n
   induction n with

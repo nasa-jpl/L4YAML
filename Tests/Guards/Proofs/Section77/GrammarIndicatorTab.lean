@@ -407,7 +407,7 @@ lemma boundary_tab {i : String} {s p : ScannerState} {ready : Bool} {q f : SurfP
 
 /-- Every reachable native member dispatch protects all block indicator
 tab guards from the original source, including parked implicit keys. -/
-theorem member_indicator_tab {i : String} {s p : ScannerState} {c : Char}
+lemma member_indicator_tab {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s)
     (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hstruct : scanNextToken_dispatchStructural p c=.ok none) :

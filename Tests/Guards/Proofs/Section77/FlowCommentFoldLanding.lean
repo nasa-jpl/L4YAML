@@ -10,7 +10,7 @@ namespace L4YAML.Tests.Guards.FlowCommentFoldLanding
 /-- Both native fold outcomes are explained by the same source trivia
 certificate: either a strict indentation tab interrupts the speculative
 fold, or it lands at the original first significant boundary. -/
-theorem fold_loop_boundary {q : SurfPos} (ht : Trivia q) :
+lemma fold_loop_boundary {q : SurfPos} (ht : Trivia q) :
     ∀ (s : ScannerState) (fuel count : Nat), ScannerSurfCorr s q →
       q.chars.length < fuel →
       blankLineTabUnderFloor (foldQuotedNewlinesLoop s count fuel).1 = true ∨
@@ -80,7 +80,7 @@ lemma fold_success_landing {s t : ScannerState} {folded : String}
 
 /-- If folding does succeed, it lands at a source-certified boundary, not
 in scalar content. This complements the separately verified rewind on error. -/
-theorem successful_fold_boundary {q p r : SurfPos} {s t : ScannerState} {folded : String} {n : Nat}
+lemma successful_fold_boundary {q p r : SurfPos} {s t : ScannerState} {folded : String} {n : Nat}
     (hstop : FStop n .flowIn q) (hborrow : GStar SSWhite q p)
     (hc : ScannerSurfCorr s p) (hb : SBBreakOk p r)
     (hfold : foldQuotedNewlines s = .ok (folded,t)) :

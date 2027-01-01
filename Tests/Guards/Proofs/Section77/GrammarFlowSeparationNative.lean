@@ -37,7 +37,7 @@ lemma stop_ws {p : SurfPos} (h : SepStop p) : p.chars.head? ≠ some ' ' ∧ p.c
 
 /-- Exact native whitespace acceptance in either case, before knowing that
 native preprocessing succeeds. The final source line pays its own tab gate. -/
-theorem ws_from_source {s : ScannerState} {q r : SurfPos} {n : Nat}
+lemma ws_from_source {s : ScannerState} {q r : SurfPos} {n : Nat}
     (hc : ScannerSurfCorr s q) (h : FinalWhite n q r)
     (hf : s.inFlow=true) (hi : s.currentIndent < (n : Int))
     (hstop : SepStop r) : ∃ t, skipToContentWs s=.ok t ∧ ScannerSurfCorr t r ∧ Keeps s t := by
@@ -73,7 +73,7 @@ theorem ws_from_source {s : ScannerState} {q r : SurfPos} {n : Nat}
 /-- Once the grammar has reached its final whitespace prefix, the entire
 actual preprocessing operation succeeds at that precise source byte.
 No successful-preprocess assumption is used. -/
-theorem final_preprocess_from_source {s : ScannerState} {q r : SurfPos} {n : Nat} {c : Char}
+lemma final_preprocess_from_source {s : ScannerState} {q r : SurfPos} {n : Nat} {c : Char}
     (hc : ScannerSurfCorr s q) (h : FinalWhite n q r)
     (hf : s.inFlow=true) (hi : s.currentIndent < (n : Int))
     (hstop : SepStop r) (hhead : r.chars.head?=some c) :

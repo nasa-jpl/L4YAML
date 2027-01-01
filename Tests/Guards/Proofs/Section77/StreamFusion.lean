@@ -17,7 +17,7 @@ structure Joint (i : String) (s : ScannerState) : Prop where
   owner : Inside i s ∨ (s.flowLevel=0 ∧ Outside i s ∧ Gate s)
   layout : RStreamCursor i s
 
-theorem joint {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix i s) :
+lemma joint {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix i s) :
     Joint i s := by
   induction path with
   | seed => exact ⟨.seed, classify_clean hm .seed, stream_seed hm⟩
@@ -25,7 +25,7 @@ theorem joint {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix
     exact ⟨.step ih.reached hs, classify_clean hm (.step ih.reached hs),
       stream_step hm ih.reached ih.layout hs⟩
 
-theorem Joint.flow {i : String} {s : ScannerState} (j : Joint i s) (hf : s.inFlow=true) :
+lemma Joint.flow {i : String} {s : ScannerState} (j : Joint i s) (hf : s.inFlow=true) :
     Inside i s ∧ ∃ r, NativeLayout i s r := by
   constructor
   · rcases j.owner with h|⟨hz,_⟩
@@ -40,7 +40,7 @@ theorem Joint.flow {i : String} {s : ScannerState} (j : Joint i s) (hf : s.inFlo
     | key _ _ _ hb _ _ _ _ _ _ _ _ => simp [ScannerState.inFlow,hb.depth] at hf
     | keyFlow _ _ _ _ _ hLayout _ _ _ _ _ _ _ _ => exact ⟨_,hLayout⟩
 
-theorem Joint.floor {i : String} {s p : ScannerState} {c : Char} (j : Joint i s)
+lemma Joint.floor {i : String} {s p : ScannerState} {c : Char} (j : Joint i s)
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hf : p.inFlow=true) :
     p.currentIndent < (p.col:Int) := by
   have hs : s.inFlow=true := by

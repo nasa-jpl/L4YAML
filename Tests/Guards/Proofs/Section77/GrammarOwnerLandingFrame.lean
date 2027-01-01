@@ -41,7 +41,7 @@ lemma owner_landing_floor {i : String} {s : ScannerState} {o : Owner} {q : SurfP
   subst b
   exact prep_plan_transports ht hpath hseg hz hf hal' hal
 
-theorem owner_landing_preprocess_safe {i : String} {s : ScannerState} {A : Warrant} {o : Owner} {q : SurfPos}
+lemma owner_landing_preprocess_safe {i : String} {s : ScannerState} {A : Warrant} {o : Owner} {q : SurfPos}
     (path : ScanPrefix i s) (hb : AtBoundary i s A q) (hh : HashReady s)
     (ha : A o) (h : OwnerLanding o q) (hcol : o.floor≤q.col+1) (hstop : SepStop q) :
     TrailingAtStep.Ok false (scanNextToken_preprocess s) := by

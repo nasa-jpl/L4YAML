@@ -261,7 +261,7 @@ lemma end_safe {s : ScannerState} {e : ScanError} (h : EndError s e) : RaisedBut
   · exact (scanLoop_checkDanglingNode_ok (tc:=false) s).ok e he
   · exact (scanLoop_checkFlowValueIndent_ok (tc:=false) s).ok e he
 
-theorem leaf19_universal : ScansAt 19 := by
+lemma leaf19_universal : ScansAt 19 := by
   intro i e hs he hm
   obtain ⟨s,path,hsite⟩ := refusal_local hs
   have hsafe : RaisedBut false e := by

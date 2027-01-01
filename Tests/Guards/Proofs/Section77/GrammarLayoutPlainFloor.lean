@@ -30,7 +30,7 @@ lemma colon_not_content {p : ScannerState} (hc : isValueCandidate p=true)
 /-- A reached native plain-content call in flow has an original plain source
 derivation with the exact shared floor and document window. The original
 plain-source acceptance theorem covers floor zero as well as positive floors. -/
-theorem flow_plain_accept {i : String} {s p : ScannerState} {b e f : SurfPos} {c : Char}
+lemma flow_plain_accept {i : String} {s p : ScannerState} {b e f : SurfPos} {c : Char}
     (path : ScanPrefix i s) (hf : s.inFlow=true) (h : NativeLayout i s f)
     (hdoc : DocumentWindow i b e) (hpos : InBody i s b) (hle : e.chars.length≤f.chars.length)
     (hp : scanNextToken_preprocess s=.ok (some (p,c)))
@@ -106,7 +106,7 @@ theorem flow_plain_accept {i : String} {s p : ScannerState} {b e f : SurfPos} {c
         exact ⟨t,hs⟩
 
 
-theorem member_flow_plain_accept {i : String} {s p : ScannerState} {c : Char}
+lemma member_flow_plain_accept {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s) (hf : s.inFlow=true)
     (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hblock : scanNextToken_dispatchBlockIndicators (adOf p) c=.ok none)

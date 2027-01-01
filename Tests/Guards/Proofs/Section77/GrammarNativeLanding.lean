@@ -61,7 +61,7 @@ lemma skip_not_white {s t : ScannerState} {c : Char} (h : skipToContent s=.ok t)
 
 /-- Both block and flow preprocessing stop at a nonblank byte whenever
 they produce a character. The optional unwind cannot move the cursor. -/
-theorem prep_not_blank {s p : ScannerState} {c : Char}
+lemma prep_not_blank {s p : ScannerState} {c : Char}
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) : isBlankBool c=false := by
   unfold scanNextToken_preprocess at hp
   simp only [bind,Except.bind,pure,Except.pure] at hp

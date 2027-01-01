@@ -126,7 +126,7 @@ lemma Edge.start {n : Nat} {s m : SurfPos} (h : Edge n s m) :
 
 /-- The complete remaining flow span gives the first actual lexical edge
 with the source floor. This proof is independent of scanner success. -/
-theorem path_next {n : Nat} {s f : SurfPos} (h : Path n s f) (hs : n ≤ s.col) :
+lemma path_next {n : Nat} {s f : SurfPos} (h : Path n s f) (hs : n ≤ s.col) :
     skipSep s=skipSep f ∨ ∃ r, n ≤ (skipSep s).col ∧ Edge n (skipSep s) r ∧ Path n r f := by
   induction h with
   | nil => exact .inl rfl
@@ -135,7 +135,7 @@ theorem path_next {n : Nat} {s f : SurfPos} (h : Path n s f) (hs : n ≤ s.col) 
     · rw [heq]; exact ih (he.ge hs)
     · exact .inr ⟨_,heq.symm ▸ hs,heq.symm ▸ he,by assumption⟩
 
-theorem flow_landing_ge {n : Nat} {s f : SurfPos} (h : Path n s f) (hs : n ≤ s.col)
+lemma flow_landing_ge {n : Nat} {s f : SurfPos} (h : Path n s f) (hs : n ≤ s.col)
     (hn : skipSep s ≠ skipSep f) : n ≤ (skipSep s).col := by
   rcases path_next h hs with hh | ⟨_,hg,_,_⟩
   · contradiction
@@ -165,7 +165,7 @@ context-specific indentation production. A naked hash is never promoted to
 trivia merely because skipSep would erase it. -/
 abbrev SepPath (n : Nat) := GStar (fun a b => ∃ c, SSeparate n c a b)
 
-theorem path_next_with_sep {n : Nat} {s f : SurfPos} (h : Path n s f) (hs : n ≤ s.col) :
+lemma path_next_with_sep {n : Nat} {s f : SurfPos} (h : Path n s f) (hs : n ≤ s.col) :
     (skipSep s=skipSep f ∧ SepPath n s f) ∨
       ∃ r, n≤(skipSep s).col ∧ SepPath n s (skipSep s) ∧ Edge n (skipSep s) r ∧ Path n r f := by
   induction h with
@@ -214,7 +214,7 @@ lemma sep_path_opt {n : Nat} {a b : SurfPos} (h : SepPath n a b) :
     | none => exact .some _ _ hs
     | some _ hx => exact .some _ _ (L4YAML.Proofs.PreprocessProduction.SSeparateLines_trans hs hx)
 
-theorem flow_real_separation {n : Nat} {s f : SurfPos} (h : Path n s f) (hs : n≤s.col)
+lemma flow_real_separation {n : Nat} {s f : SurfPos} (h : Path n s f) (hs : n≤s.col)
     (hnot : skipSep s ≠ skipSep f) :
     GOpt (SSeparateLines n) s (skipSep s) := by
   rcases path_next_with_sep h hs with ⟨he,_⟩|⟨_,_,hsep,_,_⟩

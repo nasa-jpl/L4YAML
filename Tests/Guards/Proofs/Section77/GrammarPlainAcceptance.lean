@@ -57,7 +57,7 @@ lemma flow_entries_ok {c : YamlContext} {s m : SurfPos} (hc : FlowCtx c)
   | cons _ _ _ h1 _ ih =>
     exact .cons _ _ _ (flow_entry_ok hc h1 hcol) (ih (pstep_col (PStep.entry (n := 0) h1)))
 
-theorem flow_one_line_ok {c : YamlContext} {s m : SurfPos} (hc : FlowCtx c)
+lemma flow_one_line_ok {c : YamlContext} {s m : SurfPos} (hc : FlowCtx c)
     (h : SNsPlainOneLine c s m) : PlainOneLineOk true s m := by
   cases h with
   | mk _ _ hf hs => exact .mk _ _ _ (flow_first_ok hc hf) (flow_entries_ok hc hs (first_col hf))

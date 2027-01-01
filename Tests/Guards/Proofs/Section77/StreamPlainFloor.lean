@@ -6,7 +6,7 @@ open L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedHere L4YAML.Tests
 open L4YAML.Tests.Guards.GrammarLayoutPlainFloor
 namespace L4YAML.Tests.Guards.StreamPlainFloor
 /-- Use the unified source/layout cursor for the native plain content arm. -/
-theorem flow_plain {i : String} {s p : ScannerState} {c : Char}
+lemma flow_plain {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hf : (adOf p).inFlow=true)
     (hb : scanNextToken_dispatchBlockIndicators (adOf p) c=.ok none)

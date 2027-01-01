@@ -17,7 +17,7 @@ namespace L4YAML.Tests.Guards.GrammarEntryRenewal
     or empty-key value marker. A fresh native save at the source colon is
     already in the correct column, whether or not scanValueClearKey clears
     it afterwards.  No special stale-key reconstruction is necessary. -/
-theorem renewed_direct {s p : ScannerState} {q : SurfPos}
+lemma renewed_direct {s p : ScannerState} {q : SurfPos}
     (hdepth : s.flowLevel=0) (h : FreshAt s q)
     (hp : scanNextToken_preprocess s=.ok (some (p,':'))) (hc : ScannerSurfCorr p q) :
     (scanValueClearKey (adOf p)).simpleKey.possible=true →

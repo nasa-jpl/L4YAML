@@ -80,7 +80,7 @@ lemma colon_receipt_data {i : String} {s p t : ScannerState} {q a : SurfPos} {n 
 /-- Read the real native mapping frame from the exact successful source
 producer. The saved-key receipt is proved by the original stream
 induction and is not a guessed invariant about the colon. -/
-theorem MapBody.receipt {i : String} {t : ScannerState} {o : Owner} {a e : SurfPos} {n : Nat}
+lemma MapBody.receipt {i : String} {t : ScannerState} {o : Owner} {a e : SurfPos} {n : Nat}
     (h : MapBody n o a e) (hr : OwnerReceipt i t o)
     (hfloor : NativeFloor t=n+1) (hkey : ColonOwner o → ColonKeyReady i o) :
     (∃ v, ScanPrefix i v ∧ scanNextToken v=.ok (some t) ∧ skipSep (surf i v)=ownerMark o) ∧
@@ -109,7 +109,7 @@ theorem MapBody.receipt {i : String} {t : ScannerState} {o : Owner} {a e : SurfP
 /-- The immediately previous mapping entry retains its actual mapping
 frame across every native child transition, without an assumption of
 whole-document scanning success. -/
-theorem previous_map_frame {i : String} {s : ScannerState} {A : Warrant}
+lemma previous_map_frame {i : String} {s : ScannerState} {A : Warrant}
     {q b docEnd e : SurfPos}
     (hm : Member i) (hdoc : DocumentWindow i b docEnd)
     (hb : AtBoundary i s A q) (henv : WindowEnv i b A)
@@ -143,7 +143,7 @@ theorem previous_map_frame {i : String} {s : ScannerState} {A : Warrant}
   simpa using hint
 
 /-- Exact native map landing for all original first and later entries. -/
-theorem source_map_landing {i : String} {s p : ScannerState} {A : Warrant} {q b docEnd : SurfPos} {c : Char}
+lemma source_map_landing {i : String} {s p : ScannerState} {A : Warrant} {q b docEnd : SurfPos} {c : Char}
     (hm : Member i) (hdoc : DocumentWindow i b docEnd) (hb : AtBoundary i s A q)
     (henv : WindowEnv i b A) (hend : docEnd.chars.length≤q.chars.length) (hstop : SepStop q)
     (hsrc : MapOrigin A q) (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hc : ScannerSurfCorr p q) :
@@ -153,7 +153,7 @@ theorem source_map_landing {i : String} {s p : ScannerState} {A : Warrant} {q b 
   | later _ _ _ _ hi _ hprev =>
     exact later_map_landing hp hc (previous_map_frame hm hdoc hb henv hend hstop hi hprev)
 
-theorem source_map_preprocess {i : String} {s : ScannerState} {A : Warrant} {q b docEnd : SurfPos}
+lemma source_map_preprocess {i : String} {s : ScannerState} {A : Warrant} {q b docEnd : SurfPos}
     (hm : Member i) (hdoc : DocumentWindow i b docEnd) (path : ScanPrefix i s)
     (hb : AtBoundary i s A q) (henv : WindowEnv i b A) (hh : HashReady s)
     (hend : docEnd.chars.length≤q.chars.length) (hstop : SepStop q) (hsrc : MapOrigin A q) :
@@ -178,7 +178,7 @@ theorem source_map_preprocess {i : String} {s : ScannerState} {A : Warrant} {q b
 /-- The explicit value's source-linked question is precisely the previous
 mapping producer, so the same sibling proof applies without inventing a
 second ownership invariant. -/
-theorem explicit_map_landing {i : String} {s p : ScannerState} {A : Warrant} {q r b docEnd : SurfPos}
+lemma explicit_map_landing {i : String} {s p : ScannerState} {A : Warrant} {q r b docEnd : SurfPos}
     (hm : Member i) (hdoc : DocumentWindow i b docEnd) (hb : AtBoundary i s A q)
     (henv : WindowEnv i b A) (hend : docEnd.chars.length≤q.chars.length)
     (hlink : ExplicitColonLink A q) (hl : GLit ':' q r)
@@ -189,7 +189,7 @@ theorem explicit_map_landing {i : String} {s p : ScannerState} {A : Warrant} {q 
   exact later_map_landing hp hc (previous_map_frame hm hdoc hb henv hend
     (GrammarLicensedExecution.lit_sepStop hl (by decide)) (by rwa [←hcol]) hprev)
 
-theorem explicit_map_preprocess {i : String} {s : ScannerState} {A : Warrant} {q r b docEnd : SurfPos}
+lemma explicit_map_preprocess {i : String} {s : ScannerState} {A : Warrant} {q r b docEnd : SurfPos}
     (hm : Member i) (hdoc : DocumentWindow i b docEnd) (path : ScanPrefix i s)
     (hb : AtBoundary i s A q) (henv : WindowEnv i b A) (hh : HashReady s)
     (hend : docEnd.chars.length≤q.chars.length) (hlink : ExplicitColonLink A q) (hl : GLit ':' q r) :
@@ -213,7 +213,7 @@ theorem explicit_map_preprocess {i : String} {s : ScannerState} {A : Warrant} {q
 
 /-- Once the original map landing is known, both native direct-colon
 trailing guards are safe, including the fresh saved key. -/
-theorem direct_colon_safe {i : String} {s p : ScannerState} {A : Warrant} {q r : SurfPos} {m : Option SurfPos}
+lemma direct_colon_safe {i : String} {s p : ScannerState} {A : Warrant} {q r : SurfPos} {m : Option SurfPos}
     (path : ScanPrefix i s) (hb : AtBoundary i s A q) (hphase : NativePhase i s m)
     (hr : Ready m q) (hl : GLit ':' q r)
     (hp : scanNextToken_preprocess s=.ok (some (p,':'))) (hc : ScannerSurfCorr p q)
@@ -232,7 +232,7 @@ theorem direct_colon_safe {i : String} {s p : ScannerState} {A : Warrant} {q r :
 /-- A key's native top cannot drift between fragments. The original source
 map landing carries both its selected key column and the later colon,
 even after nested flow keys and saved-key bookkeeping. -/
-theorem implicit_key_landing {i : String} {s p : ScannerState} {A : Warrant}
+lemma implicit_key_landing {i : String} {s p : ScannerState} {A : Warrant}
     {key q b docEnd : SurfPos} {c : Char}
     (hm : Member i) (hdoc : DocumentWindow i b docEnd) (path : ScanPrefix i s)
     (henv : WindowEnv i b A) (hend : docEnd.chars.length≤q.chars.length)
@@ -257,7 +257,7 @@ theorem implicit_key_landing {i : String} {s p : ScannerState} {A : Warrant}
   · rw [adOf_preserves_col,←hc.col_eq,he]; exact hk
   · exact .inl (by rw [adOf_preserves_indent,adOf_preserves_col,←hc.col_eq]; omega)
 
-theorem implicit_key_preprocess {i : String} {s : ScannerState} {A : Warrant}
+lemma implicit_key_preprocess {i : String} {s : ScannerState} {A : Warrant}
     {key q b docEnd : SurfPos}
     (hm : Member i) (hdoc : DocumentWindow i b docEnd) (path : ScanPrefix i s)
     (hb : AtBoundary i s A q) (henv : WindowEnv i b A) (hh : HashReady s)
@@ -288,7 +288,7 @@ theorem implicit_key_preprocess {i : String} {s : ScannerState} {A : Warrant}
 
 /-- The implicit colon's original saved key and cursor both satisfy the
 native sequence-indent guard, after arbitrary original key replay. -/
-theorem implicit_colon_safe {i : String} {s p : ScannerState} {A : Warrant}
+lemma implicit_colon_safe {i : String} {s p : ScannerState} {A : Warrant}
     {key colon b docEnd : SurfPos}
     (hm : Member i) (hdoc : DocumentWindow i b docEnd) (path : ScanPrefix i s)
     (hb : AtBoundary i s A colon) (henv : WindowEnv i b A) (hend : docEnd.chars.length≤colon.chars.length)

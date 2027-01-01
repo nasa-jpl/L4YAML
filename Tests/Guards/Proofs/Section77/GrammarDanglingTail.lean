@@ -195,7 +195,7 @@ lemma cross_none_above {s : ScannerState} (hm : Mono s)
   · rfl
 
 /-- The native property-only suffix is legitimate at a block floor. -/
-theorem property_dangling_clean {s : ScannerState} {j : Nat} (hm : Mono s)
+lemma property_dangling_clean {s : ScannerState} {j : Nat} (hm : Mono s)
     (hlast : prevRealIdx? s.tokens s.tokens.size=some j)
     (hprop : s.tokens[j]!.val.isNodeProperty=true)
     (hg : GoodProps s.tokens s.currentIndent s.tokens.size) : danglingNodePos? s=none := by
@@ -247,7 +247,7 @@ lemma body_run_eq {ts : Array PT} {i : Nat}
 
 /-- A completed scalar/alias at an original owner floor: both the body
 and every property above its owner are clear of the native stack. -/
-theorem body_dangling_clean {s : ScannerState} {i : Nat} (hm : Mono s)
+lemma body_dangling_clean {s : ScannerState} {i : Nat} (hm : Mono s)
     (hlast : prevRealIdx? s.tokens s.tokens.size=some i)
     (hbody : s.tokens[i]!.val.isNodeBody=true)
     (hcol : s.currentIndent<(s.tokens[i]!.pos.col:Int))
@@ -293,7 +293,7 @@ theorem body_dangling_clean {s : ScannerState} {i : Nat} (hm : Mono s)
 
 /-- The matching close reads the collection's original opening position
 and original property prefix, not the interior of its flow. -/
-theorem flow_dangling_clean {s : ScannerState} {i o : Nat} (hm : Mono s)
+lemma flow_dangling_clean {s : ScannerState} {i o : Nat} (hm : Mono s)
     (hlast : prevRealIdx? s.tokens s.tokens.size=some i)
     (hcl : s.tokens[i]!.val.isFlowClose=true) (hop : flowOpenIdx? s.tokens i=some o)
     (hcol : s.indents.any (fun e => e.column == (s.tokens[o]!.pos.col:Int))=false)

@@ -15,7 +15,7 @@ namespace L4YAML.Tests.Guards.GrammarFlowCommentNative
 /-- A real comment or blank line pays the tab check regardless of its
 indentation. This is the other branch of the shared native preprocessing
 gate, not an assumed successful whitespace walk. -/
-theorem ws_before_comment_or_break {s : ScannerState} {q r : SurfPos} {c : Char}
+lemma ws_before_comment_or_break {s : ScannerState} {q r : SurfPos} {c : Char}
     (hc : ScannerSurfCorr s q) (hw : GStar SSWhite q r)
     (hhead : r.chars.head?=some c) (htrivia : c='#' ∨ isLineBreakBool c=true)
     (hf : s.inFlow=true) :
@@ -160,7 +160,7 @@ lemma anchor_hash {a m : SurfPos} (h : SCNbCommentText a m) : ∃ rest col, a=�
 /-- Consume an actual original comment, including the exact raw-separator
 gate. A positive-column hash is justified by the source-provided nonempty
 white run rather than by a permissive logical skip. -/
-theorem comment_from_source {s : ScannerState} {q a m : SurfPos}
+lemma comment_from_source {s : ScannerState} {q a m : SurfPos}
     (hc : ScannerSurfCorr s q) (hsep : SSeparateInLine q a)
     (hcomment : SCNbCommentText a m) (hstop : ∀ c, m.chars.head?=some c → isLineBreakBool c=true)
     (hf : s.inFlow=true) :
@@ -213,7 +213,7 @@ lemma Line.length_lt {s m : SurfPos} (h : Line s m) : m.chars.length < s.chars.l
 
 /-- A real normalized line constructs one exact native loop iteration;
 success of the remaining loop is neither assumed nor inferred. -/
-theorem native_line_step {s : ScannerState} {q r : SurfPos}
+lemma native_line_step {s : ScannerState} {q r : SurfPos}
     (hc : ScannerSurfCorr s q) (hf : s.inFlow=true) (h : Line q r) :
     ∃ t, ScannerSurfCorr t r ∧ t.inFlow=true ∧ Keeps s t ∧
       ∀ fuel, skipToContentLoop s (fuel+1)=skipToContentLoop t fuel := by
@@ -247,7 +247,7 @@ theorem native_line_step {s : ScannerState} {q r : SurfPos}
 
 /-- Compose all real comment/blank lines with the final source prefix.
 All native loop states and fuel consumption are constructed. -/
-theorem normalized_loop {n : Nat} {q a : SurfPos} (h : GStar Line q a) :
+lemma normalized_loop {n : Nat} {q a : SurfPos} (h : GStar Line q a) :
     ∀ {s : ScannerState} {r : SurfPos} {c : Char} (fuel : Nat),
       ScannerSurfCorr s q → s.inFlow=true → s.currentIndent < (n : Int) →
       FinalWhite n a r → SepStop r → r.chars.head?=some c →
@@ -369,7 +369,7 @@ lemma line_lf {tail : List Char} {f : SurfPos} (h : Line ⟨'\n'::tail,0⟩ f) :
 
 /-- Coalesce every possible original CRLF split, using actual source lines.
 The significant landing ensures the final prefix cannot stop at an LF. -/
-theorem normalize_lines {s f : SurfPos} (h : GStar RawLine s f) (hf : f.chars.head? ≠ some '\n') :
+lemma normalize_lines {s f : SurfPos} (h : GStar RawLine s f) (hf : f.chars.head? ≠ some '\n') :
     GStar Line s f := by
   induction h with
   | nil => exact .nil _

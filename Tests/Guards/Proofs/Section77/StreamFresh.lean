@@ -82,7 +82,7 @@ open L4YAML.Tests.Guards.IffGapCensus L4YAML.Tests.Guards.RefusalLocal
 open L4YAML.Tests.Guards.GrammarStreamClosure L4YAML.Tests.Guards.StreamGuardSource
 open L4YAML.Tests.Guards.ScanKeyUp L4YAML.Tests.Guards.GrammarBlockOwnerNative
 
-theorem scansAt42 : ScansAt 42 := by
+lemma scansAt42 : ScansAt 42 := by
   intro i e herr he hm
   obtain ⟨s,path,hx⟩ := refusal_local herr
   rcases hx with hx|⟨hn,hx⟩

@@ -103,7 +103,7 @@ lemma boundary_stop {i : String} {s p : ScannerState} {ready : Bool} {q f : Surf
     · exact hn
   | forget _ ih => exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix⟩
 
-theorem native_stop_at_member {i : String} {s p : ScannerState} {c : Char}
+lemma native_stop_at_member {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s)
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hc : HeaderChar c) : NativeStop p c := by
   cases stream_cursor hm path with
@@ -113,7 +113,7 @@ theorem native_stop_at_member {i : String} {s p : ScannerState} {c : Char}
     · exact boundary_stop path hp ht he ⟨hd.depth,hd.aligned,by simp,hsub⟩ hc
     · exact hn
 
-theorem native_scalar_accept {i : String} {s p : ScannerState} {c : Char}
+lemma native_scalar_accept {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s)
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hc : HeaderChar c) :
     ∃ t, scanBlockScalar (adOf p)=.ok t := by

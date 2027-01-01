@@ -7,7 +7,7 @@ open L4YAML.Tests.Guards.GrammarOuterTrailing
 open L4YAML.Tests.Guards.GrammarPropertyLexical
 namespace L4YAML.Tests.Guards.GrammarAliasTrailing
 
-theorem alias_raw_trailing {p : ScannerState} {q r : SurfPos}
+lemma alias_raw_trailing {p : ScannerState} {q r : SurfPos}
     (hc : ScannerSurfCorr p q) (h : SCNsAliasNode q r)
     (ht : TrailingEnd r) :
     ∃ t, scanAnchorOrAlias p false=.ok t ∧ ScannerSurfCorr t r ∧

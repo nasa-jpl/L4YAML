@@ -137,7 +137,7 @@ lemma pop {s p t : ScannerState} {q : SurfPos} {role : Role} {c : Char} {old new
 
 /-- The exact source note at the current explicit owner makes the native
 sequence implicit-key line guard vacuous. No equality of lines is needed. -/
-theorem explicit_line_guard {s p : ScannerState} {old : List Origin} {n : Origin}
+lemma explicit_line_guard {s p : ScannerState} {old : List Origin} {n : Origin}
     (h : ExplicitAligned s old) (hn : n∈old) (hdepth : n.depth=s.flowLevel)
     (hf : s.inFlow=true) (hp : scanNextToken_preprocess s=.ok (some (p,':'))) : LineGuard p := by
   have hs := h.active n hn hdepth

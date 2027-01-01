@@ -54,12 +54,12 @@ lemma block_entries_ok {c : YamlContext} {s m : SurfPos} (hc : BlockCtx c)
   | cons _ _ _ h1 _ ih =>
     exact .cons _ _ _ (block_entry_ok hc h1 hcol) (ih (pstep_col (PStep.entry (n := 0) h1)))
 
-theorem block_one_line_ok {c : YamlContext} {s m : SurfPos} (hc : BlockCtx c)
+lemma block_one_line_ok {c : YamlContext} {s m : SurfPos} (hc : BlockCtx c)
     (h : SNsPlainOneLine c s m) : PlainOneLineOk false s m := by
   cases h with
   | mk _ _ hf hs => exact .mk _ _ _ (block_first_ok hc hf) (block_entries_ok hc hs (first_col hf))
 
-theorem actual_block_plain_one_line_exact {c : YamlContext} {s t : ScannerState}
+lemma actual_block_plain_one_line_exact {c : YamlContext} {s t : ScannerState}
     {q m p : SurfPos} {b : Bool}
     (hc : BlockCtx c) (hflow : s.inFlow = false) (hcorr : ScannerSurfCorr s q)
     (hg : SNsPlainOneLine c q m) (hw : GStar SSWhite m p)
@@ -86,7 +86,7 @@ lemma block_colon_stop {p : SurfPos} (h : colonAt p=true) :
 /-- An original block implicit plain key followed by its own colon exactly
 replays the native successful scalar; the indentation floor is irrelevant
 for a one-line key. -/
-theorem actual_block_key_plain_exact {n : Nat} {s t : ScannerState} {q m : SurfPos}
+lemma actual_block_key_plain_exact {n : Nat} {s t : ScannerState} {q m : SurfPos}
     (hf : s.inFlow = false) (hcorr : ScannerSurfCorr s q)
     (hg : SNsPlain n .blockKey q m) (hstop : KeyFollow m)
     (hdoc : s.col = 0 → atDocumentBoundary s = false)
@@ -323,7 +323,7 @@ lemma collectPlainScalarLoop_blockNextLines_extended {n : Nat} {sp sp' : SurfPos
     · rw [show fuel - kw - 1 = (fuel - kw - 2 - k₂ + k₂) + 1 by omega, heqc, heq₂]; exact hloop
     · omega
 
-theorem scan_block_plain_extended (sc : ScannerState) {n : Nat} {sp sp₁ sp' sp'' : SurfPos}
+lemma scan_block_plain_extended (sc : ScannerState) {n : Nat} {sp sp₁ sp' sp'' : SurfPos}
     {hadWhite : Bool}
     (hflow : sc.inFlow=false)
     (hcorr : ScannerSurfCorr sc sp)
@@ -371,7 +371,7 @@ theorem scan_block_plain_extended (sc : ScannerState) {n : Nat} {sp sp₁ sp' sp
     simp only [hflow, Bool.false_eq_true, ite_false, hloop, bind, Except.bind]
   · simp [ScannerState.emitAt, hk.1]
 
-theorem scan_block_plain_exact (sc : ScannerState) {n : Nat} {sp sp₁ sp' sp'' : SurfPos}
+lemma scan_block_plain_exact (sc : ScannerState) {n : Nat} {sp sp₁ sp' sp'' : SurfPos}
     {hadWhite : Bool}
     (hflow : sc.inFlow=false) (hcorr : ScannerSurfCorr sc sp)
     (hder : PlainOneLineOk false sp sp₁) (hnext : GStar (ExactBlockNextLine n) sp₁ sp')

@@ -68,7 +68,7 @@ lemma notQuote_head {m : SurfPos} (h : NotQuote m) : m.chars.head? ≠ some '\''
 
 /-- Native double-quote content dispatch follows the original, legal one-line
 grammar including its determined closing position. -/
-theorem native_dq_dispatch {s : ScannerState} {q r : SurfPos}
+lemma native_dq_dispatch {s : ScannerState} {q r : SurfPos}
     (hc : ScannerSurfCorr s q) (h : SCDoubleQuotedOk q r)
     (ht : s.inFlow = true ∨ TrailingOk r.chars) :
     ∃ t, scanNextToken_dispatchContent s '"' = .ok t ∧
@@ -86,7 +86,7 @@ theorem native_dq_dispatch {s : ScannerState} {q r : SurfPos}
   · rw [hu,htoks]
     exact lastTokenReal_push (by simp)
 
-theorem native_sq_dispatch {s : ScannerState} {q r : SurfPos}
+lemma native_sq_dispatch {s : ScannerState} {q r : SurfPos}
     (hc : ScannerSurfCorr s q) (h : SCSingleQuotedOk q r)
     (hnq : NotQuote r) (ht : s.inFlow = true ∨ TrailingOk r.chars) :
     ∃ t, scanNextToken_dispatchContent s '\'' = .ok t ∧

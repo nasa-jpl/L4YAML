@@ -44,7 +44,7 @@ open L4YAML.Tests.Guards.GrammarFloorInterior L4YAML.Tests.Guards.GrammarFloorUn
 open L4YAML.Tests.Guards.GrammarFloorReplay L4YAML.Tests.Guards.StreamGuardWalk
 open L4YAML.Tests.Guards.GrammarStreamClosure L4YAML.Tests.Guards.GrammarRoute
 namespace L4YAML.Tests.Guards.StreamIndicators
-theorem plain {i : String} {s p : ScannerState} {c : Char} {q r : SurfPos} {n : Nat} {ctx : YamlContext} {u : Role}
+lemma plain {i : String} {s p : ScannerState} {c : Char} {q r : SurfPos} {n : Nat} {ctx : YamlContext} {u : Role}
     (path : ScanPrefix i s) (hf : s.inFlow=true) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hc : ScannerSurfCorr p q) (hrole : RoleRel s.flowStack.toList.reverse (nativeRole s) u)
     (hreal : LastTokenReal s.tokens) (hcan : Can true .starter u)
@@ -114,7 +114,7 @@ lemma property {s p : ScannerState} {c : Char} {u : Role}
   rcases hd with rfl|rfl|rfl|rfl|rfl <;>
     simp [Known,scanNextToken_dispatchFlowIndicators,scanNextToken_dispatchBlockIndicators,bind,Except.bind,pure,Except.pure,role_adjacency_start hcan']
 
-theorem classify {i : String} {s p : ScannerState} {c : Char} {q r : SurfPos} {a b ps rs : List Bool} {u v : Role}
+lemma classify {i : String} {s p : ScannerState} {c : Char} {q r : SurfPos} {a b ps rs : List Bool} {u v : Role}
     (h : Significant q r a b u v ps rs) (ha : a≠[])
     (hc : ScannerSurfCorr p q) (hbyte : q.chars.head?=some c)
     (hrole : RoleRel a (nativeRole s) u)
@@ -178,7 +178,7 @@ theorem classify {i : String} {s p : ScannerState} {c : Char} {q r : SurfPos} {a
   | mapClose hl _ => cases hl; simp at hbyte; subst c; exact hind (.inl (by simp [L4YAML.Tests.Guards.GrammarRoleFlowSeek.FlowChar]))
 
 
-theorem clear {i : String} {s p : ScannerState} {c : Char} {e : ScanError}
+lemma clear {i : String} {s p : ScannerState} {c : Char} {e : ScanError}
     (hm : Member i) (path : ScanPrefix i s) (he : scanNextToken s=.error e)
     (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hst : scanNextToken_dispatchStructural p c=.ok none) : Clear (adOf p) c := by

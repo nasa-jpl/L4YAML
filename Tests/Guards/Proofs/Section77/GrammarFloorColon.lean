@@ -61,7 +61,7 @@ open L4YAML.Tests.Guards.RefusalLocal
 
 open L4YAML.Tests.Guards.GrammarFloorUntil
 namespace L4YAML.Tests.Guards.GrammarFloorColon
-theorem plan_floor_colon {i : String} {s p : ScannerState} {e : SurfPos}
+lemma plan_floor_colon {i : String} {s p : ScannerState} {e : SurfPos}
     {endStack endPS : List Bool} {minDepth : Nat} {locked : Bool}
     (path : ScanPrefix i s) (ht : FloorUntil i s e endStack endPS minDepth locked) (hf : s.inFlow = true)
     (hnend : skipSep (surf i s)≠skipSep e)

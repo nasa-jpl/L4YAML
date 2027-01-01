@@ -218,7 +218,7 @@ lemma indicator_step {i : String} {s p t : ScannerState} {n : Nat} {q r f : Surf
 /-- Advance the same source role/layout program by the exact successful
 native fragment; quoted and property spans are exact and the plain span
 may borrow only inline whitespace. -/
-theorem step {i : String} {s t : ScannerState} {b e f : SurfPos} {ev : List Event}
+lemma step {i : String} {s t : ScannerState} {b e f : SurfPos} {ev : List Event}
     (hm : Member i) (path : ScanPrefix i s) (hf : s.inFlow=true) (h : JournalLayout i s f ev)
     (hdoc : DocumentWindow i b e) (hpos : InBody i s b) (hle : e.chars.length≤f.chars.length)
     (hs : scanNextToken s=.ok (some t)) : ∃ now later, ev=now++later ∧ JournalLayout i t f later ∧ JournalDelta s t now := by
@@ -355,7 +355,7 @@ theorem step {i : String} {s t : ScannerState} {b e f : SurfPos} {ev : List Even
 
 /-- No scanner alias refusal is possible at a reached flow cut whose
 remaining original events are well formed in the covered source journal. -/
-theorem flow_alias_guard {i : String} {s p : ScannerState} {f : SurfPos}
+lemma flow_alias_guard {i : String} {s p : ScannerState} {f : SurfPos}
     {env : Env} {ev : List Event}
     (path : ScanPrefix i s) (hf : s.inFlow=true)
     (ht : JournalLayout i s f ev) (hp : scanNextToken_preprocess s=.ok (some (p,'*')))

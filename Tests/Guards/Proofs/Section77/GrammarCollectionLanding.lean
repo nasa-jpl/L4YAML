@@ -18,7 +18,7 @@ open BareDocumentAtStep
 /-- Every first map question, implicit key or empty colon is strictly to
 the right of its actual native parent. The original source, rather than
 a guessed stack kind, supplies this inequality. -/
-theorem first_map_right {i : String} {s p : ScannerState} {A : Warrant} {o : Owner} {q : SurfPos} {c : Char}
+lemma first_map_right {i : String} {s p : ScannerState} {A : Warrant} {o : Owner} {q : SurfPos} {c : Char}
     (hb : AtBoundary i s A q) (ha : A o) (hcu : Custody o q)
     (hc : ScannerSurfCorr p q) (hp : scanNextToken_preprocess s=.ok (some (p,c))) :
     (adOf p).currentIndent<(adOf p).col := by
@@ -30,7 +30,7 @@ theorem first_map_right {i : String} {s p : ScannerState} {A : Warrant} {o : Own
 
 /-- At a continuation, a retained mapping entry at its exact source
 width rules out a sequence frame there, even after native unwind. -/
-theorem later_map_landing {s p : ScannerState} {q : SurfPos} {c : Char}
+lemma later_map_landing {s p : ScannerState} {q : SurfPos} {c : Char}
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hc : ScannerSurfCorr p q)
     (hm : {column := (q.col:Int), isSequence := false} ∈ s.indents) :
     MapLanding (adOf p) ((adOf p).col:Int) := by
@@ -46,7 +46,7 @@ theorem later_map_landing {s p : ScannerState} {q : SurfPos} {c : Char}
 
 /-- A matching-width frame is enough to discharge the actual bare
 document check, independently of the last-real-token or renewal flags. -/
-theorem bare_of_frame {p : ScannerState} {e : IndentEntry}
+lemma bare_of_frame {p : ScannerState} {e : IndentEntry}
     (hm : e∈p.indents) (hc : e.column=(p.col:Int)) :
     BareDocumentAtStep.Ok false (scanNextToken_checkBareDocument p) := by
   have ha : p.indents.any (fun e => e.column == (p.col:Int))=true :=
@@ -69,14 +69,14 @@ lemma away_from_mapping {s : ScannerState} (h : s.currentIndent<(s.col:Int)) :
 
 /-- Exact local dash condition, with no assertion that the scan succeeds.
 The remaining proof is exclusively the original source ownership journal. -/
-theorem dash_validate {p : ScannerState}
+lemma dash_validate {p : ScannerState}
     (h : atMappingIndent p=false ∨ nodeSlotAwaited p.tokens=true ∨
       sameIndentSequenceOpen p.tokens (p.col:Int)=true) :
     BareDocumentAtStep.Ok false (scanBlockEntryValidate p) := by
   unfold scanBlockEntryValidate
   rcases h with h|h|h <;> simp [h] <;> exact BareDocumentAtStep.ok_ok _
 
-theorem dash_scan {p : ScannerState}
+lemma dash_scan {p : ScannerState}
     (h : atMappingIndent p=false ∨ nodeSlotAwaited p.tokens=true ∨
       sameIndentSequenceOpen p.tokens (p.col:Int)=true) :
     BareDocumentAtStep.Ok false (scanBlockEntry p) := by
@@ -85,7 +85,7 @@ theorem dash_scan {p : ScannerState}
   exact dash_validate h
 
 /-- Actual in-flow recursion cannot retire an enclosing block frame. -/
-theorem flow_keeps_frame {s t : ScannerState} {e : IndentEntry}
+lemma flow_keeps_frame {s t : ScannerState} {e : IndentEntry}
     (hf : s.inFlow=true) (hs : scanNextToken s=.ok (some t)) (hm : e∈s.indents) :
     e∈t.indents := by
   rwa [L4YAML.Proofs.FlowSync.scanNextToken_indents_of_inFlow s t hf hs]

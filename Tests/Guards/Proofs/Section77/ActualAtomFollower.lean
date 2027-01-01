@@ -188,7 +188,7 @@ lemma structural_none_at_bracket {p : ScannerState} {c : Char}
 /-- Every actual continuation from a completed atom in block context,
 including EOF, produces a parser delimiter at the atom's old cut.
 The cut is measured in the final array so retroactive keys are counted. -/
-theorem actual_atom_follower {input : String} {raw : Array PT} {s : ScannerState}
+lemma actual_atom_follower {input : String} {raw : Array PT} {s : ScannerState}
     (path : ScanPrefix input s) (hraw : scan input = .ok raw)
     (hf : s.flowLevel = 0) (hn : NodeLast s) :
     AtomDelimiter (atCut raw s.tokens.size) := by
@@ -287,7 +287,7 @@ lemma atom_prefix_producer {input : String} {s : ScannerState} (path : ScanPrefi
 
 /-- Every atom in a successful raw scanner output ending outside flow is
 followed by one of the exact block-context delimiters. -/
-theorem raw_atom_follower_all {input : String} {raw : Array PT} (hs : scan input = .ok raw)
+lemma raw_atom_follower_all {input : String} {raw : Array PT} (hs : scan input = .ok raw)
     {j : Nat} (hj : j < raw.size) (hv : raw[j].val.completesFlowValue = true)
     (hf : flowNesting raw (j+1) = 0) : AtomDelimiter (atCut raw (j+1)) := by
   have hscan := hs
@@ -319,7 +319,7 @@ theorem raw_atom_follower_all {input : String} {raw : Array PT} (hs : scan input
 
 /-- The final parser-facing token after any completed block atom is
 universally classified, without a root-depth or test-corpus premise. -/
-theorem filtered_atom_follower_all {input : String} {ts : Array PT}
+lemma filtered_atom_follower_all {input : String} {ts : Array PT}
     (hs : scanFiltered input = .ok ts) {i : Nat} (hi : i < ts.size)
     (hv : ts[i].val.completesFlowValue = true) (hf : flowNesting ts (i+1) = 0) :
     AtomDelimiter (L4YAML.Proofs.TokenGrammar.tok ts (i+1)) := by

@@ -42,7 +42,7 @@ lemma armed_no_prop {i : String} {s p : ScannerState} {c : Char}
     rw [ha] at hfalse; contradiction
   · cases he : p.tokens[j]!.val.isNodeProperty <;> simp_all
 
-theorem first_property_full_receipt {i : String} {u s : ScannerState} {a r q : SurfPos} {c : Char}
+lemma first_property_full_receipt {i : String} {u s : ScannerState} {a r q : SurfPos} {c : Char}
     (path : ScanPrefix i u) (hseg : Segment u s) (hal : skipSep a=skipSep (surf i u))
     (hend : skipSep r=skipSep q) (hq : skipSep q=skipSep (surf i s))
     (hg : FirstProperty a r c)
@@ -120,7 +120,7 @@ lemma one_prop_flags {base s : ScannerState} {v : GrammarDanglingTail.PT}
 open L4YAML.Tests.Guards.GrammarBlockOwnerLicense (Warrant)
 open L4YAML.Tests.Guards.GrammarBlockOwnerNative
 
-theorem property_lead_flags {i : String} {s p : ScannerState} {A : Warrant} {o : Owner} {b q : SurfPos} {c d : Char}
+lemma property_lead_flags {i : String} {s p : ScannerState} {A : Warrant} {o : Owner} {b q : SurfPos} {c d : Char}
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,d)))
     (hb : AtBoundary i s A q) (ha : A o) (henv : WindowEnv i b A) (hl : PropertyLead o q c) :
     (c='&' → (propsBlockScanLoop p.tokens p.tokens.size).1=false) ∧

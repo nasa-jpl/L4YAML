@@ -77,7 +77,7 @@ lemma col0_step_marks {input : String} {s q : ScannerState}
     · exact prev (value_marks h)
   · exact prev (content_marks hc)
 
-theorem no_mark_current_line_at_zero {input : String} {s : ScannerState}
+lemma no_mark_current_line_at_zero {input : String} {s : ScannerState}
     (path : ScanPrefix input s) (hcol : s.col = 0) : NoMarkAt s s.line := by
   cases path with
   | seed =>

@@ -73,7 +73,7 @@ lemma boundary_preprocess {i : String} {s : ScannerState} {q : SurfPos}
     obtain ⟨hcol,hmark⟩ := marker_from_follow hfollow hne
     exact .inr (.inr (L4YAML.Proofs.Acceptance.atDocumentBoundary_true_of_marker hc hmark hcol))
 
-theorem productive_preprocess {i : String} {s : ScannerState} {A B : Warrant}
+lemma productive_preprocess {i : String} {s : ScannerState} {A B : Warrant}
     {m n : Option SurfPos} {q r b docEnd : SurfPos}
     (hm : Member i) (hdoc : DocumentWindow i b docEnd) (path : ScanPrefix i s)
     (hb : AtBoundary i s A q) (henv : WindowEnv i b A) (hh : HashReady s)
@@ -90,7 +90,7 @@ theorem productive_preprocess {i : String} {s : ScannerState} {A B : Warrant}
     exact source_map_preprocess hm hdoc path hb henv hh hend hstop hor
   | explicitColon _ _ hl _ _ hlink _ => exact explicit_map_preprocess hm hdoc path hb henv hh hend hlink hl
 
-theorem body_preprocess {i : String} {s : ScannerState} {b e : SurfPos}
+lemma body_preprocess {i : String} {s : ScannerState} {b e : SurfPos}
     (hm : Member i) (hdoc : DocumentWindow i b e) (path : ScanPrefix i s)
     (hcur : RCursor i s b e) :
     AtBoundary i s (RootEnv b) e ∨ Ok false (scanNextToken_preprocess s) := by
@@ -114,7 +114,7 @@ theorem body_preprocess {i : String} {s : ScannerState} {b e : SurfPos}
   | keyFlow _ _ _ hcut _ _ _ _ _ _ _ _ _ _ _ _ =>
     exact .inr (flow_preprocess (by have h := collection_depth path hcut; simp [ScannerState.inFlow]; omega))
 
-theorem member_preprocess {i : String} {s : ScannerState}
+lemma member_preprocess {i : String} {s : ScannerState}
     (hm : Member i) (path : ScanPrefix i s) : Ok false (scanNextToken_preprocess s) := by
   cases stream_cursor hm path with
   | boundary hb _ _ => exact boundary_preprocess path hb.aligned hb.hash hb.landing
@@ -299,7 +299,7 @@ lemma boundary_block_safe {i : String} {s p : ScannerState} {ready : Bool} {q f 
     · exact hn
   | forget _ ih => exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash,hb.anchor,hb.landing⟩
 
-theorem member_block_safe {i : String} {s : ScannerState} (p : ScannerState) (c : Char)
+lemma member_block_safe {i : String} {s : ScannerState} (p : ScannerState) (c : Char)
     (hm : Member i) (path : ScanPrefix i s)
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hc : BlockKeyChar c) :
     Ok false (scanNextToken_dispatchBlockIndicators (adOf p) c) := by
@@ -310,5 +310,5 @@ theorem member_block_safe {i : String} {s : ScannerState} (p : ScannerState) (c 
     · exact (doc_follow_block_impossible path hp hd.aligned hfollow hc).elim
     · exact h
 
-theorem leaf30_universal : ScansAt 30 := leaf30_reduces member_preprocess member_block_safe
+lemma leaf30_universal : ScansAt 30 := leaf30_reduces member_preprocess member_block_safe
 end L4YAML.Tests.Guards.GrammarTrailingClosure

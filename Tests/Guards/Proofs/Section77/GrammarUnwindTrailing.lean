@@ -69,7 +69,7 @@ lemma prep_safe_of_no_pop {s : ScannerState}
       · simp at he
         split at he <;> cases he
 
-theorem custody_preprocess_safe {i : String} {s : ScannerState} {A : Warrant} {o : Owner} {q : SurfPos}
+lemma custody_preprocess_safe {i : String} {s : ScannerState} {A : Warrant} {o : Owner} {q : SurfPos}
     (path : ScanPrefix i s) (hb : AtBoundary i s A q) (hh : HashReady s)
     (ha : A o) (hcu : Custody o q) (hstop : SepStop q) :
     TrailingAtStep.Ok false (scanNextToken_preprocess s) := by
@@ -127,7 +127,7 @@ lemma unwind_at_existing {s : ScannerState} {col : Int} {e : IndentEntry}
 
 /-- Precise sufficient condition for the unwind refusal: a landing that
 retains its existing source frame has exactly the native column. -/
-theorem prep_safe_of_frame {s : ScannerState}
+lemma prep_safe_of_frame {s : ScannerState}
     (hm : Mono s) (hb : SentinelBase s)
     (h : ∀ t, skipToContent s=.ok t → t.hasMore=true →
       t.currentIndent≤(t.col:Int) ∨ (∃ e∈t.indents, e.column=(t.col:Int)) ∨ atDocumentBoundary t=true) :

@@ -81,7 +81,7 @@ lemma warrant_forward {i : String} {s t : ScannerState} {o : Owner}
   obtain ⟨a,u,ha,hp,hs,hz,hf,he,hr⟩ := h
   exact ⟨a,u,ha,hp,segment_trans hs ht,hz,hf,he,hr⟩
 
-theorem warrant_floor_at_custody {i : String} {s : ScannerState} {o : Owner} {q : SurfPos}
+lemma warrant_floor_at_custody {i : String} {s : ScannerState} {o : Owner} {q : SurfPos}
     (hw : NativeWarrant i s o) (hc : Custody o q)
     (he : skipSep q=skipSep (surf i s)) :
     NativeFloor s=o.floor ∧ s.flowLevel=0 := by
@@ -89,7 +89,7 @@ theorem warrant_floor_at_custody {i : String} {s : ScannerState} {o : Owner} {q 
   exact custody_transports_native_floor hc hp hs hz hf
     (fun b hb => by rw [←owner_start_unique ha hb]; exact he') he
 
-theorem prepared_floor_at_custody {i : String} {s p : ScannerState} {o : Owner} {q : SurfPos} {c : Char}
+lemma prepared_floor_at_custody {i : String} {s p : ScannerState} {o : Owner} {q : SurfPos} {c : Char}
     (hw : NativeWarrant i s o) (hc : Custody o q)
     (he : skipSep q=skipSep (surf i s)) (hcorr : ScannerSurfCorr p q)
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) :
@@ -108,7 +108,7 @@ theorem prepared_floor_at_custody {i : String} {s p : ScannerState} {o : Owner} 
 
 /-- Exact scalar endpoint from the earlier native producer and original
 source custody. No externally supplied native-floor equality is needed. -/
-theorem scalar_endpoint_from_warrant {i : String} {s p t : ScannerState} {o : Owner}
+lemma scalar_endpoint_from_warrant {i : String} {s p t : ScannerState} {o : Owner}
     {q r : SurfPos} {c : Char} {P : SurfPos → SurfPos → Prop}
     (path : ScanPrefix i s) (hw : NativeWarrant i s o) (hc : Custody o q)
     (he : skipSep q=skipSep (surf i s)) (hcorr : ScannerSurfCorr p q)
@@ -137,7 +137,7 @@ theorem scalar_endpoint_from_warrant {i : String} {s p t : ScannerState} {o : Ow
 
 /-- A concrete sequence marker creates the native owner receipt at its
 actual source endpoint. -/
-theorem sequence_grant {i : String} {s p t : ScannerState} {q r : SurfPos}
+lemma sequence_grant {i : String} {s p t : ScannerState} {q r : SurfPos}
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,'-')))
     (hs : scanNextToken s=.ok (some t)) (hcorr : ScannerSurfCorr p q)
     (hz : p.flowLevel=0) (hl : GLit '-' q r) (hd : scanBlockEntry (adOf p)=.ok t) :
@@ -152,7 +152,7 @@ theorem sequence_grant {i : String} {s p t : ScannerState} {q r : SurfPos}
   · rw [scanBlockEntry_preserves_flowLevel _ _ hd,adOf_flowLevel]; exact hz
   · rw [surf_of_corr (prefix_input (.step path hs)) hr]
 
-theorem question_grant {i : String} {s p t : ScannerState} {q r : SurfPos}
+lemma question_grant {i : String} {s p t : ScannerState} {q r : SurfPos}
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,'?')))
     (hs : scanNextToken s=.ok (some t)) (hcorr : ScannerSurfCorr p q)
     (hz : p.flowLevel=0) (hl : GLit '?' q r) (hd : scanKey (adOf p)=.ok t) :
@@ -167,7 +167,7 @@ theorem question_grant {i : String} {s p t : ScannerState} {q r : SurfPos}
   · rw [scanKey_preserves_flowLevel _ _ hd,adOf_flowLevel]; exact hz
   · rw [surf_of_corr (prefix_input (.step path hs)) hr]
 
-theorem colon_grant {i : String} {s p t : ScannerState} {q r : SurfPos} {o : Owner}
+lemma colon_grant {i : String} {s p t : ScannerState} {q r : SurfPos} {o : Owner}
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,':')))
     (hs : scanNextToken s=.ok (some t)) (hcorr : ScannerSurfCorr p q)
     (hz : p.flowLevel=0) (hl : GLit ':' q r) (hd : scanValue (adOf p)=.ok t)
@@ -182,7 +182,7 @@ theorem colon_grant {i : String} {s p t : ScannerState} {q r : SurfPos} {o : Own
   · rw [surf_of_corr (prefix_input (.step path hs)) hr]
 
 
-theorem implicit_colon_grant {i : String} {s p t : ScannerState} {q r key : SurfPos}
+lemma implicit_colon_grant {i : String} {s p t : ScannerState} {q r key : SurfPos}
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,':')))
     (hs : scanNextToken s=.ok (some t)) (hcorr : ScannerSurfCorr p q)
     (hz : p.flowLevel=0) (hl : GLit ':' q r) (hd : scanValue (adOf p)=.ok t)
@@ -196,7 +196,7 @@ theorem implicit_colon_grant {i : String} {s p t : ScannerState} {q r key : Surf
 
 /-- Initial root owner at the exact first real source boundary, including
 a consumed BOM and arbitrary leading source comments. -/
-theorem seed_root_grant {i : String} {q : SurfPos}
+lemma seed_root_grant {i : String} {q : SurfPos}
     (he : skipSep q=skipSep (surf i (scanSeed i))) :
     NativeWarrant i (scanSeed i) (.root q) := by
   have hf : NativeFloor (scanSeed i)=0 := by
@@ -210,7 +210,7 @@ theorem seed_root_grant {i : String} {q : SurfPos}
 
 /-- An actual document-start marker unwinds to the sentinel and grants a
 fresh root license for its source body, with no retained previous owner. -/
-theorem document_root_grant {i : String} {s t : ScannerState} {q r body : SurfPos}
+lemma document_root_grant {i : String} {s t : ScannerState} {q r body : SurfPos}
     (path : ScanPrefix i s) (hz : s.flowLevel=0) (hs : scanNextToken s=.ok (some t))
     (hstart : skipSep q=skipSep (surf i s)) (hm : SCDirectivesEnd q r)
     (hb : r.chars.head?.all L4YAML.CharPredicates.isBlankBool=true)

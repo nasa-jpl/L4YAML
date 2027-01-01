@@ -43,7 +43,7 @@ lemma seq_fold_filter (c : Int) (ts : List PT) (b : Bool) :
 
 /-- The scanner's exact same-indent sequence state is a fold over the
 real positioned tokens, so filtering reservations never changes it. -/
-theorem same_indent_filter (ts : Array PT) (c : Int) :
+lemma same_indent_filter (ts : Array PT) (c : Int) :
     sameIndentSequenceOpen ts c = (ts.filter keep).toList.foldl (seqOpenStep c) false := by
   unfold sameIndentSequenceOpen
   rw [same_indent_fold _ _ _ (Nat.le_refl _),List.take_of_length_le (by simp),
@@ -107,7 +107,7 @@ lemma strictly_ordered_replay {input : String} {q : ScannerState} (path : ScanPr
 /-- At each actual block-entry marker, the scanner's entire active replay
 stack is strictly ordered by columns. Any nested active frame therefore
 has a strictly greater column than its enclosing mapping. -/
-theorem filtered_entry_strict {input : String} {ts : Array PT}
+lemma filtered_entry_strict {input : String} {ts : Array PT}
     (hs : scanFiltered input = .ok ts) {i : Nat} (hi : i < ts.size)
     (hv : ts[i].val = .blockEntry) :
     List.Pairwise (fun a b : Int × Bool => a.1 < b.1) (R ts i) := by

@@ -109,7 +109,7 @@ lemma finish_root {i : String} {s t : ScannerState} {q r : SurfPos}
 /-- Consume a source boundary or enter the real source body using only
     successful native transitions. A zero-width source operation consumes
     no native token, and the induction continues on the source tail. -/
-theorem step_boundary {i : String} {s t : ScannerState} {ready : Bool} {q f : SurfPos}
+lemma step_boundary {i : String} {s t : ScannerState} {ready : Bool} {q f : SurfPos}
     (hm : Member i) (path : ScanPrefix i s) (hs : scanNextToken s=.ok (some t))
     (hp : RStreamPlan ready q f) (hend : f.chars=[])
     (hb : RStreamBoundary i s ready q) : RStreamCursor i t := by
@@ -150,7 +150,7 @@ theorem step_boundary {i : String} {s t : ScannerState} {ready : Bool} {q f : Su
   | forget _ ih =>
     exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash,hb.anchor⟩
 
-theorem stream_step {i : String} {s t : ScannerState}
+lemma stream_step {i : String} {s t : ScannerState}
     (hm : Member i) (path : ScanPrefix i s) (h : RStreamCursor i s)
     (hs : scanNextToken s=.ok (some t)) : RStreamCursor i t := by
   cases h with
@@ -176,13 +176,13 @@ lemma stream_seed {i : String} (hm : Member i) : RStreamCursor i (scanSeed i) :=
     · rfl
   exact .boundary ⟨(scanSeed_depth0 i).1,he,fun _ => ⟨hf,ha⟩,List.suffix_refl _,hash_seed i,.inl (by unfold behindMark; split <;> rfl)⟩ hp rfl
 
-theorem stream_cursor {i : String} {s : ScannerState}
+lemma stream_cursor {i : String} {s : ScannerState}
     (hm : Member i) (path : ScanPrefix i s) : RStreamCursor i s := by
   induction path with
   | seed => exact stream_seed hm
   | step hpath hs ih => exact stream_step hm hpath ih hs
 
-theorem stream_eof {i : String} {s : ScannerState} (hm : Member i)
+lemma stream_eof {i : String} {s : ScannerState} (hm : Member i)
     (path : ScanPrefix i s) (hs : scanNextToken s=.ok none) : s.flowLevel=0 := by
   cases stream_cursor hm path with
   | boundary hb _ _ => exact hb.depth
@@ -190,7 +190,7 @@ theorem stream_eof {i : String} {s : ScannerState} (hm : Member i)
 
 /-- The actual reached active flow span always carries the original source
 role/layout tape with its physical owner floor, even before dispatch. -/
-theorem native_layout {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix i s)
+lemma native_layout {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix i s)
     (hf : s.inFlow=true) : ∃ r, L4YAML.Tests.Guards.GrammarLayoutNativeCut.NativeLayout i s r := by
   cases stream_cursor hm path with
   | boundary hb _ _ => simp [ScannerState.inFlow,hb.depth] at hf
@@ -201,13 +201,13 @@ theorem native_layout {i : String} {s : ScannerState} (hm : Member i) (path : Sc
     | key _ _ _ hb _ _ _ _ _ _ _ _ _ => simp [ScannerState.inFlow,hb.depth] at hf
     | keyFlow _ _ _ _ _ hLayout _ _ _ _ _ _ _ _ _ => exact ⟨_,hLayout⟩
 
-theorem member_block_hash {i : String} {s : ScannerState} (hm : Member i)
+lemma member_block_hash {i : String} {s : ScannerState} (hm : Member i)
     (path : ScanPrefix i s) (hz : s.flowLevel=0) : HashReady s := by
   cases stream_cursor hm path with
   | boundary hb _ _ => exact hb.hash
   | body _ _ _ hcur _ _ _ => exact cursor_hash path hcur hz
 
-theorem member_preprocess_nonhash {i : String} {s p : ScannerState} {c : Char}
+lemma member_preprocess_nonhash {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s)
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) : c≠'#' := by
   by_cases hfl : s.inFlow=true

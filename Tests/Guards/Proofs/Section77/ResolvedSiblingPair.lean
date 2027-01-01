@@ -42,7 +42,7 @@ lemma resolved_same_level_first {p q : ScannerState}
 
 /-- Once the sibling's resolving colon has returned outside flow, both
 the weightless slot and the real key survive through the complete scan. -/
-theorem final_same_level_pair {input : String} {p q : ScannerState} {raw : Array PT} {fuel : Nat}
+lemma final_same_level_pair {input : String} {p q : ScannerState} {raw : Array PT} {fuel : Nat}
     (hpath : ScanPrefix input q) (hscan : scanLoop q fuel = .ok raw)
     (h : scanValue p = .ok q) (hf : p.inFlow = false)
     (hstack : p.simpleKeyStack = #[])

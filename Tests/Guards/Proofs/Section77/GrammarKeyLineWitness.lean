@@ -27,7 +27,7 @@ lemma lineBreaks_append_noBreak (pre mid : List Char)
 /-- The grammar's KeyOneLine is precisely the native implicit-sequence
 line guard when the reservation's source position is known and the colon
 lands at its following source suffix. No assertion about other token lines. -/
-theorem keyLine_of_oneLine {s : ScannerState} {keyStart landing : SurfPos}
+lemma keyLine_of_oneLine {s : ScannerState} {keyStart landing : SurfPos}
     (hk : KeyAt s.input s.simpleKey keyStart)
     (hc : ScannerSurfCorr s landing)
     (hord : landing.chars.length ≤ keyStart.chars.length)
@@ -57,7 +57,7 @@ theorem keyLine_of_oneLine {s : ScannerState} {keyStart landing : SurfPos}
 /-- Preparing a fresh implicit entry actually saves its key at the landing
 position. This is the forward origin producer; it does not assume a
 successful content or colon dispatch. -/
-theorem fresh_prepared_keyAt {s p : ScannerState} {c : Char} {landing : SurfPos}
+lemma fresh_prepared_keyAt {s p : ScannerState} {c : Char} {landing : SurfPos}
     (hf : s.inFlow = true) (ha : s.simpleKeyAllowed = true)
     (he : s.explicitKeyLine = none)
     (hp : scanNextToken_preprocess s = .ok (some (p,c)))
@@ -84,7 +84,7 @@ theorem fresh_prepared_keyAt {s p : ScannerState} {c : Char} {landing : SurfPos}
 
 /-- An empty implicit key's grammar origin is the colon itself; the native
 fresh reservation therefore satisfies the line condition immediately. -/
-theorem fresh_empty_key_line {s p : ScannerState} {landing : SurfPos}
+lemma fresh_empty_key_line {s p : ScannerState} {landing : SurfPos}
     (hf : s.inFlow = true) (ha : s.simpleKeyAllowed = true)
     (he : s.explicitKeyLine = none)
     (hp : scanNextToken_preprocess s = .ok (some (p,':')))
@@ -141,7 +141,7 @@ lemma fresh_prepared_origin {s p : ScannerState} {c : Char} {sp : SurfPos}
 
 /-- Held origins ride all content arms (including both properties); the
 two actual key fields which matter are preserved and new saves are disabled. -/
-theorem content_origin {s t : ScannerState} {c : Char} {land : SurfPos} {o : Option SurfPos}
+lemma content_origin {s t : ScannerState} {c : Char} {land : SurfPos} {o : Option SurfPos}
     (ho : PreparedOrigin s o) (hf : s.inFlow = true)
     (hc : ScannerSurfCorr s land)
     (hd : scanNextToken_dispatchContent s c = .ok t) :
@@ -162,28 +162,28 @@ theorem content_origin {s t : ScannerState} {c : Char} {land : SurfPos} {o : Opt
     constructor <;> intro he <;> subst c <;> simp [scanNextToken_dispatchContent,hf,bind,Except.bind] at hd
   exact keyLive_of_dispatch hc ⟨hek,hposs,hat⟩ hd ha hb hnot.1 hnot.2
 
-theorem park_origin_seq {s : ScannerState} {kp : Array (Option SurfPos)} {o : Option SurfPos}
+lemma park_origin_seq {s : ScannerState} {kp : Array (Option SurfPos)} {o : Option SurfPos}
     (h : KpSound s kp) (ho : PreparedOrigin s o) :
     KpSound (scanFlowSequenceStart s) (kp.push o) := by
   apply h.push (scanFlowSequenceStart_stack_pushed s) (scanFlowSequenceStart_ek_pushed s)
   · exact (by simp [scanFlowSequenceStart,advance_input,ScannerState.emit])
   · intro sp hp; exact ho sp hp
 
-theorem park_origin_map {s : ScannerState} {kp : Array (Option SurfPos)} {o : Option SurfPos}
+lemma park_origin_map {s : ScannerState} {kp : Array (Option SurfPos)} {o : Option SurfPos}
     (h : KpSound s kp) (ho : PreparedOrigin s o) :
     KpSound (scanFlowMappingStart s) (kp.push o) := by
   apply h.push (scanFlowMappingStart_stack_pushed s) (scanFlowMappingStart_ek_pushed s)
   · exact (by simp [scanFlowMappingStart,advance_input,ScannerState.emit])
   · intro sp hp; exact ho sp hp
 
-theorem restore_origin_seq {s : ScannerState} {kp : Array (Option SurfPos)} {o : Option SurfPos}
+lemma restore_origin_seq {s : ScannerState} {kp : Array (Option SurfPos)} {o : Option SurfPos}
     (h : KpSound s (kp.push o)) :
     KpSound (scanFlowSequenceEnd s) kp ∧ HeldOrigin (scanFlowSequenceEnd s) o := by
   apply h.pop (scanFlowSequenceEnd_stack_popped s) (scanFlowSequenceEnd_ekstack_popped s)
     ((by simp [scanFlowSequenceEnd,advance_input,ScannerState.emit])) (scanFlowSequenceEnd_simpleKey_restored s)
     (scanFlowSequenceEnd_ek_restored s) rfl
 
-theorem restore_origin_map {s : ScannerState} {kp : Array (Option SurfPos)} {o : Option SurfPos}
+lemma restore_origin_map {s : ScannerState} {kp : Array (Option SurfPos)} {o : Option SurfPos}
     (h : KpSound s (kp.push o)) :
     KpSound (scanFlowMappingEnd s) kp ∧ HeldOrigin (scanFlowMappingEnd s) o := by
   apply h.pop (scanFlowMappingEnd_stack_popped s) (scanFlowMappingEnd_ekstack_popped s)

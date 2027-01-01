@@ -88,7 +88,7 @@ lemma block_dispatch_keeps {s t : ScannerState} {c : Char} {e : IndentEntry}
 
 /-- A native body transition cannot silently retire an older frame at or
 below its actual landing width. Document markers are explicitly excluded. -/
-theorem body_step_keeps_frame {s p t : ScannerState} {c : Char} {e : IndentEntry}
+lemma body_step_keeps_frame {s p t : ScannerState} {c : Char} {e : IndentEntry}
     (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hs : scanNextToken s=.ok (some t))
     (hbody : scanNextToken_dispatchStructural p c=.ok none)

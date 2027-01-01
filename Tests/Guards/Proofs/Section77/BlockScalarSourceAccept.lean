@@ -106,7 +106,7 @@ lemma scalar_body_from_source (sc_orig sc_nl : ScannerState) (cs : List Char) (c
       exact Prod.ext ha.1 ha.2
     simp [haut,htab]
 
-theorem block_scalar_accept {p : ScannerState} {q z : SurfPos} {c : Char}
+lemma block_scalar_accept {p : ScannerState} {q z : SurfPos} {c : Char}
     (hcorr : ScannerSurfCorr p q) (hchar : c='|' ∨ c='>') (hpeek : p.peek?=some c)
     (hlo : -1≤p.currentIndent)
     (hstop : blockScalarStop (max 0 (p.currentIndent+1)).toNat q=some z)

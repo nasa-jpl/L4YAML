@@ -236,7 +236,7 @@ lemma live_content_dispatch {s t : ScannerState} {c : Char}
 /-- Every actual scanner prefix has a live key, an explicit-key stamp, or
 permission to reserve one. Nested flow closes restore the parked ownership.
 This is independent of the grammar and includes all levels. -/
-theorem live_prefix {i : String} {s : ScannerState} (path : ScanPrefix i s) : Live s := by
+lemma live_prefix {i : String} {s : ScannerState} (path : ScanPrefix i s) : Live s := by
   induction path with
   | seed =>
     have h0 := scanSeed_depth0 i
@@ -276,7 +276,7 @@ theorem live_prefix {i : String} {s : ScannerState} (path : ScanPrefix i s) : Li
     · exact live_block_dispatch hla hd.2
     · exact live_content_dispatch hla hoa hd.2.2
 
-theorem prefix_glued {i : String} {s p : ScannerState}
+lemma prefix_glued {i : String} {s p : ScannerState}
     (path : ScanPrefix i s) (hf : s.inFlow = true)
     (hr : L4YAML.Proofs.FlowAdjacency.LastTokenReal s.tokens)
     (hj : L4YAML.Tests.Guards.GrammarRoleNative.nativeRole s = .json)

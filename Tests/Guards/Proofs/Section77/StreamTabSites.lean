@@ -93,7 +93,7 @@ lemma step_free {i : String} {s : ScannerState} (hm : Member i) (path : ScanPref
           unfold adOf at hsafe
           guardWalk
 
-theorem exact_tab : ScansAt 0 ↔ TabHistory := by
+lemma exact_tab : ScansAt 0 ↔ TabHistory := by
   constructor
   · intro h i s hm path
     have cut (e : ScanError) (he : scanNextToken s=.error e) : NoTab e := by
@@ -123,7 +123,7 @@ indicator half of TabHistory. Only preprocessing remains. -/
 def PrepTab : Prop :=
   ∀ i s, Member i → ScanPrefix i s → Covers NoTab (scanNextToken_preprocess s)
 
-theorem exact_tab_preprocess : ScansAt 0 ↔ PrepTab := by
+lemma exact_tab_preprocess : ScansAt 0 ↔ PrepTab := by
   rw [exact_tab]
   constructor
   · intro h i s hm path

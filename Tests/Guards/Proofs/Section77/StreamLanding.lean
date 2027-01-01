@@ -43,7 +43,7 @@ def Observe (s : ScannerState) : Prop :=
 def ClosedValue : Prop :=
   ∀ i s, Member i → Joint i s → s.flowLevel=0 → Observe s → underIndentedFlowValuePos? s=none
 
-theorem exact22 : ScansAt 22 ↔ ClosedValue := by
+lemma exact22 : ScansAt 22 ↔ ClosedValue := by
   constructor
   · intro h i s hm j hz ho
     cases hv : underIndentedFlowValuePos? s with
@@ -116,7 +116,7 @@ lemma unobserved {i : String} {s : ScannerState} {key q : SurfPos} {A : Warrant}
     rw [← hb.aligned,hstop] at hx
     simp [hx] at hne
 
-theorem scansAt22 : ScansAt 22 := by
+lemma scansAt22 : ScansAt 22 := by
   apply exact22.mpr
   intro i t hm j hz obs
   cases j.reached with

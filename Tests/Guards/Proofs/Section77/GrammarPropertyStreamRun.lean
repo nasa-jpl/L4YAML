@@ -159,7 +159,7 @@ lemma root_tail_finish {i : String} {s t : ScannerState} {q r : SurfPos}
 /-- Consume a source boundary or enter the real source body using only
     successful native transitions. A zero-width source operation consumes
     no native token, and the induction continues on the source tail. -/
-theorem step_boundary {i : String} {s t : ScannerState} {ready : Bool} {q f : SurfPos}
+lemma step_boundary {i : String} {s t : ScannerState} {ready : Bool} {q f : SurfPos}
     (hm : Member i) (path : ScanPrefix i s) (hs : scanNextToken s=.ok (some t))
     (hp : RStreamPlan ready q f) (hend : f.chars=[])
     (hb : RStreamBoundary i s ready q) : RStreamCursor i t := by
@@ -211,7 +211,7 @@ theorem step_boundary {i : String} {s t : ScannerState} {ready : Bool} {q f : Su
   | forget _ ih =>
     exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash,hb.anchor,hb.landing⟩
 
-theorem stream_step {i : String} {s t : ScannerState}
+lemma stream_step {i : String} {s t : ScannerState}
     (hm : Member i) (path : ScanPrefix i s) (h : RStreamCursor i s)
     (hs : scanNextToken s=.ok (some t)) : RStreamCursor i t := by
   cases h with
@@ -245,7 +245,7 @@ lemma stream_seed {i : String} (hm : Member i) : RStreamCursor i (scanSeed i) :=
     exact ⟨_,rfl,.inl rfl⟩
   exact .boundary ⟨(scanSeed_depth0 i).1,he,fun _ => ⟨hf,ha,htail⟩,List.suffix_refl _,hash_seed i,.inl (by unfold behindMark; split <;> rfl),.inl hf⟩ hp rfl
 
-theorem stream_cursor {i : String} {s : ScannerState}
+lemma stream_cursor {i : String} {s : ScannerState}
     (hm : Member i) (path : ScanPrefix i s) : RStreamCursor i s := by
   induction path with
   | seed => exact stream_seed hm
@@ -254,7 +254,7 @@ theorem stream_cursor {i : String} {s : ScannerState}
 
 /-- The actual reached active flow span always carries the original source
 role/layout tape with its physical owner floor, even before dispatch. -/
-theorem native_layout {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix i s)
+lemma native_layout {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix i s)
     (hf : s.inFlow=true) : ∃ r, FlowReceipt i s r := by
   cases stream_cursor hm path with
   | boundary hb _ _ => simp [ScannerState.inFlow,hb.depth] at hf

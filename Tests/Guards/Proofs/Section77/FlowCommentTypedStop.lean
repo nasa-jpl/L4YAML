@@ -99,7 +99,7 @@ lemma prepend_comments {n : Nat} {s r z : SurfPos} (h : SSLComments s r)
     | noSep _ hbreak => exact prepend_comment (.nil _) (.none _) hbreak hr hs'
     | withSep _ _ _ hsep hc hbreak => exact prepend_comment (whites_of_separateInLine hsep) hc hbreak hr hs'
 
-theorem stop_walk {n : Nat} {q : SurfPos} (h : FStop n .flowIn q) (hq : n ≤ q.col) :
+lemma stop_walk {n : Nat} {q : SurfPos} (h : FStop n .flowIn q) (hq : n ≤ q.col) :
     ∃ a, Walk q a ∧ SafeBoundary n a := by
   obtain ⟨r,hsep,hl⟩ := h
   have hbd := boundary_of_litStop hl
@@ -116,7 +116,7 @@ theorem stop_walk {n : Nat} {q : SurfPos} (h : FStop n .flowIn q) (hq : n ≤ q.
 
 /-- The fold-loop certificate preserves the original endpoint exactly, not
 just the fact that some boundary exists. -/
-theorem fold_loop_target {q a : SurfPos} (ht : Walk q a) :
+lemma fold_loop_target {q a : SurfPos} (ht : Walk q a) :
     ∀ (s : ScannerState) (fuel count : Nat), ScannerSurfCorr s q →
       q.chars.length < fuel →
       blankLineTabUnderFloor (foldQuotedNewlinesLoop s count fuel).1 = true ∨
@@ -152,7 +152,7 @@ theorem fold_loop_target {q a : SurfPos} (ht : Walk q a) :
       · simpa [foldQuotedNewlinesLoop,hp,hlb,htab] using ih _ f (count+1) hc₂ (by omega)
       · exact .inl (by simp [foldQuotedNewlinesLoop,hp,hlb,htab])
 
-theorem successful_fold_safe {n : Nat} {q p r : SurfPos} {s t : ScannerState} {folded : String}
+lemma successful_fold_safe {n : Nat} {q p r : SurfPos} {s t : ScannerState} {folded : String}
     (hstop : FStop n .flowIn q) (hq : n≤q.col) (hborrow : GStar SSWhite q p)
     (hc : ScannerSurfCorr s p) (hb : SBBreakOk p r)
     (hfold : foldQuotedNewlines s = .ok (folded,t)) :
@@ -170,7 +170,7 @@ theorem successful_fold_safe {n : Nat} {q p r : SurfPos} {s t : ScannerState} {f
 /-- An original flow stop preceded by a real line break is never a scalar
 continuation. Both native fold outcomes rewind to the identical cursor,
 with no assumed native success or refusal. -/
-theorem flow_stop_rewinds {n : Nat} {q p r : SurfPos} {s : ScannerState}
+lemma flow_stop_rewinds {n : Nat} {q p r : SurfPos} {s : ScannerState}
     (hstop : FStop n .flowIn q) (hq : n≤q.col) (hborrow : GStar SSWhite q p)
     (hc : ScannerSurfCorr s p) (hb : SBBreakOk p r)
     (hfloor : s.currentIndent < (n : Int)) :
@@ -252,7 +252,7 @@ lemma stop_not_hash {n : Nat} {q : SurfPos} (h : FStop n .flowIn q)
 native terminal, including arbitrary comment and blank lines. It returns
 the exact lexical content, preserves the scanner state bookkeeping, and
 records the only bytes the lexer may borrow from the separator. -/
-theorem source_terminal {n : Nat} {q : SurfPos} (hstop : FStop n .flowIn q)
+lemma source_terminal {n : Nat} {q : SurfPos} (hstop : FStop n .flowIn q)
     (hq : n≤q.col) (hcol : q.col>0) (s : ScannerState) (hc : ScannerSurfCorr s q)
     (hfloor : s.currentIndent < (n : Int)) (fuel ci : Nat) (content : String)
     (hfuel : q.chars.length < fuel) :

@@ -32,7 +32,7 @@ lemma ad_key (s : ScannerState) : (adOf s).simpleKey=s.simpleKey := by unfold ad
 /-- The native scanner cannot overwrite any suspended slot which is still
     present after a successful transition, regardless of its content branch
     or the depth of nested flow work. -/
-theorem stack_slot_preserved {s t : ScannerState} (hs : scanNextToken s=.ok (some t))
+lemma stack_slot_preserved {s t : ScannerState} (hs : scanNextToken s=.ok (some t))
     {j : Nat} (hj : j<s.simpleKeyStack.size) (ht : j<t.simpleKeyStack.size) :
     t.simpleKeyStack[j]?=s.simpleKeyStack[j]? := by
   cases recipe_of_success hs with
@@ -59,7 +59,7 @@ theorem stack_slot_preserved {s t : ScannerState} (hs : scanNextToken s=.ok (som
       simp [ht]
     · rw [scanFlowEntry_preserves_simpleKeyStack _ _ hentry,he]
 
-theorem park_step {i : String} {s t : ScannerState} {key : SurfPos} {j : Nat}
+lemma park_step {i : String} {s t : ScannerState} {key : SurfPos} {j : Nat}
     (path : ScanPrefix i s) (h : Parked s j key) (hs : scanNextToken s=.ok (some t))
     (hj : j<t.simpleKeyStack.size) : Parked t j key :=
   park_transport h ((prefix_input (.step path hs)).trans (prefix_input path).symm)
@@ -67,7 +67,7 @@ theorem park_step {i : String} {s t : ScannerState} {key : SurfPos} {j : Nat}
 
 /-- If a positive-depth scanner returns to depth zero, the actual native
     transition is a closing bracket at depth one, not an unrelated state. -/
-theorem actual_outer_close {s t : ScannerState}
+lemma actual_outer_close {s t : ScannerState}
     (hs : scanNextToken s=.ok (some t)) (hpos : 0<s.flowLevel) (hz : t.flowLevel=0) :
     ∃ p c, scanNextToken_preprocess s=.ok (some (p,c)) ∧ p.flowLevel=1 ∧
       (t=scanFlowSequenceEnd (adOf p) ∨ t=scanFlowMappingEnd (adOf p)) := by
@@ -99,7 +99,7 @@ theorem actual_outer_close {s t : ScannerState}
 /-- The whole saved block origin at slot zero reappears on an actual
     outermost native close. All preparation/dispatch and depth facts are
     recovered from the scanner's actual execution. -/
-theorem park_restore_outer {i : String} {s t : ScannerState} {key : SurfPos}
+lemma park_restore_outer {i : String} {s t : ScannerState} {key : SurfPos}
     (path : ScanPrefix i s) (hs : scanNextToken s=.ok (some t))
     (h : Parked s 0 key) (hpos : 0<s.flowLevel) (hz : t.flowLevel=0) : Held t key := by
   obtain ⟨p,c,hp,hpf,hclose⟩ := actual_outer_close hs hpos hz

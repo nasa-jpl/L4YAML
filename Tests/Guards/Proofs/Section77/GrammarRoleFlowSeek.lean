@@ -108,7 +108,7 @@ lemma starter_agrees {s : ScannerState} {a : List Bool} {u : Role}
   · exact hc
 
 
-theorem piece_receipt {s : ScannerState} {q r : SurfPos} {a b : List Bool}
+lemma piece_receipt {s : ScannerState} {q r : SurfPos} {a b : List Bool}
     {u v : Role} {c : Char} (h : Piece c q r a b u v)
     (hc : ScannerSurfCorr s q) (hs : agrees s a) (hf : FlowSync s)
     (hr : RoleRel a (nativeRole s) u) :

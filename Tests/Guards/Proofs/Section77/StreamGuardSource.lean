@@ -552,7 +552,7 @@ lemma indicator_step {s : ScannerState} {e : ScanError} (h : AtIndicator s e) :
   unfold adOf at hi
   simp only [scanNextToken,hp,bind,Except.bind,hd,hv,hs,hn,hb,hf,hi]
 
-theorem step_split {i : String} {s : ScannerState} {e : ScanError}
+lemma step_split {i : String} {s : ScannerState} {e : ScanError}
     (hm : Member i) (path : ScanPrefix i s) (he : scanNextToken s=.error e) :
     e.ctorIdx ∉ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 20, 21, 23, 24, 32, 34, 35, 38, 40, 44, 45, 46] ∧ (e.ctorIdx=22 → Pending s) ∧
     (IndicatorError e → AtIndicator s e) := by
@@ -598,7 +598,7 @@ theorem step_split {i : String} {s : ScannerState} {e : ScanError}
   cases e <;> first | exact h.elim | simp [IndicatorError,ScanError.ctorIdx]
   all_goals cases h
 
-theorem step {i : String} {s : ScannerState} {e : ScanError}
+lemma step {i : String} {s : ScannerState} {e : ScanError}
     (hm : Member i) (path : ScanPrefix i s) (he : scanNextToken s=.error e) :
     e.ctorIdx ∉ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 20, 21, 23, 24, 32, 34, 35, 38, 40, 44, 45, 46] := by
   exact (step_split hm path he).1
@@ -620,7 +620,7 @@ lemma end_support {i : String} {s : ScannerState} {e : ScanError}
     split at hv
     · cases hv; exact .inl rfl
     · cases hv
-theorem paid (k : Nat) (hk : k ∈ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 20, 21, 23, 24, 32, 34, 35, 38, 40, 44, 45, 46]) : ScansAt k := by
+lemma paid (k : Nat) (hk : k ∈ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 20, 21, 23, 24, 32, 34, 35, 38, 40, 44, 45, 46]) : ScansAt k := by
   intro i e hr he hm
   obtain ⟨s,path,hx⟩ := refusal_local hr
   rcases hx with hx|⟨hn,hx⟩
@@ -628,28 +628,28 @@ theorem paid (k : Nat) (hk : k ∈ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 20,
   · have h := end_support hm path (stream_eof hm path hn) hn hx
     rcases h with h|h <;> rw [←he,h] at hk <;> revert hk <;> decide
 
-theorem scansAt1 : ScansAt 1 := paid 1 (by decide)
-theorem scansAt2 : ScansAt 2 := paid 2 (by decide)
-theorem scansAt3 : ScansAt 3 := paid 3 (by decide)
-theorem scansAt4 : ScansAt 4 := paid 4 (by decide)
-theorem scansAt5 : ScansAt 5 := paid 5 (by decide)
-theorem scansAt6 : ScansAt 6 := paid 6 (by decide)
-theorem scansAt7 : ScansAt 7 := paid 7 (by decide)
-theorem scansAt24 : ScansAt 24 := paid 24 (by decide)
-theorem scansAt32 : ScansAt 32 := paid 32 (by decide)
-theorem scansAt34 : ScansAt 34 := paid 34 (by decide)
-theorem scansAt35 : ScansAt 35 := paid 35 (by decide)
-theorem scansAt38 : ScansAt 38 := paid 38 (by decide)
-theorem scansAt40 : ScansAt 40 := paid 40 (by decide)
-theorem scansAt12 : ScansAt 12 := paid 12 (by decide)
-theorem scansAt14 : ScansAt 14 := paid 14 (by decide)
-theorem scansAt16 : ScansAt 16 := paid 16 (by decide)
-theorem scansAt17 : ScansAt 17 := paid 17 (by decide)
-theorem scansAt18 : ScansAt 18 := paid 18 (by decide)
-theorem scansAt20 : ScansAt 20 := paid 20 (by decide)
-theorem scansAt21 : ScansAt 21 := paid 21 (by decide)
-theorem scansAt23 : ScansAt 23 := paid 23 (by decide)
-theorem scansAt44 : ScansAt 44 := paid 44 (by decide)
-theorem scansAt45 : ScansAt 45 := paid 45 (by decide)
-theorem scansAt46 : ScansAt 46 := paid 46 (by decide)
+lemma scansAt1 : ScansAt 1 := paid 1 (by decide)
+lemma scansAt2 : ScansAt 2 := paid 2 (by decide)
+lemma scansAt3 : ScansAt 3 := paid 3 (by decide)
+lemma scansAt4 : ScansAt 4 := paid 4 (by decide)
+lemma scansAt5 : ScansAt 5 := paid 5 (by decide)
+lemma scansAt6 : ScansAt 6 := paid 6 (by decide)
+lemma scansAt7 : ScansAt 7 := paid 7 (by decide)
+lemma scansAt24 : ScansAt 24 := paid 24 (by decide)
+lemma scansAt32 : ScansAt 32 := paid 32 (by decide)
+lemma scansAt34 : ScansAt 34 := paid 34 (by decide)
+lemma scansAt35 : ScansAt 35 := paid 35 (by decide)
+lemma scansAt38 : ScansAt 38 := paid 38 (by decide)
+lemma scansAt40 : ScansAt 40 := paid 40 (by decide)
+lemma scansAt12 : ScansAt 12 := paid 12 (by decide)
+lemma scansAt14 : ScansAt 14 := paid 14 (by decide)
+lemma scansAt16 : ScansAt 16 := paid 16 (by decide)
+lemma scansAt17 : ScansAt 17 := paid 17 (by decide)
+lemma scansAt18 : ScansAt 18 := paid 18 (by decide)
+lemma scansAt20 : ScansAt 20 := paid 20 (by decide)
+lemma scansAt21 : ScansAt 21 := paid 21 (by decide)
+lemma scansAt23 : ScansAt 23 := paid 23 (by decide)
+lemma scansAt44 : ScansAt 44 := paid 44 (by decide)
+lemma scansAt45 : ScansAt 45 := paid 45 (by decide)
+lemma scansAt46 : ScansAt 46 := paid 46 (by decide)
 end L4YAML.Tests.Guards.StreamGuardSource

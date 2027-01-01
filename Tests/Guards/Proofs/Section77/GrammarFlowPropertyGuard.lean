@@ -28,7 +28,7 @@ def Ready (p : ScannerState) (c : Char) : Prop :=
 lemma triv_ready {p : ScannerState} {c : Char} (h : ¬ PropertyChar c) : Ready p c := by
   exact ⟨fun h' => (h (.inl h')).elim,fun h' => (h (.inr (.inl h'))).elim,fun h' => (h (.inr (.inr h'))).elim⟩
 
-theorem member_flow_property_ready {i : String} {s p : ScannerState} {c : Char}
+lemma member_flow_property_ready {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s) (hf : s.inFlow=true)
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) : Ready p c := by
   obtain ⟨f,ev,h⟩ := GrammarPropertyStreamRun.native_layout hm path hf

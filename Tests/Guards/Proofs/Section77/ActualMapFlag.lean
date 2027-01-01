@@ -67,7 +67,7 @@ lemma value_closes_owner_walk {input : String} {s p q : ScannerState}
 
 /-- The retained filtered prefix is the exact prefix that produced the
 value, so its mapping walk has the same closed flag. -/
-theorem filtered_value_flag_closed {input : String} {ts : Array PT}
+lemma filtered_value_flag_closed {input : String} {ts : Array PT}
     (hs : scanFiltered input = .ok ts) {i : Nat} (hi : i < ts.size)
     (hv : ts[i].val = .value) (hf : flowNesting ts i = 0) :
     ∃ col : Nat, (R ts i).getLast? = some ((col : Int),false) ∧

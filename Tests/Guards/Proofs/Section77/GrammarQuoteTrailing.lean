@@ -167,7 +167,7 @@ lemma sq_raw_span {s t : ScannerState} {q r : SurfPos} {n : Nat} {c : YamlContex
   have he : r=z := (sq_end hg hstop).trans (sq_end hz hzstop).symm
   exact he.symm ▸ ht
 
-theorem double_safe {s : ScannerState} {q r : SurfPos} {n : Nat} {c : YamlContext}
+lemma double_safe {s : ScannerState} {q r : SurfPos} {n : Nat} {c : YamlContext}
     (hc : ScannerSurfCorr s q) (hp : s.peek?=some '"') (hg : SCDoubleQuoted n c q r)
     (ht : s.inFlow=false → TrailingOk r.chars) :
     Ok tc (scanDoubleQuoted s) := by
@@ -193,7 +193,7 @@ theorem double_safe {s : ScannerState} {q r : SurfPos} {n : Nat} {c : YamlContex
       rw [ha] at he; cases he
     · cases he
 
-theorem single_safe {s : ScannerState} {q r : SurfPos} {n : Nat} {c : YamlContext}
+lemma single_safe {s : ScannerState} {q r : SurfPos} {n : Nat} {c : YamlContext}
     (hc : ScannerSurfCorr s q) (hp : s.peek?=some '\'') (hg : SCSingleQuoted n c q r)
     (hstop : NotQuote r) (ht : s.inFlow=false → TrailingOk r.chars) :
     Ok tc (scanSingleQuoted s) := by

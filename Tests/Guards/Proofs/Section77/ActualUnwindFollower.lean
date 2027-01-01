@@ -66,7 +66,7 @@ lemma pair_at_cut {raw : Array PT} {i : Nat} {t : PT}
   rw [filter_skip_placeholder h.1] at he
   exact he
 
-theorem unwind_body_pair {input : String} {raw : Array PT}
+lemma unwind_body_pair {input : String} {raw : Array PT}
     {s p q : ScannerState} {c : Char} (path : ScanPrefix input s)
     (hraw : scan input = .ok raw) {n : Nat} (hP : Pre s p n) (hn : 0 < n)
     (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
@@ -130,7 +130,7 @@ theorem unwind_body_pair {input : String} {raw : Array PT}
   rwa [hki,hkp] at hh
 
 
-theorem unwind_property_pair {input : String} {raw : Array PT}
+lemma unwind_property_pair {input : String} {raw : Array PT}
     {s p q : ScannerState} {c : Char} (path : ScanPrefix input s)
     (hraw : scan input = .ok raw) {n : Nat} (hP : Pre s p n) (hn : 0 < n)
     (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
@@ -179,7 +179,7 @@ theorem unwind_property_pair {input : String} {raw : Array PT}
   have hh := property_park_resolves_pair hqpath hpark hd hqposs hoff hmark hqbound hlev hraw fuel hscan
   rwa [hsk] at hh
 
-theorem unwind_flow_pair {input : String} {raw : Array PT} {s p q : ScannerState} {c : Char}
+lemma unwind_flow_pair {input : String} {raw : Array PT} {s p q : ScannerState} {c : Char}
     (path : ScanPrefix input s) (hraw : scan input = .ok raw) {n : Nat} (hP : Pre s p n) (hn : 0 < n)
     (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
     (hstep : scanNextToken s = .ok (some q))
@@ -394,7 +394,7 @@ lemma unwind_marker {input : String} {raw : Array PT}
 /-- The last blockEnd of an actual scanner unwind, at any nesting,
 is followed by one of the same parser-facing delimiter tokens as an atom.
 All dispatch arms are exhausted without a grammar premise. -/
-theorem last_unwind_follower {input : String} {raw : Array PT}
+lemma last_unwind_follower {input : String} {raw : Array PT}
     {s p q : ScannerState} {c : Char} {n : Nat} (path : ScanPrefix input s)
     (hraw : scan input = .ok raw)
     (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
@@ -564,7 +564,7 @@ lemma prefix_blockEnd_follower {input : String} {raw : Array PT} (hraw : scan in
 
 /-- Every block close of the successful raw scanner output has a real
 delimiter at its next cut, whether emitted by unwinding or final EOF. -/
-theorem raw_blockEnd_follower_all {input : String} {raw : Array PT} (hs : scan input = .ok raw)
+lemma raw_blockEnd_follower_all {input : String} {raw : Array PT} (hs : scan input = .ok raw)
     {j : Nat} (hj : j < raw.size) (hv : raw[j].val = .blockEnd) :
     AtomDelimiter (atCut raw (j+1)) := by
   have hscan := hs
@@ -602,7 +602,7 @@ theorem raw_blockEnd_follower_all {input : String} {raw : Array PT} (hs : scan i
       exact .inr (.inr (.inr (.inr (.inr (.inr (filter_kept_at hk (by decide)))))))
 
 /-- Universal parser-facing following token after any blockEnd. -/
-theorem filtered_blockEnd_follower_all {input : String} {ts : Array PT}
+lemma filtered_blockEnd_follower_all {input : String} {ts : Array PT}
     (hs : scanFiltered input = .ok ts) {i : Nat} (hi : i < ts.size)
     (hv : ts[i].val = .blockEnd) :
     AtomDelimiter (L4YAML.Proofs.TokenGrammar.tok ts (i+1)) := by

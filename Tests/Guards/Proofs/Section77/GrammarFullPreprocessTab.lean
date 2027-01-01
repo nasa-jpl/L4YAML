@@ -303,7 +303,7 @@ lemma boundary_preprocess_tab {i : String} {s : ScannerState} {ready : Bool} {q 
     · exact hn
   | forget _ ih => exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash,hb.anchor⟩
 
-theorem member_preprocess_tab {i : String} {s : ScannerState}
+lemma member_preprocess_tab {i : String} {s : ScannerState}
     (hm : Member i) (path : ScanPrefix i s) (l c : Nat) :
     scanNextToken_preprocess s≠.error (.tabInIndentation l c) := by
   cases stream_cursor hm path with
@@ -313,13 +313,13 @@ theorem member_preprocess_tab {i : String} {s : ScannerState}
     · exact boundary_preprocess_tab hm path ht he ⟨hd.depth,hd.aligned,by simp,hsub,cursor_hash path hcur hd.depth,doc_window_end_anchor hdoc⟩ l c
     · exact hn
 
-theorem prep_tab_closed : StreamTabSites.PrepTab := by
+lemma prep_tab_closed : StreamTabSites.PrepTab := by
   intro i s hm path
   constructor
   intro e he
   cases e <;> first | exact True.intro | exact (member_preprocess_tab hm path _ _ he).elim
 
-theorem scan0 : L4YAML.Tests.Guards.IffGapCensus.ScansAt 0 :=
+lemma scan0 : L4YAML.Tests.Guards.IffGapCensus.ScansAt 0 :=
   StreamTabSites.exact_tab_preprocess.mpr prep_tab_closed
 
 end L4YAML.Tests.Guards.GrammarFullPreprocessTab

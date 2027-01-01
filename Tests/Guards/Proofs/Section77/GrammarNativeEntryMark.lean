@@ -53,7 +53,7 @@ lemma valueAt_append_placeholders {ts : Array (Positioned YamlToken)} {j : Nat}
 /-- An actual preparatory whitespace pass followed by saveSimpleKey converts
 the native active phase to the mark of the saved reservation. This is the
 precise slot needed by scanValueValidate. -/
-theorem prepared_mark_of_active {i : String} {s p : ScannerState} {c : Char}
+lemma prepared_mark_of_active {i : String} {s p : ScannerState} {c : Char}
     (_path : ScanPrefix i s) (hf : s.inFlow = true)
     (_hreal : LastTokenReal s.tokens)
     (hp : scanNextToken_preprocess s = .ok (some (p,c))) :
@@ -87,7 +87,7 @@ theorem prepared_mark_of_active {i : String} {s p : ScannerState} {c : Char}
 
 /-- In the key phase the second native value validation gate is paid at the
 actual preprocessed state. The sequence key line gate is independent. -/
-theorem prepared_predecessor_not_value {i : String} {s p : ScannerState} {c : Char}
+lemma prepared_predecessor_not_value {i : String} {s p : ScannerState} {c : Char}
     (path : ScanPrefix i s) (hf : s.inFlow = true) (hr : LastTokenReal s.tokens)
     (hp : scanNextToken_preprocess s = .ok (some (p,c)))
     (phase : activeMark s = false) (hk : p.simpleKey.possible = true)

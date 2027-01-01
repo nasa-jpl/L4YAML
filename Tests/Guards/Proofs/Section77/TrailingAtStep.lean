@@ -276,7 +276,7 @@ lemma end_safe {s : ScannerState} {e : ScanError} (h : EndError s e) : RaisedBut
 
 /-- All original scan sites except preprocessing and block key/value indicators have
 been discharged. These are the two remaining conditions for leaf 30. -/
-theorem leaf30_reduces (h : ∀ {i : String} {s : ScannerState}, Member i → ScanPrefix i s →
+lemma leaf30_reduces (h : ∀ {i : String} {s : ScannerState}, Member i → ScanPrefix i s →
     Ok false (scanNextToken_preprocess s))
     (hb : ∀ {i : String} {s : ScannerState} p c, Member i → ScanPrefix i s → scanNextToken_preprocess s=.ok (some (p,c)) → (c='?' ∨ c=':') → Ok false (scanNextToken_dispatchBlockIndicators (adOf p) c)) : ScansAt 30 := by
   intro i e hs he hm

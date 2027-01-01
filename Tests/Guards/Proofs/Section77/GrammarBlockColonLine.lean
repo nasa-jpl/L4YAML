@@ -73,7 +73,7 @@ lemma collection_colon_ready {i : String} {s p : ScannerState} {r : SurfPos}
   | seq hl ht => exact floor_colon_ready path (kind:=true) ht hl hp hsel
   | map hl ht => exact floor_colon_ready path (kind:=false) ht hl hp hsel
 
-theorem native_flow_colon_ready {i : String} {s p : ScannerState}
+lemma native_flow_colon_ready {i : String} {s p : ScannerState}
     (hm : Member i) (path : ScanPrefix i s) (hz : s.flowLevel≠0)
     (hp : scanNextToken_preprocess s=.ok (some (p,':'))) (hsel : isValueCandidate (adOf p)=true) :
     scanValueValidate (scanValueClearKey (adOf p))=.ok () := by

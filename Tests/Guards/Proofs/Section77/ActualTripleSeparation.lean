@@ -130,7 +130,7 @@ lemma same_line_three_refuted {p q : ScannerState} {c : Char} {j l : Nat}
   · rw [propertyRunFull_false_of_anchor_dispatch h] at hfull; cases hfull
   · rw [propertyRunFull_false_of_tag_dispatch h] at hfull; cases hfull
 
-theorem raw_no_triple {input : String} {raw : Array PT}
+lemma raw_no_triple {input : String} {raw : Array PT}
     (hraw : scan input = .ok raw) {j l k : Nat}
     (hj : j < raw.size) (hl : l < raw.size) (hk : k < raw.size)
     (hjl : Gap raw j l) (hlk : Gap raw l k)
@@ -278,7 +278,7 @@ lemma property_site {ts : Array PT} {i : Nat} (h : isProp (tok ts i) = true) :
     have hv : ts[i].val = t := by simpa [tok,Array.getElem?_eq_getElem hi] using he
     exact ⟨hi,by rw [hv]; simpa [isProp,he] using h⟩
 
-theorem property_separation_of_scan {input : String} {ts : Array PT}
+lemma property_separation_of_scan {input : String} {ts : Array PT}
     (hs : scanFiltered input = .ok ts) : PropertySeparation ts := by
   constructor
   · intro i hf h1 h2
@@ -296,7 +296,7 @@ theorem property_separation_of_scan {input : String} {ts : Array PT}
     exact filtered_no_prop_alias hs ha' hf hp (by rw [hv]; rfl)
 
 /-- The original two final parser-shape obligations, unconditional. -/
-theorem actual_last_two : ShapeAt 30 ∧ ShapeAt 36 :=
+lemma actual_last_two : ShapeAt 30 ∧ ShapeAt 36 :=
   last_two_from_property_separation (fun _ _ hs => property_separation_of_scan hs)
 
 end L4YAML.Tests.Guards.ActualTripleSeparation

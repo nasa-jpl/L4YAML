@@ -119,7 +119,7 @@ lemma indicator_step {i : String} {s p t : ScannerState} {n : Nat} {q r f : Surf
 /-- Advance the same source role/layout program by the exact successful
 native fragment; quoted and property spans are exact and the plain span
 may borrow only inline whitespace. -/
-theorem step {i : String} {s t : ScannerState} {b e f : SurfPos}
+lemma step {i : String} {s t : ScannerState} {b e f : SurfPos}
     (hm : Member i) (path : ScanPrefix i s) (hf : s.inFlow=true) (h : NativeLayout i s f)
     (hdoc : DocumentWindow i b e) (hpos : InBody i s b) (hle : e.chars.length≤f.chars.length)
     (hs : scanNextToken s=.ok (some t)) : NativeLayout i t f := by

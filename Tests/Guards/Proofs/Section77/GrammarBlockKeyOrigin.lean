@@ -47,7 +47,7 @@ lemma origin_at_cursor {p : ScannerState} {key : SurfPos}
   · rw [hpos]; exact hc.col_eq.symm
   · exact ⟨pre,hpre,by simpa [hpos,ScannerState.currentPos] using hbytes,by simpa [hpos,ScannerState.currentPos] using h.2.2.2.2.2⟩
 
-theorem fresh_block_origin {s p : ScannerState} {key : SurfPos} {c : Char}
+lemma fresh_block_origin {s p : ScannerState} {key : SurfPos} {c : Char}
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hc : ScannerSurfCorr p key)
     (hf : p.inFlow=false) (ha : s.simpleKeyAllowed=true) : Active p key := by
   obtain ⟨hpossible,hpos⟩ := L4YAML.Proofs.EntryBoundaryLayout.preprocess_saved_key_fresh ha hf hp
@@ -55,7 +55,7 @@ theorem fresh_block_origin {s p : ScannerState} {key : SurfPos} {c : Char}
 
 /-- When native preparation crosses a new line the block reservation is
 fresh even when the preceding completed node had the key flag down. -/
-theorem new_line_origin {s p : ScannerState} {key : SurfPos} {c : Char}
+lemma new_line_origin {s p : ScannerState} {key : SurfPos} {c : Char}
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hc : ScannerSurfCorr p key)
     (hf : p.inFlow=false) (hl : p.line≠s.line) : Active p key := by
   obtain ⟨u,k,hskip,hp',hu⟩ := L4YAML.Proofs.EntryBoundaryLayout.preprocess_save_elim hp
@@ -85,7 +85,7 @@ theorem new_line_origin {s p : ScannerState} {key : SurfPos} {c : Char}
     simp [huf,hua,ScannerState.currentPos,ScannerState.emit]
   exact origin_at_cursor hc hsave.2 hsave.1
 
-theorem held_block_prepare {s p : ScannerState} {key : SurfPos} {c : Char}
+lemma held_block_prepare {s p : ScannerState} {key : SurfPos} {c : Char}
     (h : Held s key) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hl : p.line=s.line) : Active p key := by
   have hk := (preprocess_of_line_eq hp hl).2 h.2
@@ -94,7 +94,7 @@ theorem held_block_prepare {s p : ScannerState} {key : SurfPos} {c : Char}
 
 /-- Every actual key-compatible content arm keeps the full original saved
 position. This includes properties, aliases, ordinary/plain and quoted keys. -/
-theorem key_content {p t : ScannerState} {key q : SurfPos} {c : Char}
+lemma key_content {p t : ScannerState} {key q : SurfPos} {c : Char}
     (h : Active p key) (hc : ScannerSurfCorr p q)
     (hd : scanNextToken_dispatchContent p c=.ok t)
     (hpipe : c≠'|') (hfold : c≠'>') : Held t key := by
@@ -112,7 +112,7 @@ theorem key_content {p t : ScannerState} {key q : SurfPos} {c : Char}
 
 /-- An exact retained key origin and the original single-line span yield
 both the actual column and strict offset relation used by the colon grant. -/
-theorem colon_from_origin {i : String} {s p t : ScannerState} {key q r : SurfPos}
+lemma colon_from_origin {i : String} {s p t : ScannerState} {key q r : SurfPos}
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,':')))
     (hs : scanNextToken s=.ok (some t)) (hcorr : ScannerSurfCorr p q)
     (hz : p.flowLevel=0) (hl : GLit ':' q r) (hd : scanValue (adOf p)=.ok t)
@@ -155,12 +155,12 @@ lemma parked_prepare {s p : ScannerState} {j : Nat} {key : SurfPos} {c : Char}
     (by rw [preprocess_preserves_simpleKeyStack _ _ _ hp])
 
 
-theorem park_new_seq {s : ScannerState} {key : SurfPos} (h : Active s key) :
+lemma park_new_seq {s : ScannerState} {key : SurfPos} (h : Active s key) :
     Parked (scanFlowSequenceStart s) s.simpleKeyStack.size key := by
   exact ⟨s.simpleKey,by rw [scanFlowSequenceStart_stack_pushed]; simp,
     by rw [show (scanFlowSequenceStart s).input=s.input by simp [scanFlowSequenceStart,advance_input,ScannerState.emit]]; exact h⟩
 
-theorem park_new_map {s : ScannerState} {key : SurfPos} (h : Active s key) :
+lemma park_new_map {s : ScannerState} {key : SurfPos} (h : Active s key) :
     Parked (scanFlowMappingStart s) s.simpleKeyStack.size key := by
   exact ⟨s.simpleKey,by rw [scanFlowMappingStart_stack_pushed]; simp,
     by rw [show (scanFlowMappingStart s).input=s.input by simp [scanFlowMappingStart,advance_input,ScannerState.emit]]; exact h⟩
@@ -169,7 +169,7 @@ theorem park_new_map {s : ScannerState} {key : SurfPos} (h : Active s key) :
 
 
 
-theorem park_restore_seq {s : ScannerState} {key : SurfPos}
+lemma park_restore_seq {s : ScannerState} {key : SurfPos}
     (h : Parked s (s.simpleKeyStack.size-1) key) :
     Held (scanFlowSequenceEnd s) key := by
   obtain ⟨k,hk,ho⟩ := h
@@ -177,7 +177,7 @@ theorem park_restore_seq {s : ScannerState} {key : SurfPos}
     rw [scanFlowSequenceEnd_simpleKey_restored,Array.back?_eq_getElem?,hk]; rfl
   exact ⟨by unfold Active; rw [he,show (scanFlowSequenceEnd s).input=s.input by simp [scanFlowSequenceEnd,advance_input,ScannerState.emit]]; exact ho,rfl⟩
 
-theorem park_restore_map {s : ScannerState} {key : SurfPos}
+lemma park_restore_map {s : ScannerState} {key : SurfPos}
     (h : Parked s (s.simpleKeyStack.size-1) key) :
     Held (scanFlowMappingEnd s) key := by
   obtain ⟨k,hk,ho⟩ := h

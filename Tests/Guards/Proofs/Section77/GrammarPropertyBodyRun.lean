@@ -121,7 +121,7 @@ lemma mark_in_body {i : String} {s : ScannerState} {A : Warrant} {q b : SurfPos}
   · rw [he,h]; exact Nat.le_refl _
   · rw [he]; exact Nat.le_of_lt h
 
-theorem step_scheduled_key {floor : Nat} {target : Warrant} {docEnd : SurfPos} {i : String} {s t : ScannerState} {b e : SurfPos} {A : Warrant}
+lemma step_scheduled_key {floor : Nat} {target : Warrant} {docEnd : SurfPos} {i : String} {s t : ScannerState} {b e : SurfPos} {A : Warrant}
     {key q colon after : SurfPos} {ev : List Event} {n : Option SurfPos}
     (path : ScanPrefix i s) (hdoc : DocumentWindow i b docEnd) (hendoc : docEnd.chars.length≤e.chars.length) (hpos : InBody i s b)
     (hk : TImplicitKey key colon ev) (hc : colonAt colon=true) (hl : GLit ':' colon after)
@@ -176,7 +176,7 @@ theorem step_scheduled_key {floor : Nat} {target : Warrant} {docEnd : SurfPos} {
       have had : (adOf p).indents=p.indents := by unfold adOf; split <;> rfl
       exact .key hk hc hl ha (.held hh) (hlin.trans (plain_one hg)) hrest htail (hash_key_plain path hba hg hf hfree hs) hkeysrc henv hor hfloor hhistNext (hmaphist.advance path hlin hp hcorr (hind.trans had))
 
-theorem step_scheduled_productive {floor : Nat} {target : Warrant} {docEnd : SurfPos} {i : String} {s t : ScannerState} {b e : SurfPos}
+lemma step_scheduled_productive {floor : Nat} {target : Warrant} {docEnd : SurfPos} {i : String} {s t : ScannerState} {b e : SurfPos}
     {A B : Warrant} {m n k : Option SurfPos} {q r : SurfPos}
     (path : ScanPrefix i s) (hdoc : DocumentWindow i b docEnd) (hendoc : docEnd.chars.length≤e.chars.length) (hpos : InBody i s b)
     (hb : AtBoundary i s A q) (hphase : NativePhase i s m)
@@ -281,7 +281,7 @@ theorem step_scheduled_productive {floor : Nat} {target : Warrant} {docEnd : Sur
 
 /-- Native success preserves the actual grammar program and its renewal
     phase. No entry policy or scanner outcome is postulated. -/
-theorem step_scheduled_body_at {floor : Nat} {target : Warrant} {docEnd : SurfPos} {i : String} {s t : ScannerState} {b e : SurfPos}
+lemma step_scheduled_body_at {floor : Nat} {target : Warrant} {docEnd : SurfPos} {i : String} {s t : ScannerState} {b e : SurfPos}
     (hm : Member i) (path : ScanPrefix i s) (hdoc : DocumentWindow i b docEnd) (hendoc : docEnd.chars.length≤e.chars.length) (hpos : InBody i s b)
     (hinside : s.inFlow=true → (skipSep (surf i s)).chars.length<b.chars.length)
     (h : RCursor i s b e floor target) (hs : scanNextToken s=.ok (some t)) :
@@ -317,7 +317,7 @@ theorem step_scheduled_body_at {floor : Nat} {target : Warrant} {docEnd : SurfPo
       exact .inr (.keyFlow hk hc hl hc' he' ⟨later,hl'⟩ hp' hline hprog ht hbound hkeysrc hsourceEnv hor hfloor hhistNext hmapNext)
 
 
-theorem step_scheduled_body {i : String} {s t : ScannerState} {b e : SurfPos}
+lemma step_scheduled_body {i : String} {s t : ScannerState} {b e : SurfPos}
     (hm : Member i) (path : ScanPrefix i s) (hdoc : DocumentWindow i b e) (hpos : InBody i s b)
     (hinside : s.inFlow=true → (skipSep (surf i s)).chars.length<b.chars.length)
     (h : RCursor i s b e) (hs : scanNextToken s=.ok (some t)) :

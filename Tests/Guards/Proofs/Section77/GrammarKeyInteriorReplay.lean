@@ -169,7 +169,7 @@ lemma segment_not_at_end {i : String} {s u t : ScannerState} {e : SurfPos} {A : 
 /-- Replay the exact successful scanner segment against any local grammar
 schedule. No assumption of scanner acceptance beyond the supplied segment
 is used, and it cannot run past the schedule's original source endpoint. -/
-theorem segment_key_interior {floor : Nat} {target : Warrant} {docEnd : SurfPos}
+lemma segment_key_interior {floor : Nat} {target : Warrant} {docEnd : SurfPos}
     {i : String} {s t : ScannerState} {b e : SurfPos}
     (hseg : Segment s t) (path : ScanPrefix i s) (hm : Member i)
     (hdoc : DocumentWindow i b docEnd) (hendoc : docEnd.chars.length≤e.chars.length)
@@ -189,7 +189,7 @@ theorem segment_key_interior {floor : Nat} {target : Warrant} {docEnd : SurfPos}
 /-- A paired source key's original grammar body supplies its own native
 interior certificate. The two length bounds place the replay within the
 document's exact forbidden-free window. -/
-theorem explicit_colon_from_source_body {i : String} {s p : ScannerState} {A : Warrant}
+lemma explicit_colon_from_source_body {i : String} {s p : ScannerState} {A : Warrant}
     {q r b docEnd : SurfPos} {m : Option SurfPos}
     (hm : Member i) (hdoc : DocumentWindow i b docEnd)
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,':')))
@@ -272,7 +272,7 @@ lemma comparable_same_landing {i : String} {s t : ScannerState}
 
 /-- Every retained explicit-value producer is certified by its original
 paired grammar key, irrespective of the later scanner state that uses it. -/
-theorem explicit_value_source_no_write {i : String} {b x : SurfPos} {u v : ScannerState}
+lemma explicit_value_source_no_write {i : String} {b x : SurfPos} {u v : ScannerState}
     (hm : Member i) (hu : ScanPrefix i u)
     (hv : scanNextToken_preprocess u=.ok (some (v,':'))) (hc : ScannerSurfCorr v x)
     (h : ExplicitValueSource i b x) : ¬StreamStamp.Writes (adOf v) := by

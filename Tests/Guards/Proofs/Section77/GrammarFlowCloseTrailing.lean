@@ -18,7 +18,7 @@ namespace L4YAML.Tests.Guards.GrammarFlowCloseTrailing
 
 def CloseChar (c : Char) : Prop := c=']' ∨ c='}'
 
-theorem member_close_receipt {i : String} {s p : ScannerState} {c : Char}
+lemma member_close_receipt {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s) (hf : s.inFlow=true)
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hc : CloseChar c) :
     ∃ t, scanNextToken_dispatchFlowIndicators (adOf p) c=.ok (some t) := by

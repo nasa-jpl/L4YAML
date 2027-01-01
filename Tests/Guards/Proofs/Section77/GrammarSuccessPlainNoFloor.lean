@@ -38,7 +38,7 @@ namespace L4YAML.Tests.Guards.GrammarSuccessPlainNoFloor
 /-- The source plain reading and its already aligned predecessor determine the
 actual content branch on a successful native step. None of the native floor
 or landing guards is supplied as a premise. -/
-theorem successful_plain_dispatch {i : String} {s p t : ScannerState} {c : Char} {q r : SurfPos} {n : Nat} {ctx : YamlContext} {u : Role}
+lemma successful_plain_dispatch {i : String} {s p t : ScannerState} {c : Char} {q r : SurfPos} {n : Nat} {ctx : YamlContext} {u : Role}
     (path : ScanPrefix i s) (hf : s.inFlow=true) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hc : ScannerSurfCorr p q) (hrole : RoleRel s.flowStack.toList.reverse (nativeRole s) u)
     (hreal : LastTokenReal s.tokens) (hcan : Can true .starter u)

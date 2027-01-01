@@ -58,7 +58,7 @@ lemma held_at_line {s : ScannerState} {key r : SurfPos} (h : Held s key)
 
 /-- An actual source key property/alias/quote completes its current atom
     with the entire source-origin reservation retained. -/
-theorem run_key_simple {i : String} {s t : ScannerState} {A : Warrant} {key q r : SurfPos}
+lemma run_key_simple {i : String} {s t : ScannerState} {A : Warrant} {key q r : SurfPos}
     (path : ScanPrefix i s) (h : AtBoundary i s A q) (hm : KeyMode s key q)
     (hline : LineSpan key q) (hl : LineSpan q r) (ho : SimpleOrdinary q r)
     (hs : scanNextToken s=.ok (some t)) : AtBoundary i t A r ∧ HeldLine t key := by
@@ -67,7 +67,7 @@ theorem run_key_simple {i : String} {s t : ScannerState} {A : Warrant} {key q r 
   have hh := key_content (ad_active hactive) (ad_corr hcorr) hd hpipe hfold
   exact ⟨run_content_boundary path h hp hs hd hct,held_at_line hh hct (hline.trans hl)⟩
 
-theorem run_key_plain_held {i : String} {s t : ScannerState} {A : Warrant} {key q r : SurfPos}
+lemma run_key_plain_held {i : String} {s t : ScannerState} {A : Warrant} {key q r : SurfPos}
     (path : ScanPrefix i s) (h : AtBoundary i s A q) (hm : KeyMode s key q)
     (hline : LineSpan key q) (hg : SNsPlainOneLine .blockKey q r) (hk : KeyFollow r)
     (hfree : SForbiddenFree q r) (hs : scanNextToken s=.ok (some t)) :
@@ -86,7 +86,7 @@ theorem run_key_plain_held {i : String} {s t : ScannerState} {A : Warrant} {key 
 
 /-- A genuine original flow key parks the established block origin in
     slot zero of the actual native scanner's flow-key stack. -/
-theorem enter_key_collection {i : String} {s t : ScannerState} {A : Warrant} {key q r : SurfPos}
+lemma enter_key_collection {i : String} {s t : ScannerState} {A : Warrant} {key q r : SurfPos}
     (path : ScanPrefix i s) (h : AtBoundary i s A q) (hm : KeyMode s key q)
     (hline : LineSpan key q) (ho : FlowOrdinary q r)
     (hs : scanNextToken s=.ok (some t)) :
@@ -107,7 +107,7 @@ theorem enter_key_collection {i : String} {s t : ScannerState} {A : Warrant} {ke
 
 /-- The same protected flow replay transports the complete parked key
     origin until the actual reserved outer close restores it. -/
-theorem step_key_collection {i : String} {s t : ScannerState} {A : Warrant} {key b e r : SurfPos}
+lemma step_key_collection {i : String} {s t : ScannerState} {A : Warrant} {key b e r : SurfPos}
     (path : ScanPrefix i s) (h : CollectionCut i s r) (he : NativeEnv i s A) (hpark : Parked s 0 key)
     (hline : LineSpan key r) (hdoc : DocumentWindow i b e)
     (hinside : (skipSep (surf i s)).chars.length<b.chars.length)

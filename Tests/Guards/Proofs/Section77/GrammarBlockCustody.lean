@@ -58,7 +58,7 @@ lemma flatten_preparation {n : Nat} {q r : SurfPos}
       exact prep_join (prep_props hp hg (safeSep hs))
         (prep_join (prep_sep hs) (ih (sep_ge hs (props_ge hg hp))))
 
-theorem custody_plan {o : Owner} {q : SurfPos} (h : Custody o q) :
+lemma custody_plan {o : Owner} {q : SurfPos} (h : Custody o q) :
     ∃ s, OwnerStart o s ∧ PrepPlan o.floor s q := by
   obtain ⟨s,ho,hp⟩ := h
   exact ⟨s,ho,flatten_preparation hp (owner_start_ge ho)⟩
@@ -195,7 +195,7 @@ lemma prep_plan_transports {i : String} {s t : ScannerState} {q r : SurfPos} {n 
         obtain ⟨he,hf,hz'⟩ := tag_step path hstep hz hstart hg hfloor h hstop
         exact ih (.step path hstep) htail hz' hf he.symm hend
 
-theorem custody_transports_native_floor {i : String} {s t : ScannerState} {q : SurfPos} {o : Owner}
+lemma custody_transports_native_floor {i : String} {s t : ScannerState} {q : SurfPos} {o : Owner}
     (h : Custody o q) (path : ScanPrefix i s)
     (hs : Segment s t) (hz : s.flowLevel=0) (hg : NativeFloor s=o.floor)
     (hstart : ∀ a, OwnerStart o a → skipSep a=skipSep (surf i s))

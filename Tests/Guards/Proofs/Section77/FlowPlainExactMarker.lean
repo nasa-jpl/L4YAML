@@ -131,7 +131,7 @@ lemma first_line_lt {q r : SurfPos} (h : SNsPlainOneLine .flowIn q r) :
     have hh := (gstar_suffix (fun _ _ h => snbNsPlainInLineEntry_suffix h) hs).length_le
     cases hf <;> simp_all <;> omega
 
-theorem source_next_lines_exact {n : Nat} {sp sp' : SurfPos}
+lemma source_next_lines_exact {n : Nat} {sp sp' : SurfPos}
     (hnext : GStar (ExactNextLine n) sp sp') (hstop : FStop n .flowIn sp')
     (hend : n≤sp'.col) :
     ∀ (sc : ScannerState) (content : String) (ci fuel ie : Nat),
@@ -179,7 +179,7 @@ theorem source_next_lines_exact {n : Nat} {sp sp' : SurfPos}
     · rw [show fuel-kw-1=(fuel-kw-2-k₂+k₂)+1 by omega,heqc,heq₂]; exact hloop
     · omega
 
-theorem scan_plain_source_exact {n : Nat} {q m f : SurfPos} (sc : ScannerState)
+lemma scan_plain_source_exact {n : Nat} {q m f : SurfPos} (sc : ScannerState)
     (hflow : sc.inFlow=true) (hcorr : ScannerSurfCorr sc q)
     (hfirst : SNsPlainOneLine .flowIn q m)
     (hnext : GStar (ExactNextLine n) m f)
@@ -220,7 +220,7 @@ theorem scan_plain_source_exact {n : Nat} {q m f : SurfPos} (sc : ScannerState)
 /-- Full original flow-in plain lexical acceptance, including the root
 floor n=0. The actual grammar's forbidden-free span handles document
 markers exactly, rather than over-rejecting marker-like plain text. -/
-theorem scan_plain_original_exact {n : Nat} {q f : SurfPos} (sc : ScannerState)
+lemma scan_plain_original_exact {n : Nat} {q f : SurfPos} (sc : ScannerState)
     (hflow : sc.inFlow=true) (hcorr : ScannerSurfCorr sc q)
     (hder : SNsPlain n .flowIn q f) (hstop : FStop n .flowIn f)
     (hq : n≤q.col) (hfloor : (n : Int)>sc.currentIndent)

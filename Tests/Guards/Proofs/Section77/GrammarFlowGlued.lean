@@ -22,7 +22,7 @@ lemma role_json_last {s : ScannerState} (hreal : LastTokenReal s.tokens)
 /-- The exceptional JSON-adjacent colon is no longer a character or token
 classification problem. Only the key reservation/explicit entry ownership is
 needed. The proof uses the actual prefix's retained-key or new-save split. -/
-theorem glued_candidate_prepared {i : String} {s p : ScannerState}
+lemma glued_candidate_prepared {i : String} {s p : ScannerState}
     (path : ScanPrefix i s) (hf : s.inFlow = true)
     (hreal : LastTokenReal s.tokens) (hrole : nativeRole s = .json)
     (hp : scanNextToken_preprocess s = .ok (some (p,':')))
@@ -60,7 +60,7 @@ theorem glued_candidate_prepared {i : String} {s p : ScannerState}
       exact htok
     simp [isValueCandidate,hpf,hpp,hpoff,ht',hjson]
 
-theorem glued_candidate_ad {i : String} {s p : ScannerState}
+lemma glued_candidate_ad {i : String} {s p : ScannerState}
     (path : ScanPrefix i s) (hf : s.inFlow = true)
     (hr : LastTokenReal s.tokens) (hjson : nativeRole s = .json)
     (hp : scanNextToken_preprocess s = .ok (some (p,':')))
@@ -81,7 +81,7 @@ lemma json_role_of_last {s : ScannerState} {tok : Positioned YamlToken}
 /-- Exact exceptional-colon classification: after the real preparation, a
 glued colon is selected iff the completed predecessor is JSON-like and the
 native scanner carries an implicit or explicit key. No guessed token index. -/
-theorem glued_candidate_iff {i : String} {s p : ScannerState} {n : Char}
+lemma glued_candidate_iff {i : String} {s p : ScannerState} {n : Char}
     (path : ScanPrefix i s) (hf : s.inFlow = true)
     (hr : LastTokenReal s.tokens)
     (hp : scanNextToken_preprocess s = .ok (some (p,':')))

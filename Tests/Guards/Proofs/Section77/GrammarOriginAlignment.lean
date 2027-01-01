@@ -32,7 +32,7 @@ lemma Aligned.parked_next {s : ScannerState} {ks : Array (Option SurfPos)} {o : 
 /-- Actual preparation installs the uniquely relevant active origin.
 If a fresh span starts, every old active origin would contradict the
 native fresh-entry flag; otherwise all active origins retain their key. -/
-theorem choose_active {s p : ScannerState} {c : Char} {ks : Array (Option SurfPos)} {o : Option SurfPos}
+lemma choose_active {s p : ScannerState} {c : Char} {ks : Array (Option SurfPos)} {o : Option SurfPos}
     {old new : List Origin} {q : SurfPos} {role : Role}
     (h : Aligned s ks o old) (hd : Delta s.flowLevel q role old new)
     (hf : s.inFlow = true) (hp : scanNextToken_preprocess s = .ok (some (p,c)))
@@ -60,7 +60,7 @@ theorem choose_active {s p : ScannerState} {c : Char} {ks : Array (Option SurfPo
 
 /-- The aligned ledger, not a line equality guessed from the colon, supplies
 its actual key source span at the original owner depth. -/
-theorem prepared_colon_line {s p : ScannerState} {c : Char} {ks : Array (Option SurfPos)} {o : Option SurfPos}
+lemma prepared_colon_line {s p : ScannerState} {c : Char} {ks : Array (Option SurfPos)} {o : Option SurfPos}
     {old : List Origin} {n : Origin}
     (h : Aligned s ks o old) (hn : n ∈ old) (hd : n.depth = s.flowLevel)
     (hf : s.inFlow = true) (hp : scanNextToken_preprocess s = .ok (some (p,c)))
@@ -72,7 +72,7 @@ theorem prepared_colon_line {s p : ScannerState} {c : Char} {ks : Array (Option 
 
 /-- Every actual flow content arm preserves the source-derived active and
 suspended reservations, even when the active key starts in this step. -/
-theorem aligned_content {s p t : ScannerState} {c : Char} {ks : Array (Option SurfPos)} {o : Option SurfPos}
+lemma aligned_content {s p t : ScannerState} {c : Char} {ks : Array (Option SurfPos)} {o : Option SurfPos}
     {old new : List Origin} {q : SurfPos} {role : Role}
     (h : Aligned s ks o old) (hd : Delta s.flowLevel q role old new)
     (hf : s.inFlow = true) (hp : scanNextToken_preprocess s = .ok (some (p,c)))
@@ -196,7 +196,7 @@ lemma aligned_close_map {s p : ScannerState} {c : Char} {ks : Array (Option Surf
 
 /-- Active reset is safe precisely when the original residual grammar has
 no live origin at that depth. Suspended keys retain their actual receipts. -/
-theorem aligned_reset {s t : ScannerState} {ks : Array (Option SurfPos)} {o : Option SurfPos}
+lemma aligned_reset {s t : ScannerState} {ks : Array (Option SurfPos)} {o : Option SurfPos}
     {old new : List Origin} {q : SurfPos} {role : Role}
     (h : Aligned s ks o old) (hd : Delta s.flowLevel q role old new)
     (hbound : ∀ n ∈ new, n.depth < s.flowLevel)

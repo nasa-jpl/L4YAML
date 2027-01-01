@@ -37,14 +37,14 @@ lemma native_nonempty {i : String} {s : ScannerState} (path : ScanPrefix i s) (h
   simp [ScannerState.inFlow] at hf
   simp at hlen; omega
 
-theorem borrowed_of_layout {i : String} {s : ScannerState} {f : SurfPos}
+lemma borrowed_of_layout {i : String} {s : ScannerState} {f : SurfPos}
     (path : ScanPrefix i s) (hf : s.inFlow=true) (h : NativeLayout i s f) : BorrowedLayoutCut i s := by
   obtain ⟨n,q,u,v,hi,hq,hsub,hw,hr,hreal,ht⟩ := h
   exact ⟨n,q,f,hi,hq,tape_path ht,hsub,hw,tape_nonempty_end ht (native_nonempty path hf) hq⟩
 
 /-- The source plan supplies the exact native noncomment preparation,
 including the actual column floor, before the dispatch is attempted. -/
-theorem layout_prepared {i : String} {s p : ScannerState} {f : SurfPos} {c : Char}
+lemma layout_prepared {i : String} {s p : ScannerState} {f : SurfPos} {c : Char}
     (path : ScanPrefix i s) (hf : s.inFlow=true) (h : NativeLayout i s f)
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) :
     c≠'#' ∧ (p.currentIndent:Int)<p.col := by
@@ -71,7 +71,7 @@ structure Selected (i : String) (s p : ScannerState) (c : Char) (f : SurfPos) wh
   frag : Significant n q r s.flowStack.toList.reverse k u v
   tail : Tape n r f k [] v w
 
-theorem selected {i : String} {s p : ScannerState} {f : SurfPos} {c : Char}
+lemma selected {i : String} {s p : ScannerState} {f : SurfPos} {c : Char}
     (path : ScanPrefix i s) (hf : s.inFlow=true) (h : NativeLayout i s f)
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) : Nonempty (Selected i s p c f) := by
   have hl := borrowed_of_layout path hf h

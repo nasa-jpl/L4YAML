@@ -131,7 +131,7 @@ lemma autoDetect_paid (probe : ScannerState) (cs : List Char) (col w wl n fuel i
 
 def Safe (s : ScannerState) : Prop := ∀ e, scanBlockScalar s=.error e → e.ctorIdx=0
 
-theorem block {s : ScannerState} {c : Char} {rest : List Char} {col : Nat} {t m : SurfPos}
+lemma block {s : ScannerState} {c : Char} {rest : List Char} {col : Nat} {t m : SurfPos}
     (hc : ScannerSurfCorr s ⟨c::rest,col⟩) (hn : isLineBreakBool c=false)
     (hh : SCBBlockHeader ⟨rest,col+1⟩ t)
     (hs : blockScalarStop (max 0 (s.currentIndent+1)).toNat ⟨c::rest,col⟩=some m) : Safe s := by

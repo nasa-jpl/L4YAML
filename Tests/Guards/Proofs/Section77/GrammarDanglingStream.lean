@@ -142,7 +142,7 @@ inductive DStreamCursor (i : String) (s : ScannerState) : Prop where
       DCursor i s b e → RStreamPlan false e f → f.chars=[] →
       e.chars <:+ (behindMark i.toList).chars → DocFollow (skipSep e) → DStreamCursor i s
 
-theorem step_boundary {i : String} {s t : ScannerState} {ready : Bool} {q f : SurfPos}
+lemma step_boundary {i : String} {s t : ScannerState} {ready : Bool} {q f : SurfPos}
     (hm : Member i) (path : ScanPrefix i s) (hs : scanNextToken s=.ok (some t))
     (hp : RStreamPlan ready q f) (hend : f.chars=[])
     (hb : DStreamBoundary i s ready q) : DStreamCursor i t := by
@@ -207,7 +207,7 @@ theorem step_boundary {i : String} {s t : ScannerState} {ready : Bool} {q f : Su
   | forget _ ih =>
     exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash,hb.anchor,hb.landing,hb.good,hb.tail⟩
 
-theorem stream_step {i : String} {s t : ScannerState}
+lemma stream_step {i : String} {s t : ScannerState}
     (hm : Member i) (path : ScanPrefix i s) (h : DStreamCursor i s)
     (hs : scanNextToken s=.ok (some t)) : DStreamCursor i t := by
   cases h with
@@ -242,7 +242,7 @@ lemma stream_seed {i : String} (hm : Member i) : DStreamCursor i (scanSeed i) :=
   have hst := structural_root htail
   exact .boundary ⟨(scanSeed_depth0 i).1,he,fun _ => ⟨hf,ha,htail⟩,List.suffix_refl _,hash_seed i,.inl (by unfold behindMark; split <;> rfl),.inl hf,hst.good,.inl hst⟩ hp rfl
 
-theorem stream_cursor {i : String} {s : ScannerState}
+lemma stream_cursor {i : String} {s : ScannerState}
     (hm : Member i) (path : ScanPrefix i s) : DStreamCursor i s := by
   induction path with
   | seed => exact stream_seed hm

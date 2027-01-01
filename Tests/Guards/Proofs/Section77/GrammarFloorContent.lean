@@ -45,7 +45,7 @@ namespace L4YAML.Tests.Guards.GrammarFloorContent
 /-- Preserve the actual original source cut on a successful native content
 step. Refusal exclusion is separate; no floor or guard acceptance needs to be
 proved to replay a step already known to succeed. -/
-theorem preserve_floor_content {i : String} {s p t : ScannerState} {c : Char} {q r landed e : SurfPos}
+lemma preserve_floor_content {i : String} {s p t : ScannerState} {c : Char} {q r landed e : SurfPos}
     {endStack endPS : List Bool} {minDepth : Nat} {locked : Bool}
     {u v y : Role} {ps : List Bool} {live nextLive ex nextEx : List Origin} {ks : Array (Option SurfPos)} {o : Option SurfPos}
     (path : ScanPrefix i s) (hf : s.inFlow = true)

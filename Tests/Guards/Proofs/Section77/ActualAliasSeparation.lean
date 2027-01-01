@@ -315,7 +315,7 @@ lemma verified_colon_resolves {input : String} {q : ScannerState} {raw : Array P
 /-- A genuine property/alias adjacency in the final raw stream would
 have to retain both new reservation slots as placeholders. The same-line
 guard, later-line save and actual resolving colon exclude this. -/
-theorem raw_no_prop_alias {input : String} {raw : Array PT}
+lemma raw_no_prop_alias {input : String} {raw : Array PT}
     (hraw : scan input = .ok raw) {j k : Nat} (hj : j < raw.size) (hk : k < raw.size)
     (hgap : Gap raw j k) (hp : raw[j].val.isNodeProperty = true)
     (ha : isAlias raw[k].val = true) (hf : flowNesting raw (k+1) = 0) : False := by

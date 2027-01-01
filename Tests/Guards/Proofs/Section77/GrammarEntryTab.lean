@@ -115,7 +115,7 @@ lemma compact_prefix {i : String} {A : Warrant} {o : Owner} {a : SurfPos}
 /-- An actual prepared entry with its original source origin has no tab in
 the preceding whitespace. Both the physical line and compact cases use the
 same exact backward native loop, not a column-only approximation. -/
-theorem entry_no_tab {i : String} {A : Warrant} {p : ScannerState} {q : SurfPos}
+lemma entry_no_tab {i : String} {A : Warrant} {p : ScannerState} {q : SurfPos}
     (hc : ScannerSurfCorr p q) (hin : p.input=i)
     (hor : EntryOriginIn i A q) (hq : q.chars≠[]) : p.hasTabInPrecedingWhitespace=false := by
   obtain ⟨a,ho,ha,henv⟩ := hor
@@ -145,7 +145,7 @@ theorem entry_no_tab {i : String} {A : Warrant} {p : ScannerState} {q : SurfPos}
     exact tabLoop_spaces_false p.input _ _ _ _ hpre hend
 
 
-theorem entry_no_line_tab {i : String} {A : Warrant} {p : ScannerState} {q : SurfPos}
+lemma entry_no_line_tab {i : String} {A : Warrant} {p : ScannerState} {q : SurfPos}
     (hc : ScannerSurfCorr p q) (hin : p.input=i)
     (hor : EntryOriginIn i A q) (hq : q.chars≠[]) : p.tabInLineIndent=false := by
   obtain ⟨a,ho,ha,henv⟩ := hor
@@ -180,7 +180,7 @@ theorem entry_no_line_tab {i : String} {A : Warrant} {p : ScannerState} {q : Sur
 and physical column are recorded at reservation, then transported unchanged.
 The same source entry witness is therefore sufficient for the exact saved
 offset checked at a later colon. -/
-theorem saved_origin_no_tab {i : String} {A : Warrant} {k : SimpleKeyState} {q : SurfPos}
+lemma saved_origin_no_tab {i : String} {A : Warrant} {k : SimpleKeyState} {q : SurfPos}
     (h : Origin i k q) (hor : EntryOriginIn i A q) (hq : q.chars≠[]) :
     ScannerState.hasTabInPrecedingWhitespaceLoop i k.pos.offset k.pos.offset=false := by
   obtain ⟨pre,hpre,hbytes,hcol⟩ := h.sourcePrefix

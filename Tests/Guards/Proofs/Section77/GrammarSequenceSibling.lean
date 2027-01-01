@@ -35,7 +35,7 @@ lemma frame_of_floor {s : ScannerState} {n : Nat} (h : NativeFloor s=n+1) :
 /-- Replay the exact previous sibling body, starting at its actual dash
 receipt. This protects the frame even for indentless sequences, where
 the physical frame belongs to the enclosing mapping. -/
-theorem previous_sibling_frame {i : String} {s : ScannerState} {A : Warrant}
+lemma previous_sibling_frame {i : String} {s : ScannerState} {A : Warrant}
     {q r b docEnd e : SurfPos}
     (hm : Member i) (hdoc : DocumentWindow i b docEnd)
     (hb : AtBoundary i s A q) (henv : WindowEnv i b A)
@@ -99,7 +99,7 @@ theorem previous_sibling_frame {i : String} {s : ScannerState} {A : Warrant}
 
 /-- Both first and later source sequence entries satisfy the original
 unwind guard. The later case uses a concrete previous sibling receipt. -/
-theorem sequence_preprocess {i : String} {s : ScannerState} {A : Warrant}
+lemma sequence_preprocess {i : String} {s : ScannerState} {A : Warrant}
     {q r b docEnd : SurfPos}
     (hm : Member i) (hdoc : DocumentWindow i b docEnd) (path : ScanPrefix i s)
     (hb : AtBoundary i s A q) (henv : WindowEnv i b A) (hh : HashReady s)
@@ -126,7 +126,7 @@ theorem sequence_preprocess {i : String} {s : ScannerState} {A : Warrant}
 /-- If a later dash is at a mapping's own width its actual previous
 dash is still visible to the native backward walk. Hence the third
 bare-document mechanism cannot refuse that source continuation. -/
-theorem sibling_dash_safe {i : String} {s p : ScannerState} {A : Warrant}
+lemma sibling_dash_safe {i : String} {s p : ScannerState} {A : Warrant}
     {q r b docEnd e : SurfPos}
     (hm : Member i) (hdoc : DocumentWindow i b docEnd) (path : ScanPrefix i s)
     (hb : AtBoundary i s A q) (henv : WindowEnv i b A)

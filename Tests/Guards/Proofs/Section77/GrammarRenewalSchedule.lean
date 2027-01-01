@@ -181,7 +181,7 @@ lemma sequence_done {A : Warrant} {m : Option SurfPos} {q r f : SurfPos}
   exact append_done hp (ht k hr)
 
 mutual
-theorem scheduled_node {A : Warrant} {n c q r ev} :
+lemma scheduled_node {A : Warrant} {n c q r ev} :
     TBlockNode n c q r ev → ∀ o : Owner, o.floor=n → OwnerStart o q → A o →
       OwnerFollow n r → ∀ m, Ready m q → Completed A m q r
   | .blockLiteral _ _ _ _ _ _ _ hs hp _ hl he, o, ho, hstart, hperm, hf, m, hr => by
@@ -207,7 +207,7 @@ theorem scheduled_node {A : Warrant} {n c q r ev} :
   | .emptyNode _ _ _ _ hc, o, ho, hstart, hperm, hf, m, hr =>
     ⟨m,comments' hc,ready_suffix hr (sslComments_suffix hc)⟩
 
-theorem scheduled_indented {A : Warrant} {n c q r ev} :
+lemma scheduled_indented {A : Warrant} {n c q r ev} :
     TBlockIndented n c q r ev → ∀ o : Owner, o.floor=n+1 → OwnerStart o q → A o →
       q.col=n+1 → OwnerFollow (n+1) r → ∀ m, Ready m q → Completed A m q r
   | .compactSeq _ _ n' _ _ _ _ hi he, o, ho, hstart, hperm, hq, hf, m, hr =>
@@ -221,7 +221,7 @@ theorem scheduled_indented {A : Warrant} {n c q r ev} :
   | .empty _ _ _ _ hc, o, ho, hstart, hperm, hq, hf, m, hr =>
     ⟨m,comments' hc,ready_suffix hr (sslComments_suffix hc)⟩
 
-theorem scheduled_seq {A : Warrant} {n q r ev} :
+lemma scheduled_seq {A : Warrant} {n q r ev} :
     TBlockSeqEntries n q r ev → AtLine q → OwnerFollow (n+1) r →
       ∀ m, Ready m q → Completed A m q r
   | .single _ _ s₁ s₂ _ _ _ hi hl hn he, hq, hf, m, hr => by
@@ -238,7 +238,7 @@ theorem scheduled_seq {A : Warrant} {n q r ev} :
         (scheduled_indented he (.sequence s₁) (by simp [Owner.floor,hs₁]) (.sequence hl) (.inr rfl) hs₂ (seq_next_follow ht hm) none (ready_seed _)))
       (fun k hready => scheduled_seq ht hm hf k hready))
 
-theorem scheduled_mapEntry {A : Warrant} {n q r ev} :
+lemma scheduled_mapEntry {A : Warrant} {n q r ev} :
     TBlockMapEntry n q r ev → q.col=n → OwnerFollow (n+1) r →
       ∀ m, Ready m q → Completed A m q r
   | .explicit _ _ s₁ s₂ s₃ s₄ _ _ _ hl hq hk hi hc hb hv, hcol, hf, m, hr => by
@@ -272,7 +272,7 @@ theorem scheduled_mapEntry {A : Warrant} {n q r ev} :
     use_done (.emptyColon hr hl (colonAt_iff.mpr (colon_ind hl (comments_sepHead hl hc))))
       ⟨none,comments' hc,ready_seed _⟩
 
-theorem scheduled_map {A : Warrant} {n q r ev} :
+lemma scheduled_map {A : Warrant} {n q r ev} :
     TBlockMapEntries n q r ev → AtLine q → OwnerFollow (n+1) r →
       ∀ m, Ready m q → Completed A m q r
   | .single _ _ s₁ _ _ hi he, hq, hf, m, hr =>
@@ -283,7 +283,7 @@ theorem scheduled_map {A : Warrant} {n q r ev} :
       (scheduled_mapEntry he (entry_col hi he hq) (map_next_follow ht (end_mapEntry he)) m (ready_suffix hr (sIndent_suffix hi)))
       (fun k hready => scheduled_map ht (end_mapEntry he) hf k hready))
 
-theorem scheduled_compactSeq {A : Warrant} {n q r ev} :
+lemma scheduled_compactSeq {A : Warrant} {n q r ev} :
     TCompactSeq n q r ev → q.col=n → OwnerFollow (n+1) r →
       ∀ m, Ready m q → Completed A m q r
   | .mk _ _ s₁ mid _ _ _ hl hn he ht, hq, hf, m, hr => by
@@ -293,7 +293,7 @@ theorem scheduled_compactSeq {A : Warrant} {n q r ev} :
         (compactSeqTail_follow ht (end_indented he) hf) none (ready_seed _)))
       (fun k hready => scheduled_compactSeqTail ht (end_indented he) hf k hready)
 
-theorem scheduled_compactSeqTail {A : Warrant} {n q r ev} :
+lemma scheduled_compactSeqTail {A : Warrant} {n q r ev} :
     TCompactSeqTail n q r ev → AtLine q → OwnerFollow (n+1) r →
       ∀ m, Ready m q → Completed A m q r
   | .nil _ _, hq, hf, m, hr => ⟨m,.nil,hr⟩
@@ -306,14 +306,14 @@ theorem scheduled_compactSeqTail {A : Warrant} {n q r ev} :
           (compactSeqTail_follow ht (end_indented he) hf) none (ready_seed _)))
       (fun k hready => scheduled_compactSeqTail ht (end_indented he) hf k hready))
 
-theorem scheduled_compactMap {A : Warrant} {n q r ev} :
+lemma scheduled_compactMap {A : Warrant} {n q r ev} :
     TCompactMap n q r ev → q.col=n → OwnerFollow (n+1) r →
       ∀ m, Ready m q → Completed A m q r
   | .mk _ _ mid _ _ _ he ht, hq, hf, m, hr =>
     sequence_done (scheduled_mapEntry he hq (compactMapTail_follow ht (end_mapEntry he) hf) m hr)
       (fun k hready => scheduled_compactMapTail ht (end_mapEntry he) hf k hready)
 
-theorem scheduled_compactMapTail {A : Warrant} {n q r ev} :
+lemma scheduled_compactMapTail {A : Warrant} {n q r ev} :
     TCompactMapTail n q r ev → AtLine q → OwnerFollow (n+1) r →
       ∀ m, Ready m q → Completed A m q r
   | .nil _ _, hq, hf, m, hr => ⟨m,.nil,hr⟩
@@ -323,7 +323,7 @@ theorem scheduled_compactMapTail {A : Warrant} {n q r ev} :
       (fun k hready => scheduled_compactMapTail ht (end_mapEntry he) hf k hready))
 end
 
-theorem original_document_schedule {q r : SurfPos} {ev : List Event}
+lemma original_document_schedule {q r : SurfPos} {ev : List Event}
     (h : TLBareDocument q r ev) (hf : DocFollow (skipSep r)) :
     Completed (fun o => o=.root q) none q r := by
   cases h with

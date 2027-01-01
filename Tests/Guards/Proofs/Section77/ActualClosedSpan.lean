@@ -74,7 +74,7 @@ lemma no_entry_from_flag {input : String} {ts : Array PT} (hs : scanFiltered inp
 
 /-- The scanner's closed flag and nested-only dash span exclude a sibling
 entry at the actual completed node. No parser branch is assumed here. -/
-theorem completed_span_no_entry {input : String} {ts : Array PT} (hs : scanFiltered input = .ok ts)
+lemma completed_span_no_entry {input : String} {ts : Array PT} (hs : scanFiltered input = .ok ts)
     {p q : ParseState} {c : Nat} (ht : p.tokens = ts) (hq : q.pos ≤ ts.size)
     (howner : (R ts p.pos).getLast? = some ((c : Int),false))
     (hflag : ClosedFlag ts c p.pos) (hnest : NestedDashes ts p.pos q.pos)

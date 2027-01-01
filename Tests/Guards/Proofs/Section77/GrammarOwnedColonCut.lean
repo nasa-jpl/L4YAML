@@ -36,7 +36,7 @@ def OwnerReceipt (a b : List Bool) (x : Role) (ps rs : List Bool) (q : SurfPos) 
 /-- The exact source zipper preserves both kinds of outstanding key. The
 explicit and implicit notes are disjoint and both carry their own quiet
 body at their own owner depth. -/
-theorem next {s f : SurfPos} {a b ps qs : List Bool} {u v : Role} {live ex : List Origin} {floor : Nat} {lock : Bool}
+lemma next {s f : SurfPos} {a b ps qs : List Bool} {u v : Role} {live ex : List Origin} {floor : Nat} {lock : Bool}
     (h : Tape s f a b u v ps qs live ex floor lock) :
     (a=b ∧ ps=qs ∧ RoleRel a u v ∧ skipSep s=skipSep f ∧ live=[] ∧ ex=[]) ∨
     ∃ r k x y rs nextLive nextEx, RoleRel a u x ∧ (skipSep s).chars≠[] ∧

@@ -84,7 +84,7 @@ lemma fragment_seek {s m q : SurfPos} {a b ps rs : List Bool} {u v : Role} {c : 
     exact .inr (.closeMap (.mk _ _) ht)
 
 
-theorem piece_sync {s t : ScannerState} {q r : SurfPos} {a b ps rs : List Bool} {u v : Role}
+lemma piece_sync {s t : ScannerState} {q r : SurfPos} {a b ps rs : List Bool} {u v : Role}
     {c : Char} (h : Piece c q r a b u v ps rs)
     (hp : Sync s ps (keyMark s.tokens s.simpleKey))
     (hf : FlowSync s) (hd : scanNextToken_dispatchFlowIndicators s c = .ok (some t)) :

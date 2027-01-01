@@ -54,7 +54,7 @@ lemma quote_block_no_some {p t : ScannerState} {c : Char} (hc : QuoteChar c) :
 
 /-- A successful actual quote step necessarily used the content dispatch,
 without assuming any of the earlier scanner guards succeeded independently. -/
-theorem successful_quote_dispatch {s p t : ScannerState} {c : Char}
+lemma successful_quote_dispatch {s p t : ScannerState} {c : Char}
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hc : QuoteChar c)
     (h : scanNextToken s=.ok (some t)) : scanNextToken_dispatchContent (adOf p) c=.ok t := by
   have hpk := preprocess_peek_eq s p c hp
@@ -73,7 +73,7 @@ theorem successful_quote_dispatch {s p t : ScannerState} {c : Char}
 
 /-- Successful native quote dispatch returns the exact grammar endpoint and
 real token, regardless of the lexical grammar's context and floor index. -/
-theorem dispatch_quote_span {p t : ScannerState} {q r : SurfPos} {c : Char}
+lemma dispatch_quote_span {p t : ScannerState} {q r : SurfPos} {c : Char}
     (hc : ScannerSurfCorr p q) (hpk : p.peek?=some c) (hg : QuoteLex c q r)
     (hd : scanNextToken_dispatchContent p c=.ok t) :
     ScannerSurfCorr t r ∧ nativeRole t=.json ∧ LastTokenReal t.tokens := by

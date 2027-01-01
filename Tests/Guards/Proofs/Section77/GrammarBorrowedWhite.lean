@@ -30,7 +30,7 @@ lemma white_peel_stop {a m r : SurfPos} (h : GStar SSWhite a m) (hr : GStar SSWh
   obtain ⟨hsp,htab⟩ := stop_ws hs
   exact white_peel h hr hsp htab
 
-theorem comment_from_borrowed {s : ScannerState} {q a m : SurfPos}
+lemma comment_from_borrowed {s : ScannerState} {q a m : SurfPos}
     (hc : ScannerSurfCorr s q) (hwhite : GStar SSWhite q a) (hborrow : q=a → CommentOk s)
     (hcomment : SCNbCommentText a m) (hstop : ∀ c, m.chars.head?=some c → isLineBreakBool c=true)
     (hf : s.inFlow=true) :
@@ -77,7 +77,7 @@ theorem comment_from_borrowed {s : ScannerState} {q a m : SurfPos}
     · rw [hskip]; exact (hkeep.trans (keeps_advance w)).trans ⟨hk.1,hk.2.1,hk.2.2⟩
 
 
-theorem native_line_step_borrowed {s : ScannerState} {q phys r : SurfPos}
+lemma native_line_step_borrowed {s : ScannerState} {q phys r : SurfPos}
     (hc : ScannerSurfCorr s phys) (hborrow : GStar SSWhite q phys) (hprev : q ≠ phys → CommentOk s) (hf : s.inFlow=true) (h : Line q r) :
     ∃ t, ScannerSurfCorr t r ∧ t.inFlow=true ∧ Keeps s t ∧
       ∀ fuel, skipToContentLoop s (fuel+1)=skipToContentLoop t fuel := by
@@ -127,7 +127,7 @@ theorem native_line_step_borrowed {s : ScannerState} {q phys r : SurfPos}
 
 /-- The original source prefix, not a guessed scanner flag, explains the
 character behind a physical cursor that has borrowed ordinary white. -/
-theorem borrowed_comment_ok {s : ScannerState} {q phys : SurfPos}
+lemma borrowed_comment_ok {s : ScannerState} {q phys : SurfPos}
     (hc : ScannerSurfCorr s phys) (hsrc : q.chars <:+ s.input.toList)
     (hw : GStar SSWhite q phys) (hne : q ≠ phys) : CommentOk s := by
   obtain ⟨pre,hpre⟩ := hsrc
@@ -152,7 +152,7 @@ theorem borrowed_comment_ok {s : ScannerState} {q phys : SurfPos}
 
 /-- Native preprocessing of a source separator when an earlier lexical
 step has already consumed some of its ordinary whitespace. -/
-theorem borrowed_normalized_loop {n : Nat} {q phys a r : SurfPos} {s : ScannerState} {c : Char}
+lemma borrowed_normalized_loop {n : Nat} {q phys a r : SurfPos} {s : ScannerState} {c : Char}
     (h : GStar Line q a) (fuel : Nat)
     (hc : ScannerSurfCorr s phys) (hborrow : GStar SSWhite q phys)
     (hsrc : q.chars <:+ s.input.toList)
@@ -192,7 +192,7 @@ theorem borrowed_normalized_loop {n : Nat} {q phys a r : SurfPos} {s : ScannerSt
       obtain ⟨w,hw,hcw,hkw⟩ := normalized_loop hr fuel hct hft (by rw [hkt.currentIndent]; exact hi) hwhite hstop hhead (by omega)
       exact ⟨w,(he fuel).trans hw,hcw,hkt.trans hkw⟩
 
-theorem flow_preprocess_borrowed {s : ScannerState} {q phys r : SurfPos} {n : Nat} {c : Char}
+lemma flow_preprocess_borrowed {s : ScannerState} {q phys r : SurfPos} {n : Nat} {c : Char}
     (hc : ScannerSurfCorr s phys) (hborrow : GStar SSWhite q phys) (hsrc : q.chars <:+ s.input.toList) (hsep : GOpt (SSeparateLines n) q r)
     (hq : n≤q.col) (hf : s.inFlow=true) (hi : s.currentIndent < (n : Int))
     (hstop : SepStop r) (hhead : r.chars.head?=some c) :
@@ -243,7 +243,7 @@ def BorrowedLayoutCut (i : String) (s : ScannerState) : Prop :=
 lemma BorrowedLayoutCut.erase {i : String} {s : ScannerState} (h : BorrowedLayoutCut i s) : LayoutCut i s := by
   obtain ⟨n,q,f,hi,hq,hp,_,hw,hn⟩ := h
   exact ⟨n,q,f,hi,hq,hp,gstar_sswhite_skip hw,hn⟩
-theorem borrowed_layout_preprocess {i : String} {s : ScannerState}
+lemma borrowed_layout_preprocess {i : String} {s : ScannerState}
     (path : ScanPrefix i s) (h : BorrowedLayoutCut i s) (hf : s.inFlow=true) :
     ∃ p c, scanNextToken_preprocess s=.ok (some (p,c)) ∧
       ScannerSurfCorr p (skipSep (surf i s)) ∧ c≠'#' := by

@@ -32,7 +32,7 @@ lemma extended_source_end {n ci : Nat} {w : SurfPos} {b : Bool}
 /-- The lexical endpoint of an ORIGINAL block plain node follows from its
 source custody, actual preceding native grant, actual original trailing
 comments, and original owner follow. No native stop or floor premise. -/
-theorem plain_endpoint_from_warrant {i : String} {s p t : ScannerState}
+lemma plain_endpoint_from_warrant {i : String} {s p t : ScannerState}
     {o : Owner} {q r e : SurfPos} {c : Char}
     (path : ScanPrefix i s) (hw : NativeWarrant i s o) (hc : Custody o q)
     (he : skipSep q=skipSep (surf i s)) (hcorr : ScannerSurfCorr p q)

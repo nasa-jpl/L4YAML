@@ -37,7 +37,7 @@ open L4YAML.Tests.Guards.OwedHere
 open L4YAML.Tests.Guards.RefusalLocal
 namespace L4YAML.Tests.Guards.GrammarOwnedQuestionAccept
 
-theorem tape_seek {s f q : SurfPos} {a b ps rs : List Bool} {u v : Role} {live ex : List Origin} {floor : Nat} {lock : Bool}
+lemma tape_seek {s f q : SurfPos} {a b ps rs : List Bool} {u v : Role} {live ex : List Origin} {floor : Nat} {lock : Bool}
     (h : Tape s f a b u v ps rs live ex floor lock) (hf : a ≠ []) (hq : skipSep s=q)
     (hc : q.chars.head? = some '?') (hb : q.chars[1]?.all isBlankBool = true) :
     (a=b ∧ ps=rs ∧ RoleRel a u v ∧ skipSep f=q ∧ live=[] ∧ ex=[]) ∨

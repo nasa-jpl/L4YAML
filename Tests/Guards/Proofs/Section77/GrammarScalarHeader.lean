@@ -90,7 +90,7 @@ lemma tails_ok {q r : SurfPos} (h : SSBComment q r) (hpos : 0<q.col) :
 
 /-- The original block-header grammar proves the actual scanner header
     parse and newline consume succeed, independently of the body. -/
-theorem native_header_ok {p : ScannerState} {q r : SurfPos} {c : Char} {a : SurfPos}
+lemma native_header_ok {p : ScannerState} {q r : SurfPos} {c : Char} {a : SurfPos}
     (hp : ScannerSurfCorr p q) (hl : GLit c q a) (hc : c='|' ∨ c='>')
     (h : SCBBlockHeader a r) :
     ∃ t, scanBlockScalarConsumeNewline

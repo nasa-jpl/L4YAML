@@ -271,7 +271,7 @@ lemma flowMapEntry_line {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List E
 
 end
 
-theorem implicit_key_line {a b : SurfPos} {ev : List Event} (h : TImplicitKey a b ev) : LineSpan a b := by
+lemma implicit_key_line {a b : SurfPos} {ev : List Event} (h : TImplicitKey a b ev) : LineSpan a b := by
   cases h with
   | jsonKey _ _ _ _ hn hs => exact (flowNode_line hn (.inl rfl)).trans (opt hs (fun _ _ => inline))
   | yamlKey _ _ _ hp hs => exact (plain (.inl rfl) hp).trans (opt hs (fun _ _ => inline))
@@ -344,7 +344,7 @@ lemma flow_node_strict {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Ev
       ((sep hc h1).trans (flowContent_line h3 hc))
   | .propsEmpty _ _ _ _ _ h0, hc => props_strict h0 hc
 
-theorem implicit_key_strict {a b : SurfPos} {ev : List Event} (h : TImplicitKey a b ev) :
+lemma implicit_key_strict {a b : SurfPos} {ev : List Event} (h : TImplicitKey a b ev) :
     b.chars.length<a.chars.length := by
   cases h with
   | jsonKey _ _ _ _ hn hs => exact strict_then (flow_node_strict hn (.inl rfl)) (opt hs (fun _ _ => inline))
@@ -352,11 +352,11 @@ theorem implicit_key_strict {a b : SurfPos} {ev : List Event} (h : TImplicitKey 
 
 /-- The entire original implicit-key source produces exact native-colon
 requirements without a separate supplied line, length or column premise. -/
-theorem implicit_key_requirements {a b : SurfPos} {ev : List Event} (h : TImplicitKey a b ev) :
+lemma implicit_key_requirements {a b : SurfPos} {ev : List Event} (h : TImplicitKey a b ev) :
     KeyOneLine a b ∧ a.col≤b.col ∧ b.chars.length<a.chars.length :=
   ⟨(implicit_key_line h).keyLine,(implicit_key_line h).col,implicit_key_strict h⟩
 
-theorem original_implicit_colon_grant {i : String} {s p t : ScannerState}
+lemma original_implicit_colon_grant {i : String} {s p t : ScannerState}
     {key q r : SurfPos} {ev : List Event}
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,':')))
     (hs : scanNextToken s=.ok (some t)) (hcorr : ScannerSurfCorr p q)

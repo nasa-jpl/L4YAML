@@ -19,7 +19,7 @@ lemma root_balance_from_empty_head {input : String} {ts : Array (Positioned Yaml
   exact root_balance_from_steps hs he (mapping_step_from_child hs hm) ht hb hf hfu h
 
 /-- Exact remaining ShapeAt goals, not a surrogate theorem. -/
-theorem last_two_from_empty_head
+lemma last_two_from_empty_head
     (hSafe : ∀ input ts, scanFiltered input = .ok ts → EmptyHeadSafe ts) : ShapeAt 30 ∧ ShapeAt 36 :=
   last_two_from_balance (fun i t hs => root_balance_from_empty_head hs (hSafe i t hs))
 

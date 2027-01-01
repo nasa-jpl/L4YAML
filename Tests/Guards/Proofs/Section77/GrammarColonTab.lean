@@ -14,7 +14,7 @@ namespace L4YAML.Tests.Guards.GrammarColonTab
 
 /-- A nonempty implicit-key production puts real nonwhite content on the
 colon's own source line; its whitespace is not line indentation. -/
-theorem implicit_colon_line_clean {i : String} {p : ScannerState} {key q : SurfPos} {ev : List Event}
+lemma implicit_colon_line_clean {i : String} {p : ScannerState} {key q : SurfPos} {ev : List Event}
     (hk : TImplicitKey key q ev) (hc : ScannerSurfCorr p q)
     (hin : p.input=i) (hsrc : key.chars <:+ i.toList) :
     p.tabInLineIndent=false := by
@@ -66,7 +66,7 @@ lemma direct_colon_indent_clean {i : String} {p : ScannerState} {A : Warrant} {q
 
 /-- A same-line nonempty original key cannot be the phantom reservation
 that scanValueClearKey drops.  It survives at its exact saved byte. -/
-theorem implicit_colon_indent_clean {i : String} {p : ScannerState} {A : Warrant}
+lemma implicit_colon_indent_clean {i : String} {p : ScannerState} {A : Warrant}
     {key q : SurfPos} {ev : List Event}
     (hk : TImplicitKey key q ev) (hc : ScannerSurfCorr p q)
     (hin : p.input=i) (hor : EntryOriginIn i A key)
@@ -103,7 +103,7 @@ open L4YAML.Proofs.ScannerCorrectness
 /-- The original nonempty key is strictly left of its value indicator.
 The actual native same-line key invariant bounds the prepared stack by
 that saved key column, not by the current colon column. -/
-theorem implicit_colon_right_of_indent {i : String} {s p : ScannerState} {key q : SurfPos} {ev : List Event}
+lemma implicit_colon_right_of_indent {i : String} {s p : ScannerState} {key q : SurfPos} {ev : List Event}
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,':')))
     (hc : ScannerSurfCorr p q) (hk : TImplicitKey key q ev) (ha : Active p key) :
     (adOf p).currentIndent < ((adOf p).col : Int) := by

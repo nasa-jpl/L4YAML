@@ -135,7 +135,7 @@ lemma boundary_header {i : String} {s p : ScannerState} {ready : Bool} {q f : Su
     · exact hn
   | forget _ ih => exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix⟩
 
-theorem native_header_at_member {i : String} {s p : ScannerState} {c : Char}
+lemma native_header_at_member {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s)
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hc : HeaderChar c) : NativeHeader p c := by
   cases stream_cursor hm path with
@@ -145,7 +145,7 @@ theorem native_header_at_member {i : String} {s p : ScannerState} {c : Char}
     · exact boundary_header path hp ht he ⟨hd.depth,hd.aligned,by simp,hsub⟩ hc
     · exact hn
 
-theorem native_header_consumes {i : String} {s p : ScannerState} {c : Char}
+lemma native_header_consumes {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s)
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hc : HeaderChar c) :
     ∃ t, scanBlockScalarConsumeNewline

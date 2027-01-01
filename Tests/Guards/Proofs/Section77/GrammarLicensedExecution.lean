@@ -46,7 +46,7 @@ lemma Linear.append {A B C : Warrant} {q r f : SurfPos} (h : Linear A B q r) (h'
   | nil => exact h'
   | cons h1 _ ih => exact .cons h1 (ih h')
 
-theorem linearize {A B : Warrant} {q r : SurfPos} (h : Licensed A B q r) : Linear A B q r := by
+lemma linearize {A B : Warrant} {q r : SurfPos} (h : Licensed A B q r) : Linear A B q r := by
   induction h with
   | nil => exact .nil
   | trivia h1 h2 => exact .cons (.trivia h1 h2) .nil
@@ -119,7 +119,7 @@ inductive Productive : Warrant → Warrant → SurfPos → SurfPos → Prop wher
 
 /-- A whole original block plain-node atom runs at its source boundary,
 using precisely the license emitted by its source producer. -/
-theorem run_plain_atom {i : String} {s p t : ScannerState} {A : Warrant}
+lemma run_plain_atom {i : String} {s p t : ScannerState} {A : Warrant}
     {o : Owner} {q r e : SurfPos} {c : Char}
     (path : ScanPrefix i s) (h : AtBoundary i s A q) (ha : A o)
     (hc : Custody o q) (hg : SNsPlainMultiLine o.floor .flowOut q r)
@@ -130,7 +130,7 @@ theorem run_plain_atom {i : String} {s p t : ScannerState} {A : Warrant}
   obtain ⟨he,hz⟩ := plain_endpoint_from_warrant path (h.env o ha) hc h.aligned hcorr hp hs hg hcomment hfollow hf hd
   exact h.advance hs he hz
 
-theorem run_scalar_atom {i : String} {s p t : ScannerState} {A : Warrant}
+lemma run_scalar_atom {i : String} {s p t : ScannerState} {A : Warrant}
     {o : Owner} {q r : SurfPos} {c : Char} {P : SurfPos → SurfPos → Prop}
     (path : ScanPrefix i s) (h : AtBoundary i s A q) (ha : A o)
     (hc : Custody o q) (hsrc : BlockScalarEnd P o.floor q r)
@@ -200,7 +200,7 @@ lemma AtBoundary.advance_grant {i : String} {s t : ScannerState} {A : Warrant} {
     (hw : NativeWarrant i t o) : AtBoundary i t (add A o) r :=
   ⟨(h.env.forward hs).grant hw,he.symm,hz⟩
 
-theorem run_dash_atom {i : String} {s p t : ScannerState} {A : Warrant} {q r : SurfPos}
+lemma run_dash_atom {i : String} {s p t : ScannerState} {A : Warrant} {q r : SurfPos}
     (path : ScanPrefix i s) (h : AtBoundary i s A q)
     (hp : scanNextToken_preprocess s=.ok (some (p,'-'))) (hs : scanNextToken s=.ok (some t))
     (hc : ScannerSurfCorr p q) (hl : GLit '-' q r) (hd : scanBlockEntry (adOf p)=.ok t) :
@@ -215,7 +215,7 @@ theorem run_dash_atom {i : String} {s p t : ScannerState} {A : Warrant} {q r : S
   exact h.advance_grant hs (by rw [surf_of_corr (prefix_input (.step path hs)) hr])
     (by rw [scanBlockEntry_preserves_flowLevel _ _ hd,adOf_flowLevel,hz]) hgrant
 
-theorem run_question_atom {i : String} {s p t : ScannerState} {A : Warrant} {q r : SurfPos}
+lemma run_question_atom {i : String} {s p t : ScannerState} {A : Warrant} {q r : SurfPos}
     (path : ScanPrefix i s) (h : AtBoundary i s A q)
     (hp : scanNextToken_preprocess s=.ok (some (p,'?'))) (hs : scanNextToken s=.ok (some t))
     (hc : ScannerSurfCorr p q) (hl : GLit '?' q r) (hd : scanKey (adOf p)=.ok t) :
@@ -244,7 +244,7 @@ lemma run_colon_granted {i : String} {s p t : ScannerState} {A : Warrant} {o : O
   exact h.advance_grant hs (by rw [surf_of_corr (prefix_input (.step path hs)) hr])
     (by rw [scanValue_preserves_flowLevel _ _ hd,adOf_flowLevel,hz]) hw
 
-theorem run_effective_direct_colon {i : String} {s p t : ScannerState} {A : Warrant} {q r : SurfPos}
+lemma run_effective_direct_colon {i : String} {s p t : ScannerState} {A : Warrant} {q r : SurfPos}
     (path : ScanPrefix i s) (h : AtBoundary i s A q)
     (hp : scanNextToken_preprocess s=.ok (some (p,':'))) (hs : scanNextToken s=.ok (some t))
     (hc : ScannerSurfCorr p q) (hl : GLit ':' q r) (hd : scanValue (adOf p)=.ok t)
@@ -262,7 +262,7 @@ theorem run_effective_direct_colon {i : String} {s p t : ScannerState} {A : Warr
     run_colon_granted path h hp hs hc hl hd
       (colon_grant path hp hs hc hz hl hd (.emptyValue hl) hfloor)⟩
 
-theorem run_original_implicit_colon {i : String} {s p t : ScannerState} {A : Warrant}
+lemma run_original_implicit_colon {i : String} {s p t : ScannerState} {A : Warrant}
     {key q r : SurfPos} {ev : List Event}
     (path : ScanPrefix i s) (h : AtBoundary i s A q)
     (hp : scanNextToken_preprocess s=.ok (some (p,':'))) (hs : scanNextToken s=.ok (some t))
@@ -273,7 +273,7 @@ theorem run_original_implicit_colon {i : String} {s p t : ScannerState} {A : War
   exact run_colon_granted path h hp hs hc hl hd
     (original_implicit_colon_grant path hp hs hc hz hl hd ho hkey)
 
-theorem run_key_plain_atom {i : String} {s p t : ScannerState} {A : Warrant} {q r : SurfPos} {c : Char}
+lemma run_key_plain_atom {i : String} {s p t : ScannerState} {A : Warrant} {q r : SurfPos} {c : Char}
     (path : ScanPrefix i s) (h : AtBoundary i s A q)
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hs : scanNextToken s=.ok (some t))
     (hc : ScannerSurfCorr p q) (hg : SNsPlainOneLine .blockKey q r) (hf : KeyFollow r)
@@ -330,7 +330,7 @@ lemma ordinary_sepStop {q r : SurfPos} (h : Ordinary q r) : SepStop q := by
   | flowSeq h _ _ _ => cases h <;> exact lit_sepStop (by assumption : GLit '[' _ _) (by decide)
   | flowMap h _ _ _ => cases h <;> exact lit_sepStop (by assumption : GLit '{' _ _) (by decide)
 
-theorem productive_sepStop {A B : Warrant} {q r : SurfPos} (h : Productive A B q r) : SepStop q := by
+lemma productive_sepStop {A B : Warrant} {q r : SurfPos} (h : Productive A B q r) : SepStop q := by
   cases h with
   | ordinary h => exact ordinary_sepStop h
   | keyPlain h _ => exact plain_one_sepStop h
@@ -344,7 +344,7 @@ theorem productive_sepStop {A B : Warrant} {q r : SurfPos} (h : Productive A B q
 
 /-- The next productive source atom is at the actual prepared native
 landing. Separator skipping cannot silently select a different producer. -/
-theorem productive_native_landing {i : String} {s t : ScannerState} {A B : Warrant} {q r : SurfPos}
+lemma productive_native_landing {i : String} {s t : ScannerState} {A B : Warrant} {q r : SurfPos}
     (path : ScanPrefix i s) (h : AtBoundary i s A q) (ha : Productive A B q r)
     (hs : scanNextToken s=.ok (some t)) :
     ∃ p c, scanNextToken_preprocess s=.ok (some (p,c)) ∧ ScannerSurfCorr p q ∧ q.chars.head?=some c :=

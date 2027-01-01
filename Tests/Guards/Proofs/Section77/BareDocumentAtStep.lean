@@ -258,7 +258,7 @@ lemma end_safe {s : ScannerState} {e : ScanError} (h : EndError s e) (hd : Ok fa
   · exact hd.ok e he
   · exact (scanLoop_checkFlowValueIndent_ok (tc:=false) s).ok e he
 
-theorem leaf36_reduces
+lemma leaf36_reduces
     (hbare : ∀ {i : String} {s p : ScannerState} {c : Char}, Member i → ScanPrefix i s →
       scanNextToken_preprocess s=.ok (some (p,c)) → scanNextToken_dispatchStructural p c=.ok none → Ok false (scanNextToken_checkBareDocument p))
     (hdangling : ∀ {i : String} {s p : ScannerState} {c : Char}, Member i → ScanPrefix i s →

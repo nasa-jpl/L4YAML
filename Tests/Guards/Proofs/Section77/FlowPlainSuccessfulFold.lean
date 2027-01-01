@@ -31,7 +31,7 @@ lemma landing_walk {n : Nat} {q r a : SurfPos} (h : GStar (SLEmptyOk n) q r)
 /-- If the native speculative fold succeeds, it lands at the source's first
 nonblank continuation byte. A strict tab gate is allowed to fail, never to
 land elsewhere. -/
-theorem fold_loop_landing {q a : SurfPos} (h : LandingWalk q a)
+lemma fold_loop_landing {q a : SurfPos} (h : LandingWalk q a)
     (hsp : a.chars.head? ≠ some ' ') (htab : a.chars.head? ≠ some '\t')
     (hnb : ∀ c, a.chars.head?=some c → isLineBreakBool c=false) :
     ∀ (s : ScannerState) (fuel count : Nat), ScannerSurfCorr s q → q.chars.length < fuel →
@@ -72,7 +72,7 @@ theorem fold_loop_landing {q a : SurfPos} (h : LandingWalk q a)
 
 /-- A real source continuation is not a separator. This is the exact
 complement of the previous terminal probe and needs no floor assumption. -/
-theorem probe_rejects_continuation {q a b : SurfPos} (h : LandingWalk q a)
+lemma probe_rejects_continuation {q a b : SurfPos} (h : LandingWalk q a)
     (hch : PlainCharOk true false a b) (hhash : a.chars.head? ≠ some '#') :
     ∀ (s : ScannerState) (fuel : Nat), ScannerSurfCorr s q → flowPlainSeparatorAhead s fuel=false := by
   induction h with
@@ -112,7 +112,7 @@ theorem probe_rejects_continuation {q a b : SurfPos} (h : LandingWalk q a)
 /-- Invert a successful native continuation fold. A speculative fold error
 cannot be a source-certified continuation, and a successful fold must land
 at the exact continuation; any underindented gate must have passed. -/
-theorem invert_successful_fold {n : Nat} {sp sp₁ sp₂ a b : SurfPos} {sc : ScannerState}
+lemma invert_successful_fold {n : Nat} {sp sp₁ sp₂ a b : SurfPos} {sc : ScannerState}
     (hcorr : ScannerSurfCorr sc sp) (hb : SBBreakOk sp sp₁)
     (hblank : GStar (SLEmptyOk n) sp₁ sp₂) (hpre : SFlowLinePrefix n sp₂ a)
     (hch : PlainCharOk true false a b) (hhash : a.chars.head? ≠ some '#')

@@ -110,7 +110,7 @@ lemma productive_alias_guard {floor : Nat} {i : String} {s p : ScannerState} {A 
   | implicitPair _ _ hk hc _ hl _ =>
     exact key_alias_guard path hb (.refl _) (original_key_program hk hc) hl hp hw ha
 
-theorem body_alias_guard {floor : Nat} {target : Warrant} {i : String} {s p : ScannerState}
+lemma body_alias_guard {floor : Nat} {target : Warrant} {i : String} {s p : ScannerState}
     {b e : SurfPos} {env : Env} {ev tail : List Event}
     (path : ScanPrefix i s) (h : RCursor i s b e floor target ev)
     (hp : scanNextToken_preprocess s=.ok (some (p,'*')))
@@ -163,7 +163,7 @@ lemma boundary_alias_guard {i : String} {s p : ScannerState} {ready pending : Bo
     · exact hguard
   | forget _ ih => exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash,hb.anchor⟩ hwf ha
 
-theorem alias_guard_universal {i : String} {s p : ScannerState}
+lemma alias_guard_universal {i : String} {s p : ScannerState}
     (hm : Member i) (path : ScanPrefix i s)
     (hp : scanNextToken_preprocess s=.ok (some (p,'*'))) : AliasGuard p := by
   obtain ⟨env,ev,h,hwf,ha⟩ := stream_cursor hm path

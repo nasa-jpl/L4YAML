@@ -149,7 +149,7 @@ lemma prep_steps_tab_floor {i : String} {n : Nat} {q r : SurfPos}
       have hpf := tab_floor_last_nonwhite hs (props_last hp) hpg
       exact ih ((sSeparate_suffix hsep).trans hps) (sep_ge hsep hpg) (tab_floor_sep hps hpg hpf hsep)
 
-theorem custody_tab_floor {i : String} {o : Owner} {q : SurfPos}
+lemma custody_tab_floor {i : String} {o : Owner} {q : SurfPos}
     (h : Custody o q) (hs : OwnerInput i o) : TabFloor i o.floor q := by
   obtain ⟨a,ho,hp⟩ := h
   obtain ⟨ha,hf⟩ := owner_start_tab_floor ho hs
@@ -158,7 +158,7 @@ theorem custody_tab_floor {i : String} {o : Owner} {q : SurfPos}
 /-- Native rejection and the source owner's floor are incompatible,
 except at the stream-level declared tab restriction which is handled by
 the source's TopTabOk or a lexically permitted head. -/
-theorem bad_tab_at_floor_false {i : String} {s : ScannerState} {q : SurfPos} {n : Nat}
+lemma bad_tab_at_floor_false {i : String} {s : ScannerState} {q : SurfPos} {n : Nat}
     (hin : s.input=i) (hn : NativeFloor s=n)
     (hf : TabFloor i n q) (hroot : n=0 → tabNextOk q.chars=true)
     (hb : BadTab s q) : False := by
@@ -198,7 +198,7 @@ lemma lineTabLed_of_split {a q : SurfPos} {pre ws : List Char}
 /-- A bad native tab at a landing whose original separator includes its
 whole physical line prefix necessarily triggers the actual grammar's
 TopTabOk condition. No successful preprocessing hypothesis is used. -/
-theorem bad_tab_triggers_top {i : String} {s : ScannerState} {start mid q : SurfPos}
+lemma bad_tab_triggers_top {i : String} {s : ScannerState} {start mid q : SurfPos}
     (hin : s.input=i) (hs : start.chars<:+i.toList)
     (hmid : mid.chars<:+start.chars) (hz : mid.col=0)
     (hw : GStar SSWhite mid q) (hb : BadTab s q) :
@@ -232,7 +232,7 @@ lemma flow_prefix_whites {n : Nat} {a q : SurfPos} (h : SFlowLinePrefix n a q) :
 comment-delimited separation, and on inline separation that begins at
 column zero. Only inline gaps already following real content remain for
 the actual scanner's needIndentCheck phase proof. -/
-theorem bad_tab_top_inline_frontier {i : String} {s : ScannerState} {start gap q : SurfPos}
+lemma bad_tab_top_inline_frontier {i : String} {s : ScannerState} {start gap q : SurfPos}
     (hin : s.input=i) (hs : start.chars<:+i.toList)
     (hgap : gap.chars<:+start.chars) (htop : TopTabOk 0 start q)
     (hsep : SSeparateLines 0 gap q) (hn : s.currentIndent<0)

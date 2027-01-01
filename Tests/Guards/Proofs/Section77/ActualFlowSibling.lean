@@ -419,7 +419,7 @@ lemma rearmed_step_off_line {input : String} {s p q : ScannerState} {c : Char}
 
 /-- The bare flow open of a same-level sibling carries both its saved
 key and its original non-offering predecessor until the real base close. -/
-theorem rearmed_flow_pair {input : String} {raw : Array PT} {s p q : ScannerState} {c : Char}
+lemma rearmed_flow_pair {input : String} {raw : Array PT} {s p q : ScannerState} {c : Char}
     (path : ScanPrefix input s) (hraw : scan input = .ok raw) (hf : s.flowLevel = 0) (hn : NodeLast s)
     (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
     (hstep : scanNextToken s = .ok (some q))
@@ -481,7 +481,7 @@ theorem rearmed_flow_pair {input : String} {raw : Array PT} {s p q : ScannerStat
   have he := completed_gap_is_pair hrpath hraw hrpark hrdang hrposs hoff (by rwa [hrkey]) hbound hlev
   rwa [hrkey] at he
 
-theorem actual_flow_sibling_follower {input : String} {raw : Array PT}
+lemma actual_flow_sibling_follower {input : String} {raw : Array PT}
     {s p q : ScannerState} {c : Char} (path : ScanPrefix input s)
     (hraw : scan input = .ok raw) (hf : s.flowLevel = 0) (hn : NodeLast s)
     (hpre : scanNextToken_preprocess s = .ok (some (p,c)))

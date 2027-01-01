@@ -63,7 +63,7 @@ lemma mapping_program {n : Nat} {ctx : YamlContext} {q r : SurfPos} {ev : List E
         (tFlowMapEntriesTape (inside_inFlowCtx _) h2 (safeMapClose h3)
           (litStop_of_lit h3 (by simp)))) (by simp) (by simp [Domain,comp])) h3
 
-theorem collection_program {q r : SurfPos} (ho : FlowOrdinary q r) : CollectionProgram q r := by
+lemma collection_program {q r : SurfPos} (ho : FlowOrdinary q r) : CollectionProgram q r := by
   cases ho with
   | seq h _ _ _ => exact sequence_program h
   | map h _ _ _ => exact mapping_program h
@@ -111,7 +111,7 @@ lemma floor_eof_impossible {i : String} {s : ScannerState} {r m : SurfPos}
     cases hl; simp at hx
   · exact hn hx
 
-theorem collection_eof_impossible {i : String} {s : ScannerState} {r : SurfPos}
+lemma collection_eof_impossible {i : String} {s : ScannerState} {r : SurfPos}
     (path : ScanPrefix i s) (h : CollectionCut i s r) (hs : scanNextToken s=.ok none) : False := by
   cases h with
   | seq hl ht => exact floor_eof_impossible path hs ht hl (by decide)
@@ -188,7 +188,7 @@ lemma enter_floor_map {i : String} {s p t : ScannerState} {q a m : SurfPos}
 /-- The whole original collection enters its protected floor-one middle
     at the actual native opener. The exact original outer closer is
     reserved and is not in the replayable interior tape. -/
-theorem enter_collection {i : String} {s t : ScannerState} {A : Warrant} {q r : SurfPos}
+lemma enter_collection {i : String} {s t : ScannerState} {A : Warrant} {q r : SurfPos}
     (path : ScanPrefix i s) (h : AtBoundary i s A q) (ho : FlowOrdinary q r)
     (hs : scanNextToken s=.ok (some t)) :
     CollectionCut i t r ∧ NativeEnv i t A := by
@@ -262,7 +262,7 @@ lemma map_close_eq {p t : ScannerState} (h : scanNextToken_dispatchFlowIndicator
 /-- The actual reserved outer closing token is executed only after the
     certified interior is exhausted. Its precise original endpoint follows
     from the native bracket producer. -/
-theorem run_reserved_close_seq {i : String} {s t : ScannerState} {m r : SurfPos}
+lemma run_reserved_close_seq {i : String} {s t : ScannerState} {m r : SurfPos}
     {endPS : List Bool} {locked : Bool}
     (path : ScanPrefix i s) (h : FloorUntil i s m [true] endPS 1 locked)
     (he : skipSep (surf i s)=skipSep m) (hl : GLit ']' m r)
@@ -289,7 +289,7 @@ theorem run_reserved_close_seq {i : String} {s t : ScannerState} {m r : SurfPos}
   exact ⟨by rw [L4YAML.Proofs.ScannerFlowCollection.scanFlowSequenceEnd_flowLevel_pos _ (by omega),hpf],
     by rw [surf_of_corr (prefix_input (.step path hs)) hcorr]⟩
 
-theorem run_reserved_close_map {i : String} {s t : ScannerState} {m r : SurfPos}
+lemma run_reserved_close_map {i : String} {s t : ScannerState} {m r : SurfPos}
     {endPS : List Bool} {locked : Bool}
     (path : ScanPrefix i s) (h : FloorUntil i s m [false] endPS 1 locked)
     (he : skipSep (surf i s)=skipSep m) (hl : GLit '}' m r)
@@ -319,7 +319,7 @@ theorem run_reserved_close_map {i : String} {s t : ScannerState} {m r : SurfPos}
 /-- A successful actual transition within a single original flow collection
     either retains the protected interior or finishes at its exact outer
     closing source position. It cannot silently return to block depth early. -/
-theorem step_collection {i : String} {s t : ScannerState} {A : Warrant} {b e r : SurfPos}
+lemma step_collection {i : String} {s t : ScannerState} {A : Warrant} {b e r : SurfPos}
     (path : ScanPrefix i s) (h : CollectionCut i s r) (he : NativeEnv i s A)
     (hdoc : DocumentWindow i b e) (hinside : (skipSep (surf i s)).chars.length<b.chars.length)
     (hend : e.chars.length≤r.chars.length) (hs : scanNextToken s=.ok (some t)) :
@@ -340,7 +340,7 @@ theorem step_collection {i : String} {s t : ScannerState} {A : Warrant} {b e r :
     · have hle := (glit_suffix hl).length_le
       exact .inr ⟨.map hl (preserve_floor_inside path hf ht hfinished hinside hdoc (Nat.le_trans hend hle) hs),he.forward hs⟩
 
-theorem reserved_close_seq_corr {i : String} {s t : ScannerState} {m r : SurfPos}
+lemma reserved_close_seq_corr {i : String} {s t : ScannerState} {m r : SurfPos}
     {endPS : List Bool} {locked : Bool}
     (path : ScanPrefix i s) (h : FloorUntil i s m [true] endPS 1 locked)
     (he : skipSep (surf i s)=skipSep m) (hl : GLit ']' m r)
@@ -365,7 +365,7 @@ theorem reserved_close_seq_corr {i : String} {s t : ScannerState} {m r : SurfPos
   have hcorr := (scanFlowSequenceEnd_accepts (adOf p) (ad_corr hc) hl).1
   exact hcorr
 
-theorem reserved_close_map_corr {i : String} {s t : ScannerState} {m r : SurfPos}
+lemma reserved_close_map_corr {i : String} {s t : ScannerState} {m r : SurfPos}
     {endPS : List Bool} {locked : Bool}
     (path : ScanPrefix i s) (h : FloorUntil i s m [false] endPS 1 locked)
     (he : skipSep (surf i s)=skipSep m) (hl : GLit '}' m r)
@@ -390,7 +390,7 @@ theorem reserved_close_map_corr {i : String} {s t : ScannerState} {m r : SurfPos
   have hcorr := (scanFlowMappingEnd_accepts (adOf p) (ad_corr hc) hl).1
   exact hcorr
 
-theorem collection_close_corr {i : String} {s t : ScannerState} {b e r : SurfPos}
+lemma collection_close_corr {i : String} {s t : ScannerState} {b e r : SurfPos}
     (path : ScanPrefix i s) (h : CollectionCut i s r)
     (hdoc : DocumentWindow i b e) (hinside : (skipSep (surf i s)).chars.length<b.chars.length)
     (hend : e.chars.length≤r.chars.length) (hs : scanNextToken s=.ok (some t)) (hz : t.flowLevel=0) :

@@ -50,7 +50,7 @@ lemma directive_fold_anchors {env : Env} {q r : SurfPos} {ev : List Event}
 /-- Consume a source boundary or enter the real source body using only
     successful native transitions. A zero-width source operation consumes
     no native token, and the induction continues on the source tail. -/
-theorem step_boundary {i : String} {s t : ScannerState} {ready pending : Bool} {q f : SurfPos} {env : Env} {ev : List Event}
+lemma step_boundary {i : String} {s t : ScannerState} {ready pending : Bool} {q f : SurfPos} {env : Env} {ev : List Event}
     (hm : Member i) (path : ScanPrefix i s) (hs : scanNextToken s=.ok (some t))
     (hp : RStreamPlan ready pending q f ev) (hend : f.chars=[])
     (hb : RStreamBoundary i s ready q) (hwf : WellFormedFrom env ev)
@@ -102,7 +102,7 @@ theorem step_boundary {i : String} {s t : ScannerState} {ready pending : Bool} {
   | forget _ ih =>
     exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash,hb.anchor⟩ hwf ha hpend
 
-theorem stream_step {i : String} {s t : ScannerState}
+lemma stream_step {i : String} {s t : ScannerState}
     (hm : Member i) (path : ScanPrefix i s) (h : Certified i s)
     (hs : scanNextToken s=.ok (some t)) : Certified i t := by
   obtain ⟨env,ev,hc,hwf,ha⟩ := h
@@ -131,7 +131,7 @@ lemma stream_seed {i : String} (hm : Member i) : Certified i (scanSeed i) := by
     · rfl
   exact ⟨{},ev,.boundary ⟨(scanSeed_depth0 i).1,he,fun _ => ⟨hf,ha⟩,List.suffix_refl _,hash_seed i,.inl (by unfold behindMark; split <;> rfl)⟩ hp rfl (by simp),hm.2 ev hev,covered_seed _⟩
 
-theorem stream_cursor {i : String} {s : ScannerState}
+lemma stream_cursor {i : String} {s : ScannerState}
     (hm : Member i) (path : ScanPrefix i s) : Certified i s := by
   induction path with
   | seed => exact stream_seed hm

@@ -26,7 +26,7 @@ def LayoutCut (i : String) (s : ScannerState) : Prop :=
 
 /-- A prepared native noncomment landing inherits the exact source floor,
 with no externally provided physical column inequality. -/
-theorem prepared_floor {i : String} {s p : ScannerState} {c : Char}
+lemma prepared_floor {i : String} {s p : ScannerState} {c : Char}
     (path : ScanPrefix i s) (h : LayoutCut i s)
     (hf : s.inFlow=true) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hhash : c ≠ '#') : (p.currentIndent : Int) < (p.col : Int) := by

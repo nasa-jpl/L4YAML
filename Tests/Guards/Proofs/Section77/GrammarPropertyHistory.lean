@@ -144,7 +144,7 @@ lemma tail_landing_le {i : String} {s t : ScannerState}
   | step ht hs ih =>
     exact ⟨.step ih.1 hs, Nat.le_trans (Nat.le_of_lt (native_success_advance ih.1 hs).2) ih.2⟩
 
-theorem line_entry_no_property {i : String} {s p : ScannerState} {A : Warrant}
+lemma line_entry_no_property {i : String} {s p : ScannerState} {A : Warrant}
     {a q : SurfPos} {n : Nat} {c : Char}
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hc : ScannerSurfCorr p q) (hb : AtBoundary i s A q) (hstop : SepStop q)
@@ -204,7 +204,7 @@ lemma compact_owner_token {i : String} {s : ScannerState} {o : Owner}
   | implicitValue => cases ho
   | emptyValue => cases ho
 
-theorem compact_entry_no_property {i : String} {s p : ScannerState} {A : Warrant}
+lemma compact_entry_no_property {i : String} {s p : ScannerState} {A : Warrant}
     {o : Owner} {a q : SurfPos} {n : Nat} {c : Char}
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hb : AtBoundary i s A q) (ha : A o) (hstart : OwnerStart o a) (hi : SIndent n a q)
@@ -215,7 +215,7 @@ theorem compact_entry_no_property {i : String} {s p : ScannerState} {A : Warrant
 
 /-- The grammar entry origin alone settles both the document-marker
 and property-history guards, irrespective of which compact marker it uses. -/
-theorem entry_property_marker_clear {i : String} {s p : ScannerState} {A : Warrant}
+lemma entry_property_marker_clear {i : String} {s p : ScannerState} {A : Warrant}
     {q : SurfPos} {c : Char}
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hc : ScannerSurfCorr p q) (hb : AtBoundary i s A q) (hstop : SepStop q)

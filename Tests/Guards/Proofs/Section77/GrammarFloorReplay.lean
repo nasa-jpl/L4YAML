@@ -146,7 +146,7 @@ lemma borrowed {i : String} {s p t : ScannerState} {c : Char} {q r a : SurfPos} 
   rw [prefix_input (.step path hs)]
   exact (L4YAML.Proofs.SurfaceSpan.snsPlain_suffix hg).trans ⟨pre,hpre.symm⟩
 
-theorem preserve_floor_plain {i : String} {s p t : ScannerState} {c : Char} {e : SurfPos} {n : Nat} {ctx : YamlContext}
+lemma preserve_floor_plain {i : String} {s p t : ScannerState} {c : Char} {e : SurfPos} {n : Nat} {ctx : YamlContext}
     {endStack endPS : List Bool} {minDepth : Nat} {locked : Bool}
     (path : ScanPrefix i s) (hf : s.inFlow=true)
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (src : FloorSourceStep i s p c e endStack endPS minDepth locked)
@@ -173,7 +173,7 @@ theorem preserve_floor_plain {i : String} {s p t : ScannerState} {c : Char} {e :
     exact preserve_floor_content path hf hp src.corr src.role src.phaseSync src.align src.explicitAlign
       (src.real hf) (src.fresh hf) hrest src.delta src.explicitDelta hd hcorr (gstar_sswhite_skip hw) (borrowed path hp hs src.corr hg hcorr hw) hout hreal' (by decide) hQuestion hs
 
-theorem preserve_floor_quote {i : String} {s p t : ScannerState} {c : Char} {z : SurfPos}
+lemma preserve_floor_quote {i : String} {s p t : ScannerState} {c : Char} {z : SurfPos}
     {endStack endPS : List Bool} {minDepth : Nat} {locked : Bool}
     (path : ScanPrefix i s) (hf : s.inFlow=true)
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hq : QuoteChar c)
@@ -198,7 +198,7 @@ theorem preserve_floor_quote {i : String} {s p t : ScannerState} {c : Char} {z :
   exact preserve_floor_content path hf hp src.corr src.role src.phaseSync src.align src.explicitAlign
     (src.real hf) (src.fresh hf) hrest src.delta src.explicitDelta hd hcorr rfl (.inl rfl) hout hreal (by decide) hquestion hs
 
-theorem preserve_floor_anchor {i : String} {s p t : ScannerState} {z : SurfPos}
+lemma preserve_floor_anchor {i : String} {s p t : ScannerState} {z : SurfPos}
     {endStack endPS : List Bool} {minDepth : Nat} {locked : Bool}
     (path : ScanPrefix i s) (hf : s.inFlow=true)
     (hp : scanNextToken_preprocess s=.ok (some (p,'&')))
@@ -216,7 +216,7 @@ theorem preserve_floor_anchor {i : String} {s p t : ScannerState} {z : SurfPos}
   exact preserve_floor_content path hf hp src.corr src.role src.phaseSync src.align src.explicitAlign
     (src.real hf) (src.fresh hf) hrest src.delta src.explicitDelta hd hct rfl (.inl rfl) hout hreal (by decide) hquestion hs
 
-theorem preserve_floor_alias {i : String} {s p t : ScannerState} {z : SurfPos}
+lemma preserve_floor_alias {i : String} {s p t : ScannerState} {z : SurfPos}
     {endStack endPS : List Bool} {minDepth : Nat} {locked : Bool}
     (path : ScanPrefix i s) (hf : s.inFlow=true)
     (hp : scanNextToken_preprocess s=.ok (some (p,'*')))
@@ -234,7 +234,7 @@ theorem preserve_floor_alias {i : String} {s p t : ScannerState} {z : SurfPos}
   exact preserve_floor_content path hf hp src.corr src.role src.phaseSync src.align src.explicitAlign
     (src.real hf) (src.fresh hf) hrest src.delta src.explicitDelta hd hct rfl (.inl rfl) hout hreal (by decide) hquestion hs
 
-theorem preserve_floor_tag {i : String} {s p t : ScannerState} {z : SurfPos}
+lemma preserve_floor_tag {i : String} {s p t : ScannerState} {z : SurfPos}
     {endStack endPS : List Bool} {minDepth : Nat} {locked : Bool}
     (path : ScanPrefix i s) (hf : s.inFlow=true)
     (hp : scanNextToken_preprocess s=.ok (some (p,'!')))
@@ -252,7 +252,7 @@ theorem preserve_floor_tag {i : String} {s p t : ScannerState} {z : SurfPos}
   exact preserve_floor_content path hf hp src.corr src.role src.phaseSync src.align src.explicitAlign
     (src.real hf) (src.fresh hf) hrest src.delta src.explicitDelta hd hct rfl (.inl rfl) hout hreal (by decide) hquestion hs
 
-theorem accept_floor_indicator {i : String} {s p : ScannerState} {c : Char} {e : SurfPos}
+lemma accept_floor_indicator {i : String} {s p : ScannerState} {c : Char} {e : SurfPos}
     {endStack endPS : List Bool} {minDepth : Nat} {locked : Bool}
     (path : ScanPrefix i s) (ht : FloorUntil i s e endStack endPS minDepth locked) (hf : s.inFlow=true)
     (hnend : skipSep (surf i s)≠skipSep e)
@@ -277,7 +277,7 @@ theorem accept_floor_indicator {i : String} {s p : ScannerState} {c : Char} {e :
   · exact plan_floor_colon path ht hf hnend hp hcolon hfloor
   · exact accept_floor_question path ht hf hnend hp hquestion hfloor
 
-theorem preserve_floor_inside {i : String} {s t : ScannerState} {b e z : SurfPos}
+lemma preserve_floor_inside {i : String} {s t : ScannerState} {b e z : SurfPos}
     {endStack endPS : List Bool} {minDepth : Nat} {locked : Bool}
     (path : ScanPrefix i s) (hf : s.inFlow=true) (hcut : FloorUntil i s z endStack endPS minDepth locked)
     (hbefore : skipSep (surf i s) ≠ skipSep z)

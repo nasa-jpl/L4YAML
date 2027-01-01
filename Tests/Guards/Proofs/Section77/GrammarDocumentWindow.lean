@@ -36,7 +36,7 @@ lemma base_lt_on_bom {i : String} {b e : SurfPos}
 /-- A reached strict interior cursor belongs to the same original
 forbidden-free body. We use the real scanner/source correspondence for
 line-start recognition, not an assumed native scalar outcome. -/
-theorem native_inside_free {i : String} {b e q f : SurfPos} {p : ScannerState}
+lemma native_inside_free {i : String} {b e q f : SurfPos} {p : ScannerState}
     (h : DocumentWindow i b e) (hp : p.input=i) (hc : ScannerSurfCorr p q)
     (hq : q.chars.length < b.chars.length)
     (hf : f.chars.length < q.chars.length) (he : e.chars.length ≤ f.chars.length) :

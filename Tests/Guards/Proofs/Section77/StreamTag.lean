@@ -188,7 +188,7 @@ lemma paid (sc : ScannerState) {sp sp' : SurfPos}
       simp only [String.toList_empty,List.nil_append] at hout
       rw [hout,←he]; exact hx
 
-theorem good {s : ScannerState} {q r : SurfPos} (hc : ScannerSurfCorr s q)
+lemma good {s : ScannerState} {q r : SurfPos} (hc : ScannerSurfCorr s q)
     (h : SCNsTagProperty q r) (ht : TagStop r) :
     (∃ t, scanTag s=.ok t) ∧ propertyScanEscapesOk (scanTag s)=true := by
   obtain ⟨t,handle,suffix,he,_,htok,hesc⟩ := paid s hc (accepted h ht)

@@ -157,7 +157,7 @@ lemma BadTab.transport {s t : ScannerState} {r : SurfPos} (h : BadTab t r)
   rw [hc,hf] at hz
   exact ⟨hne,hstop,⟨p,hp,hpi.trans hi⟩,⟨a,ha,hw,ht,hz⟩,by rw [←hc]; exact hs⟩
 
-theorem bad_loop {s : ScannerState} {q : SurfPos} {e : ScanError} {fuel : Nat}
+lemma bad_loop {s : ScannerState} {q : SurfPos} {e : ScanError} {fuel : Nat}
     (hc : ScannerSurfCorr s q) (he : skipToContentLoop s fuel=.error e) :
     BadTab s (skipSep q) := by
   induction fuel generalizing s q with
@@ -198,7 +198,7 @@ theorem bad_loop {s : ScannerState} {q : SurfPos} {e : ScanError} {fuel : Nat}
         · simp at he
       · simp at he
 
-theorem bad_preprocess {s : ScannerState} {q : SurfPos} {l c : Nat}
+lemma bad_preprocess {s : ScannerState} {q : SurfPos} {l c : Nat}
     (hc : ScannerSurfCorr s q)
     (he : scanNextToken_preprocess s=.error (.tabInIndentation l c)) :
     BadTab s (skipSep q) := by
@@ -274,7 +274,7 @@ lemma bad_before_spaces {s : ScannerState} {q : SurfPos} {pre : List Char} {n : 
     | cons c tl => rw [hws] at ht; simp at ht; subst c; simp
   exact no_tab_suffix_spaces hend hsub (fun c hc => by simpa [isWhiteSpaceBool,isSpaceBool,isTabBool] using hall c hc) hmem
 
-theorem entry_cannot_bad_tab {i : String} {s : ScannerState} {A : Warrant} {q : SurfPos}
+lemma entry_cannot_bad_tab {i : String} {s : ScannerState} {A : Warrant} {q : SurfPos}
     (hin : s.input=i) (hor : EntryOriginIn i A q) (hb : BadTab s q) : False := by
   obtain ⟨p,hcp,hpi⟩ := hb.physical
   have hip := hpi.trans hin

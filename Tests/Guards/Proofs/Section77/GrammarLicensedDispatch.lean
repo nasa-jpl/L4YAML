@@ -234,7 +234,7 @@ lemma colon_literal_blank {q r : SurfPos} (hl : GLit ':' q r) (hb : colonAt q=tr
   cases hl with
   | mk rest col => cases rest <;> simpa [colonAt,blankHead] using hb
 
-theorem actual_colon_receipt {i : String} {s t : ScannerState} {A : Warrant} {q r : SurfPos}
+lemma actual_colon_receipt {i : String} {s t : ScannerState} {A : Warrant} {q r : SurfPos}
     (path : ScanPrefix i s) (h : AtBoundary i s A q)
     (hl : GLit ':' q r) (hb : colonAt q=true) (hs : scanNextToken s=.ok (some t)) :
     ∃ p, scanNextToken_preprocess s=.ok (some (p,':')) ∧ ScannerSurfCorr p q ∧
@@ -302,7 +302,7 @@ lemma plain_block_none {p : ScannerState} {q : SurfPos} {c : Char} {rest : List 
 
 /-- Original plain first-character evidence and the enclosing document's
     forbidden-marker certificate determine the actual plain scanner arm. -/
-theorem actual_plain_scan {s p t : ScannerState} {q r : SurfPos} {c : Char} {n : Nat} {ctx : YamlContext}
+lemma actual_plain_scan {s p t : ScannerState} {q r : SurfPos} {c : Char} {n : Nat} {ctx : YamlContext}
     (hz : s.flowLevel=0) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hs : scanNextToken s=.ok (some t)) (hc : ScannerSurfCorr p q)
     (hg : SNsPlain n ctx q r) (hfree : SForbiddenFree q r) :
@@ -321,7 +321,7 @@ theorem actual_plain_scan {s p t : ScannerState} {q r : SurfPos} {c : Char} {n :
   exact (native_block_plain hf.noQuote hf.noAnchor hf.noAlias hf.noTag hf.noScalar hd).2
 
 
-theorem run_actual_node_plain {i : String} {s t : ScannerState} {A : Warrant} {o : Owner} {q r e : SurfPos}
+lemma run_actual_node_plain {i : String} {s t : ScannerState} {A : Warrant} {o : Owner} {q r e : SurfPos}
     (path : ScanPrefix i s) (h : AtBoundary i s A q) (ha : A o) (hc : Custody o q)
     (hg : SNsPlainMultiLine o.floor .flowOut q r) (hcomment : SSLComments r e)
     (hfollow : OwnerFollow o.floor e) (hfree : SForbiddenFree q r) (hs : scanNextToken s=.ok (some t)) :
@@ -378,7 +378,7 @@ lemma FlowOrdinary.head_strict {q r : SurfPos} (h : FlowOrdinary q r) :
   | map h _ _ _ => exact ⟨.inr (map_source_head_strict h).1,(map_source_head_strict h).2⟩
 
 
-theorem simple_ordinary_receipt {i : String} {s t : ScannerState} {A : Warrant} {q r : SurfPos}
+lemma simple_ordinary_receipt {i : String} {s t : ScannerState} {A : Warrant} {q r : SurfPos}
     (path : ScanPrefix i s) (h : AtBoundary i s A q) (ho : SimpleOrdinary q r)
     (hs : scanNextToken s=.ok (some t)) :
     ∃ p c, scanNextToken_preprocess s=.ok (some (p,c)) ∧ ScannerSurfCorr p q ∧
@@ -416,7 +416,7 @@ theorem simple_ordinary_receipt {i : String} {s t : ScannerState} {A : Warrant} 
     have hpk : (adOf p).peek?=some '"' := by rw [adOf_peek]; exact preprocess_peek_eq s p '"' hp
     exact ⟨p,_,hp,hc,hd,(dispatch_quote_span (ad_corr hc) hpk (.double hg) hd).1,by decide,by decide⟩
 
-theorem actual_plain_receipt {s p t : ScannerState} {q r : SurfPos} {c : Char} {n : Nat} {ctx : YamlContext}
+lemma actual_plain_receipt {s p t : ScannerState} {q r : SurfPos} {c : Char} {n : Nat} {ctx : YamlContext}
     (hz : s.flowLevel=0) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hs : scanNextToken s=.ok (some t)) (hc : ScannerSurfCorr p q)
     (hg : SNsPlain n ctx q r) (hfree : SForbiddenFree q r) :

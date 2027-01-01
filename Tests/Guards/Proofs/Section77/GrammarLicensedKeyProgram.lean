@@ -94,7 +94,7 @@ lemma key_flow_program {q r : SurfPos} {ev : List Event}
     obtain ⟨xs,col,rfl,_⟩ := colonAt_shape hc
     exact key_properties hp (safeOptInline hh (safeColon (.mk xs col)))
 
-theorem original_key_program {q r : SurfPos} {ev : List Event}
+lemma original_key_program {q r : SurfPos} {ev : List Event}
     (h : TImplicitKey q r ev) (hc : colonAt r=true) : KeyProgram q r := by
   cases h with
   | yamlKey _ _ _ hp hs => exact key_join (key_single (.plain hp ⟨_,hs,hc⟩)) (key_inline hs)
@@ -106,7 +106,7 @@ lemma key_atom_line {q r : SurfPos} (h : KeyAtom q r) : LineSpan q r := by
   | ordinary _ hs _ => exact hs
   | plain h _ => exact plain_one h
 
-theorem key_program_line {q r : SurfPos} (h : KeyProgram q r) : LineSpan q r :=
+lemma key_program_line {q r : SurfPos} (h : KeyProgram q r) : LineSpan q r :=
   star h (fun _ _ h => key_atom_line h)
 
 inductive KeyProductive : SurfPos → SurfPos → Prop where
@@ -118,7 +118,7 @@ lemma KeyProductive.line {q r : SurfPos} (h : KeyProductive q r) : LineSpan q r 
 
 /-- A key's original line span and source-specific native license stay
     aligned while inline zero-token trivia is removed. -/
-theorem key_next {i : String} {s : ScannerState} {A : Warrant} {key q f : SurfPos}
+lemma key_next {i : String} {s : ScannerState} {A : Warrant} {key q f : SurfPos}
     (h : KeyProgram q f) (hb : AtBoundary i s A q) (hl : LineSpan key q) :
     (AtBoundary i s A f ∧ LineSpan key f) ∨
       ∃ a b, AtBoundary i s A a ∧ LineSpan key a ∧ KeyProductive a b ∧ KeyProgram b f := by
@@ -135,7 +135,7 @@ theorem key_next {i : String} {s : ScannerState} {A : Warrant} {key q f : SurfPo
 def HeldLine (s : ScannerState) (key : SurfPos) : Prop :=
   Held s key ∧ s.simpleKey.pos.line=s.line
 
-theorem reservation_line_of_oneLine {s : ScannerState} {k : SimpleKeyState} {keyStart landing : SurfPos}
+lemma reservation_line_of_oneLine {s : ScannerState} {k : SimpleKeyState} {keyStart landing : SurfPos}
     (hk : KeyAt s.input k keyStart)
     (hc : ScannerSurfCorr s landing)
     (hord : landing.chars.length ≤ keyStart.chars.length)

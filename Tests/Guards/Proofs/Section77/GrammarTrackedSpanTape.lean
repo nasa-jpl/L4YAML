@@ -82,7 +82,7 @@ lemma Tape.bounds {s f : SurfPos} {a b ps qs : List Bool} {u v : Role} {ls : Lis
 
 /-- The source proof imposes each live owner's depth as a lower bound on
 its remaining key; every retained origin still carries the original span. -/
-theorem Tape.live_bounds {s f : SurfPos} {a b ps qs : List Bool} {u v : Role} {ls : List Origin} {floor : Nat} {lock : Bool}
+lemma Tape.live_bounds {s f : SurfPos} {a b ps qs : List Bool} {u v : Role} {ls : List Origin} {floor : Nat} {lock : Bool}
     (h : Tape s f a b u v ps qs ls floor lock) : ∀ n ∈ ls,
       floor ≤ n.depth ∧ 0 < n.depth ∧ n.depth ≤ a.length ∧ n.colon.chars.head? = some ':' ∧
       n.colon.chars <:+ n.start.chars ∧ KeyOneLine n.start n.colon := by

@@ -11,7 +11,7 @@ namespace L4YAML.Tests.Guards.FlowPlainSuccessfulStop
 /-- On a successful native scalar result, a source-certified stop rewinds
 exactly, even if the scanner's enclosing floor differs from the grammar's
 index. A floor refusal is excluded by the actual successful result. -/
-theorem stop_rewinds_success {n : Nat} {q p r : SurfPos} {s : ScannerState}
+lemma stop_rewinds_success {n : Nat} {q p r : SurfPos} {s : ScannerState}
     (hstop : FStop n .flowIn q) (hborrow : GStar SSWhite q p)
     (hc : ScannerSurfCorr s p) (hb : SBBreakOk p r)
     {fuel ci : Nat} {content spaces : String} {result : PlainScalarResult}
@@ -49,7 +49,7 @@ theorem stop_rewinds_success {n : Nat} {q p r : SurfPos} {s : ScannerState}
 
 /-- Terminal preservation needs only the actual native success and exact
 source terminal; no external scope floor or physical success oracle. -/
-theorem source_terminal_success {n : Nat} {q : SurfPos} (hstop : FStop n .flowIn q)
+lemma source_terminal_success {n : Nat} {q : SurfPos} (hstop : FStop n .flowIn q)
     (hcol : q.col>0) (s : ScannerState) (hc : ScannerSurfCorr s q)
     (fuel ci : Nat) (content : String) (hfuel : q.chars.length < fuel)
     {result : PlainScalarResult} (hactual : collectPlainScalarLoop s content "" fuel true ci s.inputEnd=.ok result) :

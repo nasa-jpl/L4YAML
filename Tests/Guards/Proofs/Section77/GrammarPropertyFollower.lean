@@ -45,14 +45,14 @@ lemma alias_noncolon {q r : SurfPos} (h : SCNsAliasNode q r) :
   cases h with
   | mk _ _ _ _ hm => intro he; exact maximal_from_not hm ':' he (by unfold isNsAnchorChar isNsChar; decide)
 
-theorem anchor_follower {p : ScannerState} {q r : SurfPos}
+lemma anchor_follower {p : ScannerState} {q r : SurfPos}
     (hc : ScannerSurfCorr p q) (h : SCNsAnchorProperty q r) (he : PropertyEnd p.inFlow r) :
     propertyFollowerOk (anchorNameEnd p)=true := by
   rcases he with he|he
   · exact source_follower_native (name_anchor_event hc h).2 he
   · exact (anchor_noncolon h he.1).elim
 
-theorem alias_follower {p : ScannerState} {q r : SurfPos}
+lemma alias_follower {p : ScannerState} {q r : SurfPos}
     (hc : ScannerSurfCorr p q) (h : SCNsAliasNode q r) (he : PropertyEnd p.inFlow r) :
     propertyFollowerOk (anchorNameEnd p)=true := by
   rcases he with he|he
@@ -106,7 +106,7 @@ lemma colon_guard_native {p t : ScannerState} {q : SurfPos}
     | nil => rfl
     | cons d ds => simpa using h.2
 
-theorem tag_follower {p : ScannerState} {q r : SurfPos}
+lemma tag_follower {p : ScannerState} {q r : SurfPos}
     (hc : ScannerSurfCorr p q) (h : SCNsTagProperty q r)
     (hs : TagStop r) (he : PropertyEnd p.inFlow r) :
     propertyScanFollowerOk (scanTag p)=true := by

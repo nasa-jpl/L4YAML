@@ -7,7 +7,7 @@ namespace L4YAML.Tests.Guards.GrammarNativeQuoteSpan
 
 /-- One original double quote determines the same end as every successful
 native double quoted read, even when their grammar indices differ. -/
-theorem dq_native_span {s t : ScannerState} {q r : SurfPos} {n : Nat} {c : YamlContext}
+lemma dq_native_span {s t : ScannerState} {q r : SurfPos} {n : Nat} {c : YamlContext}
     (hc : ScannerSurfCorr s q) (hp : s.peek?=some '"') (hg : SCDoubleQuoted n c q r)
     (hn : scanDoubleQuoted s=.ok t) : ScannerSurfCorr t r := by
   obtain ⟨z,hz,_,hcor⟩ := scanDoubleQuoted_prod s q hc hp hn
@@ -64,7 +64,7 @@ lemma sq_native_stop {s t : ScannerState} (h : scanSingleQuoted s=.ok t) : t.pee
       · cases h; exact hstop
     · cases h; exact hstop
 
-theorem sq_native_span {s t : ScannerState} {q r : SurfPos} {n : Nat} {c : YamlContext}
+lemma sq_native_span {s t : ScannerState} {q r : SurfPos} {n : Nat} {c : YamlContext}
     (hc : ScannerSurfCorr s q) (hp : s.peek?=some '\'') (hg : SCSingleQuoted n c q r) (hgstop : NotQuote r)
     (hn : scanSingleQuoted s=.ok t) : ScannerSurfCorr t r := by
   obtain ⟨z,hz,_,hcor⟩ := scanSingleQuoted_prod s q hc hp hn

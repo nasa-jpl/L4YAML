@@ -211,7 +211,7 @@ lemma plan_compactMapTail {A : Warrant} {n q r ev} :
 end
 
 
-theorem bare_document_run {q r : SurfPos} {ev : List Event}
+lemma bare_document_run {q r : SurfPos} {ev : List Event}
     (h : TLBareDocument q r ev) (hf : DocFollow (skipSep r)) :
     StartPlan (fun o => o=.root q) q r := by
   cases h with

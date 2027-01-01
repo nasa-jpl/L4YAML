@@ -390,7 +390,7 @@ inductive FirstProperty : SurfPos → SurfPos → Char → Prop where
 
 /-- Recover the precise preceding property emission, not a guessed
 token label, from the original owner's successful history. -/
-theorem first_property_receipt {i : String} {u s : ScannerState} {a r q : SurfPos} {c : Char}
+lemma first_property_receipt {i : String} {u s : ScannerState} {a r q : SurfPos} {c : Char}
     (path : ScanPrefix i u) (hseg : Segment u s) (hal : skipSep a=skipSep (surf i u))
     (hend : skipSep r=skipSep q) (hq : skipSep q=skipSep (surf i s))
     (hg : FirstProperty a r c)

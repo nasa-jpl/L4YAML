@@ -79,7 +79,7 @@ lemma positive_after_marker {input : String} {ts : Array PT} (hs : scanFiltered 
 /-- All other empty-head constructors are ruled out by existing scanner
 invariants. The two property adjacency patterns are the exact remaining
 inputs to the parser frontier, not a collection of speculative cases. -/
-theorem empty_head_from_property_separation {input : String} {ts : Array PT}
+lemma empty_head_from_property_separation {input : String} {ts : Array PT}
     (hs : scanFiltered input = .ok ts) (hc : PropertySeparation ts) : EmptyHeadSafe ts := by
   intro p pp props ht hf hpos hprev hna hprop hEmpty
   have hdepth := positive_after_marker hs hpos hf hprev
@@ -115,7 +115,7 @@ theorem empty_head_from_property_separation {input : String} {ts : Array PT}
     case tagDirective a b => have hzero := boundary_block_zero hs (i:=pp.pos) (by rw [←hpk]; rfl); omega
     all_goals first | (cases hEmpty; done) | (left; rw [←hpk]; simp [AtomDelimiter])
 
-theorem last_two_from_property_separation
+lemma last_two_from_property_separation
     (hSep : ∀ input ts, scanFiltered input = .ok ts → PropertySeparation ts) : ShapeAt 30 ∧ ShapeAt 36 :=
   ActualParserFrontier.last_two_from_empty_head (fun i t hs => empty_head_from_property_separation hs (hSep i t hs))
 

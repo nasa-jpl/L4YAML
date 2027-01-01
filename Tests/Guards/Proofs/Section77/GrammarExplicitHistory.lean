@@ -85,7 +85,7 @@ lemma mark_origin {i : String} {s : ScannerState} (path : ScanPrefix i s)
 
 /-- Line-entry indentation excludes even a hidden pending question's
 same-line register: not just the visible property and marker history. -/
-theorem line_entry_no_pending_mark {i : String} {s p : ScannerState} {A : Warrant}
+lemma line_entry_no_pending_mark {i : String} {s p : ScannerState} {A : Warrant}
     {a q : SurfPos} {n : Nat} {c : Char}
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hc : ScannerSurfCorr p q) (hb : AtBoundary i s A q) (hstop : SepStop q)
@@ -156,7 +156,7 @@ This is the precise remaining pending-journal obligation. -/
 def HasMarkAt (p : ScannerState) (col : Nat) : Prop :=
   ∃ j e l, MarkLine p j e l ∧ e.column=(col:Int)
 
-theorem line_colon_not_implicit_of_mark {i : String} {s p : ScannerState} {A : Warrant}
+lemma line_colon_not_implicit_of_mark {i : String} {s p : ScannerState} {A : Warrant}
     {a q : SurfPos} {n : Nat}
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,':')))
     (hc : ScannerSurfCorr p q) (hb : AtBoundary i s A q) (hstop : SepStop q)
@@ -216,7 +216,7 @@ lemma explicit_requires_mark {i : String} {s p : ScannerState}
 
 /-- Nothing except the survival of a native mark remains in the explicit
 value classification, once the original source pair and renewal are known. -/
-theorem explicit_colon_classification_iff {i : String} {s p : ScannerState} {A : Warrant}
+lemma explicit_colon_classification_iff {i : String} {s p : ScannerState} {A : Warrant}
     {q r : SurfPos} {m : Option SurfPos}
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,':')))
     (hc : ScannerSurfCorr p q) (hb : AtBoundary i s A q)
@@ -521,7 +521,7 @@ inductive KeyInterior (col : Int) : ScannerState → ScannerState → Prop where
   | cons {s u t} : scanNextToken s=.ok (some u) → KeyInteriorStep col s →
       KeyInterior col u t → KeyInterior col s t
 
-theorem key_interior_retains_mark {i : String} {s t : ScannerState}
+lemma key_interior_retains_mark {i : String} {s t : ScannerState}
     (path : ScanPrefix i s) {j : Nat} {e : IndentEntry} {l : Nat}
     (hm : MarkLine s j e l) (h : KeyInterior e.column s t) : MarkLine t j e l := by
   induction h with

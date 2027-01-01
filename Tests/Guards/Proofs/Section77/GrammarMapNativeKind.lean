@@ -44,7 +44,7 @@ lemma no_key_explicit_map {s : ScannerState}
 /-- A successful original block value with its genuine source reservation
 has a mapping top. This remains true when explicit-key handling clears
 that reservation before validation. -/
-theorem colon_map_top {i : String} {s p t : ScannerState}
+lemma colon_map_top {i : String} {s p t : ScannerState}
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,':')))
     (hf : p.inFlow=false) (hraw : p.simpleKey.possible=true)
     (hd : scanValue (adOf p)=.ok t) :

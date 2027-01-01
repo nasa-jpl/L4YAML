@@ -78,7 +78,7 @@ lemma finish_root {i : String} {s t : ScannerState} {q r : SurfPos}
 /-- Consume a source boundary or enter the real source body using only
     successful native transitions. A zero-width source operation consumes
     no native token, and the induction continues on the source tail. -/
-theorem step_boundary {i : String} {s t : ScannerState} {ready : Bool} {q f : SurfPos}
+lemma step_boundary {i : String} {s t : ScannerState} {ready : Bool} {q f : SurfPos}
     (path : ScanPrefix i s) (hs : scanNextToken s=.ok (some t))
     (hp : RStreamPlan ready q f) (hend : f.chars=[])
     (hb : RStreamBoundary i s ready q) : RStreamCursor i t := by
@@ -119,7 +119,7 @@ theorem step_boundary {i : String} {s t : ScannerState} {ready : Bool} {q f : Su
   | forget _ ih =>
     exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix⟩
 
-theorem stream_step {i : String} {s t : ScannerState}
+lemma stream_step {i : String} {s t : ScannerState}
     (path : ScanPrefix i s) (h : RStreamCursor i s)
     (hs : scanNextToken s=.ok (some t)) : RStreamCursor i t := by
   cases h with
@@ -145,7 +145,7 @@ lemma stream_seed {i : String} (hm : Member i) : RStreamCursor i (scanSeed i) :=
     · rfl
   exact .boundary ⟨(scanSeed_depth0 i).1,he,fun _ => ⟨hf,ha⟩,List.suffix_refl _⟩ hp rfl
 
-theorem stream_cursor {i : String} {s : ScannerState}
+lemma stream_cursor {i : String} {s : ScannerState}
     (hm : Member i) (path : ScanPrefix i s) : RStreamCursor i s := by
   induction path with
   | seed => exact stream_seed hm

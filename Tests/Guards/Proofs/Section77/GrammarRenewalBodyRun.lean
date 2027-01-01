@@ -32,7 +32,7 @@ inductive RCursor (i : String) (s : ScannerState) (b e : SurfPos) : Prop where
       LineSpan key r → KeyProgram r colon →
       Schedule (add A (.implicitValue key colon)) (RootEnv b) none n after e → RCursor i s b e
 
-theorem step_scheduled_key {i : String} {s t : ScannerState} {b e : SurfPos} {A : Warrant}
+lemma step_scheduled_key {i : String} {s t : ScannerState} {b e : SurfPos} {A : Warrant}
     {key q colon after : SurfPos} {ev : List Event} {n : Option SurfPos}
     (path : ScanPrefix i s) (hdoc : DocumentWindow i b e) (hpos : InBody i s b)
     (hk : TImplicitKey key colon ev) (hc : colonAt colon=true) (hl : GLit ':' colon after)
@@ -66,7 +66,7 @@ theorem step_scheduled_key {i : String} {s t : ScannerState} {b e : SurfPos} {A 
       obtain ⟨ha,hh⟩ := run_key_plain_held path hba hmode hlin hg hf hfree hs
       exact .key hk hc hl ha (.held hh) (hlin.trans (plain_one hg)) hrest htail
 
-theorem step_scheduled_productive {i : String} {s t : ScannerState} {b e : SurfPos}
+lemma step_scheduled_productive {i : String} {s t : ScannerState} {b e : SurfPos}
     {A B : Warrant} {m n k : Option SurfPos} {q r : SurfPos}
     (path : ScanPrefix i s) (hdoc : DocumentWindow i b e) (hpos : InBody i s b)
     (hb : AtBoundary i s A q) (hphase : NativePhase i s m)
@@ -139,7 +139,7 @@ theorem step_scheduled_productive {i : String} {s t : ScannerState} {b e : SurfP
 
 /-- Native success preserves the actual grammar program and its renewal
     phase. No entry policy or scanner outcome is postulated. -/
-theorem step_scheduled_body {i : String} {s t : ScannerState} {b e : SurfPos}
+lemma step_scheduled_body {i : String} {s t : ScannerState} {b e : SurfPos}
     (path : ScanPrefix i s) (hdoc : DocumentWindow i b e) (hpos : InBody i s b)
     (hinside : s.inFlow=true → (skipSep (surf i s)).chars.length<b.chars.length)
     (h : RCursor i s b e) (hs : scanNextToken s=.ok (some t)) :

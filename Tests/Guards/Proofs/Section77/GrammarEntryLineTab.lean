@@ -88,7 +88,7 @@ lemma lineTabLoop_content_false (input : String) (pre : List Char)
 
 /-- A source-proven nonwhite byte on the prepared token's line is enough;
 the exact intervening separation is irrelevant. -/
-theorem source_content_no_line_tab {i : String} {p : ScannerState} {q : L4YAML.Surface.SurfPos}
+lemma source_content_no_line_tab {i : String} {p : ScannerState} {q : L4YAML.Surface.SurfPos}
     (hc : ScannerSurfCorr p q) (hin : p.input=i)
     {c : Char} {mid : List Char}
     (hsrc : (c::mid++q.chars) <:+ i.toList)

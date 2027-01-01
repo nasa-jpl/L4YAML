@@ -128,7 +128,7 @@ lemma segment_not_at_end {i : String} {s u t : ScannerState} {e : SurfPos} {A : 
 /-- Replay the exact successful scanner segment against any local grammar
 schedule. No assumption of scanner acceptance beyond the supplied segment
 is used, and it cannot run past the schedule's original source endpoint. -/
-theorem segment_key_interior {floor : Nat} {target : Warrant} {docEnd : SurfPos}
+lemma segment_key_interior {floor : Nat} {target : Warrant} {docEnd : SurfPos}
     {i : String} {s t : ScannerState} {b e : SurfPos}
     (hseg : Segment s t) (path : ScanPrefix i s) (hm : Member i)
     (hdoc : DocumentWindow i b docEnd) (hendoc : docEnd.chars.length≤e.chars.length)
@@ -148,7 +148,7 @@ theorem segment_key_interior {floor : Nat} {target : Warrant} {docEnd : SurfPos}
 
 /-- The shared source-floor replay preserves an actual ancestor frame
 through every successful native descendant, including nested flow. -/
-theorem segment_keeps_frame {s t : ScannerState} {e : IndentEntry}
+lemma segment_keeps_frame {s t : ScannerState} {e : IndentEntry}
     (h : KeyInterior e.column s t) (hm : e∈s.indents) : e∈t.indents := by
   induction h with
   | nil => exact hm

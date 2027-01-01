@@ -156,7 +156,7 @@ lemma exact_marker_follower {raw a b : Array PT} {E : List PT} {u v t : PT}
 
 /-- A dash or question after a completed node is a real entry/explicit-key
 marker (possibly preceded by an actual unwind), never a new block opener. -/
-theorem actual_dash_question_follower {input : String} {raw : Array PT}
+lemma actual_dash_question_follower {input : String} {raw : Array PT}
     {s p q : ScannerState} {c : Char} (path : ScanPrefix input s)
     (hraw : scan input = .ok raw) (hf : s.flowLevel = 0) (hn : NodeLast s)
     (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
@@ -275,7 +275,7 @@ lemma same_level_cleared_value {p q : ScannerState}
 
 /-- An actual rearmed colon at a completed node's level emits a key or
 value (or is preceded by block-end unwind), not a new block opener. -/
-theorem actual_rearmed_colon_follower {input : String} {raw : Array PT}
+lemma actual_rearmed_colon_follower {input : String} {raw : Array PT}
     {s p q : ScannerState} (path : ScanPrefix input s)
     (hraw : scan input = .ok raw) (hf : s.flowLevel = 0) (hn : NodeLast s)
     (hpre : scanNextToken_preprocess s = .ok (some (p,':')))
@@ -360,7 +360,7 @@ lemma live_value_append {p q : ScannerState} (h : scanValue p = .ok q)
 
 /-- The actual unarmed continuation of a completed node is a value
 indicator at the old token cut, including retroactive key resolution. -/
-theorem actual_unarmed_colon_follower {input : String} {raw : Array PT}
+lemma actual_unarmed_colon_follower {input : String} {raw : Array PT}
     {s p q : ScannerState} {c : Char} (path : ScanPrefix input s)
     (hraw : scan input = .ok raw) (hf : s.flowLevel = 0) (hn : NodeLast s)
     (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
