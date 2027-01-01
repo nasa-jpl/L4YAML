@@ -6,7 +6,7 @@ module
 
 public import Tests.AdversarialInstantiation.OwedSeedPrice
 public meta import Tests.AdversarialInstantiation.OwedSeedPrice
-public import Tests.Guards.Proofs.OwedSeedPrice
+public import L4YAML.Proofs.GrammarEquivalence.OwedSeedPrice
 
 /-!
 # Item 942 — `SeedSurf`, `SeedHead`, `SeedMark` by their exact texts, before the proof

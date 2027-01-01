@@ -1,5 +1,5 @@
 import Lean
-import Tests.Guards.Proofs.TraceSidesCensus
+import L4YAML.Proofs.GrammarEquivalence.TraceSidesCensus
 
 /-!
 # The explicit value's route, priced (item 875)

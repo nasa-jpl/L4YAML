@@ -27,7 +27,7 @@ run_cmd Lean.Elab.Command.liftCoreM do
   let env ← getEnv
   let bySide := stating env [] sides
   let byFront := ["bare", "prop", "flow", "flowKey"].map fun x => (x, stating env [armPlain, front x] [])
-  let flowMods := [`Tests.Guards.Proofs.OwedHereFlow, `L4YAML.Proofs.Production.FlowKeyLift].map fun m =>
+  let flowMods := [`L4YAML.Proofs.GrammarEquivalence.OwedHereFlow, `L4YAML.Proofs.Production.FlowKeyLift].map fun m =>
     let here := env.constants.toList.filter fun (n, ci) => ci matches .thmInfo _ && !n.isInternalDetail && modOf env n == m
     (m, here.length, (here.filter fun (_, ci) => scan.any ci.type.getUsedConstants.contains).map (·.1),
       (here.filter fun (_, ci) => (scan.take 2 ++ [armPlain]).any ci.type.getUsedConstants.contains).length)

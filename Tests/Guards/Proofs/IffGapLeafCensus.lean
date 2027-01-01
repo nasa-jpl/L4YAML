@@ -1,5 +1,5 @@
-import Tests.Guards.Proofs.IffGapCensus
-import Tests.Guards.Proofs.Section77
+import L4YAML.Proofs.GrammarEquivalence.IffGapCensus
+import L4YAML.Proofs.GrammarEquivalence.Section77
 
 /-!
 # The 97 leaves of `IffGap`: which are paid, and by what

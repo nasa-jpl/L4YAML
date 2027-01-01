@@ -1,9 +1,9 @@
 module
 
 public import Tests.AdversarialInstantiation.PlainPieceRows
-public import Tests.Guards.Proofs.OwedHereBlock
+public import L4YAML.Proofs.GrammarEquivalence.OwedHereBlock
 public meta import Tests.AdversarialInstantiation.PlainPieceRows
-public meta import Tests.Guards.Proofs.OwedHereBlock
+public meta import L4YAML.Proofs.GrammarEquivalence.OwedHereBlock
 
 /-! Item 1023, second pricing: `Hd CP`, the hypothesis of `PlainSidesCorrected.cursor_plain_sidesR` that the bare
 walk's five sides do not list.  Bare `plain` steps by their content character: what of `CP` fails there, where the

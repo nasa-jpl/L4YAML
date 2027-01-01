@@ -1,7 +1,7 @@
 import Tests.Guards.Proofs.FlowWalkProof
-import Tests.Guards.Proofs.IffGapCensus
-import Tests.Guards.Proofs.OwedStepSplit
-import Tests.Guards.Proofs.ScanSitesUnraised
+import L4YAML.Proofs.GrammarEquivalence.IffGapCensus
+import L4YAML.Proofs.GrammarEquivalence.OwedStepSplit
+import L4YAML.Proofs.GrammarEquivalence.ScanSitesUnraised
 
 /-!
 # What the quoted sites read and owe, off the environment (item 938; priced, nothing proved)
