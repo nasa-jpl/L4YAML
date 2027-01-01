@@ -1,7 +1,9 @@
 module
 
-public import L4YAML.Output.Events
+public import L4YAML.Output.EventsIx
 public import Tests.SuiteRunner.Meta
+public meta import Tests.SuiteRunner.Meta
+public meta import L4YAML.Output.EventsIx
 
 @[expose] public section Blanket
 
@@ -24,7 +26,7 @@ Outcomes:
 * `error-miss`   — error test, but the parser accepted it (false positive)
 * `skip-empty`   — empty YAML input (no events to compare)
 
-Usage: `l4yaml-eventscore [--details <file>] [--all-13]`
+Usage: `l4yaml-eventscore [--details <file>] [--all-13] [--indexed] [--gate]`
 -/
 
 open L4YAML
@@ -52,11 +54,21 @@ def readSrc (suiteDir : String) : IO (Array (String × String)) := do
 /-- 1.3-specific tests whose 1.2.2 tree we still handle (see SuiteRunner/Main). -/
 def yaml13Include : List String := ["6VJK", "7T8X", "MJS9", "M9B4"]
 
+/-- Existing suite-version differences on the pinned 1.2.2 source corpus.
+    A known difference may disappear, but a new differing variant fails the gate. -/
+def knownSourceDiffs : List (String × Nat) :=
+  [("6HB6", 0), ("96NN", 1), ("DK95", 3), ("F8F9", 0), ("JEF9", 2),
+   ("MUS6", 3), ("MUS6", 4), ("MUS6", 5), ("MUS6", 6), ("ZYU8", 1), ("ZYU8", 3)]
+
 def main (args : List String) : IO UInt32 := do
   let detailsPath : Option String := do
     let i ← args.idxOf? "--details"
     args[i + 1]?
   let all13 := args.contains "--all-13"
+  let gate := args.contains "--gate"
+  if gate && all13 then
+    IO.eprintln "--gate is defined for the pinned default 1.2.2 corpus only"
+    return 2
   let suiteDir : String := (do
     let i ← args.idxOf? "--suite"
     args[i + 1]?).getD "yaml-test-suite"
@@ -74,6 +86,7 @@ def main (args : List String) : IO UInt32 := do
   let mut total := 0
   let mut eventPass := 0
   let mut eventDiff := 0
+  let mut unexpectedDiff := 0
   let mut eventReject := 0
   let mut errorOk := 0
   let mut errorMiss := 0
@@ -89,7 +102,7 @@ def main (args : List String) : IO UInt32 := do
       skip13 := skip13 + 1
     else
       total := total + 1
-      let res := L4YAML.Events.streamToEvents yaml
+      let res := if args.contains "--indexed" then L4YAML.Events.streamToEventsIx yaml else L4YAML.Events.streamToEvents yaml
       if tc.expectFail then
         match res with
         | .error _ =>
@@ -110,6 +123,9 @@ def main (args : List String) : IO UInt32 := do
             details := details.push (tc.id ++ "\tevent-pass")
           else
             eventDiff := eventDiff + 1
+            if !knownSourceDiffs.contains (tc.id, tc.variant) then
+              unexpectedDiff := unexpectedDiff + 1
+              if gate then IO.eprintln s!"Unexpected event difference: {tc.id}-{tc.variant}"
             details := details.push (tc.id ++ "\tevent-diff")
             match diffDir with
             | some d =>
@@ -147,6 +163,9 @@ def main (args : List String) : IO UInt32 := do
     IO.FS.writeFile p (String.intercalate "\n" details.toList ++ "\n")
     IO.println s!"  Per-test details written to {p}"
   | none => pure ()
+  if gate && (total != 358 || eventReject != 0 || errorMiss != 0 || unexpectedDiff != 0) then
+    IO.eprintln s!"Event gate failed: {total} cases, {unexpectedDiff} unexpected differences, {eventReject} rejects, {errorMiss} misses"
+    return 1
   return 0
 
 end Blanket

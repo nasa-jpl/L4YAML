@@ -277,6 +277,7 @@ public import Tests.Reflections.NonAllScalarLocality
 public import Tests.Reflections.GeneralLocalityBirth
 public import Tests.Reflections.EmitterTagPercentDecode
 public import Tests.Reflections.EmptyNodePropsSeqEntry
+public import Tests.Reflections.DocumentSuffixEvents
 public import Tests.Reflections.EscapedTrailingTab
 public import Tests.Reflections.OrderAwareAlias
 public import Tests.Reflections.IllusorySorryFree

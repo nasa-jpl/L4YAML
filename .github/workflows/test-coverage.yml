@@ -186,6 +186,9 @@ jobs:
             limittests \
             flowregressioncheck errorstagediag scalarstagediag \
             L4YAML/l4yaml-fmt aligntest traceenum \
+            Tests.Guards Tests.Reflections eventscore \
+            L4YAML/l4yaml-event L4YAML/l4yaml-json \
+            L4YAML/l4yaml-event-ix L4YAML/l4yaml-json-ix \
             2>&1 | tee "$RUNNER_TEMP/lake-build.log"
           if JOBS=$(grep -oE '\([0-9]+ jobs\)' "$RUNNER_TEMP/lake-build.log" | tail -1 | grep -oE '[0-9]+'); then
             echo "BUILD_JOBS_TOTAL=$JOBS" >> "$GITHUB_ENV"
@@ -193,6 +196,11 @@ jobs:
           else
             echo "::warning::could not parse lake job count — build_jobs will be null in stats.json"
           fi
+
+      - name: Gate event-stream structural score on both readers
+        run: |
+          suite/.lake/build/bin/eventscore --suite yaml-test-suite --gate
+          suite/.lake/build/bin/eventscore --suite yaml-test-suite --indexed --gate
 
       - name: Kernel-check serialization proofs and exact axiom profiles
         # Fresh #print axioms observations, both placeholder negative-control
