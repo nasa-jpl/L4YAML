@@ -795,8 +795,7 @@ lemmas can be stated from `Proofs/`.
 
    ```sh
    lake -d suite build eventscore && suite/.lake/build/bin/eventscore --suite yaml-test-suite
-   # Baseline on the pinned submodule (478062b9): 347/358 correct.
-   # The 11 event-diffs are upstream suite-version skew, not defects.
+   # Baseline on the pinned submodule (478062b9): 358/358 correct.
    # (The full 402-test matrix runs against the suite's data-branch
    # export; see DOCS.md, "Test-matrix comparison".)
    ```
