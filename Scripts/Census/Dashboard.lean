@@ -433,11 +433,11 @@ def roster : List Target := [
     serves := "7.7 `parse_iff_grammar`: the fields of `IffGap` no declaration proves for every input (`trace` is one: a single `B`, `BF` for all of `ScanTraceGap`)",
     moves := "prove a field for every input and name the lemma in the census's `payers`; `trace` is the lane in progress (`flowOpen`, the implicit-key open, `block`) (item 566 NEXT), `scans` / `shape` were priced at item 564; `verdict` left the structure at item 813 (`verdict_of_trace`)",
     basis := "item 569" },
-  { census := "IffGapCensus", pin := "expectedLeaves", field := "open", goal := .zero, move := .shrinkOnly,
+  { census := "IffGapLeafCensus", pin := "expectedLeaves", field := "open", goal := .zero, move := .shrinkOnly,
     serves := "7.7 `parse_iff_grammar`: the leaves of `IffGap` no declaration states and proves (`scans.k` and `shape.k` per constructor of `ScanError`, `shape.props`, `shape.blocks`, `trace`; `iffGap_of_leaves` closes the list)",
     moves := "prove a leaf for every input and name the lemma in `leafPayers` (the guard checks its type is the leaf); the constructors the scanner or the parser never returns are the short ones; item 815 cut `shape.accepted` into the two scanner facts `shape.props` and `shape.blocks` (`shapeAccepted_of_leaves`), 89 → 90 with nothing new owed; item 819 paid `shape.blocks` (`shapeBlocks`), 90 → 89",
     basis := "item 787" },
-  { census := "IffGapCensus", pin := "expectedLeaves", field := "refuted", goal := .zero, move := .shrinkOnly, component := true,
+  { census := "IffGapLeafCensus", pin := "expectedLeaves", field := "refuted", goal := .zero, move := .shrinkOnly, component := true,
     serves := "7.7 `parse_iff_grammar`: the leaves with a proof of their negation in `leafRefuters`; the capstone's statement is false while this is not 0",
     moves := "change the grammar, the scanner or the statement so that the refuter no longer builds, and delete it (item 787's `not_verdict` at `?- *x` went this way with PR #649's blank behind the block `?`)",
     basis := "item 787" },
@@ -551,9 +551,9 @@ def belowLeaves (pins : Array Pin) : String :=
     clause "OwedLeafPaid" "expectedLeaves" "leaves" (fun get => s!"{get "paid"} step cases of `Owed` proved")].filterMap id
   if parts.isEmpty then "" else s!"; below the leaves, counting no leaf: {"; ".intercalate parts}"
 
-/-- The page's first line: how far 7.7 is, off `IffGapCensus.expectedLeaves`, then `belowLeaves`. -/
+/-- The page's first line: how far 7.7 is, off `IffGapLeafCensus.expectedLeaves`, then `belowLeaves`. -/
 def headline (pins : Array Pin) : Array String :=
-  match pins.find? (fun p => p.census == "IffGapCensus" && p.name == "expectedLeaves") with
+  match pins.find? (fun p => p.census == "IffGapLeafCensus" && p.name == "expectedLeaves") with
   | none => #[]
   | some p =>
     let fs := pinFields p.literal
@@ -563,16 +563,16 @@ def headline (pins : Array Pin) : Array String :=
     let stated := if refuted == "0" then "" else s!"; {refuted} refuted, so the statement is false as it stands"
     #[s!"7.7 `parse_iff_grammar`: {get "paid"} of {get "leaves"} leaves paid, {get "open"} open{stated} ({legs}){belowLeaves pins}"]
 
-#guard headline #[{ census := "IffGapCensus", name := "expectedLeaves", literal := "leaves=5 paid=2 open=3 refuted=1 scans=1/2 shape=1/1 trace=0/1" }]
+#guard headline #[{ census := "IffGapLeafCensus", name := "expectedLeaves", literal := "leaves=5 paid=2 open=3 refuted=1 scans=1/2 shape=1/1 trace=0/1" }]
   == #["7.7 `parse_iff_grammar`: 2 of 5 leaves paid, 3 open; 1 refuted, so the statement is false as it stands (`scans` 1/2, `shape` 1/1, `trace` 0/1)"]
 #guard headline #[] == #[]
 -- Both sub-censuses present: the leaf line is a prefix, and `trace` stays 0/1 with 3 of its 4 sides proved.
-#guard headline #[{ census := "IffGapCensus", name := "expectedLeaves", literal := "leaves=5 paid=2 open=3 refuted=0 scans=1/2 shape=1/1 trace=0/1" },
+#guard headline #[{ census := "IffGapLeafCensus", name := "expectedLeaves", literal := "leaves=5 paid=2 open=3 refuted=0 scans=1/2 shape=1/1 trace=0/1" },
     { census := "TraceSidesCensus", name := "expectedSides", literal := "sides=4 paid=3 open=1 [a,b,c,d]" },
     { census := "OwedLeafPaid", name := "expectedLeaves", literal := "leaves=8 paid=5 refuted=1 open=2 (twin-false=0) | indents=2/2 here=1/2" }]
   == #["7.7 `parse_iff_grammar`: 2 of 5 leaves paid, 3 open (`scans` 1/2, `shape` 1/1, `trace` 0/1); below the leaves, counting no leaf: 3 sides of the open `trace` leaf proved, 1 open of 4; 5 step cases of `Owed` proved, 2 open of 8, 1 refuted"]
 -- One sub-census absent: its clause is dropped; neither stands without the leaf pin.
-#guard headline #[{ census := "IffGapCensus", name := "expectedLeaves", literal := "leaves=5 paid=2 open=3 refuted=0 scans=1/2 shape=1/1 trace=0/1" },
+#guard headline #[{ census := "IffGapLeafCensus", name := "expectedLeaves", literal := "leaves=5 paid=2 open=3 refuted=0 scans=1/2 shape=1/1 trace=0/1" },
     { census := "OwedLeafPaid", name := "expectedLeaves", literal := "leaves=8 paid=5 refuted=0 open=3" }]
   == #["7.7 `parse_iff_grammar`: 2 of 5 leaves paid, 3 open (`scans` 1/2, `shape` 1/1, `trace` 0/1); below the leaves, counting no leaf: 5 step cases of `Owed` proved, 3 open of 8"]
 #guard headline #[{ census := "TraceSidesCensus", name := "expectedSides", literal := "sides=4 paid=3 open=1" }] == #[]

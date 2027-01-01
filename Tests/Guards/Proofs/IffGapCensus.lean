@@ -400,7 +400,8 @@ example : ShapeAtBare 0 ∧ ShapeAt 0 :=
   ⟨fun _ _ e _ hp he => absurd he (by have h := ParseRaised.raised hp; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl),
     shapeAt_0⟩
 
-/-- `(leaf, the declaration whose type is the leaf's statement)`. -/
+/-- `(leaf, the declaration whose type is the leaf's statement)`, for the leaves paid upstream of `Section77.lean`;
+`IffGapLeafCensus.lean` adds the rest and holds the census. -/
 def leafPayers : List (String × Name) :=
   [("scans.8", ``scansAt_8), ("scans.9", ``scansAt_9), ("scans.10", ``scansAt_10), ("scans.11", ``scansAt_11), ("scans.13", ``scansAt_13), ("scans.15", ``scansAt_15),
    ("scans.27", ``scansAt_27), ("scans.28", ``scansAt_28),
@@ -421,44 +422,6 @@ def leafPayers : List (String × Name) :=
    ("shape.40", ``shapeAt_40), ("shape.41", ``shapeAt_41), ("shape.42", ``shapeAt_42), ("shape.43", ``shapeAt_43), ("shape.44", ``shapeAt_44),
    ("shape.45", ``shapeAt_45), ("shape.46", ``shapeAt_46)]
 
-/-- `(leaf, the declaration that proves its negation)`. -/
-def leafRefuters : List (String × Name) := []
-
-def expectedLeaves : String :=
-  "leaves=97 paid=59 open=38 refuted=0 scans=13/47 shape=46/49 trace=0/1"
-
-open Meta in
-run_cmd do
-  let env ← getEnv
-  let some (.inductInfo ii) := env.find? ``ScanError | throwError "IffGapCensus: no `ScanError`"
-  let n := ii.ctors.length
-  if n != errorCtors then
-    throwError "IffGapCensus: `errorCtors` is {errorCtors}, `ScanError` has {n} constructors"
-  let ks := List.range n
-  let leaves : List (String × String × Expr) :=
-    ks.map (fun k => (s!"scans.{k}", "scans", mkApp (mkConst ``ScansAt) (mkNatLit k))) ++
-    [("shape.props", "shape", mkConst ``ShapeProps), ("shape.blocks", "shape", mkConst ``ShapeBlocks)] ++
-    ks.map (fun k => (s!"shape.{k}", "shape", mkApp (mkConst ``ShapeAt) (mkNatLit k))) ++
-    [("trace", "trace", mkConst ``TraceAll)]
-  let stated (tag : String) (l : String) (d : Name) (neg : Bool) : CommandElabM Unit := do
-    let some (_, _, p) := leaves.find? (·.1 == l) | throwError "IffGapCensus: `{l}` is not a leaf"
-    let some ci := env.find? d | throwError "IffGapCensus: {tag} `{d}` of `{l}` is not declared"
-    let want := if neg then mkApp (mkConst ``Not) p else p
-    unless ← liftTermElabM (isDefEq ci.type want) do
-      throwError "IffGapCensus: {tag} `{d}` does not state `{l}`"
-    if (← liftCoreM (collectAxioms d)).contains ``sorryAx then
-      throwError "IffGapCensus: {tag} `{d}` of `{l}` depends on `sorryAx`"
-  for (l, d) in leafPayers do stated "payer" l d false
-  for (l, d) in leafRefuters do stated "refuter" l d true
-  if let some (l, _) := leafPayers.find? fun (l, _) => leafRefuters.any (·.1 == l) then
-    throwError "IffGapCensus: `{l}` is both paid and refuted"
-  let paidOf (leg : String) := (leaves.filter fun (l, g, _) => g == leg && leafPayers.any (·.1 == l)).length
-  let ofLeg (leg : String) := (leaves.filter (·.2.1 == leg)).length
-  let paid := (leaves.filter fun (l, _, _) => leafPayers.any (·.1 == l)).length
-  let refuted := (leaves.filter fun (l, _, _) => leafRefuters.any (·.1 == l)).length
-  let per := " ".intercalate (["scans", "shape", "trace"].map fun g => s!"{g}={paidOf g}/{ofLeg g}")
-  let got := s!"leaves={leaves.length} paid={paid} open={leaves.length - paid} refuted={refuted} {per}"
-  if got != expectedLeaves then
-    throwError "IffGapCensus leaves moved.\nexpected: {expectedLeaves}\ngot:      {got}"
+-- The leaf census (`allLeafPayers`, `expectedLeaves`) is in `IffGapLeafCensus.lean`, downstream of `Section77.lean`.
 
 end L4YAML.Tests.Guards.IffGapCensus

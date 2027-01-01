@@ -37,12 +37,6 @@ lean_lib «Tests.Guards» where
   -- a genuine legacy library file then built with no complaint at all.
   allowNonModules := true
 
--- Build the §7.7 proof independently of the guard census.
-@[default_target]
-lean_lib Section77 where
-  roots := #[`Tests.Guards.Proofs.Section77]
-  allowNonModules := true
-
 -- Item 219's census module, made a library of its own at item 220 so that
 -- later censuses can IMPORT its predicates and its walk.  Its runnable entry
 -- point is `Tests.DeclineReachMain`; a module carrying a root-level `main`
