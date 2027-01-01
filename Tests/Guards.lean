@@ -3,6 +3,7 @@ import Tests.Guards.Dump
 import Tests.Guards.Parity.IndexedScanAndParse
 import Tests.Guards.Parity.ScalarTrimImpl
 import Tests.Guards.Proofs.AcceptanceProbes
+import Tests.Guards.Proofs.AcceptanceRows
 import Tests.Guards.Proofs.AliasNodeRoute
 import Tests.Guards.Proofs.Col0LandingDead
 import Tests.Guards.Proofs.ContentParkNoNode
