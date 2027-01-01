@@ -6,7 +6,7 @@ open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Con
 
 namespace L4YAML.Tests.Guards.Section77
 
-private lemma scans : ∀ k, k < errorCtors → ScansAt k
+lemma scans : ∀ k, k < errorCtors → ScansAt k
   | 0, _ => L4YAML.Tests.Guards.GrammarFullPreprocessTab.scan0
   | 1, _ => L4YAML.Tests.Guards.StreamGuardSource.scansAt1
   | 2, _ => L4YAML.Tests.Guards.StreamGuardSource.scansAt2
@@ -56,7 +56,7 @@ private lemma scans : ∀ k, k < errorCtors → ScansAt k
   | 46, _ => L4YAML.Tests.Guards.StreamGuardSource.scansAt46
   | n + 47, h => by unfold errorCtors at h; omega
 
-private lemma shape : ∀ k, k < errorCtors → ShapeAt k
+lemma shape : ∀ k, k < errorCtors → ShapeAt k
   | 0, _ => L4YAML.Tests.Guards.IffGapCensus.shapeAt_0
   | 1, _ => L4YAML.Tests.Guards.IffGapCensus.shapeAt_1
   | 2, _ => L4YAML.Tests.Guards.IffGapCensus.shapeAt_2

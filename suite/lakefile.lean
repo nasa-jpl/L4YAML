@@ -37,14 +37,6 @@ lean_lib «Tests.Guards» where
   -- a genuine legacy library file then built with no complaint at all.
   allowNonModules := true
 
--- The test-tree proof of `parse_iff_grammar` for every input.  A library of its
--- own: some of its modules redeclare names of `Tests.Guards` modules, so the two
--- cannot be imported together.
-@[default_target]
-lean_lib Section77 where
-  roots := #[`Tests.Guards.Proofs.Section77]
-  allowNonModules := true
-
 -- Item 219's census module, made a library of its own at item 220 so that
 -- later censuses can IMPORT its predicates and its walk.  Its runnable entry
 -- point is `Tests.DeclineReachMain`; a module carrying a root-level `main`

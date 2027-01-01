@@ -617,7 +617,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- population +48 (thm +32, def +16), unreached +48 (thm +32), A-campaign +48: `sideKey` is read by the side census's payer
 -- (`Tests`), not yet by a capstone.
 def expectedDeadCensus : String :=
-  "population=17139 thm=12626 def=3059 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8727 thm=6462 A-campaign=2919 A-orphan=137 C-api=1263 D-test-only=1504 B-roster=3041 thm=2775 cluster-roots=1446"
+  "population=17139 thm=12626 def=3059 roots=capstone:27+export:37+blueprint:224(unresolved=4) unreached=4992 thm=3649 A-campaign=576 A-orphan=131 C-api=1259 D-test-only=320 B-roster=2837 thm=2635 cluster-roots=1424"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

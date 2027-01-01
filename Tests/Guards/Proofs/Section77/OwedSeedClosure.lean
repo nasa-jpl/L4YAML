@@ -1,4 +1,4 @@
-import Tests.Guards.Proofs.Section77.OwedSeedPrice
+import Tests.Guards.Proofs.OwedSeedPrice
 import L4YAML.Proofs.Serialization.TraceOf.UniqueDoc
 open L4YAML L4YAML.Scanner L4YAML.Surface
 open L4YAML.Proofs.Serialization.TraceOf
