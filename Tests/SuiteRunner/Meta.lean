@@ -35,6 +35,8 @@ structure TestCase where
   yaml : String
   /-- The expected event tree (optional). -/
   tree : String
+  /-- Whether the entry has a `tree:` key of its own (else it inherits one). -/
+  treeGiven : Bool := false
   /-- Variant index within the test file. -/
   variant : Nat
   deriving Repr, Inhabited
@@ -177,6 +179,13 @@ def finalizeItem (st : ParseState) : ParseState :=
   else
     { st with field := .none, blockIndent := 0 }
 
+/-- Base indent a block scalar header fixes: `|2` under a key at column 2 puts
+    the content at column 4; no digit leaves it to the first content line. -/
+def headerIndent (val : String) : Nat :=
+  match val.toList.find? Char.isDigit with
+  | some d => 2 + (d.toNat - '0'.toNat)
+  | none => 0
+
 /-- Process a key-value line (e.g., "  name: Test Name"). -/
 def processKeyValue (st : ParseState) (key : String)
     (value : String) : ParseState :=
@@ -194,18 +203,18 @@ def processKeyValue (st : ParseState) (key : String)
   | "yaml" =>
     if val.startsWith "|" then
       let cur := { cur with yaml := "" }
-      { st with field := .yaml, current := cur, blockIndent := 0 }
+      { st with field := .yaml, current := cur, blockIndent := headerIndent val }
     else
       { st with current := { cur with yaml := val } }
   | "tree" =>
     if val.startsWith "|" then
-      let cur := { cur with tree := "" }
-      { st with field := .tree, current := cur, blockIndent := 0 }
+      let cur := { cur with tree := "", treeGiven := true }
+      { st with field := .tree, current := cur, blockIndent := headerIndent val }
     else
-      { st with current := { cur with tree := val } }
+      { st with current := { cur with tree := val, treeGiven := true } }
   | "json" | "dump" | "from" | "tidy" | "emit" =>
     if val.startsWith "|" then
-      { st with field := .other, blockIndent := 0 }
+      { st with field := .other, blockIndent := headerIndent val }
     else st
   | _ => st
 
@@ -270,7 +279,12 @@ def parseTestFile (testId : String) (content : String) : Array TestCase :=
   let lines := content.splitOn "\n"
   let finalState := lines.foldl processLine {}
   let finalState := finalizeItem finalState
-  finalState.cases.map fun tc => { tc with id := testId }
+  -- A subtest with no `tree:` of its own takes the previous subtest's
+  -- (yaml-test-suite `bin/YAMLTestSuite.pm`).
+  let (cases, _) := finalState.cases.foldl (init := (#[], "")) fun (acc, prev) tc =>
+    let tc := if tc.treeGiven then tc else { tc with tree := prev }
+    (acc.push { tc with id := testId }, tc.tree)
+  cases
 
 /-- Replace special characters from yaml-test-suite format.
 
