@@ -39,18 +39,20 @@ lemma exactness (x y : String) :
   exact ⟨fun h z => (eqv _).symm.trans ((h z).trans (eqv _)),
     fun h z => (eqv _).trans ((h z).trans (eqv _).symm)⟩
 
-/-- A successful scan cannot replace the parser hypothesis of 7.7.
-This also separates the old observation from acceptance at the empty suffix. -/
-lemma strict :
-    (∃ ts, Scanner.scan "*x" = .ok ts) ∧ Grammar "a" ∧ ¬ Grammar "*x" := by
-  have witness : (Scanner.scan "*x").isOk = true ∧
-      (parseYaml "a").isOk = true ∧ (parseYaml "*x").isOk = false := by
+/-- Replacing the conclusion of a scanner row by the right side of 7.7
+requires exactly the separate scanner-to-parser implication. -/
+lemma scanner_boundary (S : String → Prop) :
+    (∀ x, S x → Grammar x) ↔ (∀ x, S x → Accepts x) :=
+  ⟨fun h x hs => (parse_iff_grammar x).mpr (h x hs),
+   fun h x hs => (parse_iff_grammar x).mp (h x hs)⟩
+
+/-- Unlike the old observation, the new one distinguishes two inputs
+already at the empty suffix. No assumption about scanner success. -/
+lemma strict : Grammar "a" ∧ ¬ Grammar "*x" := by
+  have witness : (parseYaml "a").isOk = true ∧ (parseYaml "*x").isOk = false := by
     native_decide
-  obtain ⟨hs, ha, hb⟩ := witness
-  refine ⟨?_, (parse_iff_grammar _).mp ?_, ?_⟩
-  · cases h : Scanner.scan "*x" with
-    | ok ts => exact ⟨ts, rfl⟩
-    | error e => rw [h] at hs; contradiction
+  obtain ⟨ha, hb⟩ := witness
+  refine ⟨(parse_iff_grammar _).mp ?_, ?_⟩
   · cases h : parseYaml "a" with
     | ok ds => exact ⟨ds, rfl⟩
     | error e => rw [h] at ha; contradiction

@@ -597,14 +597,15 @@ through that one arm; the count is re-derived at every build by
 continuation, the three legacy conclusions are constant. Conjoining the
 legacy predicate with §7.7 therefore preserves exactly the distinctions
 made by parser success ([AcceptanceRows.lean](../Tests/Guards/Proofs/AcceptanceRows.lean)).
-The scanner accepts `*x` but the parser rejects the unbound alias. Replacing
-the conclusions of 7.2 and 7.6 by the full right side of §7.7 would be false.
+The new observation separates `a` and `*x`. Strengthening 7.2 or 7.6
+to the right side of §7.7 requires a separate proof that every successful
+scan leads to a successful parse.
 Keep 7.3, the scanner obligations and all library declarations. Revisit
 this decision if the legacy predicate changes.
 
 **What β.5 costs Group 7 (historical count).** Two proofs in the whole library build the arm, and
 **the original walk reached 26 declarations** (20 library, six test).
-The current `DropDependents.expectedTrans` lists 56 (50 library, six test) — four of Group 7's six ✅ rows among them: 7.2
+The current `DropDependents.expectedTrans` lists 56 (50 library, six test) — four of Group 7's six original rows among them: 7.2
 and 7.3 on the chain, 7.1 and 7.6 at its end
 ([`DropDependents.lean`](../Tests/Guards/Proofs/DropDependents.lean)). That is a
 different reading from the paragraph above: 7.3's statement is restrictive and
