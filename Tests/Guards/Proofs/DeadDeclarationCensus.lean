@@ -616,8 +616,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Item 1032: the 48 declarations of `Proofs/Serialization/TraceOf/KeySide` (32 lemmas, 16 defs), moved from the test tree:
 -- population +48 (thm +32, def +16), unreached +48 (thm +32), A-campaign +48: `sideKey` is read by the side census's payer
 -- (`Tests`), not yet by a capstone.
+-- 2027-01-02 (item 1085, capstone 7.7): roots capstone 27 → 28; population 17139 → 24216 — the 455 modules of
+-- `parse_iff_grammar`'s proof enter the library.  B-roster 2837 → 3556: 719 of their declarations are reached by no root.
 def expectedDeadCensus : String :=
-  "population=17139 thm=12626 def=3059 roots=capstone:27+export:37+blueprint:224(unresolved=4) unreached=4992 thm=3649 A-campaign=576 A-orphan=131 C-api=1259 D-test-only=320 B-roster=2837 thm=2635 cluster-roots=1424"
+  "population=24216 thm=17841 def=3873 roots=capstone:28+export:37+blueprint:224(unresolved=4) unreached=6039 thm=4228 A-campaign=576 A-orphan=131 C-api=1259 D-test-only=648 B-roster=3556 thm=3059 cluster-roots=1963"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
