@@ -1,5 +1,5 @@
 import Tests.Guards.Proofs.IffGapCensus
-import Tests.Guards.Proofs.Section77
+import L4YAML.Proofs.GrammarEquivalence.Section77
 
 /-!
 # The 97 leaves of `IffGap`: which are paid, and by what
@@ -98,9 +98,9 @@ run_cmd do
     throwError "IffGapLeafCensus leaves moved.\nexpected: {expectedLeaves}\ngot:      {got}"
 
 
--- `Section77.parse_iff_grammar` depends on the standard three and `native_decide` call sites only.
+-- `L4YAML.Proofs.GrammarEquivalence.parse_iff_grammar` depends on the standard three and `native_decide` call sites only.
 run_cmd do
-  let ax ← liftCoreM (collectAxioms ``Section77.parse_iff_grammar)
+  let ax ← liftCoreM (collectAxioms ``L4YAML.Proofs.GrammarEquivalence.parse_iff_grammar)
   let bad := ax.filter fun a => !(a == ``propext || a == ``Classical.choice || a == ``Quot.sound ||
     (a.toString.splitOn "native_decide").length > 1)
   unless bad.isEmpty do throwError "IffGapLeafCensus: `parse_iff_grammar` depends on {bad}"

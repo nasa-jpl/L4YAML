@@ -1,5 +1,5 @@
 import Tests.Guards.Proofs.HeadPeelBare
-import Tests.Guards.Proofs.PositionalStepWalk
+import L4YAML.Proofs.GrammarEquivalence.PositionalStepWalk
 import L4YAML.Proofs.Serialization.TraceOf.ContentTransports
 
 /-!

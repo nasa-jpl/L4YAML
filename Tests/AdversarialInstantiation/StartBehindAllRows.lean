@@ -1,8 +1,8 @@
 module
 
 public import Tests.Guards.Proofs.StartBehindAll
-public import Tests.Guards.Proofs.OwedStepSplit
-public meta import Tests.Guards.Proofs.OwedStepSplit
+public import L4YAML.Proofs.GrammarEquivalence.OwedStepSplit
+public meta import L4YAML.Proofs.GrammarEquivalence.OwedStepSplit
 public import Tests.AdversarialInstantiation.StartBehindPlainRowsCollect
 public meta import Tests.AdversarialInstantiation.StartBehindPlainRowsCollect
 

@@ -7,7 +7,7 @@ module
 public import Tests.TraceEnum
 public import L4YAML
 public import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-public import Tests.Guards.Proofs.OwedStatement
+public import L4YAML.Proofs.GrammarEquivalence.OwedStatement
 
 /-!
 # The Bool twin of `OwedStatement.Owed` (item 868)

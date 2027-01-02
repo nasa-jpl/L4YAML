@@ -95,6 +95,9 @@ executables' roots, whose root-level `main`s cannot be imported together (`Compa
 open Lean
 namespace Tests.AdversarialInstantiation.P1020A
 
+/-- a module of the test tree or of the `parse_iff_grammar` proof, which left it for the library on 2027-01-02 -/
+def inProof (m : Name) : Bool := (`Tests).isPrefixOf m || (`L4YAML.Proofs.GrammarEquivalence).isPrefixOf m
+
 def target : Name := `Tests.AdversarialInstantiation.P930.steps
 
 /-- the constants that make a scanner state from an input -/
@@ -112,7 +115,7 @@ graph -/
 def reaching (env : Environment) (roots : List Name) (cut : List Name) : NameSet := Id.run do
   let mut rev : NameMap (List Name) := {}
   for (n, ci) in env.constants.toList do
-    if (`Tests).isPrefixOf (modOf env n) && !cut.contains n then
+    if inProof (modOf env n) && !cut.contains n then
       for u in used ci do rev := rev.insert u (n :: (rev.find? u).getD [])
   let mut seen : NameSet := {}
   let mut todo := roots
@@ -136,7 +139,7 @@ def audit : CoreM (List (String × Nat × Nat × Nat) × List Name) := do
   let viaSteps := reaching env [target] []
   let viaOwn := reaching env sources [target]
   let all := (env.constants.toList.filter fun (n, ci) => n != target && !n.isInternalDetail &&
-    !(ci matches .thmInfo _) && (`Tests).isPrefixOf (modOf env n)).map (·.1)
+    !(ci matches .thmInfo _) && inProof (modOf env n)).map (·.1)
   let ms := (all.map (modOf env)).eraseDups.toArray.qsort (·.toString < ·.toString) |>.toList
   let rows := ms.map fun m =>
     let ds := all.filter (modOf env · == m)
@@ -153,7 +156,7 @@ run_cmd Lean.Elab.Command.liftCoreM do
   let own := rows.filter fun (_, a, b, c) => a + b == 0 && c > 0
   let none := rows.filter fun (_, a, b, c) => a + b + c == 0
   logInfo m!"READ {rows.length} modules\nCOVERED {cov.length} {cov}\nOWN {own.length} {own}\nNEITHER {none.length}\nTIES {t}"
-  unless (rows.length, cov.length, own.length, none.length) == (142, 52, 36, 54) &&
+  unless (rows.length, cov.length, own.length, none.length) == (144, 52, 36, 56) &&  -- 2027-01-02: READ 142 → 144, NEITHER 54 → 56, the census halves split off the modules that moved into the library
       t == [`Tests.AdversarialInstantiation.P1020.steps_prefix] do
     throwError "item 1020: the list of covered sweeps moved"
 

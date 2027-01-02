@@ -24,7 +24,7 @@ def seedSteps : CoreM (Nat × Nat × List String) := do
 run_cmd Lean.Elab.Command.liftCoreM do
   let t ← seedSteps
   logInfo m!"SEED-STEPS {t}"
-  unless t == (30, 29, ["Tests.Guards.Proofs.OwedSeedPrice"]) do throwError "item 1022: the seed modules' stepping moved"
+  unless t == (30, 29, ["L4YAML.Proofs.GrammarEquivalence.OwedSeedPrice"]) do throwError "item 1022: the seed modules' stepping moved"
 
 run_cmd Lean.Elab.Command.liftCoreM do
   let env ← getEnv

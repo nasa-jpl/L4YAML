@@ -44,7 +44,7 @@ namespace Scripts.Lean.ImportClosure
 library and the four emitter exes (`lakefile.lean`; `Tests/EmitEvents.lean` … are built as
 top-level modules, `srcDir := "Tests"`). -/
 def roots : List String :=
-  ["L4YAML", "EmitEvents", "EmitJson", "EmitEventsIx", "EmitJsonIx"]
+  ["L4YAML", "L4YAML.Proofs.GrammarEquivalence", "EmitEvents", "EmitJson", "EmitEventsIx", "EmitJsonIx"]
 
 def oleanDir : String := ".lake/build/lib/lean"
 

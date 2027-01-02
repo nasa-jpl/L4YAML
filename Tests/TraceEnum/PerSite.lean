@@ -7,8 +7,8 @@ module
 public import Tests.TraceEnum
 public import L4YAML
 public import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-public import Tests.Guards.Proofs.OwedStatement
-public import Tests.Guards.Proofs.OwedStepSplit
+public import L4YAML.Proofs.GrammarEquivalence.OwedStatement
+public import L4YAML.Proofs.GrammarEquivalence.OwedStepSplit
 public import Tests.TraceEnum.OwedTwin
 
 /-!

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import Tests.Guards.Proofs.FlowWalkProof
 import Tests.Guards.Proofs.IffGapCensus
-import Tests.Guards.Proofs.OwedStepSplit
+import L4YAML.Proofs.GrammarEquivalence.OwedStepSplit
 import Tests.Guards.Proofs.QuoteSitesPrice
 
 /-!

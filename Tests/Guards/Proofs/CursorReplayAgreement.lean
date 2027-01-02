@@ -1,5 +1,5 @@
 module
-public import Tests.Guards.Proofs.OwedStatement
+public import L4YAML.Proofs.GrammarEquivalence.OwedStatement
 public import L4YAML.Proofs.Scanner.CursorReplay
 
 /-!

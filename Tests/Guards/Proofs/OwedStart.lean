@@ -3,7 +3,7 @@ Copyright (c) 2026 California Institute of Technology. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
-public import Tests.Guards.Proofs.OwedStepSplit
+public import L4YAML.Proofs.GrammarEquivalence.OwedStepSplit
 public import Tests.Guards.Proofs.CursorReplayAgreement
 public import Tests.Guards.Proofs.OwedFlowOpen
 

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 public import Tests.Guards.Proofs.OwedAliasRest
-public meta import Tests.Guards.Proofs.OwedStepSplit
+public meta import L4YAML.Proofs.GrammarEquivalence.OwedStepSplit
 
 /-!
 # The open leaves of the `Owed` step, by name, and two reductions that price them (item 941, PRICED)

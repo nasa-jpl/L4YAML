@@ -14,12 +14,12 @@ public import Tests.AdversarialInstantiation.KeySlotStep
 public import Tests.AdversarialInstantiation.AliasRest
 public import Tests.AdversarialInstantiation.PerSiteRows
 public import Tests.Guards.Proofs.TagDirectiveRepair
-public import Tests.Guards.Proofs.PositionalStepFacts
-public import Tests.Guards.Proofs.OwedStatement
-public import Tests.Guards.Proofs.OwedHere
-public import Tests.Guards.Proofs.OwedHereBlock
+public import L4YAML.Proofs.GrammarEquivalence.PositionalStepFacts
+public import L4YAML.Proofs.GrammarEquivalence.OwedStatement
+public import L4YAML.Proofs.GrammarEquivalence.OwedHere
+public import L4YAML.Proofs.GrammarEquivalence.OwedHereBlock
 public import Tests.Guards.Proofs.OwedFlowOpen
-public import Tests.Guards.Proofs.PrologReading
+public import L4YAML.Proofs.GrammarEquivalence.PrologReading
 public import L4YAML.Proofs.Scanner.IndentReplay
 public import L4YAML.Proofs.Scanner.CursorReplay
 public import L4YAML.Proofs.Scanner.StepFacts
