@@ -283,7 +283,8 @@ unsafe def scanEnv (rootName : Lean.Name) : IO EnvStats := do
   Lean.initSearchPath (← Lean.findSysroot)
   -- Native replay needs imported compiler/attribute extension data, not only constants.
   Lean.enableInitializersExecution
-  let env ← Lean.importModules #[{ module := rootName }] {} 0 (loadExts := true)
+  -- the proof of `parse_iff_grammar` is a second root of the library
+  let env ← Lean.importModules #[{ module := rootName }, { module := `L4YAML.Proofs.GrammarEquivalence }] {} 0 (loadExts := true)
   let coreCtx : Lean.Core.Context :=
     { fileName := "<collect-stats>", fileMap := default }
   let coreState : Lean.Core.State := { env }
