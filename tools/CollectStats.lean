@@ -28,6 +28,7 @@ module
 
 public import Lean
 public import L4YAML
+public import L4YAML.Proofs.GrammarEquivalence
 
 @[expose] public section Blanket
 
