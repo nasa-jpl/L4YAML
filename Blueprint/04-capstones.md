@@ -92,22 +92,11 @@ now-retired `05-current-state.md` once carried, which described
 - Group 2.2, 5.2, and all of Group 7's forward direction have
   **closed** since April.
 
-**One converse theorem remains open** — it is the entire
-work-remaining frontier:
-
-1. **Grammar completeness** (Group 7.7, `parse_iff_grammar` converse,
-   restated 2026-09-28 as `ExactSurfaceLanguage input ∧
-   TraceWellFormed input → ∃ docs, parseYaml input = .ok docs` — the
-   plan writes the second conjunct `SerializationWellFormed input`,
-   shape-only; the tree's input-level predicate is `TraceWellFormed`;
-   the `InYamlLanguage` form is refuted)
-   — **not yet declared**; blocked on removing the remaining
-   over-approximation grammar constructors (`scannerDrop`, row 12;
-   `implicitContinue`, row 19; `directiveDrop` was removed by the Fix-B
-   campaign on 2026-08-02) and on the legs of `IffGap` (`ExactSurfaceLanguage` is declared, item 569)
-   ([`DOCS.md` § Grammar completeness plan](../DOCS.md#grammar-completeness-plan)).
-   *We accept **exactly** the YAML language, not merely a subset of
-   well-formed inputs.*
+**Grammar completeness (§7.7)** is proved in the test tree by
+[`L4YAML.Tests.Guards.Section77.parse_iff_grammar`](../Tests/Guards/Proofs/Section77.lean).
+The proof relates parser acceptance to the annotated grammar and serialization
+condition. Library promotion and registration are pending. The legacy
+`InYamlLanguage` predicate and the meaning of returned documents are separate questions.
 
 **Universal round-trip** (Group 6.1, `universal_roundtrip`) closed on
 2026-07-04 via Track B above — *emit-then-parse recovers content* is
@@ -555,8 +544,9 @@ The former residual split into two independent tracks, both closed:
 
 ## Group 7 — Grammar-production derivations & acceptance strictness
 
-Decomposes every scanner/parser acceptance as a full YAML 1.2.2
-grammar derivation tree — the structural, strongest form of Group 2.2.
+Group 7 records the production derivations and the parser acceptance criterion.
+A proof mark reports proof status. See **Acceptance evidence** below for the
+scope of the legacy results.
 
 | # | Theorem | Module | Status |
 | - | ------- | ------ | ------ |
@@ -566,19 +556,21 @@ grammar derivation tree — the structural, strongest form of Group 2.2.
 | 7.4 | Per-function `*_prod` theorems (flow/block/document start/end, anchor/alias, tag, directive) | [`StructureProduction`](../L4YAML/Proofs/Production/StructureProduction.lean) / [`DocumentProduction`](../L4YAML/Proofs/Production/DocumentProduction.lean) / [`ScalarProduction`](../L4YAML/Proofs/Production/ScalarProduction.lean) / [`NodeProduction`](../L4YAML/Proofs/Production/NodeProduction.lean) | ✅ |
 | 7.5 | `parseYamlIx_implies_valid_token_stream` (bridge to Group 4) | `EndToEndCorrectness` | ✅ (= 4.4, read from Group 7) |
 | 7.6 | `scan_strict_proof` — scanner acceptance implies `InYamlLanguage input`; **vacuous while `scannerDrop` stands** | `DocumentProduction` | ✅ |
-| 7.7 | `parse_iff_grammar` **converse** — grammar completeness, **restated 2026-09-28**: `ExactSurfaceLanguage input ∧ TraceWellFormed input → ∃ docs, parseYaml input = .ok docs` (closes the biconditional `(∃ docs, parseYaml input = .ok docs) ↔ ExactSurfaceLanguage input ∧ TraceWellFormed input`; `DOCS.md` § Grammar completeness plan and `Blueprint/ledgers/parse_iff_grammar/` spell the second conjunct `SerializationWellFormed input` as shape-only notation — the tree's `SerializationWellFormed : List Event → Prop` takes events, and the input-level predicate on the proof path is `TraceWellFormed input := ∀ ev, TraceOf input ev → SerializationWellFormed ev` (`L4YAML/Proofs/Serialization/TraceOf/Document.lean`, the 2026-10-25 decision of EVENTSOF-CONCEPT §10 that retired `SerializationWellFormedInput` from the path); `ExactSurfaceLanguage` is declared in `TraceOf/Converse.lean` since item 569, step 5a(ii)). The pre-2026-09-28 statement `InYamlLanguage input → ∃ docs, parseYaml input = .ok docs` is **REFUTED** and must not be attempted: `parseYaml` enforces per-document anchor/alias and tag-handle conditions the surface language has no environment to express (`*x`, `!h!x`), and `inYamlLanguage_everything` (`Tests/Guards/Proofs/SuffixGapAudit.lean`) makes its hypothesis true of every string while `scannerDrop` stands | (target: `Production` / `Completeness`); serialization stream S5(→): `L4YAML/Proofs/Serialization/ParseCheckFrom.lean` (`parse_ok_checkFrom`, `parseStream_ok_checkFrom`); S5(←) token side: `StreamCompleteness.parseStream_accepts` over `TokenStateOk ts := SerializationWellFormed (tokenEvents ts)` (slice 2); S3 (b): `L4YAML/Proofs/Serialization/ScannerShape.lean` (`scanFiltered_DirectivesClosed`, `scanFiltered_parseStream_ok_checkFrom`, #242); S3 (c): `scanFiltered_streamEnd_last`, `tokenEvents_dropLast_streamEnd`, `scanFiltered_parseStream_ok_checkFrom_full` (#245); S3 (d): naive no-`StuckAt` REFUTED, `ParseCheckFrom.StopShape` / `LoopStuck` tie S5's no-progress disjunct to the loop (`parseStreamLoop_cf` refined, #253); S3 (β1): `ParseCheckFrom.DeadAt` / `LoopDead` — the no-progress exit sits on a dead token, never `.documentEnd` — and the list-level scanner target `L4YAML/Proofs/Scanner/DocStartLive.lean` (`Shape`, `LiveF`, `LiveF_of_Shape`, #254); S3 (β2a): `L4YAML/Proofs/Scanner/FlowSync.lean` (`FlowSync_scanNextToken`, `FlowSync_scanLoopFull`, `scanNextToken_indents_of_inFlow`, `skipToContent_simpleKeyAllowed_mono`, #255); S3 (β2b): `L4YAML/Proofs/Scanner/DocStartLiveInv.lean` (`LiveInv_scanLoop`, `scan_shape`, `scanFiltered_liveF`) and `ScannerShape.LoopDead_scanFiltered` / `DeadResidue` (#257); S3 (a): `L4YAML/Proofs/Scanner/TagShape.lean` (`TagExt_scanNextToken`, `TagInv_scanLoop`, `scanFiltered_emitOk`), `ScannerShape.tagOk_shaped` / `scanFiltered_TagUsesShaped` — the `TagUsesShaped` premise discharged, `scanFiltered_parseStream_ok_checkFrom(_full)` take no `hT` (#258); S3 (`.comment` residue): `TagShape.emitOk` / `ScannerShape.scanFiltered_noComment` — `DeadResidue` is the `.afterDocument` shape alone (#259); (γ1) scanner side: `StructDepth.DInv` over `scanLoop`, `scanFiltered_bal` / `ScannerShape.scanFiltered_bal_tok` — structural dead tokens sit at positive depth (#260); (γ2) as priced REFUTED (Priority 98: the block parsers tolerate a missing `blockEnd`, so `parseNode` consumes unbalanced segments on arbitrary arrays); (γ2α) PAID (item 453): `parseStreamLoop`'s no-progress exit is an error (`trailingContent`), `parseStreamLoop_cf` / `parseStream_ok_checkFrom` have no third stop shape, `scanFiltered_parseStream_ok_checkFrom_full : scanFiltered input = .ok ts → parseStream ts = .ok docs → checkFrom {} (tokenEvents ts) = true` — S5(→) on scanner output is residue-free; the S3 (d)/(β1)/(β2b)/(γ1) entries above are history: `StopShape`, `LoopStuck`, `LoopDead`, `LoopDead_scanFiltered`, `DeadResidue` are DELETED, the scanner-shape facts (`scanFiltered_liveF`, `scanFiltered_bal`, `scanFiltered_noComment`) were consumer-less pending the owner's word; **deleted 2026-11-14 under the owner's ruling (Rule 1), item 506 / #328**, with `StructDepth` (the module), `scanFiltered_bal_tok` and `liveF_dead_contra` — `parseNode_dead` / `DeadAt` / `StuckAt` KEPT at their library consumers (`parseDocument_cf`, `parseNode_stuck`); S3 proper READ (item 454): the bridge is `scan_trace : scanFiltered input = .ok ts → TraceOf input (tokenEvents ts)` (Priority 99, 445 rows), priced leaf 1 / documents 1 / flow ≥ 3 / block ≥ 5 PRs with the stream twin gated by Row 12's `scannerDrop`; the unreached scanner-shape facts carry a deletion recommendation; S3 slice (1) PAID (item 459, #267): `L4YAML/Proofs/Serialization/TraceOf/LeafBridge.lean` — `scanAnchorOrAlias_trace` / `scanTag_trace`, the scanner's `.anchor`/`.alias`/`.tag` tokens are `TCNsAnchorProperty` / `TCNsAliasNode` / `TCNsTagProperty` on their lexeme's span with trace `tokenEvent` of the token (Priority 100, 501 rows, 182/182) ; the converse's top-level skeleton (item 563): `L4YAML/Proofs/Serialization/TraceOf/Converse.lean` — `parseYaml_of_gap : ConverseGap input → TraceWellFormed input → ∃ docs, parseYaml input = .ok docs`, the legs not yet proved being the three fields of `ConverseGap` (`scans`, `trace`, `shape`), and `tokenEvents_filter_placeholder` the `scan` / `scanFiltered` joint; the biconditional's skeleton (item 569): `ExactSurfaceLanguage input := ∃ ev, TraceOf input ev` declared there, and `parse_iff_grammar_of_gap : IffGap input → ((∃ docs, parseYaml input = .ok docs) ↔ ExactSurfaceLanguage input ∧ TraceWellFormed input)`, the legs not yet proved being the four fields of `IffGap` (`scans`, `trace`, `shape`, `verdict`), counted by `Tests/Guards/Proofs/IffGapCensus.lean` (`open=4`); **the biconditional is false on today's grammar** (item 571: `a⏎--- &x⏎- *x` is accepted and has the ill-formed trace `[useAlias "x"]`, through the missing `[206]` exclusion of `[207]` and `implicitContinue`), so `verdict` waits on the grammar narrowing | ⏳ not started as a theorem (the biconditional is stated from `IffGap` by `parse_iff_grammar_of_gap`, 4 fields open; `ExactSurfaceLanguage` is declared as the annotated grammar's language and narrows with it) — the serialization stream S5 is complete in both directions: S5(→) slice 1 (`parse_ok_checkFrom`) and S5(←) slice 2 (`parseStream_accepts` over `TokenStateOk := SerializationWellFormed (tokenEvents ts)`); the surface direction (Step 6) is what remains (EVENTSOF-CONCEPT §9 S5) |
-| 7.8 | `scanFiltered_parseStream_ok_checkFrom_full` — an accepted input's token events are a well-formed serialization: `scanFiltered input = .ok ts → parseStream ts = .ok docs → checkFrom {} (tokenEvents ts) = true`. Unconditional; the token-side half of 7.7's forward serialization direction (S5(→)), stated on the tokens' events, not yet on the grammar's trace (`TraceWellFormed` needs S3 `scan_trace` and `traceOf_unique`, both open) | `ScannerShape` | ✅ |
+| 7.7 | `parse_iff_grammar` — `(∃ docs, parseYaml input = .ok docs) ↔ ExactSurfaceLanguage input ∧ TraceWellFormed input` | [Tests.Guards.Proofs.Section77](../Tests/Guards/Proofs/Section77.lean) | Proved in tests, library registration pending |
+| 7.8 | `scanFiltered_parseStream_ok_checkFrom_full` — an accepted input's token events are a well-formed serialization: `scanFiltered input = .ok ts → parseStream ts = .ok docs → checkFrom {} (tokenEvents ts) = true`. Unconditional; the token-side half of 7.7's forward serialization direction (S5(→)), stated on the tokens' events. See 7.7 for the input-level result | `ScannerShape` | ✅ |
 
-**Change since April**: the whole forward direction (7.1–7.6) is now
-✅. The "28 `sorry`s in `StreamAccum`" reported in April were docstring
-artifacts, not tactics — `StreamAccum.lean` builds clean. `parse_strict_proof`
-and `scan_strict_proof` were proved in v0.4.6.
-
-**Note**: Group 7 is the *strongest* form of scanner/parser
-correctness — not "output is well-formed" but "acceptance *is* a
-specific derivation tree in the YAML 1.2.2 grammar."
+**Proof status.** The derivations in 7.1–7.6 are proved. The test-tree
+proof of 7.7 discharges the hypotheses of `parse_iff_grammar_of_gap`.
+It does not require deleting `scannerDrop` from the legacy grammar.
 
 **Depends on**: Group 2 (scanner), Group 8 (coupling).
+
+<details>
+<summary>Historical §7.7 ledger before the test-tree proof (superseded by #949)</summary>
+
+(target: `Production` / `Completeness`); serialization stream S5(→): `L4YAML/Proofs/Serialization/ParseCheckFrom.lean` (`parse_ok_checkFrom`, `parseStream_ok_checkFrom`); S5(←) token side: `StreamCompleteness.parseStream_accepts` over `TokenStateOk ts := SerializationWellFormed (tokenEvents ts)` (slice 2); S3 (b): `L4YAML/Proofs/Serialization/ScannerShape.lean` (`scanFiltered_DirectivesClosed`, `scanFiltered_parseStream_ok_checkFrom`, #242); S3 (c): `scanFiltered_streamEnd_last`, `tokenEvents_dropLast_streamEnd`, `scanFiltered_parseStream_ok_checkFrom_full` (#245); S3 (d): naive no-`StuckAt` REFUTED, `ParseCheckFrom.StopShape` / `LoopStuck` tie S5's no-progress disjunct to the loop (`parseStreamLoop_cf` refined, #253); S3 (β1): `ParseCheckFrom.DeadAt` / `LoopDead` — the no-progress exit sits on a dead token, never `.documentEnd` — and the list-level scanner target `L4YAML/Proofs/Scanner/DocStartLive.lean` (`Shape`, `LiveF`, `LiveF_of_Shape`, #254); S3 (β2a): `L4YAML/Proofs/Scanner/FlowSync.lean` (`FlowSync_scanNextToken`, `FlowSync_scanLoopFull`, `scanNextToken_indents_of_inFlow`, `skipToContent_simpleKeyAllowed_mono`, #255); S3 (β2b): `L4YAML/Proofs/Scanner/DocStartLiveInv.lean` (`LiveInv_scanLoop`, `scan_shape`, `scanFiltered_liveF`) and `ScannerShape.LoopDead_scanFiltered` / `DeadResidue` (#257); S3 (a): `L4YAML/Proofs/Scanner/TagShape.lean` (`TagExt_scanNextToken`, `TagInv_scanLoop`, `scanFiltered_emitOk`), `ScannerShape.tagOk_shaped` / `scanFiltered_TagUsesShaped` — the `TagUsesShaped` premise discharged, `scanFiltered_parseStream_ok_checkFrom(_full)` take no `hT` (#258); S3 (`.comment` residue): `TagShape.emitOk` / `ScannerShape.scanFiltered_noComment` — `DeadResidue` is the `.afterDocument` shape alone (#259); (γ1) scanner side: `StructDepth.DInv` over `scanLoop`, `scanFiltered_bal` / `ScannerShape.scanFiltered_bal_tok` — structural dead tokens sit at positive depth (#260); (γ2) as priced REFUTED (Priority 98: the block parsers tolerate a missing `blockEnd`, so `parseNode` consumes unbalanced segments on arbitrary arrays); (γ2α) PAID (item 453): `parseStreamLoop`'s no-progress exit is an error (`trailingContent`), `parseStreamLoop_cf` / `parseStream_ok_checkFrom` have no third stop shape, `scanFiltered_parseStream_ok_checkFrom_full : scanFiltered input = .ok ts → parseStream ts = .ok docs → checkFrom {} (tokenEvents ts) = true` — S5(→) on scanner output is residue-free; the S3 (d)/(β1)/(β2b)/(γ1) entries above are history: `StopShape`, `LoopStuck`, `LoopDead`, `LoopDead_scanFiltered`, `DeadResidue` are DELETED, the scanner-shape facts (`scanFiltered_liveF`, `scanFiltered_bal`, `scanFiltered_noComment`) were consumer-less pending the owner's word; **deleted 2026-11-14 under the owner's ruling (Rule 1), item 506 / #328**, with `StructDepth` (the module), `scanFiltered_bal_tok` and `liveF_dead_contra` — `parseNode_dead` / `DeadAt` / `StuckAt` KEPT at their library consumers (`parseDocument_cf`, `parseNode_stuck`); S3 proper READ (item 454): the bridge is `scan_trace : scanFiltered input = .ok ts → TraceOf input (tokenEvents ts)` (Priority 99, 445 rows), priced leaf 1 / documents 1 / flow ≥ 3 / block ≥ 5 PRs with the stream twin gated by Row 12's `scannerDrop`; the unreached scanner-shape facts carry a deletion recommendation; S3 slice (1) PAID (item 459, #267): `L4YAML/Proofs/Serialization/TraceOf/LeafBridge.lean` — `scanAnchorOrAlias_trace` / `scanTag_trace`, the scanner's `.anchor`/`.alias`/`.tag` tokens are `TCNsAnchorProperty` / `TCNsAliasNode` / `TCNsTagProperty` on their lexeme's span with trace `tokenEvent` of the token (Priority 100, 501 rows, 182/182) ; the converse's top-level skeleton (item 563): `L4YAML/Proofs/Serialization/TraceOf/Converse.lean` — `parseYaml_of_gap : ConverseGap input → TraceWellFormed input → ∃ docs, parseYaml input = .ok docs`, the legs not yet proved being the three fields of `ConverseGap` (`scans`, `trace`, `shape`), and `tokenEvents_filter_placeholder` the `scan` / `scanFiltered` joint; the biconditional's skeleton (item 569): `ExactSurfaceLanguage input := ∃ ev, TraceOf input ev` declared there, and `parse_iff_grammar_of_gap : IffGap input → ((∃ docs, parseYaml input = .ok docs) ↔ ExactSurfaceLanguage input ∧ TraceWellFormed input)`, the legs not yet proved being the four fields of `IffGap` (`scans`, `trace`, `shape`, `verdict`), counted by `Tests/Guards/Proofs/IffGapCensus.lean` (`open=4`); **the biconditional is false on today's grammar** (item 571: `a⏎--- &x⏎- *x` is accepted and has the ill-formed trace `[useAlias "x"]`, through the missing `[206]` exclusion of `[207]` and `implicitContinue`), so `verdict` waits on the grammar narrowing
+
+</details>
 
 **What Group 7 does not yet establish.** `SLYamlStream.scannerDrop` relates a
 source position to a target its premises never connect it to, which makes
@@ -588,19 +580,31 @@ three statements with the acceptance premise bound and unused
 ([`SuffixGapAudit.lean`](../Tests/Guards/Proofs/SuffixGapAudit.lean) §5,
 [`FreeSurfaceCensus.lean`](../Tests/Guards/Proofs/FreeSurfaceCensus.lean) §2).
 The ✅ is accurate: the proofs are real and carry no `sorry`. What they do not
-yet carry is a restriction on the input. Seventeen of the library's 103
+yet carry is a restriction on the input. Seventeen of the library's 112
 theorems about the top-level surface are free in this sense and fifteen of them
 through that one arm; the count is re-derived at every build by
 `FreeSurfaceCensus.lean`, and row 12's β.5 is what turns it into content.
 
-**What β.5 costs Group 7.** Two proofs in the whole library build the arm, and
-**twenty-six run through it** — four of Group 7's six ✅ rows among them: 7.2
+**Acceptance evidence.** Retire 7.1, 7.2 and 7.6 as evidence of parser
+acceptance and use §7.7 instead. Under every
+continuation, the three legacy conclusions are constant. Conjoining the
+legacy predicate with §7.7 therefore preserves exactly the distinctions
+made by parser success ([AcceptanceRows.lean](../Tests/Guards/Proofs/AcceptanceRows.lean)).
+The new observation separates `a` and `*x`. Strengthening 7.2 or 7.6
+to the right side of §7.7 requires a separate proof that every successful
+scan leads to a successful parse.
+Keep 7.3, the scanner obligations and all library declarations. Revisit
+this decision if the legacy predicate changes.
+
+**What β.5 costs Group 7 (historical count).** Two proofs in the whole library build the arm, and
+**the original walk reached 26 declarations** (20 library, six test).
+The current `DropDependents.expectedTrans` lists 56 (50 library, six test) — four of Group 7's six original rows among them: 7.2
 and 7.3 on the chain, 7.1 and 7.6 at its end
 ([`DropDependents.lean`](../Tests/Guards/Proofs/DropDependents.lean)). That is a
 different reading from the paragraph above: 7.3's statement is restrictive and
 not free, and its derivation still rides the arm. Nothing in the library states
 the constructor, and a theorem's consumers depend on its statement rather than
-its proof, so the twenty-six do not all have to be rewritten — the repair
+its proof, so the dependents do not all have to be rewritten — the repair
 propagates only where a statement must change, and exactly two are candidates.
 Both of the two are candidates because both are FALSE **in the environment that
 deletes the arm and keeps `PendingNode.pendingFlow`**, and they are the only
@@ -919,23 +923,10 @@ face at a level they write
 
 **Significance & risk**
 
-- **7.1 `parse_strict_proof`** *(headline, ✅)* — *Significance:*
-  parser acceptance implies the input is in the formalized YAML
-  language `InYamlLanguage`. This is the right shape for "we never
-  accept a string outside the spec's surface language", and it says
-  that only once `InYamlLanguage` excludes something — see *What
-  Group 7 does not yet establish* above. *Risk if absent:*
-  over-acceptance —
-  accepting inputs that other conformant parsers reject, an interop
-  and security divergence (the input means one thing to us, another to
-  the next tool in the chain).
-- **7.2 `scan_content_gives_stream_v2`** *(✅)* — *Significance:*
-  scanned content is backed by a full `SLYamlStream` derivation, not
-  just a well-formedness flag. Its conclusion is `InYamlLanguage
-  input` written out instead of named, so a search for the predicate
-  does not reach it and it is free in exactly the same way 7.1 is.
-  *Risk if absent:* scanner acceptance with no grammatical
-  justification.
+- **7.1 `parse_strict_proof`** *(✅)* concludes `InYamlLanguage` from parser success.
+  The conclusion also holds for every rejected input.
+- **7.2 `scan_content_gives_stream_v2`** *(✅)* expands the same predicate
+  in its conclusion from scanner success.
 - **7.3 `scanLoop_grammar_prod`** *(✅)* — *Significance:* the scan
   loop itself produces a grammar derivation at each step. The statement
   is restrictive — unlike 7.1, 7.2 and 7.6 it is not free — but the
@@ -950,40 +941,14 @@ face at a level they write
 - **7.5 `parseYaml_implies_valid_token_stream`** *(✅)* —
   *Significance:* carries strictness up to the top-level API. *Risk if
   absent:* the strictness result would not reach `parseYaml`.
-- **7.6 `scan_strict_proof`** *(✅)* — *Significance:* the same shape
-  of strictness at the scanner level, and it carries strictness only
-  once `InYamlLanguage` excludes something — 7.1's caveat applies
-  unchanged, see *What Group 7 does not yet establish* above. *Risk if
-  absent:* the scanner could
-  admit non-language strings that the parser then trusts.
-- **7.7 `parse_iff_grammar` converse** *(⏳ not started; the biconditional is stated from `IffGap` by `parse_iff_grammar_of_gap`, 4 fields open)* —
-  *Significance:* the missing half of the biconditional — every string
-  in the exact surface language whose every reading is a well-formed
-  serialization *is* accepted (`ExactSurfaceLanguage input ∧
-  TraceWellFormed input → ∃ docs, parseYaml input = .ok docs`;
-  the earlier `InYamlLanguage input → …` form was refuted 2026-09-28 —
-  the surface language cannot state the anchor/alias and tag-handle
-  conditions `parseYaml` enforces, so the target gained the
-  serialization conjunct, `TraceWellFormed input`). Together with the
-  forward direction of the *restated* biconditional — 7.1 re-proved
-  against the exact grammar once rows 12 and 19 close it, plus the
-  serialization half `parseYaml input = .ok docs → TraceWellFormed
-  input` (S5(→) `scanFiltered_parseStream_ok_checkFrom_full` ∘ S3
-  `scan_trace` ∘ `traceOf_unique`, the last two open) — it would prove
-  the parser accepts **exactly** the language, no more and no less —
-  the gold-standard parser-correctness statement; 7.1 as it stands
-  (`InYamlLanguage`, vacuous while `scannerDrop` stands) does not supply
-  that forward direction. Requires first
-  removing the over-approximation constructors that make
-  `InYamlLanguage` true of every string (`directiveDrop`
-  removed 2026-08-02; `scannerDrop` remains, row 12; `implicitContinue`,
-  row 19) and paying the legs of `IffGap` (item 569)
-  ([`DOCS.md` § Grammar completeness plan](../DOCS.md#grammar-completeness-plan)). *Risk
-  if absent:* 7.1 has the shape of a non-over-acceptance proof and does
-  not yet carry it, and we have not proved that we accept the *whole*
-  language either — a future scanner/parser refactor
-  could silently narrow the set of accepted YAML and no proof would
-  catch the regression.
+- **7.6 `scan_strict_proof`** *(✅)* concludes the same legacy predicate
+  from scanner success. See `AcceptanceRows.scanner_boundary` for the extra
+  implication required to strengthen its conclusion.
+- **7.7 `parse_iff_grammar`** *(proved in tests, registration pending)*.
+  For each input, parser success implies exact surface membership and a
+  well-formed serialization for every trace. Conversely, these two conditions
+  imply success. The earlier converse using `InYamlLanguage` is refuted.
+  The new equivalence concerns acceptance alone.
 - **7.8 `scanFiltered_parseStream_ok_checkFrom_full`** *(✅)* — *Significance:* every input the scanner
   and the parser accept has a well-formed serialization on the token side: no alias before its anchor, no
   undeclared tag handle, as `checkFrom` decides them over `tokenEvents`. It is the parser's stateful
@@ -1006,8 +971,8 @@ parser). `TokenStateOk` and the serialization event representation are unchanged
 
 The global source certificate must establish this directive-validity condition
 as part of the exact surface/token language. A serialization trace alone cannot
-establish it: builtin declarations are erased by `tokenEvents`. This does not
-close Group 7.7 or the independent Row 19 source-grammar obligations.
+establish it because `tokenEvents` erases builtin declarations. The directive
+check alone proves neither the full equivalence nor the independent Row 19 obligations.
 
 ## Group 8 — Surface coupling (character ↔ implementation)
 
@@ -1117,9 +1082,9 @@ Still-standing infrastructure, kept because it genuinely contributes:
   non-all-scalar flow branches (closed 2026-07-04) still deserve
   dedicated round-trip fixtures — see
   [`Tests/Reflections/NonAllScalarLocality.lean`](../Tests/Reflections/NonAllScalarLocality.lean).
-- Group 7.7 (grammar completeness): the converse is not yet declared;
-  its skeleton `parseYaml_of_gap` is instantiated on `""`, `-`, `?`, `:`
-  (`P163` in `Tests/AdversarialInstantiation.lean`).
+- Group 7.7 has a universal proof in `Tests/Guards/Proofs/Section77.lean`.
+  Earlier instances of `parseYaml_of_gap` remain in P163 in
+  `Tests/AdversarialInstantiation.lean`.
 
 The discipline (adversarial instantiation *before* proof) is spelled
 out in [`06-discipline.md`](06-discipline.md); it is what would have
