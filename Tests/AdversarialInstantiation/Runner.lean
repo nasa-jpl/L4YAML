@@ -28,6 +28,7 @@ public import Tests.AdversarialInstantiation.AheadRestNoColonCollect
 public import Tests.AdversarialInstantiation.AheadRestSideCollect
 public import Tests.AdversarialInstantiation.AheadRestRefused
 public import Tests.AdversarialInstantiation.AheadRestWitness
+public import Tests.AdversarialInstantiation.IndicatorRestWitness
 public import Tests.AdversarialInstantiation.SingleQuotedBareRows
 public import Tests.AdversarialInstantiation.HeadPeelBareRows
 public import Tests.AdversarialInstantiation.TailPeelRows

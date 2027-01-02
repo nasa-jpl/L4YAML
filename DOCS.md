@@ -73664,6 +73664,22 @@ Built for this entry, on the base at item 990 (`750c57f0`) with this change, Lea
 
 **NEXT — unchanged from item 990: price `UnsavedOnLine`, the one hypothesis left under `closeKeyRest`, rows first.**  For the `trace` leaf: three sides besides `closeKeyRest` are open and unpriced at the `Prop` (`indicatorRest`, `key`, `aheadRest`); `IffGapCensus` `trace` stays 0/1 until all four are paid.
 
+### Item 997 (2026-12-27)
+
+**`SideIndicatorRest` refuted at an accepted input. Nothing paid.**
+
+**The mandate.** “NEXT — unchanged from item 990: price `UnsavedOnLine`, the one hypothesis left under `closeKeyRest`, rows first.” This item takes the separate `indicatorRest` question in the next sentence of item 996. Item 957's search stopped behind properties. Before trying to refute the residue in general, check whether the actual frames reach it.
+
+**The reading.** In `": !\n-"`, the value of an empty key has a tag, then a sequence entry at the mapping's indentation. `Tests/AdversarialInstantiation/IndicatorRestWitness.lean` uses item 961's scanner states. The colon supplies the first frames via `colonOpen_of_frames0`. The property step uses `ContentTransports.sideContentRest`. At the dash, `B2` supplies the actual base step, the tag gives `PropLast` and excludes `NodeLast`, and `seqAt2` and `owed2` exhibit the branch the side denies. The final example checks acceptance and the negation together. This is a counterexample to a sufficient condition for the trace leaf, not to `parse_iff_grammar`.
+
+**Predictions.** The witness was known before this entry, so no prediction is scored for it. The registration should move neither the 21 of 25 trace sides nor the 57 of 97 leaves.
+
+**Predictions, scored.** HELD. The dashboard diff shows zero directed and zero population changes. The trace leaf stays open. The dash needs a producer for the next frames, since denying the owed branch would contradict the witness.
+
+**Gates.** Lean 4.37.1. The first build saw the witness change during compilation and was rerun. Full suite build passed on item 996 (3,132 jobs), then through item 989 (3,150) and item 991 (3,153). On the item 996 base the native fixture runner gave 869 passed, 0 failed and 151 skipped after building the root parser executables, and the adversarial tests passed 159/159. The witness uses native decisions for concrete facts. Its two printed profiles contain only standard axioms and native decisions. No library declaration or payer added.
+
+**NEXT — keep item 990's unsaved opening work separate.** For the indicator side, carry the origin of the property through the fold and construct the frames for the sequence entry. Check that the route consumes the branch exhibited here.
+
 ### Item 999 (2026-12-27)
 
 **The census dashboard's first line now also reads the two counts below leaf level, off their pins: `TraceSidesCensus.expectedSides` (the sides of the one `trace` leaf) and `OwedStepSplit.expectedLeaves` (the step cases of `Owed`).  An instrument change, landed: no proof, no pin value and no library file changed; nothing paid.**  The line read on this tree: ``7.7 `parse_iff_grammar`: 57 of 97 leaves paid, 40 open (`scans` 13/47, `shape` 44/49, `trace` 0/1); below the leaves, counting no leaf: 21 sides of the open `trace` leaf proved, 4 open of 25; 49 step cases of `Owed` proved, 23 open of 72``.
