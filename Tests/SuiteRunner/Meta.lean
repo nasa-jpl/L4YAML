@@ -182,7 +182,7 @@ def finalizeItem (st : ParseState) : ParseState :=
 /-- Base indent a block scalar header fixes: `|2` under a key at column 2 puts
     the content at column 4; no digit leaves it to the first content line. -/
 def headerIndent (val : String) : Nat :=
-  match val.toList.find? Char.isDigit with
+  match (val.toList.takeWhile (· != '#')).find? Char.isDigit with
   | some d => 2 + (d.toNat - '0'.toNat)
   | none => 0
 
