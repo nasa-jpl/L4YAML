@@ -282,7 +282,7 @@ import Tests.Guards.Proofs.DeadDeclarationCensus
 import Tests.Guards.Proofs.RefLexCensus
 import Tests.Guards.Proofs.RefLexShape
 import Tests.Guards.Proofs.TokenEventsCensus
-import L4YAML.Proofs.GrammarEquivalence.IffGapCensus
+import Tests.Guards.Proofs.IffGapCensus
 import L4YAML.Proofs.GrammarEquivalence.PositionalStepFacts
 import L4YAML.Proofs.GrammarEquivalence.PositionalStepProofs
 import L4YAML.Proofs.GrammarEquivalence.PositionalStepWalk
@@ -337,7 +337,7 @@ import Tests.Guards.Proofs.DirectiveReplayAxioms
 import Tests.Guards.Proofs.ParseStops
 import Tests.Guards.Proofs.ShapeLeafInventory
 import L4YAML.Proofs.GrammarEquivalence.ContentOnDocStartLineUnraised
-import L4YAML.Proofs.GrammarEquivalence.TraceSidesCensus
+import Tests.Guards.Proofs.TraceSidesCensus
 import Tests.Guards.Proofs.ExplicitRoutePrice
 import Tests.Guards.Proofs.TraceOfFlowAmbiguity
 import Tests.Guards.Proofs.FrameSource

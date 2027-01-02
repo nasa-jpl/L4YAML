@@ -43,7 +43,7 @@ def reach (env : Environment) (roots : List Name) (stop : Name → Bool) : List 
         out := out.push n
         if roots.contains n || !stop n then
           todo := (next env n).filter (fun m => !seen.contains m &&
-            inMod env ["L4YAML.Surface", "L4YAML.Proofs.Serialization", "Tests.Guards", "Tests.TraceEnum"] m) ++ todo
+            inMod env ["L4YAML.Surface", "L4YAML.Proofs.Serialization", "Tests.Guards", "L4YAML.Proofs.GrammarEquivalence", "Tests.TraceEnum"] m) ++ todo
   return out.toList
 
 def ctorsOf (env : Environment) (n : Name) : Nat :=
@@ -108,7 +108,7 @@ run_cmd Lean.Elab.Command.liftCoreM do
   -- the slices
   let sl := slices.map fun (n, rs) => (n, cases env rs)
   let lv := leaves.map fun (n, rs) => (n, cases env rs)
-  let own := (reach env [stops[0]!] fun m => isRel env m).filter fun m => inMod env ["Tests.Guards"] m
+  let own := (reach env [stops[0]!] fun m => isRel env m).filter fun m => inMod env ["Tests.Guards", "L4YAML.Proofs.GrammarEquivalence"] m
   let ownInd := own.filter fun m => env.find? m matches some (.inductInfo _)
   logInfo m!"LEAVES {lv.map fun (n, c) => (n, size env c, sub c (sl.getD 1 default).2)}; CURSOR reaches {own.length} constants of the guards, {ownInd.length} inductive with {(ownInd.map (ctorsOf env)).sum} constructors"
   logInfo m!"SLICES {sl.map fun (n, c) => (n, size env c)}\n{sl.map fun (n, c) => (n, c.map fun r => (sh r, ctorsOf env r))}"

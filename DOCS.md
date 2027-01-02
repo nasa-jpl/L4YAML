@@ -78460,3 +78460,25 @@ The fuel lemma is the part item 1082 did not see: `phaseN` reads a prefix at the
 **Gates.**  No pin moved.  Full build 3,777 jobs, exit 0, 149 warning lines.  Adversarial runner 66,344 / 66,344, 0 `index out of bounds`; `P1084.collect` chained behind `P1083.collect`.  The nine text gates and `lake run dead-census -- --check` exit 0.  Suite runner 869 / 0 / 151; event score 347/358.  `check-hygiene` after `collect-stats --emit-lean`: 22,435 theorems, 0 sorries, 0 unvalidated axioms, 733/733.  Axioms of `frames_of_open`: the standard three, guarded in `Tests/Guards/Proofs/FramesOfOpen.lean`; the scratch `open_prefix` carries `sorryAx` and is not on the tree.
 
 **NEXT —** a ruling: whether `open_prefix`'s three lemmas are funded past the stop (210–400 lines estimated), and whether the `&` arm is started before or after the fact tying the spine to the scanner state is named and read.
+
+### Item 1085 (2027-01-02)
+
+**`parse_iff_grammar` BUILT/landed in the library and registered as capstone 7.7: `(∃ docs, parseYaml input = .ok docs) ↔ ExactSurfaceLanguage input ∧ TraceWellFormed input`, for every input.  The proof is Heath Sanchez's, from `metalogiclabs/L4YAML`; this item moves it, it proves nothing new.**
+
+**The mandate.**  Item 1084's **NEXT —** asked for a ruling on funding `open_prefix`'s three lemmas.  This item departs from it: the owner ruled on 2027-01-01 that the proof of the biconditional, which had reached the test tree from Heath Sanchez's fork, moves into the library first.  That proof closes the four fields of `IffGap` by another route, so the ruling item 1084 asks for is moot for 7.7; the `open_prefix` work is not continued here.
+
+**What the statement says, and what it does not.**  It says which inputs `parseYaml` accepts.  It says nothing about the documents returned: a parser that accepts the same inputs and returns no document satisfies it.  The form with `InYamlLanguage input` on the right is refuted and is not restored.  Document content is a separate statement, not yet a capstone.
+
+**Predictions.**  P1: the closure of `Section77` and `KeyContentComplete` moves as files, with import and namespace-path edits only.  P2: `import L4YAML` can load the proof without moving a census.  P3: the axiom profile is the standard three plus `native_decide` call sites.
+
+**The reading.**  455 files move from `Tests/Guards/Proofs/` to `L4YAML/Proofs/GrammarEquivalence/`, each now a `module`; their namespaces are unchanged (`L4YAML.Tests.Guards.*`), so no statement is reworded.  The capstone itself is `L4YAML.Proofs.GrammarEquivalence.parse_iff_grammar` in `Section77.lean`.  Three census files (`IffGapCensus`, `ScanSitesUnraised`, `TraceSidesCensus`) are split: the definitions the proof uses go to the library, the `run_cmd` censuses stay under `Tests/Guards/Proofs/`.  The proof is a second root of the library, `L4YAML.Proofs.GrammarEquivalence`: `import L4YAML` does not load it.
+
+| | Prediction | Scored |
+|---|---|---|
+| P1 | files move with import edits only | REFUTED: three modules needed `import all` of a library module to unfold `tokenEvents` and `LastNonWhite` under the module system, and the three census files had to be split |
+| P2 | `import L4YAML` can load the proof | REFUTED: loading 455 modules through the main root moved the population of a dozen censuses that read "the library" (`RepairChoice`, `ParkBill`, `ProducerDerivation`, `DispatchPrice`, `ParkGapCensus`, `ParkGapProduction`); those re-pins were undone and the proof made a root of its own, which leaves every one of them at its value |
+| P3 | axioms | HELD: `propext`, `Classical.choice`, `Quot.sound` and `native_decide` call sites of `ScalarProduction`, `StreamAccum`, `StructureProduction`, `BlockScalarIndentFloor`, `ScannerPlainContent`, `ScannerPlainScalar`, `ScannerProofs`; no `sorryAx` |
+
+**Gates.**  Pins moved, all population, none directed: `StepsPrefixAudit` `(142, 52, 36, 54)` to `(144, 52, 36, 56)` (the two test-side halves of the split census files are two new modules that reach neither source); its two filters and `MirrorTieAudit`'s two module lists now read `L4YAML.Proofs.GrammarEquivalence` beside `Tests`; `PlainFlipRows.edited` names `OwedHereBlock` at its library path.  `Scripts/Lean/ImportClosure.lean` lists the second root.  Full build 4,643 jobs, exit 0.  `check-theorem-keyword` 28 sites; `check-import-closure` 767 library modules from 6 targets; the other ten text gates green; `check-hygiene` 22,445 theorems, 0 sorries.  `run-all-tests` exit 0, adversarial runner 66,348 / 66,348.  Suite 869 passed, 0 failed, 151 skipped; event score 358 / 358.
+
+**NEXT —** the statement for document content: what is returned, not only what is accepted.  It needs a capstone row first.  Known before starting: `[&a [&a x], *a]` is accepted and returns the outer sequence for `*a` where YAML 1.2.2 §3.2.2.2 gives the inner `x`, because `resolveAliasesOrdered` records a collection's anchor after its items; and every content statement in the tree names that function, so none detects it.

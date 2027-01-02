@@ -1,7 +1,7 @@
 import Tests.AdversarialInstantiation.PlainLandingRows
 import Tests.AdversarialInstantiation.PlainHeadAtCollect
 import Tests.Guards.Proofs.OwedLeafPaid
-import L4YAML.Proofs.GrammarEquivalence.IffGapCensus
+import Tests.Guards.Proofs.IffGapCensus
 /-! Item 1035: readings for the re-pricing of the leaf `here × plain`.  Nothing of the leaf is proved here: each
 declaration is a short reading (a supplier exhibited, a statement compiled at `PlainP`, a row on tied twins). -/
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates

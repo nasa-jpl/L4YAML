@@ -53,6 +53,8 @@ lean_lib L4YAML where
   -- with `allowNonModules` below -- see TODO/l4yaml-module-system.md for why those
   -- 48 files stay legacy.
   requiresModuleSystem := true
+  -- The proof of `parse_iff_grammar` is a root of its own: `import L4YAML` does not load it.
+  roots := #[`L4YAML, `L4YAML.Proofs.GrammarEquivalence]
 
 /-! The executables below are compiled from `Tests/*.lean` as top-level modules (`srcDir`),
 so this package builds no `Tests.*` module: the nested package `suite/` builds those, and

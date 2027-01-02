@@ -3,7 +3,7 @@ Copyright (c) 2026 California Institute of Technology. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import Tests.Guards.Proofs.FlowWalkProof
-import L4YAML.Proofs.GrammarEquivalence.IffGapCensus
+import Tests.Guards.Proofs.IffGapCensus
 import L4YAML.Proofs.GrammarEquivalence.OwedStepSplit
 import Tests.Guards.Proofs.QuoteSitesPrice
 

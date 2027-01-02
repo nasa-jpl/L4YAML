@@ -1,4 +1,5 @@
 module
+public meta import L4YAML.CapstoneAttr
 public import L4YAML.Proofs.GrammarEquivalence.GrammarDanglingClosure
 public import L4YAML.Proofs.GrammarEquivalence.IffGapCensus
 
@@ -109,11 +110,18 @@ lemma shape : ∀ k, k < errorCtors → ShapeAt k
   | 46, _ => L4YAML.Tests.Guards.IffGapCensus.shapeAt_46
   | n + 47, h => by unfold errorCtors at h; omega
 
-/-- Section 7.7, with all three obligations discharged for every input. -/
-lemma parse_iff_grammar (input : String) :
+end L4YAML.Tests.Guards.Section77
+
+namespace L4YAML.Proofs.GrammarEquivalence
+open L4YAML.Tests.Guards.Section77
+
+/-- Group 7.7: `parseYaml` accepts exactly the inputs the grammar reads with well-formed traces.
+It does not say which documents are returned. -/
+@[capstone]
+theorem parse_iff_grammar (input : String) :
     (∃ docs, parseYaml input = .ok docs) ↔ ExactSurfaceLanguage input ∧ TraceWellFormed input :=
   parse_iff_grammar_of_gap input
     (iffGap_of_leaves scans shapeProps shapeBlocks shape
       L4YAML.Tests.Guards.KeyContentComplete.traceAll_universal input)
 
-end L4YAML.Tests.Guards.Section77
+end L4YAML.Proofs.GrammarEquivalence
